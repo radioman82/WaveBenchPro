@@ -345,6 +345,11 @@ public partial class MainWindow : Window
         selectedTrack = multitrack.Tracks.FirstOrDefault(); loopPlaybackEnabled = multitrack.LoopPlaybackEnabled;
         loopStartFrame = multitrack.LoopStartFrame; loopFrameCount = multitrack.LoopFrameCount; LoopButton.IsChecked = loopPlaybackEnabled;
         RefreshMultitrack(); MultitrackView_Click(this, new RoutedEventArgs()); RefreshFileList();
+        if (loaded.Documents.Count > 0)
+        {
+            ActivateDocument(loaded.Documents[0]);
+            RefreshDocumentTabs();
+        }
     }
     private Task<IReadOnlyDictionary<Guid, string>?> RelinkProjectSourcesAsync(IReadOnlyList<ProjectStorage.SourceIssue> issues, CancellationToken token)
         => Dispatcher.InvokeAsync(() =>
@@ -408,6 +413,11 @@ public partial class MainWindow : Window
     private void EditView_Click(object sender, RoutedEventArgs e)
     {
         StopPlayback();
+        if (document == null && openDocuments.Count > 0)
+        {
+            var targetIndex = Math.Clamp(FileList.SelectedIndex >= 0 ? FileList.SelectedIndex : 0, 0, openDocuments.Count - 1);
+            ActivateDocument(openDocuments[targetIndex]);
+        }
         EditorPanel.Visibility = Visibility.Visible;
         MultitrackPanel.Visibility = Visibility.Collapsed;
         EditViewButton.Style = (Style)FindResource("ViewTabActiveButton");
@@ -437,6 +447,10 @@ public partial class MainWindow : Window
             isDocumentDragging = false;
             System.Windows.Input.Mouse.Capture(this, System.Windows.Input.CaptureMode.SubTree);
             e.Handled = true;
+        }
+        else if (index >= 0 && index < openDocuments.Count && MultitrackPanel.Visibility != Visibility.Visible)
+        {
+            ActivateDocument(openDocuments[index]);
         }
     }
 
@@ -907,15 +921,14 @@ public partial class MainWindow : Window
         isRefreshingFileList = false;
     }
 
-    private void NewDocument_Click(object sender, RoutedEventArgs e) => NewDocument();
-
-    private void NewDocument()
+    private void NewDocument_Click(object sender, RoutedEventArgs e)
     {
-        var newDocument = AudioDocument.CreateEmpty();
-        newDocument.DisplayName = $"Unbenannt {nextUntitledNumber++}";
-        openDocuments.Add(newDocument);
-        ActivateDocument(newDocument);
-        HintText.Content = $"{newDocument.DisplayName} erstellt.";
+        var name = $"Unbenannt {nextUntitledNumber++}.wav";
+        var newDoc = AudioDocument.CreateEmpty(2, 44100, name);
+        openDocuments.Add(newDoc);
+        ActivateDocument(newDoc);
+        EditView_Click(this, new RoutedEventArgs());
+        HintText.Content = $"Neues Dokument '{name}' erstellt.";
     }
 
     private void NewFromSelection_Click(object sender, RoutedEventArgs e) => NewFromSelection();
@@ -1923,6 +1936,17 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(selected, document)) ActivateDocument(selected);
     }
 
+    private void FileList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        var index = item is null ? -1 : FileList.ItemContainerGenerator.IndexFromContainer(item);
+        if (index >= 0 && index < openDocuments.Count)
+        {
+            ActivateDocument(openDocuments[index]);
+            EditView_Click(this, new RoutedEventArgs());
+        }
+    }
+
     private void FileListRemove_Click(object sender, RoutedEventArgs e)
     {
         var index = FileList.SelectedIndex;
@@ -1935,6 +1959,11 @@ public partial class MainWindow : Window
         if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase) return;
         var modifiers = System.Windows.Input.Keyboard.Modifiers;
         var key = e.Key;
+        if (e.Key == System.Windows.Input.Key.N && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
+        {
+            NewDocument_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
         if (key == System.Windows.Input.Key.R && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
         {
             Record_Click(this, new RoutedEventArgs());
