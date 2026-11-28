@@ -39,6 +39,13 @@
     <PackageReference Include="NAudio.SoundFile" Version="3.3.0" />
     <PackageReference Include="org.sndfile.runtime.win-x64" Version="1.2.2" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(BetaProfile)' != 'true'">
+    <None Include="NativeCodecs\*.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>%(Filename)%(Extension)</Link>
+    </None>
+  </ItemGroup>
   <Target Name="PublishReplaceableWindowsCodecs" BeforeTargets="_ComputeFilesToBundle"
           Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(BetaProfile)' != 'true'">
     <ItemGroup>
