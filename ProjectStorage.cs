@@ -245,8 +245,16 @@ internal static class ProjectStorage
 
     private static string ResolveSourcePath(string directory, string path)
     {
-        if (path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal) || (path.Length > 2 && path.IndexOf(':', 2) >= 0))
-            throw new InvalidDataException("Netzwerk-/Gerätepfade und alternative Datenströme werden nicht automatisch als Projektquelle geöffnet.");
+        // Block DOS device namespaces: \.\ and \?\ (and their forward-slash variants)
+        if (path.StartsWith(@"\\.\", StringComparison.Ordinal) ||
+            path.StartsWith(@"\\?\", StringComparison.Ordinal) ||
+            path.StartsWith("//./", StringComparison.Ordinal) ||
+            path.StartsWith("//?/", StringComparison.Ordinal))
+            throw new InvalidDataException("Gerätepfade werden nicht als Projektquelle unterstützt.");
+        // Block NTFS Alternate Data Streams (ADS): colon not at index 1 (drive letter) or any colon in UNC paths
+        if ((path.Length > 2 && path.IndexOf(':', 2) >= 0) ||
+            (path.StartsWith(@"\\", StringComparison.Ordinal) && path.Contains(':')))
+            throw new InvalidDataException("Alternative Datenströme werden nicht als Projektquelle unterstützt.");
         if (Path.IsPathFullyQualified(path)) return Path.GetFullPath(path);
         if (path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part == "..")) throw new InvalidDataException("Relative Projektquelle darf das Projektverzeichnis nicht verlassen.");
         var full = Path.GetFullPath(path, directory); if (!IsDescendant(directory, full)) throw new InvalidDataException("Ungültiger Quellenpfad."); return full;
@@ -255,8 +263,13 @@ internal static class ProjectStorage
     internal static void EnsureNoReparse(string path)
     {
         for (var current = Path.GetFullPath(path); !string.IsNullOrEmpty(current); current = Path.GetDirectoryName(current))
+        {
             if ((File.Exists(current) || Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidDataException("Projektpfad darf keinen Reparse Point enthalten.");
+            // For UNC paths, Path.GetDirectoryName(root) returns null → stop iteration
+            if (current.StartsWith(@"\\", StringComparison.Ordinal) && current == Path.GetDirectoryName(current))
+                break;
+        }
     }
     private static string EnsureProjectExtension(string path) => string.Equals(Path.GetExtension(path), ".wbproj", StringComparison.OrdinalIgnoreCase) ? path : path + ".wbproj";
 }

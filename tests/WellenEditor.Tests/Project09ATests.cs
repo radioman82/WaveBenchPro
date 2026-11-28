@@ -1,5 +1,6 @@
 using System.IO;
 using System.Security.Cryptography;
+using System.Text.Json;
 using NAudio.Wave;
 using WellenEditor;
 using Xunit;
@@ -219,5 +220,60 @@ public sealed class Project09ATests
         }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA); thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
         if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+    }
+
+    [Theory]
+    [InlineData(@"\\192.168.178.15\Audio\Samples\missing.wav")]
+    [InlineData(@"\\server\share\file.wav")]
+    [InlineData("//server/share/file.wav")]
+    public async Task ValidUncSourceIsNotRejectedAsNetworkPath(string uncPath)
+    {
+        using var f = new Files(); using var w = f.Workspace();
+        await w.SaveAsync(f.Project, ProjectSaveMode.Reference, default);
+        File.WriteAllText(f.Project, File.ReadAllText(f.Project).Replace("\"source.wav\"", JsonSerializer.Serialize(uncPath)));
+        // Regular UNC paths are accepted as fully qualified sources: a missing file must
+        // surface as "Projektquelle fehlt" (FileNotFoundException), never as a network rejection.
+        var thrown = await Record.ExceptionAsync(() => ProjectStorage.LoadReferenceAsync(f.Project, default));
+        Assert.NotNull(thrown);
+        Assert.IsType<FileNotFoundException>(thrown);
+        Assert.DoesNotContain("Netzwerk", thrown.Message);
+        Assert.Contains("Projektquelle fehlt", thrown.Message);
+    }
+
+    [Theory]
+    [InlineData(@"\\.\COM1")]
+    [InlineData(@"\\?\C:\foo.wav")]
+    [InlineData("//./COM1")]
+    [InlineData("//?/C:/foo.wav")]
+    public async Task DosDeviceNamespaceIsRejected(string devicePath)
+    {
+        using var f = new Files(); using var w = f.Workspace();
+        await w.SaveAsync(f.Project, ProjectSaveMode.Reference, default);
+        File.WriteAllText(f.Project, File.ReadAllText(f.Project).Replace("\"source.wav\"", JsonSerializer.Serialize(devicePath)));
+        await Assert.ThrowsAsync<InvalidDataException>(() => ProjectStorage.LoadReferenceAsync(f.Project, default));
+    }
+
+    [Theory]
+    [InlineData("file.wav:stream")]
+    [InlineData(@"C:\audio.wav:ads")]
+    [InlineData(@"\\server\share\audio.wav:ads")]
+    public async Task AlternateDataStreamsAreRejected(string adsPath)
+    {
+        using var f = new Files(); using var w = f.Workspace();
+        await w.SaveAsync(f.Project, ProjectSaveMode.Reference, default);
+        File.WriteAllText(f.Project, File.ReadAllText(f.Project).Replace("\"source.wav\"", JsonSerializer.Serialize(adsPath)));
+        await Assert.ThrowsAsync<InvalidDataException>(() => ProjectStorage.LoadReferenceAsync(f.Project, default));
+    }
+
+    [Fact]
+    public async Task TraversalViaDotDotIsStillRejected()
+    {
+        using var f = new Files(); using var w = f.Workspace();
+        await w.SaveAsync(f.Project, ProjectSaveMode.Reference, default);
+        File.WriteAllText(f.Project, File.ReadAllText(f.Project).Replace("source.wav", "../outside.wav"));
+        var invoked = false;
+        await Assert.ThrowsAsync<InvalidDataException>(() => ProjectStorage.LoadReferenceAsync(f.Project, default,
+            (_, _) => { invoked = true; return Task.FromResult<IReadOnlyDictionary<Guid, string>?>(null); }));
+        Assert.False(invoked);
     }
 }
