@@ -31,7 +31,7 @@
     <DefineConstants>$(DefineConstants);BETA_PROFILE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="**\*.cs" Exclude="tests\**\*.cs;benchmarks\**\*.cs;.tooling\**\*.cs;obj\**\*.cs;bin\**\*.cs" />
+    <Compile Include="**\*.cs" Exclude="tests\**\*.cs;benchmarks\**\*.cs;.tooling\**\*.cs;obj\**\*.cs;bin\**\*.cs;WaveBench.Mcp\**\*.cs" />
     <InternalsVisibleTo Include="WellenEditor.Tests" />
     <PackageReference Include="NAudio" Version="3.3.0" />
     <PackageReference Include="NAudio.Asio" Version="3.3.0" />
