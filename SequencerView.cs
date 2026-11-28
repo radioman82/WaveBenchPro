@@ -130,10 +130,10 @@ public sealed class SequencerView : UserControl
             var color = TrackColor(value.Tracks.ToList().IndexOf(track));
             var panel = new StackPanel { Margin = new Thickness(5, 3, 5, 3) };
             var title = new DockPanel();
-            var expand = new Button { Content = track.Expanded ? "▾" : "▸", Width = 22, Padding = new Thickness(0), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Spurregler ein-/ausklappen" };
+            var expand = new Button { Content = track.Expanded ? "▾" : "▸", Width = 32, Padding = new Thickness(4), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Spurregler ein-/ausklappen" };
             expand.Click += (_, _) => { track.Expanded = !track.Expanded; SetProject(value); };
             title.Children.Add(expand);
-            var remove = new Button { Content = "×", Width = 20, Padding = new Thickness(0), Margin = new Thickness(2, 0, 0, 0), Foreground = Brushes.IndianRed, ToolTip = "Diese Spur entfernen" };
+            var remove = new Button { Content = "×", Width = 32, Padding = new Thickness(4), Margin = new Thickness(2, 0, 0, 0), Foreground = Brushes.IndianRed, ToolTip = "Diese Spur entfernen" };
             DockPanel.SetDock(remove, Dock.Right);
             remove.Click += (_, _) => RemoveTrackRequested?.Invoke(track);
             title.Children.Add(remove);

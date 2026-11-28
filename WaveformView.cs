@@ -25,6 +25,7 @@ public sealed class WaveformView : FrameworkElement
     private bool spectrogramMode;
 
     public event EventHandler? SelectionChanged;
+    public event EventHandler? ViewportChanged;
     public int CursorSample => selectionEnd ?? selectionStart ?? viewportStart;
     internal (int Start, int Count) Viewport => (viewportStart, viewportFrames);
 
@@ -45,6 +46,7 @@ public sealed class WaveformView : FrameworkElement
         selectionEnd = null;
         InvalidateBaseDrawing();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Wechselt die Audiodaten, behält aber Zoom, Viewport und Auswahl bei.</summary>
@@ -74,6 +76,7 @@ public sealed class WaveformView : FrameworkElement
         selectionEnd = selectionEnd.HasValue ? Math.Clamp(selectionEnd.Value, 0, FrameCount) : null;
         InvalidateBaseDrawing();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -94,6 +97,7 @@ public sealed class WaveformView : FrameworkElement
         selectionEnd = null;
         InvalidateBaseDrawing();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
     }
 
     internal void SetPeakCache(WaveformPeakCache? cache)
@@ -186,8 +190,8 @@ public sealed class WaveformView : FrameworkElement
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void ZoomIn() => Zoom(0.6);
-    public void ZoomOut() => Zoom(1.65);
+    public void ZoomIn() => Zoom(0.75);
+    public void ZoomOut() => Zoom(1.33);
     public void ZoomVerticalIn() => ZoomVertical(1.45);
     public void ZoomVerticalOut() => ZoomVertical(1 / 1.45);
     public void ResetHorizontalZoom()
@@ -207,6 +211,25 @@ public sealed class WaveformView : FrameworkElement
         viewportFrames = FrameCount;
         verticalZoom = 1;
         InvalidateBaseDrawing();
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Gesamtzahl der Frames der aktuellen Datei (Timeline, nicht Vorschau-Puffer).</summary>
+    public int FrameCount => timelineFrameCount;
+    public int ViewportFrames => viewportFrames;
+    public int ViewportStart => viewportStart;
+    public bool IsScrollBarVisible => viewportFrames < FrameCount;
+
+    /// <summary>Verschiebt den sichtbaren Ausschnitt; die Breite bleibt unverändert.</summary>
+    public void SetViewportStart(int start)
+    {
+        if (FrameCount == 0) return;
+        viewportFrames = Math.Clamp(viewportFrames, 1, FrameCount);
+        var next = Math.Clamp(start, 0, Math.Max(0, FrameCount - viewportFrames));
+        if (next == viewportStart) return;
+        viewportStart = next;
+        InvalidateBaseDrawing();
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
     }
 
     protected override void OnRender(DrawingContext context)
@@ -324,7 +347,7 @@ public sealed class WaveformView : FrameworkElement
             return;
         }
         var anchor = FrameAt(e.GetPosition(this).X);
-        var factor = e.Delta > 0 ? 0.6 : 1.65;
+        var factor = e.Delta > 0 ? 0.75 : 1.33;
         var nextFrames = ScaledViewportFrames(viewportFrames, factor, FrameCount);
         var relative = (anchor - viewportStart) / (double)Math.Max(1, viewportFrames);
         viewportStart = Math.Clamp(anchor - (int)(relative * nextFrames), 0, Math.Max(0, FrameCount - nextFrames));
@@ -336,9 +359,11 @@ public sealed class WaveformView : FrameworkElement
     private void Zoom(double factor)
     {
         if (FrameCount == 0) return;
-        var anchor = viewportStart + viewportFrames / 2;
+        var anchor = GetSelection() is { } sel
+            ? (sel.StartSample + sel.EndSample) / 2
+            : (selectionStart ?? (viewportStart + viewportFrames / 2));
         var nextFrames = ScaledViewportFrames(viewportFrames, factor, FrameCount);
-        viewportStart = Math.Clamp(anchor - nextFrames / 2, 0, Math.Max(0, FrameCount - nextFrames));
+        viewportStart = Math.Clamp(anchor - (int)((anchor - viewportStart) / (double)Math.Max(1, viewportFrames) * nextFrames), 0, Math.Max(0, FrameCount - nextFrames));
         viewportFrames = nextFrames;
         InvalidateBaseDrawing();
     }
@@ -352,7 +377,7 @@ public sealed class WaveformView : FrameworkElement
     internal static int ScaledViewportFrames(int currentFrames, double factor, int totalFrames) =>
         (int)Math.Clamp(Math.Round(currentFrames * factor), 1d, totalFrames);
 
-    private int FrameCount => timelineFrameCount;
+    private int FrameCountCore => timelineFrameCount;
 
     private void InvalidateBaseDrawing()
     {
@@ -402,44 +427,78 @@ public sealed class WaveformView : FrameworkElement
             var halfHeight = Math.Max(1, (bounds.Height / channels / 2 - 3) * verticalZoom);
             var middle = top + bounds.Height / channels / 2;
             var geometry = new StreamGeometry();
-            using var drawing = geometry.Open();
-            for (var x = 0; x < (int)bounds.Width; x++)
+            var width = (int)bounds.Width;
+            var mins = new float[width];
+            var maxs = new float[width];
+            using (var drawing = geometry.Open())
             {
-                var first = viewportStart + (int)(x * framesPerPixel);
-                var last = Math.Min(visibleEnd, viewportStart + (int)((x + 1) * framesPerPixel) + 1);
-                float min = 0, max = 0;
-                if (peakCache is { } cache && cache.Channels == channels)
+                for (var x = 0; x < width; x++)
                 {
-                    var level = cache.SelectLevel(framesPerPixel);
-                    var bucketCount = level.BucketCount / channels;
-                    var firstBucket = (int)Math.Clamp(first / (long)level.FramesPerPeak, 0, bucketCount - 1);
-                    var lastBucket = (int)Math.Clamp((last + (long)level.FramesPerPeak - 1) / level.FramesPerPeak, firstBucket + 1L, bucketCount);
-                    for (var bucket = firstBucket; bucket < lastBucket; bucket++)
+                    var first = viewportStart + (int)(x * framesPerPixel);
+                    var last = Math.Min(visibleEnd, viewportStart + (int)((x + 1) * framesPerPixel) + 1);
+                    float min = 0, max = 0;
+                    if (peakCache is { } cache && cache.Channels == channels)
                     {
-                        var index = bucket * channels + channel;
-                        min = Math.Min(min, level.Minimums[index]);
-                        max = Math.Max(max, level.Maximums[index]);
+                        var level = cache.SelectLevel(framesPerPixel);
+                        var bucketCount = level.BucketCount / channels;
+                        var firstBucket = (int)Math.Clamp(first / (long)level.FramesPerPeak, 0, bucketCount - 1);
+                        var lastBucket = (int)Math.Clamp((last + (long)level.FramesPerPeak - 1) / level.FramesPerPeak, firstBucket + 1L, bucketCount);
+                        for (var bucket = firstBucket; bucket < lastBucket; bucket++)
+                        {
+                            var index = bucket * channels + channel;
+                            min = Math.Min(min, level.Minimums[index]);
+                            max = Math.Max(max, level.Maximums[index]);
+                        }
                     }
+                    else
+                    {
+                        var previewFrameCount = samples.Length / channels;
+                        var previewFirst = (int)Math.Clamp((long)first * previewFrameCount / Math.Max(1, FrameCount), 0, previewFrameCount);
+                        var previewLast = (int)Math.Clamp(((long)last * previewFrameCount + FrameCount - 1) / Math.Max(1, FrameCount), previewFirst + 1L, previewFrameCount);
+                        for (var frame = previewFirst; frame < previewLast; frame++)
+                        {
+                            var value = samples[frame * channels + channel];
+                            min = Math.Min(min, value);
+                            max = Math.Max(max, value);
+                        }
+                    }
+                    mins[x] = min;
+                    maxs[x] = max;
+                }
+                var screenX = bounds.Left;
+                if (framesPerPixel <= 8)
+                {
+                    // Detailansicht: zusammenhängender Wellenkörper statt isolierter Balken.
+                    drawing.BeginFigure(new Point(screenX, middle - maxs[0] * halfHeight), true, true);
+                    for (var x = 1; x < width; x++)
+                        drawing.LineTo(new Point(bounds.Left + x, middle - maxs[x] * halfHeight), true, false);
+                    for (var x = width - 1; x >= 0; x--)
+                        drawing.LineTo(new Point(bounds.Left + x, middle - mins[x] * halfHeight), true, false);
                 }
                 else
                 {
-                    var previewFrameCount = samples.Length / channels;
-                    var previewFirst = (int)Math.Clamp((long)first * previewFrameCount / Math.Max(1, FrameCount), 0, previewFrameCount);
-                    var previewLast = (int)Math.Clamp(((long)last * previewFrameCount + FrameCount - 1) / Math.Max(1, FrameCount), previewFirst + 1L, previewFrameCount);
-                    for (var frame = previewFirst; frame < previewLast; frame++)
+                    for (var x = 0; x < width; x++)
                     {
-                        var value = samples[frame * channels + channel];
-                        min = Math.Min(min, value);
-                        max = Math.Max(max, value);
+                        drawing.BeginFigure(new Point(bounds.Left + x, middle - maxs[x] * halfHeight), false, false);
+                        drawing.LineTo(new Point(bounds.Left + x, middle - mins[x] * halfHeight), true, false);
                     }
                 }
-                var screenX = bounds.Left + x;
-                drawing.BeginFigure(new Point(screenX, middle - max * halfHeight), false, false);
-                drawing.LineTo(new Point(screenX, middle - min * halfHeight), true, false);
             }
             geometry.Freeze();
             context.PushClip(new RectangleGeometry(new Rect(bounds.Left, top, bounds.Width, bounds.Height / channels)));
-            context.DrawGeometry(null, pen, geometry);
+            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(120, 73, 214, 191)), pen, geometry);
+            // Bei extremem Zoom zusätzlich die tatsächlichen Abtastpunkte hervorheben.
+            if (framesPerPixel <= 2)
+            {
+                var dot = new Pen(Brushes.Transparent, 0);
+                for (var x = 0; x < width; x++)
+                {
+                    var frame = viewportStart + (int)(x * framesPerPixel);
+                    var frameValue = (int)Math.Clamp((long)frame * (samples.Length / channels) / Math.Max(1, FrameCount), 0, Math.Max(0, samples.Length / channels - 1));
+                    var value = samples[frameValue * channels + channel];
+                    context.DrawEllipse(Brushes.LightCyan, dot, new Point(bounds.Left + x, middle - value * halfHeight), 1.5, 1.5);
+                }
+            }
             context.Pop();
         }
     }
@@ -458,7 +517,7 @@ public sealed class WaveformView : FrameworkElement
     {
         var cursor = CursorSample;
         if (cursor < viewportStart || cursor > viewportStart + viewportFrames) return;
-        var pen = new Pen(new SolidColorBrush(Color.FromRgb(255, 192, 92)), 1);
+        var pen = new Pen(new SolidColorBrush(Color.FromRgb(255, 192, 92)), 1.5);
         var x = XAt(cursor, bounds);
         context.DrawLine(pen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
     }
@@ -467,7 +526,7 @@ public sealed class WaveformView : FrameworkElement
     {
         if (!hoverFrame.HasValue || dragStart.HasValue) return;
         var x = XAt(hoverFrame.Value, bounds);
-        var pen = new Pen(new SolidColorBrush(Color.FromArgb(190, 215, 245, 245)), 1) { DashStyle = DashStyles.Dot };
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(190, 215, 245, 245)), 1.5) { DashStyle = DashStyles.Dot };
         context.DrawLine(pen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
     }
 

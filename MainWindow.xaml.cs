@@ -1825,6 +1825,25 @@ public partial class MainWindow : Window
     }
 
     private void Waveform_SelectionChanged(object? sender, EventArgs e) => UpdateSelectionText();
+    private void Waveform_ViewportChanged(object? sender, EventArgs e)
+    {
+        var frameCount = Waveform.FrameCount;
+        var viewportFrames = Waveform.ViewportFrames;
+        var viewportStart = Waveform.ViewportStart;
+        var visible = viewportFrames < frameCount && frameCount > 0;
+        WaveformScrollBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        if (!visible) return;
+        WaveformScrollBar.Minimum = 0;
+        WaveformScrollBar.Maximum = Math.Max(0, frameCount - viewportFrames);
+        WaveformScrollBar.LargeChange = Math.Max(1, viewportFrames);
+        WaveformScrollBar.Value = viewportStart;
+    }
+
+    private void WaveformScrollBar_ValueChanged(object? sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (Waveform.FrameCount == 0) return;
+        Waveform.SetViewportStart((int)e.NewValue);
+    }
     private void UpdateSelectionText()
     {
         if (MultitrackPanel.Visibility == Visibility.Visible)

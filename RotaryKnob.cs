@@ -27,8 +27,9 @@ internal sealed class RotaryKnob : FrameworkElement
         {
             if (!IsMouseCaptured) return;
             var p = e.GetPosition(this);
-            var fine = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? .1 : 1;
-            SetValue(dragValue + (dragOrigin.Y - p.Y + p.X - dragOrigin.X) / 150 * (maximum - minimum) * fine);
+            var fine = Keyboard.Modifiers.HasFlag(ModifierKeys.Control) ? .02 :
+                       Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? .1 : 1;
+            SetValue(dragValue + (dragOrigin.Y - p.Y + p.X - dragOrigin.X) / 350 * (maximum - minimum) * fine);
         };
         MouseLeftButtonUp += (_, e) => { if (IsMouseCaptured) ReleaseMouseCapture(); e.Handled = true; };
         MouseWheel += (_, e) => { SetValue(this.value + Math.Sign(e.Delta) * (maximum - minimum) / 100); e.Handled = true; };

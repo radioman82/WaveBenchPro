@@ -405,7 +405,10 @@
               <TextBlock x:Name="ViewRangeText" Grid.Column="1" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" Margin="8,0" VerticalAlignment="Center"/>
             </Grid>
           </Border>
-          <local:WaveformView x:Name="Waveform" ContextMenu="{StaticResource WaveformContextMenu}" SelectionChanged="Waveform_SelectionChanged"/>
+          <DockPanel LastChildFill="True">
+            <local:WaveformView x:Name="Waveform" ContextMenu="{StaticResource WaveformContextMenu}" SelectionChanged="Waveform_SelectionChanged" ViewportChanged="Waveform_ViewportChanged"/>
+            <ScrollBar x:Name="WaveformScrollBar" DockPanel.Dock="Bottom" Orientation="Horizontal" Minimum="0" Visibility="Collapsed" ValueChanged="WaveformScrollBar_ValueChanged" SmallChange="1000" LargeChange="10000"/>
+          </DockPanel>
         </DockPanel>
       </Border>
       <Border x:Name="MultitrackPanel" Grid.Column="2" Visibility="Collapsed" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource WaveSurface}" ClipToBounds="True">
@@ -420,8 +423,8 @@
                   <StackPanel Grid.Column="0"><TextBox BorderThickness="0" Background="Transparent" Foreground="{StaticResource Text}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/><TextBlock Foreground="{StaticResource Muted}" FontSize="11" Text="{Binding StartText, StringFormat=Start: {0}}"/></StackPanel>
                   <ToggleButton Grid.Column="1" Content="Stumm" IsChecked="{Binding Muted}" Click="TrackMute_Click" ToolTip="Diese Spur nicht wiedergeben"/>
                   <ToggleButton Grid.Column="2" Content="Solo" IsChecked="{Binding Solo}" Click="TrackSolo_Click" ToolTip="Nur diese Spur wiedergeben"/>
-                  <StackPanel Grid.Column="3"><TextBlock FontSize="10" Foreground="{StaticResource Muted}" Text="LAUT"/><Slider Minimum="0" Maximum="2" Value="{Binding Gain}" TickFrequency="0.25" IsSnapToTickEnabled="False" ValueChanged="TrackGain_Changed" ToolTip="Lautstärke"/></StackPanel>
-                  <StackPanel Grid.Column="4"><TextBlock FontSize="10" Foreground="{StaticResource Muted}" Text="PAN L/R"/><Slider Minimum="-1" Maximum="1" Value="{Binding Pan}" TickFrequency="0.25" IsSnapToTickEnabled="False" ValueChanged="TrackPan_Changed" ToolTip="Panorama"/></StackPanel>
+                  <StackPanel Grid.Column="3"><TextBlock FontSize="10" Foreground="{StaticResource Muted}" Text="LAUT"/><Slider Minimum="0" Maximum="2" Value="{Binding Gain}" TickFrequency="0.25" IsSnapToTickEnabled="False" ValueChanged="TrackGain_Changed" ToolTip="Lautstärke" SmallChange="0.01" LargeChange="0.05"/></StackPanel>
+                  <StackPanel Grid.Column="4"><TextBlock FontSize="10" Foreground="{StaticResource Muted}" Text="PAN L/R"/><Slider Minimum="-1" Maximum="1" Value="{Binding Pan}" TickFrequency="0.25" IsSnapToTickEnabled="False" ValueChanged="TrackPan_Changed" ToolTip="Panorama" SmallChange="0.01" LargeChange="0.05"/></StackPanel>
                   <Canvas Grid.Column="5" MinWidth="430" Height="52" Margin="10,0,0,0" Background="#FF111D21" ClipToBounds="True" AllowDrop="True" DragOver="TrackLane_DragOver" Drop="TrackLane_Drop"><Border Canvas.Left="{Binding ClipLeft}" Width="{Binding ClipWidth}" Height="38" Margin="0,7" Background="{StaticResource AccentDark}" BorderBrush="{StaticResource Accent}" BorderThickness="1"><TextBlock Foreground="{StaticResource Text}" VerticalAlignment="Center" Margin="8,0" Text="{Binding ClipLabel}" TextTrimming="CharacterEllipsis"/></Border></Canvas>
                 </Grid>
               </Border>

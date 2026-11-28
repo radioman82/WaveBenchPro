@@ -161,7 +161,7 @@ internal sealed class VstPluginDialog : Window
         var mainGrid = new Grid();
         mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
+        mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(460) });
 
         // VST Editor Host
         var host = new VstEditorHost(view!, scale);
