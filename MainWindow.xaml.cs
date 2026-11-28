@@ -907,6 +907,17 @@ public partial class MainWindow : Window
         isRefreshingFileList = false;
     }
 
+    private void NewDocument_Click(object sender, RoutedEventArgs e) => NewDocument();
+
+    private void NewDocument()
+    {
+        var newDocument = AudioDocument.CreateEmpty();
+        newDocument.DisplayName = $"Unbenannt {nextUntitledNumber++}";
+        openDocuments.Add(newDocument);
+        ActivateDocument(newDocument);
+        HintText.Content = $"{newDocument.DisplayName} erstellt.";
+    }
+
     private void NewFromSelection_Click(object sender, RoutedEventArgs e) => NewFromSelection();
 
     private void NewFromSelection()

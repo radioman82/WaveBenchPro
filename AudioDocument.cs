@@ -124,6 +124,14 @@ public sealed class AudioDocument : IDisposable
         return new AudioDocument(sourcePath ?? string.Empty, samples, channels, sampleRate);
     }
 
+    /// <summary>Erzeugt ein leeres, bearbeitbares Dokument (z. B. für „Neue Audiodatei“).</summary>
+    public static AudioDocument CreateEmpty(int channels = 2, int sampleRate = 44100, string? sourcePath = null)
+    {
+        if (channels < 1) throw new ArgumentOutOfRangeException(nameof(channels));
+        if (sampleRate < 1) throw new ArgumentOutOfRangeException(nameof(sampleRate));
+        return new AudioDocument(sourcePath ?? string.Empty, Array.Empty<float>(), channels, sampleRate);
+    }
+
     internal static AudioDocument FromSamplesForSnapshotTest(float[] samples, int channels, int sampleRate, Func<float[], string> snapshotWriter)
     {
         ArgumentNullException.ThrowIfNull(snapshotWriter);
