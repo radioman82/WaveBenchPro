@@ -20,6 +20,9 @@ TestResults/
 *.user
 *.suo
 
+# Agent coordination (git-ignored, shared only via filesystem)
+.hermes/
+
 # Private project material and internal development exchanges
 WaveBenchPro_Audit_Ergebnis*.md
 WaveBenchPro_Arbeitsauftrag*.md
