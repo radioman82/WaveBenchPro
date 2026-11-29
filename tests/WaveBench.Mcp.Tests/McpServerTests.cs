@@ -86,7 +86,7 @@ namespace WaveBench.Mcp.Tests
         }
 
         [Fact]
-        public async Task ToolsListContainsAllEightToolsWithSchemas()
+        public async Task ToolsListContainsAllToolsWithSchemas()
         {
             using var server = new McpServer();
             using var doc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":\"list-1\",\"method\":\"tools/list\"}");
@@ -95,7 +95,7 @@ namespace WaveBench.Mcp.Tests
             Assert.Equal(new[]
             {
                 "scan_samples", "create_project", "add_track", "add_clip",
-                "set_track_effects", "save_project", "render_mixdown", "get_project_summary"
+                "set_track_effects", "save_project", "render_mixdown", "play_project", "get_project_summary"
             }, names);
             foreach (var tool in tools.EnumerateArray())
             {

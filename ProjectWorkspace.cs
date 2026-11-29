@@ -21,6 +21,11 @@ internal sealed class ProjectWorkspace : IDisposable
         if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");
         Project = new(); savedSources.Clear(); Path = null; Mode = ProjectSaveMode.Reference; IsDirty = false; revision++;
     }
+    internal void SetProject(MultitrackProject project, string? path = null)
+    {
+        if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");
+        Project = project; savedSources.Clear(); Path = path; Mode = ProjectSaveMode.Reference; IsDirty = false; revision++;
+    }
     internal async Task<ProjectStorage.LoadedProject> OpenAsync(string path, ProjectStorage.RelinkSources? relink, CancellationToken token)
     {
         Begin();

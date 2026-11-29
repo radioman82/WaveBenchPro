@@ -19,8 +19,14 @@ namespace WaveBench.Mcp
             WriteIndented = false
         };
 
+        private readonly MainWindow? _mainWindow;
         private MultitrackProject? _currentProject;
         private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
+
+        public McpServer(MainWindow? mainWindow = null)
+        {
+            _mainWindow = mainWindow;
+        }
 
         public void Dispose()
         {
@@ -111,7 +117,7 @@ namespace WaveBench.Mcp
                     {
                         new {
                             name = "scan_samples",
-                            description = "Scannt ein Verzeichnis nach Audiodateien und liefert Metadaten (Dauer, Samplerate, Kanaele) zurueck.",
+                            description = "Scannt ein Verzeichnis nach Audiodateien und liefert Metadaten (Dauer, erkannte BPM, Taktlaenge, Samplerate) zurueck.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -150,14 +156,15 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "add_clip",
-                            description = "Platziert einen Audioclip taktgenau in einer Spur (start_bar ist 1-basiert).",
+                            description = "Platziert einen Audioclip taktgenau in einer Spur (start_bar ist 1-basiert). Unterstuetzt automatische BPM-Synchronisation zur Vermeidung von Luecken.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     track_id = new { type = "string", description = "ID der Zielspur (Guid aus add_track)" },
                                     audio_path = new { type = "string", description = "Pfad zur Audiodatei (lokal oder UNC)" },
                                     start_bar = new { type = "number", description = "Startposition in Takten, 1-basiert (1.0 = Anfang, 5.0 = Takt 5)" },
-                                    duration_scale = new { type = "number", description = "Zeitstreckungsfaktor (1.0 = Originaldauer)", @default = 1.0 }
+                                    duration_scale = new { type = "number", description = "Zeitstreckungsfaktor (optional; wird bei auto_bpm_sync automatisch berechnet)" },
+                                    auto_bpm_sync = new { type = "boolean", description = "Automatische Tempo-Anpassung des Samples an das Projekt-BPM (Standard: true)", @default = true }
                                 },
                                 required = new[] { "track_id", "audio_path", "start_bar" }
                             }
@@ -221,6 +228,16 @@ namespace WaveBench.Mcp
                             }
                         },
                         new {
+                            name = "play_project",
+                            description = "Startet oder stoppt die Wiedergabe des aktuellen Projekts in der WaveBench Pro GUI.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    action = new { type = "string", @enum = new[] { "play", "stop" }, @default = "play", description = "Aktion (play oder stop)" }
+                                }
+                            }
+                        },
+                        new {
                             name = "get_project_summary",
                             description = "Liefert eine JSON-Zusammenfassung des aktuellen Projekts (BPM, Tracks, Clips, Effekte).",
                             inputSchema = new { type = "object", properties = new { } }
@@ -246,6 +263,7 @@ namespace WaveBench.Mcp
                     "set_track_effects" => ToolSetTrackEffects(call.Arguments),
                     "save_project" => await ToolSaveProject(call.Arguments),
                     "render_mixdown" => await ToolRenderMixdown(call.Arguments),
+                    "play_project" => ToolPlayProject(call.Arguments),
                     "get_project_summary" => ToolGetProjectSummary(),
                     _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
                 };
@@ -277,16 +295,28 @@ namespace WaveBench.Mcp
             var files = Directory.EnumerateFiles(dir, filter, recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
             var result = new List<object>();
 
+            double refBpm = _currentProject?.Bpm ?? 120.0;
+
             foreach (var file in files)
             {
                 try
                 {
                     using var doc = AudioDocument.Load(file);
+                    var fileName = Path.GetFileName(file);
+                    var bpmMatch = System.Text.RegularExpressions.Regex.Match(fileName, @"(\d{2,3})\s*bpm", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    double? detectedBpm = bpmMatch.Success && double.TryParse(bpmMatch.Groups[1].Value, out var bVal) ? bVal : null;
+
+                    double activeBpm = detectedBpm ?? refBpm;
+                    double secPerBar = 240.0 / activeBpm;
+                    double bars = Math.Round(doc.Duration.TotalSeconds / secPerBar, 2);
+
                     result.Add(new
                     {
-                        name = Path.GetFileName(file),
+                        name = fileName,
                         path = Path.GetFullPath(file),
                         duration_seconds = Math.Round(doc.Duration.TotalSeconds, 3),
+                        detected_bpm = detectedBpm,
+                        length_bars = bars,
                         sample_rate = doc.SampleRate,
                         channels = doc.Channels
                     });
@@ -294,7 +324,7 @@ namespace WaveBench.Mcp
                 catch { /* Ungueltige Audiodatei ueberspringen */ }
             }
 
-            return McpContent(JsonSerializer.Serialize(new { count = result.Count, files = result }, _jsonOptions));
+            return McpContent(JsonSerializer.Serialize(new { count = result.Count, current_project_bpm = _currentProject?.Bpm, files = result }, _jsonOptions));
         }
 
         private object ToolCreateProject(JsonElement args)
@@ -332,7 +362,9 @@ namespace WaveBench.Mcp
             var trackIdStr = args.GetProperty("track_id").GetString() ?? throw new ArgumentException("track_id fehlt");
             var audioPath = args.GetProperty("audio_path").GetString() ?? throw new ArgumentException("audio_path fehlt");
             var startBar = args.GetProperty("start_bar").GetDouble();
-            var durationScale = args.TryGetProperty("duration_scale", out var ds) ? ds.GetDouble() : 1.0;
+            var durationScaleProvided = args.TryGetProperty("duration_scale", out var ds);
+            var durationScale = durationScaleProvided ? ds.GetDouble() : 1.0;
+            var autoBpmSync = !args.TryGetProperty("auto_bpm_sync", out var abs) || abs.GetBoolean();
 
             var trackGuid = Guid.Parse(trackIdStr);
             var track = _currentProject!.Tracks.FirstOrDefault(t => t.Id == trackGuid)
@@ -346,6 +378,16 @@ namespace WaveBench.Mcp
                 _loadedDocuments[audioPath] = doc;
             }
 
+            var fileName = Path.GetFileName(audioPath);
+            var bpmMatch = System.Text.RegularExpressions.Regex.Match(fileName, @"(\d{2,3})\s*bpm", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            double? sampleBpm = bpmMatch.Success && double.TryParse(bpmMatch.Groups[1].Value, out var sVal) ? sVal : null;
+
+            // Auto-stretch: Wenn autoBpmSync aktiv ist und duration_scale nicht manuell übergeben wurde:
+            if (autoBpmSync && !durationScaleProvided && sampleBpm.HasValue && _currentProject.Bpm > 0)
+            {
+                durationScale = sampleBpm.Value / _currentProject.Bpm;
+            }
+
             // start_bar ist 1-basiert; WaveBench erwartet Beats (0-basiert). Annahme 4/4.
             double beat = (startBar - 1.0) * 4.0;
             _currentProject!.PutClipOnBeat(track, doc, beat);
@@ -353,13 +395,28 @@ namespace WaveBench.Mcp
             var clip = track.Clips.Last();
             clip.DurationScale = durationScale;
 
+            _mainWindow?.McpAddDocument(doc);
+            _mainWindow?.McpRefreshUi();
+
+            double effectiveSeconds = doc.Duration.TotalSeconds * durationScale;
+            double secondsPerBar = 240.0 / _currentProject.Bpm;
+            double clipBars = effectiveSeconds / secondsPerBar;
+            double endBar = Math.Round(startBar + clipBars, 2);
+            double nextSeamlessBar = Math.Round(startBar + Math.Round(clipBars), 2);
+
             return McpContent(new {
                 clip_id = clip.Id.ToString(),
                 track_id = track.Id.ToString(),
-                file = Path.GetFileName(audioPath),
+                file = fileName,
                 start_bar = startBar,
                 start_frame = clip.StartFrame,
-                duration_scale = durationScale
+                duration_bars = Math.Round(clipBars, 2),
+                end_bar = endBar,
+                next_bar_for_loop = nextSeamlessBar,
+                duration_scale = Math.Round(durationScale, 4),
+                synced_from_bpm = sampleBpm,
+                target_bpm = _currentProject.Bpm,
+                note = $"Clip belegt Takt {startBar} bis {endBar}. Für nahtlose Wiederholung ohne Pause den nächsten Clip bei Takt {nextSeamlessBar} ansetzen."
             });
         }
 
@@ -449,6 +506,21 @@ namespace WaveBench.Mcp
                 sample_rate = sampleRate,
                 format = "WAV 32-bit float stereo"
             });
+        }
+
+        private object ToolPlayProject(JsonElement args)
+        {
+            EnsureProject();
+            var action = args.TryGetProperty("action", out var a) ? a.GetString() ?? "play" : "play";
+            if (_mainWindow != null)
+            {
+                if (action.Equals("stop", StringComparison.OrdinalIgnoreCase))
+                    _mainWindow.McpStop();
+                else
+                    _mainWindow.McpPlay();
+                return McpContent($"Playback '{action}' ausgefuehrt.");
+            }
+            return McpContent("Playback nur im GUI-Vordergrund-Modus verfuegbar.");
         }
 
         private object ToolGetProjectSummary()

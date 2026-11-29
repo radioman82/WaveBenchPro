@@ -1,0 +1,102 @@
+<Window x:Class="WellenEditor.McpServerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KI &amp; MCP-Server Verbindung" Width="720" Height="580" MinWidth="600" MinHeight="500"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="12"
+        Background="#182329" Foreground="#E4ECEF">
+  <Window.Resources>
+    <Style TargetType="TextBlock"><Setter Property="Margin" Value="0,3,8,3"/></Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Margin" Value="0,3,0,3"/>
+      <Setter Property="Padding" Value="6"/>
+      <Setter Property="Background" Value="#10181C"/>
+      <Setter Property="Foreground" Value="#E4ECEF"/>
+      <Setter Property="BorderBrush" Value="#33414F"/>
+      <Setter Property="FontFamily" Value="Consolas"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="IsReadOnly" Value="True"/>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="10,5"/>
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Background" Value="#222D3A"/>
+      <Setter Property="Foreground" Value="#E6EDF3"/>
+      <Setter Property="BorderBrush" Value="#33414F"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style TargetType="GroupBox">
+      <Setter Property="Foreground" Value="#39BCA8"/>
+      <Setter Property="Margin" Value="0,6"/>
+      <Setter Property="Padding" Value="10"/>
+      <Setter Property="BorderBrush" Value="#33414F"/>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <TextBlock Text="KI &amp; MCP-Server (Model Context Protocol)" FontSize="18" FontWeight="SemiBold" Foreground="#39BCA8"/>
+      <TextBlock Text="WaveBench Pro stellt einen vollwertigen MCP-Server bereit. KIs (Hermes, Workbuddy, Codex, Claude) können Spuren erstellen, Samples arrangieren, Effekte steuern und das Playback bedienen."
+                 TextWrapping="Wrap" Foreground="#A5B9C1" Margin="0,4,0,0"/>
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+      <TextBlock x:Name="CopyStatusText" Foreground="#7BE0D0" FontWeight="SemiBold" Margin="0,0,0,4"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Schließen" IsDefault="True" IsCancel="True" Click="Close_Click" Width="90"/>
+      </StackPanel>
+    </StackPanel>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <GroupBox Header="1. Ausführbare Datei (MCP-Server)">
+          <StackPanel>
+            <TextBlock Text="Befehl für MCP-Clients (Hermes / Workbuddy / Codex):" Foreground="#A5B9C1"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="ExePathBox"/>
+              <Button Grid.Column="1" Content="Befehl kopieren" Click="CopyCommand_Click"/>
+            </Grid>
+          </StackPanel>
+        </GroupBox>
+
+        <GroupBox Header="2. Konfiguration für Hermes Agent">
+          <StackPanel>
+            <TextBlock Text="CLI-Befehl (im Terminal ausführen):" Foreground="#A5B9C1"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="HermesCliBox" Text="hermes mcp add wavebench --command &quot;...&quot; --args --mcp"/>
+              <Button Grid.Column="1" Content="CLI-Befehl kopieren" Click="CopyHermesCli_Click"/>
+            </Grid>
+          </StackPanel>
+        </GroupBox>
+
+        <GroupBox Header="3. Konfiguration für Workbuddy / Codex / Claude Desktop">
+          <StackPanel>
+            <TextBlock Text="JSON-Eintrag für 'mcpServers' (in settings.json oder config.json):" Foreground="#A5B9C1"/>
+            <TextBox x:Name="JsonConfigBox" Height="90" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"/>
+            <Button Content="JSON-Konfiguration kopieren" HorizontalAlignment="Right" Click="CopyJson_Click"/>
+          </StackPanel>
+        </GroupBox>
+
+        <GroupBox Header="4. Verfügbare KI-Audio-Werkzeuge (8 Tools)">
+          <TextBlock Foreground="#A5B9C1" TextWrapping="Wrap" LineHeight="20">
+            • scan_samples: Scannt Verzeichnisse nach Audiodateien, erkennt BPM und Taktlängen&#x0a;
+            • create_project: Erstellt neues Mehrspurprojekt mit Name, BPM und Samplerate&#x0a;
+            • add_track: Fügt neue Audiospuren mit Lautstärke und Panorama hinzu&#x0a;
+            • add_clip: Platziert Samples taktgenau auf Spuren (mit automatischer BPM-Streckung)&#x0a;
+            • set_track_effects: Steuert Gain, Equalizer, Kompressor, Filter und Limiter&#x0a;
+            • save_project: Speichert das Projekt als .wbproj Datei&#x0a;
+            • render_mixdown: Rendert das fertige Arrangement als WAV-Datei&#x0a;
+            • play_project: Startet oder stoppt das Playback direkt in dieser GUI
+          </TextBlock>
+        </GroupBox>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

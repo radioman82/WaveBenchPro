@@ -644,9 +644,10 @@ public partial class MainWindow : Window
             var provider = await Task.Run(() => new MultitrackWaveProvider(multitrack));
             if (version != playbackPreparationVersion) return;
             var range = Sequencer.GetPlaybackRange();
-            var start = range?.Start ?? 0;
-            if (start >= provider.FrameCount) throw new InvalidOperationException("Die Auswahl liegt hinter dem letzten Sample. Bitte einen Bereich mit Audio markieren.");
-            var count = Math.Min(range?.Count ?? provider.FrameCount, provider.FrameCount - start);
+            var cursorFrame = (long)Math.Max(0, Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate));
+            var start = range?.Start ?? (cursorFrame < provider.FrameCount ? cursorFrame : 0);
+            if (range.HasValue && start >= provider.FrameCount) throw new InvalidOperationException("Die Auswahl liegt hinter dem letzten Sample. Bitte einen Bereich mit Audio markieren.");
+            var count = Math.Min(range?.Count ?? (provider.FrameCount - start), provider.FrameCount - start);
             provider.ConfigurePlayback(start, count, range.HasValue || loopPlaybackEnabled);
             multitrackMixer = provider;
             multitrackPlaybackDocument = AudioDocument.FromSamples(new float[2], 2, multitrack.SampleRate);
@@ -1268,7 +1269,10 @@ public partial class MainWindow : Window
         if (MultitrackPanel.Visibility == Visibility.Visible) { PlayMultitrack_Click(sender, e); return; }
         if (document is null) return;
         if (isPlaying) { StopPlayback(); return; }
-        var selection = Waveform.GetSelection(); var start = selection?.StartSample ?? Waveform.CursorSample; var count = selection?.Length ?? document.FrameCount - start;
+        var selection = Waveform.GetSelection();
+        var start = selection?.StartSample ?? Waveform.CursorSample;
+        if (start >= document.FrameCount) start = 0;
+        var count = selection?.Length ?? (document.FrameCount - start);
         if (count <= 0) return;
         loopSelection = selection.HasValue || loopPlaybackEnabled;
         loopStartFrame = start;
@@ -2072,4 +2076,61 @@ public partial class MainWindow : Window
 
     private static string FormatTime(TimeSpan duration) => duration.TotalHours >= 1 ? duration.ToString(@"h\:mm\:ss\.fff") : duration.ToString(@"m\:ss\.fff");
     private static string ChannelText(int channels) => channels == 1 ? "Mono" : channels == 2 ? "Stereo" : $"{channels} Kanäle";
+
+    internal MultitrackProject CurrentMultitrackProject => multitrack;
+
+    internal void McpCreateProject(MultitrackProject project)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            projectWorkspace.SetProject(project);
+            selectedTrack = null;
+            RefreshMultitrack();
+            MultitrackView_Click(this, new RoutedEventArgs());
+            Title = $"WaveBench Pro - {project.Name} [MCP AI]";
+        });
+    }
+
+    internal void McpRefreshUi()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            RefreshMultitrack();
+            RefreshFileList();
+        });
+    }
+
+    internal void McpAddDocument(AudioDocument doc)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (!openDocuments.Contains(doc))
+            {
+                openDocuments.Add(doc);
+                RefreshFileList();
+            }
+        });
+    }
+
+    internal void McpPlay()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (!isPlaying) PlayMultitrack_Click(this, new RoutedEventArgs());
+        });
+    }
+
+    internal void McpStop()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (isPlaying) StopPlayback();
+        });
+    }
+
+    private void McpServerDialog_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new McpServerWindow { Owner = this };
+        window.ShowDialog();
+    }
 }

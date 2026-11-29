@@ -337,6 +337,8 @@
           <MenuItem Header="8 Blöcke (Standard)" Tag="8" Click="BlockBuffer_Click"/>
           <MenuItem Header="16 Blöcke" Tag="16" Click="BlockBuffer_Click"/>
         </MenuItem>
+        <Separator/>
+        <MenuItem Header="KI / _MCP-Server..." Click="McpServerDialog_Click"/>
       </MenuItem>
       <MenuItem Header="_Fenster" IsEnabled="False"/><MenuItem Header="_Hilfe"><MenuItem Header="Info zu WaveBench Pro" Click="About_Click"/></MenuItem>
     </Menu></Border>

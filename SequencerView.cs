@@ -294,6 +294,20 @@ public sealed class SequencerView : UserControl
                         return;
                     }
                     if (moving is not null) { mouseOffset = p.X - X(moving.StartFrame); CaptureMouse(); }
+                    else
+                    {
+                        var frame = (long)Math.Max(0, Math.Round(p.X / PixelsPerSecond * project.SampleRate));
+                        owner.PositionSeconds = frame / (double)project.SampleRate;
+                        owner.SeekRequested?.Invoke(frame);
+                        RefreshDrawing();
+                    }
+                }
+                else if (p.Y >= 28)
+                {
+                    var frame = (long)Math.Max(0, Math.Round(p.X / PixelsPerSecond * project.SampleRate));
+                    owner.PositionSeconds = frame / (double)project.SampleRate;
+                    owner.SeekRequested?.Invoke(frame);
+                    RefreshDrawing();
                 }
             };
             MouseMove += (_, e) =>

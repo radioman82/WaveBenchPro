@@ -12,7 +12,7 @@ public partial class App : Application
     private static extern bool AttachConsole(int dwProcessId);
     private const int ATTACH_PARENT_PROCESS = -1;
 
-    protected override async void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -29,30 +29,49 @@ public partial class App : Application
             a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("mcp", StringComparison.OrdinalIgnoreCase));
 
+        bool isHeadless = e.Args.Any(a =>
+            a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
+
         if (isMcp)
         {
             AttachConsole(ATTACH_PARENT_PROCESS);
-            try
+
+            MainWindow? mcpWindow = null;
+            if (!isHeadless)
             {
-                Console.Error.WriteLine("WaveBench Pro v0.4.0 (MCP Server Mode)");
-                Console.Error.WriteLine("Protokoll: JSON-RPC 2.0 ueber stdio");
-                using var server = new WaveBench.Mcp.McpServer();
-                await server.RunAsync();
+                mcpWindow = new MainWindow();
+                MainWindow = mcpWindow;
+                mcpWindow.Show();
+                mcpWindow.Activate();
             }
-            catch (Exception ex)
+
+            var server = new WaveBench.Mcp.McpServer(mcpWindow);
+
+            _ = System.Threading.Tasks.Task.Run(async () =>
             {
-                Console.Error.WriteLine($"MCP Server Error: {ex}");
-            }
-            finally
-            {
-                Shutdown(0);
-            }
+                try
+                {
+                    Console.Error.WriteLine("WaveBench Pro v0.4.0 (MCP Server Mode)");
+                    Console.Error.WriteLine("Protokoll: JSON-RPC 2.0 ueber stdio");
+                    await server.RunAsync();
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"MCP Server Error: {ex}");
+                }
+                finally
+                {
+                    server.Dispose();
+                    Dispatcher.Invoke(() => Shutdown(0));
+                }
+            });
+
             return;
         }
 
-        var mainWindow = new MainWindow();
-        MainWindow = mainWindow;
-        mainWindow.Show();
+        var guiWindow = new MainWindow();
+        MainWindow = guiWindow;
+        guiWindow.Show();
     }
 
     private static void LogCrash(string kind, Exception ex)
