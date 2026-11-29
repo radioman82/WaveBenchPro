@@ -42,7 +42,7 @@ Stable endpoint IDs/driver names and modes persist independently for input/outpu
 
 ## Build and packaging
 
-Version: v0.3.0-beta.2. global.json pins the SDK; packages.lock.json pins application dependency resolution.
+Version: v0.4.0. global.json pins the SDK; packages.lock.json pins application dependency resolution.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Portable.ps1

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 — 2026-11-29
+
+- **WaveBench MCP Server:** Integrated Model Context Protocol server (`WaveBench.Mcp.exe`) over `stdio` (JSON-RPC 2.0) exposing 8 tools for AI agents (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `get_project_summary`).
+- **Native Codec Integration:** Bundled 64-bit native codecs (FLAC, MP3 LAME, OGG Vorbis, Opus, libsndfile) for robust multi-format import/export.
+- **UNC Path Storage:** Supported loading and saving projects and samples directly from SMB/NAS network paths (`\\server\share\...`).
+- **UI & Workflow Polish:**
+  - Linear `RotaryKnob` adjustments with `Shift` key precision mode.
+  - Zoom centering anchored to the current waveform selection.
+  - High-performance Polyline waveform rendering.
+  - Track deletion directly via track header context menu (`Delete` key / menu).
+  - Dynamic parameter dialogs for VST3 plugins without native GUI.
+  - `File -> New Audio File` (`Ctrl+N`) for blank waveform editing.
+  - Automatic document activation when switching to EditView and double-click activation from the sample browser.
+- **Test Coverage:** All 333 automated unit tests passing (324 core DAW tests + 9 MCP server tests).
+
 ## 09A — project recovery and safe project workflows
 
 - Added recovery selection, verified source relinking and portable project saving.

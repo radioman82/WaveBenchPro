@@ -1,24 +1,29 @@
 # WaveBench Pro
 
-09A ergänzt Wiederherstellen/Verwerfen/Später, die geprüfte Neuzuordnung fehlender Quellen und **Projekt portabel speichern**. Format 3 erhält Ansichts-/Loop-Zustand und liest Format 2. Speichern ist transaktional und abbrechbar; Fehler lassen das bisherige Projekt und seine Datei bestehen. Details: [Projektformat](docs/ProjectFormat.md). Automatisierte Tests ersetzen keine visuelle GUI- oder echte Audiogeräte-Abnahme.
+WaveBench Pro v0.4.0 führt den **WaveBench MCP-Server** für KI-gestützte Musik- und Audioproduktion ein, bündelt **native Audio-Codecs** (MP3, OGG, FLAC, Opus), unterstützt UNC-Netzwerkpfade (NAS/Shares) und bietet verfeinerte Editing-Workflows. Format 3 erhält Ansichts-/Loop-Zustand und liest Format 2. Speichern ist transaktional und abbrechbar. Details: [Projektformat](docs/ProjectFormat.md).
 
 [English](README.md) · [Bedienung](docs/UserGuide.md) · [Architektur](docs/Architecture.md)
 
-Windows-Audioeditor mit klassischer Wellenformansicht und Mehrspur-Sequenzer. Entwickelt mit C#, WPF, .NET 9 und NAudio.
+Windows-Audioeditor und Mehrspur-Sequenzer mit integrierter KI-MCP-Schnittstelle. Entwickelt mit C#, WPF, .NET 9 und NAudio.
 
 ![Wellenformansicht](docs/images/editor.png)
 
 ## Download und Start
 
-Der Kandidat **v0.3.0-beta.3** ist ein unsignierter Entwurf. Abnahme und Prüfung der Drittanbieterbedingungen stehen aus. Ältere Entwicklungsstände stehen bei [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
+Das Release **v0.4.0** steht als portables Paket bereit. Siehe [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
 
-Das portable ZIP vollständig in einen beschreibbaren Ordner entpacken und **WaveBenchPro.exe** starten. Begleitdateien und Lizenzhinweise zusammenlassen. Die .NET-Laufzeit ist enthalten; zum Start wird kein SDK benötigt. Die Builds sind derzeit nicht signiert.
+Das portable ZIP vollständig in einen beschreibbaren Ordner entpacken und **WaveBenchPro.exe** (GUI) oder **WaveBench.Mcp.exe** (MCP Server) starten. Begleitende native DLLs und Lizenzhinweise zusammenlassen. Die .NET-Laufzeit ist enthalten; zum Start wird kein SDK benötigt. Die Builds sind derzeit nicht signiert.
 
-**Plattform:** Windows 11 x64 mit funktionierendem WASAPI-Audiogerät. Speicher- und Platzbedarf hängen vom Material und den Effekten ab. Die experimentelle Vorbereitung kann bis zu 16 GiB gemeinsamen Disk-Cache nutzen.
+**Plattform:** Windows 11 x64 mit funktionierendem WASAPI-Audiogerät. Speicher- und Platzbedarf hängen vom Material und den Effekten ab.
 
 ## Funktionen
 
+- **WaveBench MCP-Server:** Integrierter Model Context Protocol Server über `stdio` (JSON-RPC 2.0) mit 8 Produktions-Tools (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `get_project_summary`).
+- **Native Audio-Codecs:** Vorab gebündelte 64-Bit Codecs für MP3 (LAME), Ogg Vorbis, FLAC, Opus und libsndfile.
+- **UNC-Pfad-Unterstützung:** Projekte und Samples direkt von SMB/NAS-Freigaben (`\\server\share\...`) laden und speichern.
 - Auswahl, Ausschneiden, Kopieren, Einfügen, Löschen, Undo/Redo und Auswahl-Schleifen.
+- Datei -> Neue Audiodatei (`Strg+N`) für leere Audio-Puffer, schnelle EditView-Umschaltung und Doppelklick auf Samples.
+- Lineare Drehregler mit `Shift`-Präzisionsmodus, zoom-zentrierte Selektion und optimiertes Polyline-Rendering.
 - WAV-Zugriff in Blöcken mit Wellenformanalyse im Hintergrund und WAV-Export.
 - Wellenform/Spektrogramm und getrennte horizontale/vertikale Zoomtasten mit Reset.
 - Stereo-Pegelanzeige mit Peak, RMS, Peak-Hold und Clipping.

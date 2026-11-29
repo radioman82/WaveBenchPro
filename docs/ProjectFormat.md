@@ -1,6 +1,6 @@
 # WaveBench-Projektformat (`.wbproj`)
 
-WaveBench Pro 0.3 speichert Mehrspurprojekte als UTF-8-JSON. Das Format ist
+WaveBench Pro 0.4 speichert Mehrspurprojekte als UTF-8-JSON. Das Format ist
 Version **3**. Version 2 wird weiterhin gelesen und beim nächsten Speichern migriert. Unbekannte Felder und
 neuere Versionen werden absichtlich abgelehnt, damit Daten nicht unbemerkt
 beim nächsten Speichern verloren gehen.
