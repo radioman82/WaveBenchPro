@@ -1,13 +1,21 @@
 using System;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 
 namespace WellenEditor;
 
 public partial class App : Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AttachConsole(int dwProcessId);
+    private const int ATTACH_PARENT_PROCESS = -1;
+
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
         // Absturzursache protokollieren statt still zu sterben: in Datei + Debug-Ausgabe.
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             LogCrash("AppDomain.UnhandledException", (Exception)args.ExceptionObject);
@@ -16,6 +24,35 @@ public partial class App : Application
             LogCrash("DispatcherUnhandledException", args.Exception);
             args.Handled = true; // verhindert sofortigen Absturz, damit der Dialog lesbar bleibt
         };
+
+        bool isMcp = e.Args.Any(a =>
+            a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
+            a.Equals("mcp", StringComparison.OrdinalIgnoreCase));
+
+        if (isMcp)
+        {
+            AttachConsole(ATTACH_PARENT_PROCESS);
+            try
+            {
+                Console.Error.WriteLine("WaveBench Pro v0.4.0 (MCP Server Mode)");
+                Console.Error.WriteLine("Protokoll: JSON-RPC 2.0 ueber stdio");
+                using var server = new WaveBench.Mcp.McpServer();
+                await server.RunAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"MCP Server Error: {ex}");
+            }
+            finally
+            {
+                Shutdown(0);
+            }
+            return;
+        }
+
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+        mainWindow.Show();
     }
 
     private static void LogCrash(string kind, Exception ex)
