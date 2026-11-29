@@ -103,6 +103,7 @@ public partial class MainWindow : Window
         PreviewMouseMove += FileList_PreviewMouseMove;
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
         Sequencer.TrackSelected += track => selectedTrack = track;
+        Sequencer.ClipOpenRequested += doc => { ActivateDocument(doc); EditView_Click(this, new RoutedEventArgs()); };
         Sequencer.ViewChanged += () => { if (!isPlaying && !projectWorkspace.IsBusy) multitrackDirty = true; };
         Sequencer.EffectsRequested += track =>
         {
@@ -413,15 +414,24 @@ public partial class MainWindow : Window
     private void EditView_Click(object sender, RoutedEventArgs e)
     {
         StopPlayback();
-        if (document == null && openDocuments.Count > 0)
+        if (selectedTrack?.Clips.FirstOrDefault()?.Source is { } trackDoc)
+        {
+            ActivateDocument(trackDoc);
+        }
+        else if (document == null && openDocuments.Count > 0)
         {
             var targetIndex = Math.Clamp(FileList.SelectedIndex >= 0 ? FileList.SelectedIndex : 0, 0, openDocuments.Count - 1);
             ActivateDocument(openDocuments[targetIndex]);
+        }
+        else if (document != null)
+        {
+            ActivateDocument(document);
         }
         EditorPanel.Visibility = Visibility.Visible;
         MultitrackPanel.Visibility = Visibility.Collapsed;
         EditViewButton.Style = (Style)FindResource("ViewTabActiveButton");
         MultitrackViewButton.Style = (Style)FindResource("TabSelectButton");
+        Waveform.InvalidateVisual();
         UpdateSelectionText();
     }
 
@@ -893,7 +903,6 @@ public partial class MainWindow : Window
         Waveform.SetPeakCache(documentToActivate.PeakCache);
         Waveform.SetSpectrogram(documentToActivate.Spectrogram);
         if (SpectrogramMenuItem.IsChecked) documentToActivate.RequestSpectrogram();
-        EmptyEditorOverlay.Visibility = Visibility.Collapsed;
         RefreshDocumentTabs();
         RefreshDocumentInfo();
         RefreshFileList();
@@ -1085,7 +1094,6 @@ public partial class MainWindow : Window
         {
             document = null;
             Waveform.SetAudio(Array.Empty<float>(), 1, 44100);
-            EmptyEditorOverlay.Visibility = Visibility.Visible;
             RefreshDocumentTabs();
             StartText.Content = "Start: —";
             EndText.Content = "Ende: —";

@@ -411,22 +411,10 @@
               <TextBlock x:Name="ViewRangeText" Grid.Column="1" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" Margin="8,0" VerticalAlignment="Center"/>
             </Grid>
           </Border>
-          <Grid>
-            <DockPanel LastChildFill="True">
-              <local:WaveformView x:Name="Waveform" ContextMenu="{StaticResource WaveformContextMenu}" SelectionChanged="Waveform_SelectionChanged" ViewportChanged="Waveform_ViewportChanged"/>
-              <ScrollBar x:Name="WaveformScrollBar" DockPanel.Dock="Bottom" Orientation="Horizontal" Minimum="0" Visibility="Collapsed" ValueChanged="WaveformScrollBar_ValueChanged" SmallChange="1000" LargeChange="10000"/>
-            </DockPanel>
-            <Grid x:Name="EmptyEditorOverlay" Background="{StaticResource WaveSurface}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="Keine Audiodatei geöffnet" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Text}" HorizontalAlignment="Center" Margin="0,0,0,12"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                  <Button Style="{StaticResource ClassicButton}" Content="Audiodatei öffnen (Strg+O)" Padding="14,6" Margin="0,0,8,0" Click="Open_Click"/>
-                  <Button Style="{StaticResource ClassicButton}" Content="Neue Audiodatei (Strg+N)" Padding="14,6" Click="NewDocument_Click"/>
-                </StackPanel>
-                <TextBlock Text="Oder Audiodatei per Drag &amp; Drop hier ablegen" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-              </StackPanel>
-            </Grid>
-          </Grid>
+          <DockPanel LastChildFill="True">
+            <ScrollBar x:Name="WaveformScrollBar" DockPanel.Dock="Bottom" Orientation="Horizontal" Minimum="0" Visibility="Collapsed" ValueChanged="WaveformScrollBar_ValueChanged" SmallChange="1000" LargeChange="10000"/>
+            <local:WaveformView x:Name="Waveform" ContextMenu="{StaticResource WaveformContextMenu}" SelectionChanged="Waveform_SelectionChanged" ViewportChanged="Waveform_ViewportChanged"/>
+          </DockPanel>
         </DockPanel>
       </Border>
       <Border x:Name="MultitrackPanel" Grid.Column="2" Visibility="Collapsed" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource WaveSurface}" ClipToBounds="True">

@@ -33,6 +33,7 @@ public sealed class SequencerView : UserControl
     public event Action<MultitrackTrack>? TrackSelected;
     public event Action<MultitrackTrack>? RemoveTrackRequested;
     public event Action<MultitrackTrack>? EffectsRequested;
+    public event Action<AudioDocument>? ClipOpenRequested;
     internal void CaptureProjectView()
     {
         if (project is null) return;
@@ -286,6 +287,12 @@ public sealed class SequencerView : UserControl
                 {
                     var track = project.Tracks[row]; owner.TrackSelected?.Invoke(track);
                     moving = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.Source.Duration.TotalSeconds * c.DurationScale * PixelsPerSecond);
+                    if (e.ClickCount == 2 && moving is not null)
+                    {
+                        owner.ClipOpenRequested?.Invoke(moving.Source);
+                        e.Handled = true;
+                        return;
+                    }
                     if (moving is not null) { mouseOffset = p.X - X(moving.StartFrame); CaptureMouse(); }
                 }
             };

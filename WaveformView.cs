@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -232,6 +232,12 @@ public sealed class WaveformView : FrameworkElement
         ViewportChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    {
+        base.OnRenderSizeChanged(sizeInfo);
+        InvalidateBaseDrawing();
+    }
+
     protected override void OnRender(DrawingContext context)
     {
         base.OnRender(context);
@@ -242,7 +248,9 @@ public sealed class WaveformView : FrameworkElement
             baseDrawingInvalid = false;
         }
         context.DrawDrawing(cachedBaseDrawing);
-        if (FrameCount == 0 || ActualWidth < 2 || ActualHeight < 2) return;
+        var effectiveWidth = ActualWidth > 0 ? ActualWidth : RenderSize.Width;
+        var effectiveHeight = ActualHeight > 0 ? ActualHeight : RenderSize.Height;
+        if (FrameCount == 0 || effectiveWidth < 2 || effectiveHeight < 2) return;
         var plot = GetPlotBounds();
         DrawSelection(context, plot);
         DrawHover(context, plot);
@@ -256,7 +264,9 @@ public sealed class WaveformView : FrameworkElement
         {
             var bounds = new Rect(new Point(), RenderSize);
             context.DrawRectangle(new SolidColorBrush(Color.FromRgb(16, 22, 28)), null, bounds);
-            if (FrameCount == 0 || ActualWidth < 2 || ActualHeight < 2)
+            var effectiveWidth = ActualWidth > 0 ? ActualWidth : bounds.Width;
+            var effectiveHeight = ActualHeight > 0 ? ActualHeight : bounds.Height;
+            if (FrameCount == 0 || effectiveWidth < 2 || effectiveHeight < 2)
             {
                 DrawCenteredText(context, "Hier erscheint die Wellenform", bounds, Color.FromRgb(122, 145, 158));
             }
@@ -578,7 +588,12 @@ public sealed class WaveformView : FrameworkElement
         context.DrawText(text, new Point(bounds.Left + (bounds.Width - text.Width) / 2, bounds.Top + (bounds.Height - text.Height) / 2));
     }
 
-    private Rect GetPlotBounds() => new(46, 22, Math.Max(1, ActualWidth - 48), Math.Max(1, ActualHeight - 24));
+    private Rect GetPlotBounds()
+    {
+        var w = ActualWidth > 0 ? ActualWidth : RenderSize.Width;
+        var h = ActualHeight > 0 ? ActualHeight : RenderSize.Height;
+        return new Rect(46, 22, Math.Max(1, w - 48), Math.Max(1, h - 24));
+    }
     private int FrameAt(double x)
     {
         var plot = GetPlotBounds();
