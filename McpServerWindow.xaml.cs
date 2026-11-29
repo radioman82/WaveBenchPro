@@ -1,27 +1,38 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Windows;
 
 namespace WellenEditor
 {
     public partial class McpServerWindow : Window
     {
-        private readonly string _exePath;
+        private const string ExamplePath = @"C:\Pfad\zu\WaveBenchPro.exe";
+        private readonly string _actualPath;
 
         public McpServerWindow()
         {
             InitializeComponent();
 
-            _exePath = Environment.ProcessPath 
-                       ?? Process.GetCurrentProcess().MainModule?.FileName 
-                       ?? Path.Combine(AppContext.BaseDirectory, "WaveBenchPro.exe");
+            _actualPath = Environment.ProcessPath 
+                          ?? Process.GetCurrentProcess().MainModule?.FileName 
+                          ?? Path.Combine(AppContext.BaseDirectory, "WaveBenchPro.exe");
 
-            ExePathBox.Text = $"\"{_exePath}\" --mcp";
-            HermesCliBox.Text = $"hermes mcp add wavebench --command \"{_exePath}\" --args --mcp";
+            UpdateDisplayPaths(ExamplePath);
+        }
 
-            var escapedPath = _exePath.Replace("\\", "\\\\");
+        private void PathToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            var useLocal = UseLocalPathCheckBox.IsChecked == true;
+            UpdateDisplayPaths(useLocal ? _actualPath : ExamplePath);
+        }
+
+        private void UpdateDisplayPaths(string exePath)
+        {
+            ExePathBox.Text = $"\"{exePath}\" --mcp";
+            HermesCliBox.Text = $"hermes mcp add wavebench --command \"{exePath}\" --args --mcp";
+
+            var escapedPath = exePath.Replace("\\", "\\\\");
             JsonConfigBox.Text = $"{{\n  \"wavebench\": {{\n    \"command\": \"{escapedPath}\",\n    \"args\": [\"--mcp\"]\n  }}\n}}";
         }
 

@@ -59,6 +59,7 @@
               <TextBox x:Name="ExePathBox"/>
               <Button Grid.Column="1" Content="Befehl kopieren" Click="CopyCommand_Click"/>
             </Grid>
+            <CheckBox x:Name="UseLocalPathCheckBox" Content="Aktuellen lokalen Pfad einsetzen (Standard: neutraler Beispielpfad)" Foreground="#A5B9C1" Margin="2,6,0,2" Checked="PathToggle_Changed" Unchecked="PathToggle_Changed"/>
           </StackPanel>
         </GroupBox>
 
