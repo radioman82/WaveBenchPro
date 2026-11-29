@@ -1,0 +1,259 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
+using NAudio.Wave;
+using WaveBench.Mcp;
+using Xunit;
+
+namespace WaveBench.Mcp.Tests
+{
+    /// <summary>Tests treiben den Server über das echte stdio-Wire-Format (JSON-RPC Zeilen).</summary>
+    public sealed class McpServerTests : IDisposable
+    {
+        private static readonly JsonSerializerOptions Json = new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        };
+
+        private readonly string _directory;
+
+        public McpServerTests()
+        {
+            _directory = Path.Combine(Path.GetTempPath(), "wavebench-mcp-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_directory);
+        }
+
+        public void Dispose()
+        {
+            try { Directory.Delete(_directory, true); } catch { }
+        }
+
+        private string Sample(string name, int frames = 11025, float amplitude = .25f)
+        {
+            var path = Path.Combine(_directory, name);
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            using var writer = new WaveFileWriter(path, WaveFormat.CreateIeeeFloatWaveFormat(44100, 1));
+            var samples = Enumerable.Range(0, frames).Select(i => (float)(amplitude * Math.Sin(i * .05))).ToArray();
+            writer.WriteSamples(samples, 0, samples.Length);
+            return path;
+        }
+
+        private static async Task<JsonDocument> CallAsync(McpServer server, string json)
+        {
+            var request = JsonSerializer.Deserialize<JsonRpcRequest>(json, Json);
+            Assert.NotNull(request);
+            var response = await server.HandleRequest(request!);
+            var wire = JsonSerializer.Serialize(response, Json);
+            return JsonDocument.Parse(wire);
+        }
+
+        private static Task<JsonDocument> ToolAsync(McpServer server, string name, object arguments, string id = "1")
+            => CallAsync(server, JsonSerializer.Serialize(new
+            {
+                jsonrpc = "2.0",
+                id,
+                method = "tools/call",
+                @params = new { name, arguments }
+            }, Json));
+
+        private static string Text(JsonElement response)
+        {
+            var content = response.GetProperty("result").GetProperty("content")[0];
+            return content.GetProperty("text").GetString()!;
+        }
+
+        private static JsonDocument Payload(JsonElement response) => JsonDocument.Parse(Text(response));
+
+        private static bool IsError(JsonElement response)
+            => response.GetProperty("result").TryGetProperty("isError", out var flag) && flag.GetBoolean();
+
+        [Fact]
+        public async Task InitializeHandshakeExposesProtocolAndToolsCapability()
+        {
+            using var server = new McpServer();
+            using var doc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":\"init-1\",\"method\":\"initialize\",\"params\":{}}");
+            var root = doc.RootElement;
+            Assert.Equal("2.0", root.GetProperty("jsonrpc").GetString());
+            Assert.Equal("init-1", root.GetProperty("id").GetString());
+            Assert.Equal("2024-11-05", root.GetProperty("result").GetProperty("protocolVersion").GetString());
+            Assert.True(root.GetProperty("result").GetProperty("capabilities").TryGetProperty("tools", out _));
+            Assert.Equal("WaveBench.Mcp", root.GetProperty("result").GetProperty("serverInfo").GetProperty("name").GetString());
+        }
+
+        [Fact]
+        public async Task ToolsListContainsAllEightToolsWithSchemas()
+        {
+            using var server = new McpServer();
+            using var doc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":\"list-1\",\"method\":\"tools/list\"}");
+            var tools = doc.RootElement.GetProperty("result").GetProperty("tools");
+            var names = tools.EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToArray();
+            Assert.Equal(new[]
+            {
+                "scan_samples", "create_project", "add_track", "add_clip",
+                "set_track_effects", "save_project", "render_mixdown", "get_project_summary"
+            }, names);
+            foreach (var tool in tools.EnumerateArray())
+            {
+                Assert.False(string.IsNullOrWhiteSpace(tool.GetProperty("description").GetString()));
+                Assert.Equal("object", tool.GetProperty("inputSchema").GetProperty("type").GetString());
+            }
+        }
+
+        [Fact]
+        public async Task UnknownMethodProducesJsonRpcMethodNotFound()
+        {
+            using var server = new McpServer();
+            using var doc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":\"err-1\",\"method\":\"does/not/exist\"}");
+            Assert.Equal(-32601, doc.RootElement.GetProperty("error").GetProperty("code").GetInt32());
+        }
+
+        [Fact]
+        public async Task AddTrackWithoutProjectIsReportedAsToolError()
+        {
+            using var server = new McpServer();
+            using var doc = await ToolAsync(server, "add_track", new { name = "Drums" });
+            Assert.True(IsError(doc.RootElement));
+            Assert.Contains("create_project", Text(doc.RootElement));
+        }
+
+        [Fact]
+        public async Task ScanSamplesReturnsMetadataForAudioFiles()
+        {
+            Sample("kick.wav");
+            Sample("sub" + Path.DirectorySeparatorChar + "bass.wav");
+            using var server = new McpServer();
+
+            using var recursive = await ToolAsync(server, "scan_samples", new { directory = _directory });
+            using var payload = Payload(recursive.RootElement);
+            Assert.Equal(2, payload.RootElement.GetProperty("count").GetInt32());
+            var file = payload.RootElement.GetProperty("files")[0];
+            Assert.Equal(44100, file.GetProperty("sample_rate").GetInt32());
+            Assert.Equal(1, file.GetProperty("channels").GetInt32());
+            Assert.Equal(.25, file.GetProperty("duration_seconds").GetDouble(), 3);
+
+            using var flat = await ToolAsync(server, "scan_samples", new { directory = _directory, recursive = false });
+            using var flatPayload = Payload(flat.RootElement);
+            Assert.Equal(1, flatPayload.RootElement.GetProperty("count").GetInt32());
+        }
+
+        [Fact]
+        public async Task ScanSamplesRejectsMissingDirectory()
+        {
+            using var server = new McpServer();
+            using var doc = await ToolAsync(server, "scan_samples", new { directory = Path.Combine(_directory, "fehlt") });
+            Assert.True(IsError(doc.RootElement));
+        }
+
+        [Fact]
+        public async Task HitProductionFlowSavesProjectAndRendersValidWave()
+        {
+            var drums = Sample("drums.wav");
+            var bass = Sample("bass.wav");
+            using var server = new McpServer();
+
+            using (var created = await ToolAsync(server, "create_project", new { name = "McpHit", bpm = 120.0, sample_rate = 44100 }))
+            {
+                Assert.False(IsError(created.RootElement));
+                Assert.Contains("McpHit", Text(created.RootElement));
+            }
+
+            using var drumsTrackDoc = await ToolAsync(server, "add_track", new { name = "Drums", gain = .8, pan = -.25 });
+            using var drumsTrack = Payload(drumsTrackDoc.RootElement);
+            var drumsId = drumsTrack.RootElement.GetProperty("track_id").GetString()!;
+            Assert.True(Guid.TryParse(drumsId, out _));
+
+            using var bassTrackDoc = await ToolAsync(server, "add_track", new { name = "Bass" });
+            using var bassTrack = Payload(bassTrackDoc.RootElement);
+            var bassId = bassTrack.RootElement.GetProperty("track_id").GetString()!;
+
+            using var clipDoc = await ToolAsync(server, "add_clip", new { track_id = drumsId, audio_path = drums, start_bar = 1.0 });
+            using var clip = Payload(clipDoc.RootElement);
+            Assert.True(Guid.TryParse(clip.RootElement.GetProperty("clip_id").GetString(), out _));
+            Assert.Equal(0, clip.RootElement.GetProperty("start_frame").GetInt64());
+
+            // Takt 5 bei 120 BPM in 4/4 => Beat 16 => 16 * 22050 Frames
+            using var lateClipDoc = await ToolAsync(server, "add_clip", new { track_id = bassId, audio_path = bass, start_bar = 5.0, duration_scale = 1.5 });
+            using var lateClip = Payload(lateClipDoc.RootElement);
+            Assert.Equal(352800, lateClip.RootElement.GetProperty("start_frame").GetInt64());
+            Assert.Equal(1.5, lateClip.RootElement.GetProperty("duration_scale").GetDouble(), 3);
+
+            using var fxDoc = await ToolAsync(server, "set_track_effects", new
+            {
+                track_id = drumsId,
+                effects = new object[]
+                {
+                    new { kind = "Equalizer", settings = new { frequency = 3200.0, q = 1.2, gain_db = 3.0 } },
+                    new { kind = "Compressor", settings = new { threshold_db = -12.0, ratio = 3.0, attack_ms = 5.0, release_ms = 80.0, makeup_db = 2.0 } },
+                    new { kind = "Limiter", enabled = false }
+                }
+            });
+            using var fx = Payload(fxDoc.RootElement);
+            Assert.Equal(3, fx.RootElement.GetProperty("effect_count").GetInt32());
+
+            var projectPath = Path.Combine(_directory, "hit.wbproj");
+            using (var saved = await ToolAsync(server, "save_project", new { file_path = projectPath }))
+                Assert.False(IsError(saved.RootElement));
+            Assert.True(File.Exists(projectPath));
+
+            var mixdownPath = Path.Combine(_directory, "hit.wav");
+            using (var rendered = await ToolAsync(server, "render_mixdown", new { output_path = mixdownPath }))
+            {
+                Assert.False(IsError(rendered.RootElement));
+                using var info = Payload(rendered.RootElement);
+                Assert.Equal(44100, info.RootElement.GetProperty("sample_rate").GetInt32());
+                Assert.True(info.RootElement.GetProperty("file_size_bytes").GetInt64() > 44);
+            }
+
+            Assert.True(File.Exists(mixdownPath));
+            using (var reader = new WaveFileReader(mixdownPath))
+            {
+                Assert.Equal(2, reader.WaveFormat.Channels);
+                Assert.Equal(44100, reader.WaveFormat.SampleRate);
+                Assert.True(reader.TotalTime.TotalSeconds >= 8.2);
+                var allBytes = File.ReadAllBytes(mixdownPath);
+                Assert.Contains(allBytes.Skip(44), b => b != 0);
+            }
+
+            using var summaryDoc = await ToolAsync(server, "get_project_summary", new { });
+            using var summary = Payload(summaryDoc.RootElement);
+            Assert.Equal(120.0, summary.RootElement.GetProperty("bpm").GetDouble());
+            Assert.Equal(2, summary.RootElement.GetProperty("track_count").GetInt32());
+            var summaryDrums = summary.RootElement.GetProperty("tracks")[0];
+            Assert.Equal("Drums", summaryDrums.GetProperty("name").GetString());
+            Assert.Equal(1, summaryDrums.GetProperty("clips").GetArrayLength());
+            Assert.Equal(3, summaryDrums.GetProperty("effects").GetArrayLength());
+            Assert.Equal(5.0, summary.RootElement.GetProperty("tracks")[1].GetProperty("clips")[0].GetProperty("start_bar").GetDouble(), 3);
+        }
+
+        [Fact]
+        public async Task AddClipRejectsUnknownTrackAndMissingFile()
+        {
+            var sample = Sample("loop.wav");
+            using var server = new McpServer();
+            await ToolAsync(server, "create_project", new { name = "Fehlerfaelle" });
+            using var trackDoc = await ToolAsync(server, "add_track", new { name = "Lead" });
+            using var track = Payload(trackDoc.RootElement);
+            var trackId = track.RootElement.GetProperty("track_id").GetString()!;
+
+            using var unknownTrack = await ToolAsync(server, "add_clip", new { track_id = Guid.NewGuid().ToString(), audio_path = sample, start_bar = 1.0 });
+            Assert.True(IsError(unknownTrack.RootElement));
+
+            using var missingFile = await ToolAsync(server, "add_clip", new { track_id = trackId, audio_path = Path.Combine(_directory, "gibts-nicht.wav"), start_bar = 1.0 });
+            Assert.True(IsError(missingFile.RootElement));
+        }
+
+        [Fact]
+        public async Task SummaryWithoutProjectIsFriendly()
+        {
+            using var server = new McpServer();
+            using var doc = await ToolAsync(server, "get_project_summary", new { });
+            using var payload = Payload(doc.RootElement);
+            Assert.Contains("Kein aktives Projekt", payload.RootElement.GetProperty("message").GetString());
+        }
+    }
+}

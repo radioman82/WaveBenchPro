@@ -22,6 +22,7 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <DebugType>embedded</DebugType>
     <PublishReadyToRun>true</PublishReadyToRun>
+    <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
   </PropertyGroup>
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
@@ -30,14 +31,22 @@
     <DefineConstants>$(DefineConstants);BETA_PROFILE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="**\*.cs" Exclude="tests\**\*.cs;benchmarks\**\*.cs;.tooling\**\*.cs;obj\**\*.cs;bin\**\*.cs" />
+    <Compile Include="**\*.cs" Exclude="tests\**\*.cs;benchmarks\**\*.cs;.tooling\**\*.cs;obj\**\*.cs;bin\**\*.cs;WaveBench.Mcp\**\*.cs" />
     <InternalsVisibleTo Include="WellenEditor.Tests" />
+    <InternalsVisibleTo Include="WaveBench.Mcp" />
     <PackageReference Include="NAudio" Version="3.3.0" />
     <PackageReference Include="NAudio.Asio" Version="3.3.0" />
     <PackageReference Include="NAudio.Vst3" Version="3.3.0" />
     <PackageReference Include="NAudio.Lame" Version="2.1.0" />
     <PackageReference Include="NAudio.SoundFile" Version="3.3.0" />
     <PackageReference Include="org.sndfile.runtime.win-x64" Version="1.2.2" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(BetaProfile)' != 'true'">
+    <None Include="NativeCodecs\*.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>%(Filename)%(Extension)</Link>
+    </None>
   </ItemGroup>
   <Target Name="PublishReplaceableWindowsCodecs" BeforeTargets="_ComputeFilesToBundle"
           Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(BetaProfile)' != 'true'">

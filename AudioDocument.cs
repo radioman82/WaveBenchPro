@@ -60,7 +60,29 @@ public sealed class AudioDocument : IDisposable
         IsModified = false;
     }
 
-    public string SourcePath { get; private set; }
+    private string sourcePath = string.Empty;
+    private long? sourceLengthAtOpen;
+    private DateTime? sourceWriteAtOpen;
+    public string SourcePath
+    {
+        get => sourcePath;
+        private set
+        {
+            sourcePath = value;
+            var info = string.IsNullOrWhiteSpace(value) ? null : new FileInfo(value);
+            sourceLengthAtOpen = info?.Exists == true ? info.Length : null;
+            sourceWriteAtOpen = info?.Exists == true ? info.LastWriteTimeUtc : null;
+        }
+    }
+    internal bool OriginalSourceChanged
+    {
+        get
+        {
+            if (sourceLengthAtOpen is null) return false;
+            var info = new FileInfo(SourcePath);
+            return !info.Exists || info.Length != sourceLengthAtOpen || info.LastWriteTimeUtc != sourceWriteAtOpen;
+        }
+    }
     /// <summary>
     /// Vollständige Samples für Bearbeitung und Export. Bei einer gestreamten WAV-Datei
     /// wird erst beim expliziten Bearbeitungszugriff materialisiert.
@@ -82,7 +104,9 @@ public sealed class AudioDocument : IDisposable
     internal SpectrogramCache? Spectrogram { get; private set; }
     internal event EventHandler? SpectrogramReady;
     public string DisplayName { get; set; }
-    public bool IsModified { get; private set; }
+    private bool modified;
+    internal long ContentVersion { get; private set; }
+    public bool IsModified { get => modified; private set { modified = value; if (value) ContentVersion++; } }
     public int Channels { get; }
     public int SampleRate { get; }
     public int? OriginalWaveBitsPerSample { get; private set; }
@@ -98,6 +122,14 @@ public sealed class AudioDocument : IDisposable
         if (samples.Length == 0) throw new InvalidDataException("Die Audiodatei enthält keine Samples.");
         if (samples.Length % channels != 0) throw new ArgumentException("Die Sample-Anzahl ist kein Vielfaches der Kanalanzahl.", nameof(samples));
         return new AudioDocument(sourcePath ?? string.Empty, samples, channels, sampleRate);
+    }
+
+    /// <summary>Erzeugt ein leeres, bearbeitbares Dokument (z. B. für „Neue Audiodatei“).</summary>
+    public static AudioDocument CreateEmpty(int channels = 2, int sampleRate = 44100, string? sourcePath = null)
+    {
+        if (channels < 1) throw new ArgumentOutOfRangeException(nameof(channels));
+        if (sampleRate < 1) throw new ArgumentOutOfRangeException(nameof(sampleRate));
+        return new AudioDocument(sourcePath ?? string.Empty, Array.Empty<float>(), channels, sampleRate);
     }
 
     internal static AudioDocument FromSamplesForSnapshotTest(float[] samples, int channels, int sampleRate, Func<float[], string> snapshotWriter)
@@ -356,6 +388,11 @@ public sealed class AudioDocument : IDisposable
     internal IAudioSource OpenBlockSource() => IsStreaming
         ? CreateSegmentedSource()
         : new MemoryAudioSource(samples, Channels, SampleRate);
+
+    // Project saves retain immutable memory/segment state before their first await.
+    internal IAudioSource CaptureProjectSource() => IsStreaming
+        ? CreateSegmentedSource()
+        : new MemoryAudioSource(samples.ToArray(), Channels, SampleRate);
 
     private void SaveStreamingUndo()
     {

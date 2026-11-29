@@ -161,7 +161,7 @@ internal sealed class VstPluginDialog : Window
         var mainGrid = new Grid();
         mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
+        mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(460), MinWidth = 420 });
 
         // VST Editor Host
         var host = new VstEditorHost(view!, scale);
@@ -289,53 +289,104 @@ internal sealed class VstPluginDialog : Window
         };
         valueText.Text = param.DisplayValue;
 
-        var slider = new Slider
-        {
-            Minimum = 0,
-            Maximum = 1,
-            Height = 24,
-            VerticalAlignment = VerticalAlignment.Center,
-            Value = param.NormalizedValue
-        };
-
-        var format = GetFormat(param);
-        slider.ValueChanged += (_, _) =>
-        {
-            if (updating) return;
-            param.NormalizedValue = slider.Value;
-            valueText.Text = param.DisplayValue;
-            UpdateState();
-        };
-
-        updaters.Add(() =>
-        {
-            updating = true;
-            slider.Value = param.NormalizedValue;
-            valueText.Text = param.DisplayValue;
-            updating = false;
-        });
-
-        var label = new TextBlock { Text = param.Title, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0), MinWidth = 120 };
         var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var label = new TextBlock
+        {
+            Text = param.Title,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = param.Title
+        };
+
+        FrameworkElement control;
+        if (param.StepCount == 1)
+        {
+            // Zweistufiger Parameter (Bypass, On/Off) – Schalter statt Slider.
+            var toggle = new CheckBox
+            {
+                IsChecked = param.NormalizedValue >= 0.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                Content = param.NormalizedValue >= 0.5 ? "Ein" : "Aus"
+            };
+            toggle.Click += (_, _) =>
+            {
+                if (updating) return;
+                param.NormalizedValue = toggle.IsChecked == true ? 1 : 0;
+                toggle.Content = toggle.IsChecked == true ? "Ein" : "Aus";
+                valueText.Text = param.DisplayValue;
+                UpdateState();
+            };
+            updaters.Add(() =>
+            {
+                updating = true;
+                toggle.IsChecked = param.NormalizedValue >= 0.5;
+                toggle.Content = toggle.IsChecked == true ? "Ein" : "Aus";
+                valueText.Text = param.DisplayValue;
+                updating = false;
+            });
+            control = toggle;
+        }
+        else if (param.StepCount > 1 && param.StepCount <= 12)
+        {
+            // Diskretes Modell (Filtertyp, Qualität) – Dropdown statt Slider.
+            var combo = new ComboBox { Height = 24, VerticalAlignment = VerticalAlignment.Center };
+            for (var step = 0; step <= param.StepCount; step++) combo.Items.Add(step.ToString());
+            combo.SelectedIndex = (int)Math.Clamp(Math.Round(param.NormalizedValue * param.StepCount), 0, param.StepCount);
+            combo.SelectionChanged += (_, _) =>
+            {
+                if (updating || combo.SelectedIndex < 0) return;
+                param.NormalizedValue = (double)combo.SelectedIndex / param.StepCount;
+                valueText.Text = param.DisplayValue;
+                UpdateState();
+            };
+            updaters.Add(() =>
+            {
+                updating = true;
+                combo.SelectedIndex = (int)Math.Clamp(Math.Round(param.NormalizedValue * param.StepCount), 0, param.StepCount);
+                valueText.Text = param.DisplayValue;
+                updating = false;
+            });
+            control = combo;
+        }
+        else
+        {
+            var slider = new Slider
+            {
+                Minimum = 0,
+                Maximum = 1,
+                Height = 24,
+                VerticalAlignment = VerticalAlignment.Center,
+                Value = param.NormalizedValue
+            };
+            slider.ValueChanged += (_, _) =>
+            {
+                if (updating) return;
+                param.NormalizedValue = slider.Value;
+                valueText.Text = param.DisplayValue;
+                UpdateState();
+            };
+            updaters.Add(() =>
+            {
+                updating = true;
+                slider.Value = param.NormalizedValue;
+                valueText.Text = param.DisplayValue;
+                updating = false;
+            });
+            control = slider;
+        }
+
         Grid.SetColumn(label, 0);
-        Grid.SetColumn(slider, 1);
+        Grid.SetColumn(control, 1);
         Grid.SetColumn(valueText, 2);
         row.Children.Add(label);
-        row.Children.Add(slider);
+        row.Children.Add(control);
         row.Children.Add(valueText);
         panel.Children.Add(row);
-    }
-
-    private static string GetFormat(Vst3Parameter p)
-    {
-        if (p.Units.EndsWith("dB", StringComparison.OrdinalIgnoreCase) || p.Title.Contains("Gain", StringComparison.OrdinalIgnoreCase))
-            return "0.0";
-        if (p.StepCount > 0 && p.StepCount <= 10)
-            return "0";
-        return "0.00";
     }
 
     private void UpdateState()

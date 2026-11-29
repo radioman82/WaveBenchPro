@@ -1,0 +1,568 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using WellenEditor;
+
+namespace WaveBench.Mcp
+{
+    class Program
+    {
+        static async Task Main(string[] args)
+        {
+            Console.Error.WriteLine("WaveBench.Mcp v0.1 (2026-11-29) - MCP-Server fuer WaveBench Pro");
+            Console.Error.WriteLine("Protokoll: JSON-RPC 2.0 ueber stdio");
+
+            var mcpServer = new McpServer();
+            await mcpServer.RunAsync();
+        }
+    }
+
+    public class McpServer : IDisposable
+    {
+        private readonly JsonSerializerOptions _jsonOptions = new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            WriteIndented = false
+        };
+
+        private MultitrackProject? _currentProject;
+        private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
+
+                public void Dispose()
+        {
+            foreach (var doc in _loadedDocuments.Values) doc.Dispose();
+            _loadedDocuments.Clear();
+        }
+
+        public async Task RunAsync()
+        {
+            using var reader = new StreamReader(Console.OpenStandardInput());
+
+            while (true)
+            {
+                var line = await reader.ReadLineAsync();
+                if (line == null) break;
+                if (string.IsNullOrWhiteSpace(line)) continue;
+
+                try
+                {
+                    var request = JsonSerializer.Deserialize<JsonRpcRequest>(line, _jsonOptions);
+                    if (request == null) continue;
+
+                    if (string.IsNullOrEmpty(request.Id))
+                    {
+                        _ = HandleRequest(request);
+                        continue;
+                    }
+
+                    var response = await HandleRequest(request);
+                    Console.WriteLine(JsonSerializer.Serialize(response, _jsonOptions));
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Kritischer Fehler: {ex.Message}");
+                }
+            }
+        }
+
+        public async Task<JsonRpcResponse> HandleRequest(JsonRpcRequest request)
+        {
+            try
+            {
+                return request.Method switch
+                {
+                    "initialize" => HandleInitialize(request),
+                    "notifications/initialized" => new JsonRpcResponse { Id = null },
+                    "tools/list" => HandleToolsList(request),
+                    "tools/call" => await HandleToolCall(request),
+                    "ping" => new JsonRpcResponse { Id = request.Id, Result = new { } },
+                    _ => CreateErrorResponse(request.Id, -32601, "Methode nicht gefunden")
+                };
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Fehler bei {request.Method}: {ex}");
+                return CreateErrorResponse(request.Id, -32603, $"Interner Fehler: {ex.Message}");
+            }
+        }
+
+        private JsonRpcResponse HandleInitialize(JsonRpcRequest request)
+        {
+            return new JsonRpcResponse
+            {
+                Id = request.Id,
+                Result = new
+                {
+                    protocolVersion = "2024-11-05",
+                    capabilities = new { tools = new { } },
+                    serverInfo = new { name = "WaveBench.Mcp", version = "0.1.0" }
+                }
+            };
+        }
+
+        private JsonRpcResponse HandleToolsList(JsonRpcRequest request)
+        {
+            return new JsonRpcResponse
+            {
+                Id = request.Id,
+                Result = new
+                {
+                    tools = new object[]
+                    {
+                        new {
+                            name = "scan_samples",
+                            description = "Scannt ein Verzeichnis nach Audiodateien und liefert Metadaten (Dauer, Samplerate, Kanaele) zurueck.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    directory = new { type = "string", description = "Pfad zum Verzeichnis (lokal oder UNC)" },
+                                    filter = new { type = "string", description = "Dateifilter, z.B. *.wav (optional, default *.wav)" },
+                                    recursive = new { type = "boolean", description = "Unterverzeichnisse einbeziehen", @default = true }
+                                },
+                                required = new[] { "directory" }
+                            }
+                        },
+                        new {
+                            name = "create_project",
+                            description = "Erstellt ein neues WaveBench-Mehrspurprojekt mit BPM und Samplerate.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    name = new { type = "string", description = "Projektname" },
+                                    bpm = new { type = "number", description = "Tempo in BPM (30-300)", @default = 120 },
+                                    sample_rate = new { type = "integer", description = "Samplerate in Hz", @default = 44100 }
+                                },
+                                required = new[] { "name" }
+                            }
+                        },
+                        new {
+                            name = "add_track",
+                            description = "Fuegt eine neue Audiospur zum aktuellen Projekt hinzu.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    name = new { type = "string", description = "Name der Spur" },
+                                    gain = new { type = "number", description = "Laustaerke-Faktor (1.0 = 0dB)", @default = 1.0 },
+                                    pan = new { type = "number", description = "Panorama (-1.0 links bis 1.0 rechts)", @default = 0.0 }
+                                },
+                                required = new[] { "name" }
+                            }
+                        },
+                        new {
+                            name = "add_clip",
+                            description = "Platziert einen Audioclip taktgenau in einer Spur (start_bar ist 1-basiert).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    track_id = new { type = "string", description = "ID der Zielspur (Guid aus add_track)" },
+                                    audio_path = new { type = "string", description = "Pfad zur Audiodatei (lokal oder UNC)" },
+                                    start_bar = new { type = "number", description = "Startposition in Takten, 1-basiert (1.0 = Anfang, 5.0 = Takt 5)" },
+                                    duration_scale = new { type = "number", description = "Zeitstreckungsfaktor (1.0 = Originaldauer)", @default = 1.0 }
+                                },
+                                required = new[] { "track_id", "audio_path", "start_bar" }
+                            }
+                        },
+                        new {
+                            name = "set_track_effects",
+                            description = "Konfiguriert die native Effektkette einer Spur (Gain, Equalizer, Compressor, HighPass, LowPass, Limiter).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    track_id = new { type = "string", description = "ID der Spur" },
+                                    effects = new {
+                                        type = "array",
+                                        items = new {
+                                            type = "object",
+                                            properties = new {
+                                                kind = new { type = "string", @enum = new[] { "Gain", "Equalizer", "Compressor", "HighPass", "LowPass", "Limiter" } },
+                                                enabled = new { type = "boolean", @default = true },
+                                                settings = new {
+                                                    type = "object",
+                                                    properties = new {
+                                                        gain_db = new { type = "number", description = "Gain in dB" },
+                                                        frequency = new { type = "number", description = "EQ-Frequenz in Hz" },
+                                                        q = new { type = "number", description = "EQ-Guete Q" },
+                                                        threshold_db = new { type = "number", description = "Kompressor/Limiter-Schwelle in dB" },
+                                                        ratio = new { type = "number", description = "Kompressor-Verhaeltnis" },
+                                                        attack_ms = new { type = "number", description = "Attack in ms" },
+                                                        release_ms = new { type = "number", description = "Release in ms" },
+                                                        makeup_db = new { type = "number", description = "Makeup-Gain in dB" }
+                                                    }
+                                                }
+                                            },
+                                            required = new[] { "kind" }
+                                        }
+                                    }
+                                },
+                                required = new[] { "track_id", "effects" }
+                            }
+                        },
+                        new {
+                            name = "save_project",
+                            description = "Speichert das aktuelle Projekt als .wbproj Datei (kompatibel mit WaveBench Pro GUI).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    file_path = new { type = "string", description = "Zielpfad (.wbproj)" },
+                                    portable = new { type = "boolean", description = "Audio-Assets in das Projektverzeichnis einbetten", @default = false }
+                                },
+                                required = new[] { "file_path" }
+                            }
+                        },
+                        new {
+                            name = "render_mixdown",
+                            description = "Rendert das aktuelle Projekt offline als WAV-Datei (32-Bit Float Stereo).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    output_path = new { type = "string", description = "Zielpfad (z.B. C:/mixdown.wav)" }
+                                },
+                                required = new[] { "output_path" }
+                            }
+                        },
+                        new {
+                            name = "get_project_summary",
+                            description = "Liefert eine JSON-Zusammenfassung des aktuellen Projekts (BPM, Tracks, Clips, Effekte).",
+                            inputSchema = new { type = "object", properties = new { } }
+                        }
+                    }
+                }
+            };
+        }
+
+        private async Task<JsonRpcResponse> HandleToolCall(JsonRpcRequest request)
+        {
+            var call = JsonSerializer.Deserialize<ToolCallRequest>(request.Params?.ToString() ?? "{}", _jsonOptions);
+            if (call == null) return CreateErrorResponse(request.Id, -32602, "Ungueltige ToolCall-Parameter");
+
+            try
+            {
+                object result = call.Name switch
+                {
+                    "scan_samples" => ToolScanSamples(call.Arguments),
+                    "create_project" => ToolCreateProject(call.Arguments),
+                    "add_track" => ToolAddTrack(call.Arguments),
+                    "add_clip" => await ToolAddClip(call.Arguments),
+                    "set_track_effects" => ToolSetTrackEffects(call.Arguments),
+                    "save_project" => await ToolSaveProject(call.Arguments),
+                    "render_mixdown" => await ToolRenderMixdown(call.Arguments),
+                    "get_project_summary" => ToolGetProjectSummary(),
+                    _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
+                };
+
+                return new JsonRpcResponse { Id = request.Id, Result = result };
+            }
+            catch (Exception ex)
+            {
+                return new JsonRpcResponse
+                {
+                    Id = request.Id,
+                    Result = new
+                    {
+                        content = new[] { new { type = "text", text = $"FEHLER: {ex.Message}" } },
+                        isError = true
+                    }
+                };
+            }
+        }
+
+        private object ToolScanSamples(JsonElement args)
+        {
+            var dir = args.GetProperty("directory").GetString() ?? throw new ArgumentException("directory fehlt");
+            var filter = args.TryGetProperty("filter", out var f) ? f.GetString() ?? "*.wav" : "*.wav";
+            var recursive = !args.TryGetProperty("recursive", out var r) || r.GetBoolean();
+
+            if (!Directory.Exists(dir)) throw new DirectoryNotFoundException($"Verzeichnis nicht gefunden: {dir}");
+
+            var files = Directory.EnumerateFiles(dir, filter, recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
+            var result = new List<object>();
+
+            foreach (var file in files)
+            {
+                try
+                {
+                    using var doc = AudioDocument.Load(file);
+                    result.Add(new
+                    {
+                        name = Path.GetFileName(file),
+                        path = Path.GetFullPath(file),
+                        duration_seconds = Math.Round(doc.Duration.TotalSeconds, 3),
+                        sample_rate = doc.SampleRate,
+                        channels = doc.Channels
+                    });
+                }
+                catch { /* Ungueltige Audiodatei ueberspringen */ }
+            }
+
+            return McpContent(JsonSerializer.Serialize(new { count = result.Count, files = result }, _jsonOptions));
+        }
+
+        private object ToolCreateProject(JsonElement args)
+        {
+            var name = args.GetProperty("name").GetString() ?? "Unbenannt";
+            var bpm = args.TryGetProperty("bpm", out var b) ? b.GetDouble() : 120.0;
+            var sampleRate = args.TryGetProperty("sample_rate", out var s) ? s.GetInt32() : 44100;
+
+            _currentProject = MultitrackProject.Restore(sampleRate, bpm, name);
+            _loadedDocuments.Clear();
+
+            return McpContent($"Projekt '{name}' erstellt (BPM: {bpm}, SampleRate: {sampleRate}, ID: {_currentProject.Id})");
+        }
+
+        private object ToolAddTrack(JsonElement args)
+        {
+            EnsureProject();
+
+            var name = args.GetProperty("name").GetString() ?? "Spur";
+            var gain = args.TryGetProperty("gain", out var g) ? g.GetDouble() : 1.0;
+            var pan = args.TryGetProperty("pan", out var p) ? p.GetDouble() : 0.0;
+
+            var track = _currentProject!.AddEmptyTrack();
+            track.Name = name;
+            track.Gain = gain;
+            track.Pan = pan;
+
+            return McpContent(new { track_id = track.Id.ToString(), name = track.Name });
+        }
+
+        private async Task<object> ToolAddClip(JsonElement args)
+        {
+            EnsureProject();
+
+            var trackIdStr = args.GetProperty("track_id").GetString() ?? throw new ArgumentException("track_id fehlt");
+            var audioPath = args.GetProperty("audio_path").GetString() ?? throw new ArgumentException("audio_path fehlt");
+            var startBar = args.GetProperty("start_bar").GetDouble();
+            var durationScale = args.TryGetProperty("duration_scale", out var ds) ? ds.GetDouble() : 1.0;
+
+            var trackGuid = Guid.Parse(trackIdStr);
+            var track = _currentProject!.Tracks.FirstOrDefault(t => t.Id == trackGuid)
+                ?? throw new KeyNotFoundException($"Spur mit ID {trackIdStr} nicht gefunden.");
+
+            if (!File.Exists(audioPath)) throw new FileNotFoundException($"Audiodatei nicht gefunden: {audioPath}", audioPath);
+
+            if (!_loadedDocuments.TryGetValue(audioPath, out var doc))
+            {
+                doc = await Task.Run(() => AudioDocument.Load(audioPath));
+                _loadedDocuments[audioPath] = doc;
+            }
+
+            // start_bar ist 1-basiert; WaveBench erwartet Beats (0-basiert). Annahme 4/4.
+            double beat = (startBar - 1.0) * 4.0;
+            _currentProject!.PutClipOnBeat(track, doc, beat);
+
+            var clip = track.Clips.Last();
+            clip.DurationScale = durationScale;
+
+            return McpContent(new {
+                clip_id = clip.Id.ToString(),
+                track_id = track.Id.ToString(),
+                file = Path.GetFileName(audioPath),
+                start_bar = startBar,
+                start_frame = clip.StartFrame,
+                duration_scale = durationScale
+            });
+        }
+
+        private object ToolSetTrackEffects(JsonElement args)
+        {
+            EnsureProject();
+
+            var trackIdStr = args.GetProperty("track_id").GetString() ?? throw new ArgumentException("track_id fehlt");
+            var effectsJson = args.GetProperty("effects");
+
+            var trackGuid = Guid.Parse(trackIdStr);
+            var track = _currentProject!.Tracks.FirstOrDefault(t => t.Id == trackGuid)
+                ?? throw new KeyNotFoundException($"Spur {trackIdStr} nicht gefunden.");
+
+            var slots = new List<TrackEffectSlot>();
+            foreach (var eff in effectsJson.EnumerateArray())
+            {
+                var kindStr = eff.GetProperty("kind").GetString() ?? "Gain";
+                var enabled = !eff.TryGetProperty("enabled", out var en) || en.GetBoolean();
+                var kind = Enum.Parse<NativeEffectKind>(kindStr, ignoreCase: true);
+
+                var settings = new EffectSettings();
+                if (eff.TryGetProperty("settings", out var s))
+                {
+                    settings = new EffectSettings
+                    {
+                        GainDb = s.TryGetProperty("gain_db", out var g) ? g.GetDouble() : settings.GainDb,
+                        Frequency = s.TryGetProperty("frequency", out var fq) ? fq.GetDouble() : settings.Frequency,
+                        Q = s.TryGetProperty("q", out var q) ? q.GetDouble() : settings.Q,
+                        ThresholdDb = s.TryGetProperty("threshold_db", out var t) ? t.GetDouble() : settings.ThresholdDb,
+                        Ratio = s.TryGetProperty("ratio", out var ra) ? ra.GetDouble() : settings.Ratio,
+                        AttackMs = s.TryGetProperty("attack_ms", out var a) ? a.GetDouble() : settings.AttackMs,
+                        ReleaseMs = s.TryGetProperty("release_ms", out var rel) ? rel.GetDouble() : settings.ReleaseMs,
+                        MakeupDb = s.TryGetProperty("makeup_db", out var m) ? m.GetDouble() : settings.MakeupDb
+                    };
+                }
+
+                slots.Add(new TrackEffectSlot(Guid.NewGuid(), kind, settings, enabled));
+            }
+
+            track.SetEffects(slots);
+
+            return McpContent(new { track_id = track.Id.ToString(), effect_count = slots.Count });
+        }
+
+        private async Task<object> ToolSaveProject(JsonElement args)
+        {
+            EnsureProject();
+
+            var path = args.GetProperty("file_path").GetString() ?? throw new ArgumentException("file_path fehlt");
+            var portable = args.TryGetProperty("portable", out var p) && p.GetBoolean();
+
+            await ProjectStorage.SaveAsync(path, _currentProject!,
+                portable ? ProjectSaveMode.Portable : ProjectSaveMode.Reference, CancellationToken.None);
+
+            return McpContent(new { file_path = Path.GetFullPath(path), portable = portable });
+        }
+
+        private async Task<object> ToolRenderMixdown(JsonElement args)
+        {
+            EnsureProject();
+
+            var outputPath = args.GetProperty("output_path").GetString() ?? throw new ArgumentException("output_path fehlt");
+            var dir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+            var startTime = DateTime.UtcNow;
+
+            var frames = await Task.Run(() => _currentProject!.RenderMixdown());
+            var renderSeconds = (DateTime.UtcNow - startTime).TotalSeconds;
+
+            var sampleRate = _currentProject!.SampleRate;
+            await Task.Run(() =>
+            {
+                using var writer = new NAudio.Wave.WaveFileWriter(outputPath, NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 2));
+                writer.WriteSamples(frames, 0, frames.Length);
+            });
+
+            var fileSize = new FileInfo(outputPath).Length;
+            var audioSeconds = frames.Length / 2.0 / sampleRate;
+
+            return McpContent(new {
+                file_path = Path.GetFullPath(outputPath),
+                duration_seconds = Math.Round(audioSeconds, 3),
+                render_seconds = Math.Round(renderSeconds, 3),
+                file_size_bytes = fileSize,
+                sample_rate = sampleRate,
+                format = "WAV 32-bit float stereo"
+            });
+        }
+
+        private object ToolGetProjectSummary()
+        {
+            if (_currentProject == null)
+                return McpContent(new { message = "Kein aktives Projekt." });
+
+            var p = _currentProject;
+            var summary = new
+            {
+                project_id = p.Id.ToString(),
+                name = p.Name,
+                bpm = p.Bpm,
+                sample_rate = p.SampleRate,
+                timeline_frames = p.TimelineFrames,
+                duration_seconds = Math.Round(p.TimelineFrames / (double)p.SampleRate, 3),
+                track_count = p.Tracks.Count,
+                tracks = p.Tracks.Select(t => new
+                {
+                    id = t.Id.ToString(),
+                    name = t.Name,
+                    gain = t.Gain,
+                    pan = t.Pan,
+                    muted = t.Muted,
+                    solo = t.Solo,
+                    clip_count = t.Clips.Count,
+                    effects = t.Effects.Select(e => new { kind = e.Kind.ToString(), enabled = e.Enabled }),
+                    clips = t.Clips.Select(c => new
+                    {
+                        id = c.Id.ToString(),
+                        file = Path.GetFileName(c.Source.DisplayName),
+                        path = c.Source.SourcePath,
+                        start_frame = c.StartFrame,
+                        start_bar = Math.Round(c.StartFrame / p.FramesPerBeat / 4.0 + 1.0, 3),
+                        duration_scale = c.DurationScale
+                    })
+                })
+            };
+
+            return McpContent(JsonSerializer.Serialize(summary, _jsonOptions));
+        }
+
+        private void EnsureProject()
+        {
+            if (_currentProject == null)
+                throw new InvalidOperationException("Kein aktives Projekt. Bitte zuerst 'create_project' aufrufen.");
+        }
+
+        private static object McpContent(object payload)
+        {
+            var text = payload is string s ? s : JsonSerializer.Serialize(payload, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                WriteIndented = true
+            });
+            return new
+            {
+                content = new[] { new { type = "text", text = text } }
+            };
+        }
+
+        private JsonRpcResponse CreateErrorResponse(string? id, int code, string message)
+        {
+            return new JsonRpcResponse
+            {
+                Id = id,
+                Error = new JsonRpcError { Code = code, Message = message }
+            };
+        }
+    }
+
+    public class JsonRpcRequest
+    {
+        [JsonPropertyName("jsonrpc")]
+        public string Jsonrpc { get; set; } = "2.0";
+        [JsonPropertyName("method")]
+        public string Method { get; set; } = "";
+        [JsonPropertyName("params")]
+        public object? Params { get; set; }
+        [JsonPropertyName("id")]
+        public string? Id { get; set; }
+    }
+
+    public class JsonRpcResponse
+    {
+        [JsonPropertyName("jsonrpc")]
+        public string Jsonrpc { get; set; } = "2.0";
+        [JsonPropertyName("result")]
+        public object? Result { get; set; }
+        [JsonPropertyName("id")]
+        public string? Id { get; set; }
+        [JsonPropertyName("error")]
+        public JsonRpcError? Error { get; set; }
+    }
+
+    public class JsonRpcError
+    {
+        [JsonPropertyName("code")]
+        public int Code { get; set; }
+        [JsonPropertyName("message")]
+        public string Message { get; set; } = "";
+    }
+
+    public class ToolCallRequest
+    {
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = "";
+        [JsonPropertyName("arguments")]
+        public JsonElement Arguments { get; set; }
+    }
+}

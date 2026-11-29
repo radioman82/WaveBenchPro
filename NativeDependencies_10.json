@@ -1,0 +1,40 @@
+{
+  "generated": "2026-11-28",
+  "worktree": "D:\\develop\\_worktrees\\WB10-codecs",
+  "branch": "hermes/10-codecs",
+  "base_commit": "e68315e",
+  "sources_of_truth": [
+    "WellenEditor.csproj (Publish-Targets: Vollprofil-Liste Zeile ~47, Beta-Ausschlussliste Zeile ~57, libmp3lame.32.dll-Entfernung Zeile ~51)",
+    "AudioDocument.cs (SaveAsFlac/Ogg/Opus via NAudio.SoundFile -> libsndfile; SaveAsMp3 via NAudio.Lame; Load von .flac/.ogg/.opus/.mp3 via libsndfile)",
+    "MainWindow.xaml.cs (OpenFileDialog-Filter mit .flac/.mp3/.ogg/.opus; Export-Dialog)",
+    "docs/NativeDependencies.json + docs/NativeDependencyProvenance.json (bestehendes Inventar mit SHA-256)",
+    "packages.lock.json (org.sndfile.runtime.win-x64 1.2.2, NAudio.Lame 2.1.0)",
+    "H:\\Meine Ablage\\Projekte\\WaveBenchPro_Audit_Ergebnis_08F.md (13 ausgeschlossene Namen = Beta-Profil)"
+  ],
+  "dependencies": [
+    { "dll": "sndfile.dll", "needed": true, "reason": "Kernbibliothek: NAudio.SoundFile P/Invokes libsndfile fur FLAC/Ogg/Vorbis/Opus/MP3-Import und -Export (AudioDocument.cs SaveAsSoundFile/Load). Vollprofil braucht sie zwingend. Paket org.sndfile.runtime.win-x64 1.2.2, libsndfile 1.2.2. Lizenz LGPL-2.1." },
+    { "dll": "FLAC.dll", "needed": true, "reason": "libsndfile ladet FLAC.dll fur FLAC-Codecs. FLAC 1.4.3. Lizenz: BSD/Xiph + GPL fur Tools (libFLAC selbst BSD)." },
+    { "dll": "ogg.dll", "needed": true, "reason": "libsndfile ladet ogg.dll fur Ogg-Container (Vorbis/Opus). libogg. Lizenz BSD." },
+    { "dll": "vorbis.dll", "needed": true, "reason": "libsndfile ladet vorbis.dll fur Ogg/Vorbis-Decode/Encode. libVorbis 1.3.7. Lizenz BSD." },
+    { "dll": "vorbisenc.dll", "needed": true, "reason": "Vorbis-Encoder, von libsndfile fur Ogg-Export benotigt. Lizenz BSD." },
+    { "dll": "vorbisfile.dll", "needed": true, "reason": "Vorbis-Dateizugriff (ov_open), von libsndfile fur Ogg-Import benotigt. Lizenz BSD." },
+    { "dll": "opus.dll", "needed": true, "reason": "libsndfile ladet opus.dll fur Opus in Ogg. libopus 1.4. Lizenz BSD-3." },
+    { "dll": "libmp3lame.dll", "needed": true, "reason": "sndfile-interne LAME-Kopie (371200 B) fur MP3-Decode/Encode innerhalb libsndfile 1.2.2. LAME 3.100, LGPL." },
+    { "dll": "mpg123.dll", "needed": true, "reason": "libsndfile ladet mpg123.dll als alternativen MP3-Decoder (MPEG-Audio). mpg123, LGPL-2.1." },
+    { "dll": "out123.dll", "needed": true, "reason": "mpg123-Hilfslib (Audio-Output), von mpg123.dll abhangig. LGPL-2.1." },
+    { "dll": "syn123.dll", "needed": true, "reason": "mpg123-Hilfslib (Sample-Raten-Konvertierung), von mpg123.dll abhangig. LGPL-2.1." },
+    { "dll": "libmp3lame.64.dll", "needed": true, "reason": "NAudio.Lame 2.1.0 ladet auf win-x64 genau diesen Namen fur MP3-Export (AudioDocument.cs LameMP3FileWriter). LAME 3.100, LGPL." },
+    { "dll": "libmp3lame.32.dll", "needed": false, "reason": "x86-Variante; WellenEditor.csproj entfernt sie im Vollprofil explizit (Zeile ~51) und das Beta-Profil schliesst sie aus. Auf win-x64 nie geladen." }
+  ],
+  "excluded_in_beta_profile": [
+    "FLAC.dll", "ogg.dll", "opus.dll", "vorbis.dll", "vorbisenc.dll", "vorbisfile.dll",
+    "sndfile.dll", "mpg123.dll", "out123.dll", "syn123.dll",
+    "libmp3lame.dll", "libmp3lame.64.dll", "libmp3lame.32.dll"
+  ],
+  "notes": [
+    "Alle 13 Namen entsprechen exakt der Ausschlussliste in WellenEditor.csproj (Beta) bzw. der Sidecar-Liste (Vollprofil).",
+    "libmp3lame.32.dll ist zusatzlich im Vollprofil entfernt -> needed=false.",
+    "MP3-Import lauft uber libsndfile (mpg123/libmp3lame), MP3-Export uber NAudio.Lame (libmp3lame.64.dll) - beide Pfade sind im Produkt aktiv (AudioDocument.cs:129, :701, :729, :818).",
+    "Beta-Profil bleibt WAV-only; die managed Wrapper (NAudio.SoundFile/NAudio.Lame) bleiben im Code, laden aber ohne DLL kontrolliert fehl."
+  ]
+}
