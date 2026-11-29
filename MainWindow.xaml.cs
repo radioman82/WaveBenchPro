@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using NAudio.CoreAudioApi;
 using NAudio.Vst3;
 using NAudio.Wave;
@@ -838,6 +838,7 @@ public partial class MainWindow : Window
         if (existing is not null)
         {
             ActivateDocument(existing);
+            EditView_Click(this, new RoutedEventArgs());
             HintText.Content = $"Dokument '{existing.DisplayName}' ist bereits geöffnet.";
             return;
         }
@@ -847,9 +848,32 @@ public partial class MainWindow : Window
             var loaded = AudioDocument.Load(fullPath);
             openDocuments.Add(loaded);
             ActivateDocument(loaded);
+            EditView_Click(this, new RoutedEventArgs());
             HintText.Content = $"Audio geladen: {loaded.DisplayName}. Mit der Maus einen Bereich markieren.";
         }
         catch (Exception exception) { MessageBox.Show(this, $"Die Datei konnte nicht geöffnet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private void EditorPanel_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+        else
+        {
+            e.Effects = DragDropEffects.None;
+        }
+    }
+
+    private void EditorPanel_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+        {
+            OpenAudio(files[0]);
+            e.Handled = true;
+        }
     }
 
     private void ActivateDocument(AudioDocument documentToActivate)
@@ -869,6 +893,7 @@ public partial class MainWindow : Window
         Waveform.SetPeakCache(documentToActivate.PeakCache);
         Waveform.SetSpectrogram(documentToActivate.Spectrogram);
         if (SpectrogramMenuItem.IsChecked) documentToActivate.RequestSpectrogram();
+        EmptyEditorOverlay.Visibility = Visibility.Collapsed;
         RefreshDocumentTabs();
         RefreshDocumentInfo();
         RefreshFileList();
@@ -1060,6 +1085,7 @@ public partial class MainWindow : Window
         {
             document = null;
             Waveform.SetAudio(Array.Empty<float>(), 1, 44100);
+            EmptyEditorOverlay.Visibility = Visibility.Visible;
             RefreshDocumentTabs();
             StartText.Content = "Start: —";
             EndText.Content = "Ende: —";
