@@ -5,6 +5,8 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>WaveBench.Mcp</AssemblyName>
@@ -14,4 +16,16 @@
   <ItemGroup>
     <ProjectReference Include="..\WellenEditor.csproj" />
   </ItemGroup>
+
+  <Target Name="PublishReplaceableWindowsCodecs" BeforeTargets="_ComputeFilesToBundle"
+          Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <ItemGroup>
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)"
+          Condition="$([System.String]::Copy(';FLAC.dll;ogg.dll;opus.dll;vorbis.dll;vorbisenc.dll;vorbisfile.dll;sndfile.dll;mpg123.dll;out123.dll;syn123.dll;libmp3lame.dll;libmp3lame.64.dll;').Contains(';%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension);'))">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+          Condition="'%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'libmp3lame.32.dll'" />
+    </ItemGroup>
+  </Target>
 </Project>

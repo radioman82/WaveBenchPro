@@ -33,6 +33,7 @@
   <ItemGroup>
     <Compile Include="**\*.cs" Exclude="tests\**\*.cs;benchmarks\**\*.cs;.tooling\**\*.cs;obj\**\*.cs;bin\**\*.cs;WaveBench.Mcp\**\*.cs" />
     <InternalsVisibleTo Include="WellenEditor.Tests" />
+    <InternalsVisibleTo Include="WaveBench.Mcp" />
     <PackageReference Include="NAudio" Version="3.3.0" />
     <PackageReference Include="NAudio.Asio" Version="3.3.0" />
     <PackageReference Include="NAudio.Vst3" Version="3.3.0" />
