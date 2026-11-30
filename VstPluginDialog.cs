@@ -166,68 +166,43 @@ internal sealed class VstPluginDialog : Window
         if (view != null)
         {
             var vSize = view.GetSize();
-            Width = Math.Min(screenW * 0.95, Math.Max(1000, vSize.Width * scale + 340));
-            Height = Math.Min(screenH * 0.95, Math.Max(720, vSize.Height * scale + 180));
+            Width = Math.Min(screenW * 0.95, Math.Max(780, vSize.Width * scale + 40));
+            Height = Math.Min(screenH * 0.95, Math.Max(560, vSize.Height * scale + 130));
         }
         else
         {
-            Width = Math.Min(screenW * 0.85, 950);
-            Height = Math.Min(screenH * 0.85, 650);
+            Width = Math.Min(screenW * 0.85, 880);
+            Height = Math.Min(screenH * 0.85, 600);
         }
 
-        // Header
-        var headerPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        // Top Toolbar & Header (oben platziert, damit Win32-Plugin-Fenster keine Buttons überdeckt)
+        var topContainer = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+
         var headerText = new TextBlock
         {
             Text = isInstrument
-                ? $"{descriptor.DisplayName} (VST3-Instrument) – Plugin-Oberfläche und Preset anpassen."
-                : $"{descriptor.DisplayName} auf die Auswahl anwenden (ohne Auswahl auf den gesamten Clip).",
+                ? $"{descriptor.DisplayName} (VST3-Instrument) – Preset im Plugin wählen und als Spur einfügen."
+                : $"{descriptor.DisplayName} auf die Auswahl anwenden (ohne Auswahl auf gesamten Clip).",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Application.Current.TryFindResource("Muted") as Brush ?? Brushes.Gray,
-            VerticalAlignment = VerticalAlignment.Center
+            FontSize = 11,
+            Margin = new Thickness(0, 0, 0, 6)
         };
-        headerPanel.Children.Add(headerText);
+        topContainer.Children.Add(headerText);
 
-        // Plugin UI (links) + Parameter (rechts)
+        var toolbar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 2) };
+
+        // Plugin UI (links) + Parameter (rechts, standardmäßig eingeklappt bei nativem GUI)
         var mainGrid = new Grid();
         var paramCol = new ColumnDefinition
         {
-            Width = new GridLength(310),
-            MinWidth = 220
+            Width = view != null ? new GridLength(0) : new GridLength(310),
+            MinWidth = view != null ? 0 : 220
         };
         var splitterCol = new ColumnDefinition { Width = GridLength.Auto };
         mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         mainGrid.ColumnDefinitions.Add(splitterCol);
         mainGrid.ColumnDefinitions.Add(paramCol);
-
-        if (view != null)
-        {
-            var paramToggle = new Button
-            {
-                Content = "Parameter verbergen ✕",
-                FontSize = 11,
-                Padding = new Thickness(8, 2, 8, 2),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                ToolTip = "Blendet die VST-Drehregler-Sektion neben der Plugin-Oberfläche ein oder aus."
-            };
-            paramToggle.Click += (_, _) =>
-            {
-                if (paramCol.Width.Value == 0)
-                {
-                    paramCol.Width = new GridLength(310);
-                    paramCol.MinWidth = 220;
-                    paramToggle.Content = "Parameter verbergen ✕";
-                }
-                else
-                {
-                    paramCol.Width = new GridLength(0);
-                    paramCol.MinWidth = 0;
-                    paramToggle.Content = "Parameter-Liste ⚙";
-                }
-            };
-            DockPanel.SetDock(paramToggle, Dock.Right);
-            headerPanel.Children.Add(paramToggle);
-        }
 
         // VST Editor Host in ScrollViewer (verhindert Abschneiden der GUI)
         if (view != null)
@@ -290,14 +265,7 @@ internal sealed class VstPluginDialog : Window
             }
         }
 
-        // Buttons unten
-        var buttons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 14, 0, 0)
-        };
-
+        // Buttons & Toolbar oben
         if (isInstrument && plugin != null)
         {
             var patternLabel = new TextBlock
@@ -310,7 +278,8 @@ internal sealed class VstPluginDialog : Window
             var patternCombo = new ComboBox
             {
                 MinWidth = 200,
-                Margin = new Thickness(0, 0, 10, 0),
+                Height = 28,
+                Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
             patternCombo.Items.Add(new ComboBoxItem { Content = "Basslauf (120 BPM, 4 Takte)", Tag = InstrumentPattern.Bassline120Bpm, IsSelected = true });
@@ -336,8 +305,9 @@ internal sealed class VstPluginDialog : Window
             {
                 Content = "Vorhören ▶",
                 MinWidth = 95,
+                Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                FontSize = 13,
+                FontSize = 12,
                 ToolTip = "Spielt das ausgewählte Muster live über das Instrument ab."
             };
             liveBtn.Click += (_, _) =>
@@ -349,9 +319,10 @@ internal sealed class VstPluginDialog : Window
             var multitrackBtn = new Button
             {
                 Content = "Als Multitrack-Spur einfügen ⊞",
-                MinWidth = 210,
+                MinWidth = 190,
+                Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                FontSize = 13,
+                FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 ToolTip = "Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View."
             };
@@ -377,9 +348,10 @@ internal sealed class VstPluginDialog : Window
             var editViewBtn = new Button
             {
                 Content = "In Edit View öffnen ♫",
-                MinWidth = 150,
+                MinWidth = 140,
+                Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                FontSize = 13,
+                FontSize = 12,
                 ToolTip = "Rendert das ausgewählte Muster und öffnet es als Wellenform in der Einzelansicht."
             };
             editViewBtn.Click += (_, _) =>
@@ -401,60 +373,90 @@ internal sealed class VstPluginDialog : Window
                 }
             };
 
-            buttons.Children.Add(patternLabel);
-            buttons.Children.Add(patternCombo);
-            buttons.Children.Add(liveBtn);
-            buttons.Children.Add(multitrackBtn);
-            buttons.Children.Add(editViewBtn);
+            toolbar.Children.Add(patternLabel);
+            toolbar.Children.Add(patternCombo);
+            toolbar.Children.Add(liveBtn);
+            toolbar.Children.Add(multitrackBtn);
+            toolbar.Children.Add(editViewBtn);
         }
         else
         {
             var liveBtn = new Button
             {
                 Content = "Live ▶",
-                MinWidth = 90,
+                MinWidth = 85,
+                Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                FontSize = 13,
+                FontSize = 12,
                 ToolTip = "Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar."
             };
             liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin);
             var okBtn = new Button
             {
-                Content = "OK",
+                Content = "Anwenden",
                 IsDefault = true,
-                MinWidth = 96,
+                MinWidth = 90,
+                Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                FontSize = 13
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold
             };
             okBtn.Click += (_, _) => { ResultState = plugin?.SaveState() ?? currentState ?? initialState; DialogResult = true; };
-            buttons.Children.Add(liveBtn);
-            buttons.Children.Add(okBtn);
+            toolbar.Children.Add(liveBtn);
+            toolbar.Children.Add(okBtn);
+        }
+
+        // Parameter-Toggle Button (falls Plugin native View hat)
+        if (view != null)
+        {
+            var paramToggle = new Button
+            {
+                Content = "Parameter ⚙",
+                FontSize = 12,
+                Padding = new Thickness(8, 2, 8, 2),
+                Height = 28,
+                Margin = new Thickness(0, 0, 8, 0),
+                ToolTip = "Blendet die VST-Drehregler-Sektion neben der Plugin-Oberfläche ein oder aus."
+            };
+            paramToggle.Click += (_, _) =>
+            {
+                if (paramCol.Width.Value == 0)
+                {
+                    paramCol.Width = new GridLength(310);
+                    paramCol.MinWidth = 220;
+                    paramToggle.Content = "Parameter verbergen ✕";
+                }
+                else
+                {
+                    paramCol.Width = new GridLength(0);
+                    paramCol.MinWidth = 0;
+                    paramToggle.Content = "Parameter ⚙";
+                }
+            };
+            toolbar.Children.Add(paramToggle);
         }
 
         var closeBtn = new Button
         {
             Content = isInstrument ? "Schließen" : "Abbrechen",
             IsCancel = true,
-            MinWidth = 100,
-            FontSize = 13
+            MinWidth = 85,
+            Height = 28,
+            Margin = new Thickness(0, 0, 8, 0),
+            FontSize = 12
         };
         closeBtn.Click += (_, _) => { DialogResult = false; };
-        buttons.Children.Add(closeBtn);
+        toolbar.Children.Add(closeBtn);
 
-        var buttonBorder = new Border { Child = buttons, Margin = new Thickness(0, 14, 0, 0) };
-        Grid.SetColumn(buttonBorder, 0);
-        Grid.SetColumnSpan(buttonBorder, 3);
+        topContainer.Children.Add(toolbar);
 
         var outerGrid = new Grid();
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        outerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Grid.SetRow(headerPanel, 0);
+        Grid.SetRow(topContainer, 0);
         Grid.SetRow(mainGrid, 1);
-        Grid.SetRow(buttonBorder, 2);
-        outerGrid.Children.Add(headerPanel);
+        outerGrid.Children.Add(topContainer);
         outerGrid.Children.Add(mainGrid);
-        outerGrid.Children.Add(buttonBorder);
 
         Content = outerGrid;
     }

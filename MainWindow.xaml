@@ -191,7 +191,7 @@
     <Style TargetType="TabItem">
       <Setter Property="Foreground" Value="{StaticResource Muted}"/>
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Padding" Value="12,6"/>
+      <Setter Property="Padding" Value="8,5"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
@@ -354,24 +354,36 @@
     </Border>
 
     <StatusBar DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1,1,0,0" FontFamily="Segoe UI">
-      <StatusBarItem x:Name="HintText" Width="300">Bereit</StatusBarItem><Separator/><StatusBarItem x:Name="StartText" Width="145" ToolTip="Anfang des markierten Bereichs">Start: —</StatusBarItem><StatusBarItem x:Name="EndText" Width="145" ToolTip="Ende des markierten Bereichs">Ende: —</StatusBarItem><StatusBarItem x:Name="SelectionText" Width="145" ToolTip="Länge des markierten Bereichs: Ende minus Start">Dauer: —</StatusBarItem><Separator/><StatusBarItem x:Name="SampleText" Width="230">Keine Auswahl</StatusBarItem>
+      <StatusBarItem x:Name="HintText" Width="260">Bereit</StatusBarItem>
+      <Separator/>
+      <StatusBarItem x:Name="StartText" Width="135" ToolTip="Anfang des markierten Bereichs">Start: —</StatusBarItem>
+      <StatusBarItem x:Name="EndText" Width="135" ToolTip="Ende des markierten Bereichs">Ende: —</StatusBarItem>
+      <StatusBarItem x:Name="SelectionText" Width="135" ToolTip="Länge des markierten Bereichs: Ende minus Start">Dauer: —</StatusBarItem>
+      <Separator/>
+      <StatusBarItem x:Name="SampleText" Width="180">Keine Auswahl</StatusBarItem>
+      <Separator/>
+      <StatusBarItem ToolTip="Audioformat des aktuellen Dokuments">
+        <TextBlock x:Name="FormatText" Text="Rate: — · Kanäle: —" Foreground="{StaticResource Muted}"/>
+      </StatusBarItem>
+      <Separator/>
+      <StatusBarItem ToolTip="Gesamtlänge des aktuellen Dokuments">
+        <TextBlock x:Name="DurationText" Text="Länge: —" Foreground="{StaticResource Muted}"/>
+      </StatusBarItem>
     </StatusBar>
     <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="8,3"><TextBlock x:Name="HardwareStatusText" Text="WASAPI Shared · Audiogerät wird beim Start gebunden" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></Border>
     <Border x:Name="MeterPanel" DockPanel.Dock="Bottom" Background="{StaticResource WaveSurface}" Padding="6,4,6,2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0"><local:StereoLevelMeter x:Name="StereoMeter" Height="82"/></Border>
 
     <Grid Margin="6">
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="218"/><ColumnDefinition Width="5"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="260" MinWidth="180"/><ColumnDefinition Width="5"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Grid.Column="0" Grid.RowSpan="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource Panel}">
         <DockPanel>
           <Border DockPanel.Dock="Top" Height="25" Background="{StaticResource AccentDark}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"><TextBlock Style="{StaticResource PanelCaption}" Text="Organizer"/></Border>
-          <TabControl x:Name="OrganizerTabs" Margin="4" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}">
+          <TabControl x:Name="OrganizerTabs" Margin="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}">
             <TabItem Header="Dateien"><DockPanel Margin="3"><StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,5"><Button Style="{StaticResource ClassicButton}" Content="Öffnen" Click="Open_Click"/><Button Style="{StaticResource ClassicButton}" Content="−" Margin="4,0,0,0" MinWidth="28" Click="FileListRemove_Click" ToolTip="Dokument schließen"/></StackPanel><ListBox x:Name="FileList" SelectionChanged="FileList_SelectionChanged" MouseDoubleClick="FileList_MouseDoubleClick" PreviewMouseLeftButtonDown="FileList_PreviewMouseLeftButtonDown" PreviewMouseMove="FileList_PreviewMouseMove"><ListBoxItem Foreground="{StaticResource Muted}">Keine Datei geöffnet</ListBoxItem></ListBox></DockPanel></TabItem>
             <TabItem Header="Effekte"><DockPanel Margin="3"><StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,5"><Button Style="{StaticResource ClassicButton}" Content="VST3 scannen" Click="ScanVst_Click"/></StackPanel><ListBox x:Name="VstEffectsList" DisplayMemberPath="DisplayName" MouseDoubleClick="VstEffectsList_MouseDoubleClick"><ListBoxItem Foreground="{StaticResource Muted}">Noch nicht gescannt</ListBoxItem></ListBox></DockPanel></TabItem>
             <TabItem x:Name="InstrumentsTabItem" Header="Instrumente"><DockPanel Margin="3"><StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,5"><Button Style="{StaticResource ClassicButton}" Content="VSTi scannen" Click="ScanVsti_Click"/><Button Style="{StaticResource ClassicButton}" Content="Öffnen" Margin="4,0,0,0" Click="OpenVsti_Click" ToolTip="Ausgewähltes Instrument öffnen"/></StackPanel><ListBox x:Name="VstInstrumentsList" DisplayMemberPath="DisplayName" MouseDoubleClick="VstInstrumentsList_MouseDoubleClick"><ListBoxItem Foreground="{StaticResource Muted}">Noch nicht gescannt</ListBoxItem></ListBox></DockPanel></TabItem>
-            <TabItem Header="Favoriten"><TextBlock Margin="8" TextWrapping="Wrap" Foreground="{StaticResource Muted}">Eigene Schnellbefehle erscheinen hier.</TextBlock></TabItem>
           </TabControl>
-          <Border DockPanel.Dock="Bottom" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="8"><StackPanel><TextBlock x:Name="FormatText" Text="Audioformat: —" Foreground="{StaticResource Muted}"/><TextBlock x:Name="DurationText" Margin="0,3,0,0" Text="Länge: —" Foreground="{StaticResource Muted}"/></StackPanel></Border>
         </DockPanel>
       </Border>
       <GridSplitter Grid.Column="1" Grid.RowSpan="2" Width="5" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>

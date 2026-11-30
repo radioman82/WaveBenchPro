@@ -1818,14 +1818,14 @@ public partial class MainWindow : Window
                     MultitrackView_Click(this, new RoutedEventArgs());
                     Sequencer.ZoomToFit();
                     HintText.Content = $"'{descriptor.DisplayName}' als neue Spur in Multitrack View eingefügt.";
-                    StartPlayback(0, dialog.RenderedAudio.FrameCount);
+                    try { PlayMultitrack_Click(this, new RoutedEventArgs()); } catch { }
                 }
                 else
                 {
                     ActivateDocument(dialog.RenderedAudio);
                     EditView_Click(this, new RoutedEventArgs());
                     HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' als Audiodatei gerendert und in Edit View geöffnet.";
-                    StartPlayback(0, dialog.RenderedAudio.FrameCount);
+                    try { StartPlayback(0, dialog.RenderedAudio.FrameCount, dialog.RenderedAudio); } catch { }
                 }
             }
             else
