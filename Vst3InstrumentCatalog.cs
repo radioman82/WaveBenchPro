@@ -105,17 +105,7 @@ public static class Vst3InstrumentCatalog
                 foreach (var info in loaded.GetClasses())
                 {
                     // Erkennung von VSTi: Audio Module Class UND SubCategories enthält "Instrument" (oder ähnliches)
-                    if (!string.Equals(info.Category, "Audio Module Class", StringComparison.OrdinalIgnoreCase)) continue;
-                    
-                    var subCategories = info.SubCategories ?? string.Empty;
-                    if (!subCategories.Contains("Instrument", StringComparison.OrdinalIgnoreCase) &&
-                        !subCategories.Contains("Synth", StringComparison.OrdinalIgnoreCase) &&
-                        !subCategories.Contains("Sampler", StringComparison.OrdinalIgnoreCase) &&
-                        !subCategories.Contains("Drum", StringComparison.OrdinalIgnoreCase) &&
-                        !subCategories.Contains("Generator", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
+                    if (!IsInstrumentClass(info)) continue;
 
                     var key = $"{file}|{info.Name}|{info.Vendor}";
                     if (!seen.Add(key)) continue;
@@ -135,6 +125,21 @@ public static class Vst3InstrumentCatalog
         }
         progress?.Report(new Vst3ScanProgress(examined, result.Count, "Fertig.", "Fertig", total));
         return result;
+    }
+
+    /// <summary>
+    /// Prüft, ob eine exportierte Klasse ein Instrument (VSTi) ist:
+    /// Kategorie „Audio Module Class“ und SubCategories mit Instrumenten-Kennung.
+    /// </summary>
+    internal static bool IsInstrumentClass(Vst3ClassInfo info)
+    {
+        if (!string.Equals(info.Category, "Audio Module Class", StringComparison.OrdinalIgnoreCase)) return false;
+        var subCategories = info.SubCategories ?? string.Empty;
+        return subCategories.Contains("Instrument", StringComparison.OrdinalIgnoreCase)
+            || subCategories.Contains("Synth", StringComparison.OrdinalIgnoreCase)
+            || subCategories.Contains("Sampler", StringComparison.OrdinalIgnoreCase)
+            || subCategories.Contains("Drum", StringComparison.OrdinalIgnoreCase)
+            || subCategories.Contains("Generator", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

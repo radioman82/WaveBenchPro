@@ -136,7 +136,8 @@ public static class Vst3EffectCatalog
                 foreach (var info in loaded.GetClasses())
                 {
                     if (!string.Equals(info.Category, "Audio Module Class", StringComparison.OrdinalIgnoreCase)) continue;
-                    if ((info.SubCategories ?? string.Empty).Contains("Instrument", StringComparison.OrdinalIgnoreCase)) continue;
+                    // Instrumente gehören in den Instrumenten-Katalog (siehe Vst3InstrumentCatalog.IsInstrumentClass).
+                    if (Vst3InstrumentCatalog.IsInstrumentClass(info)) continue;
                     var key = $"{file}|{info.Name}|{info.Vendor}";
                     if (!seen.Add(key)) continue;
                     result.Add(new Vst3EffectDescriptor(
