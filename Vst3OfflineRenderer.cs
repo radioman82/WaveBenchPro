@@ -131,4 +131,36 @@ public static class Vst3OfflineRenderer
 
         return stereo;
     }
+
+    /// <summary>
+    /// Rendert einen Testton (Note, z. B. C3 = 60) eines VST3-Instruments offline in ein Stereo-Float-Array.
+    /// </summary>
+    public static float[] RenderInstrumentNote(Vst3Plugin plugin, int sampleRate, byte note = 60, float durationSeconds = 3.0f)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
+        var midiInst = new Vst3MidiInstrument(plugin);
+        plugin.SendNoteOn(note, 0.8f, 0);
+        var totalFrames = (int)(rate * durationSeconds);
+        var buffer = new float[totalFrames * 2];
+        var noteOffFrame = (int)(rate * Math.Min(1.5f, durationSeconds * 0.7f));
+        var currentFrame = 0;
+        var block = new float[1024];
+
+        while (currentFrame < totalFrames)
+        {
+            if (currentFrame >= noteOffFrame)
+            {
+                plugin.SendNoteOff(note, 0.0f, 0);
+            }
+            var framesToRead = Math.Min(block.Length / 2, totalFrames - currentFrame);
+            var samplesRead = midiInst.Read(block.AsSpan(0, framesToRead * 2));
+            if (samplesRead <= 0) break;
+            Array.Copy(block, 0, buffer, currentFrame * 2, samplesRead);
+            currentFrame += samplesRead / 2;
+        }
+
+        plugin.AllNotesOff();
+        return buffer;
+    }
 }

@@ -231,9 +231,19 @@ internal sealed class VstScanDialog : Window
 
         // Rechts: Ergebnisse
         var rightPanel = new DockPanel();
-        var rightHeader = new TextBlock { Text = $"Gefundene {PluginNoun}", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) };
-        DockPanel.SetDock(rightHeader, Dock.Top);
-        rightPanel.Children.Add(rightHeader);
+        var rightHeaderPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var rightHeader = new TextBlock { Text = $"Gefundene {PluginNoun}", FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+        rightHeaderPanel.Children.Add(rightHeader);
+        var selectBtnStack = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var selectAllBtn = new Button { Content = "Alle", MinWidth = 50, Margin = new Thickness(0, 0, 4, 0), FontSize = 11 };
+        selectAllBtn.Click += (_, _) => { foreach (var r in resultEntries) r.IsTaken = true; };
+        var selectNoneBtn = new Button { Content = "Keine", MinWidth = 50, FontSize = 11 };
+        selectNoneBtn.Click += (_, _) => { foreach (var r in resultEntries) r.IsTaken = false; };
+        selectBtnStack.Children.Add(selectAllBtn);
+        selectBtnStack.Children.Add(selectNoneBtn);
+        rightHeaderPanel.Children.Add(selectBtnStack);
+        DockPanel.SetDock(rightHeaderPanel, Dock.Top);
+        rightPanel.Children.Add(rightHeaderPanel);
         resultList = new ListView
         {
             Background = (Brush)(Application.Current.TryFindResource("Panel") ?? Brushes.Transparent),
@@ -241,6 +251,10 @@ internal sealed class VstScanDialog : Window
             Foreground = Foreground,
             ItemsSource = resultEntries
         };
+        var itemStyle = new Style(typeof(ListViewItem));
+        itemStyle.Setters.Add(new Setter(ListViewItem.ForegroundProperty,
+            Application.Current.TryFindResource("Text") as Brush ?? Brushes.White));
+        resultList.ItemContainerStyle = itemStyle;
         var gv = new GridView();
         var checkCol = new GridViewColumn { Header = "", Width = 32 };
         var checkFactory = new FrameworkElementFactory(typeof(CheckBox));
@@ -380,7 +394,7 @@ internal sealed class VstScanDialog : Window
                 found.AddRange(instruments);
             }
 
-            foreach (var e in found) resultEntries.Add(new VstResultEntry(e));
+            foreach (var e in found) resultEntries.Add(new VstResultEntry(e) { IsTaken = true });
             // Sichtbares Ende: Balken voll und nicht mehr indeterminate
             progressBar.IsIndeterminate = false;
             progressBar.Value = 100;

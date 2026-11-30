@@ -245,11 +245,6 @@ public partial class MainWindow : Window
                 vstInstruments = cachedInstruments;
                 ReplaceItemsSource(VstInstrumentsList, cachedInstruments);
             }
-            else
-            {
-                // Beim Start nach VST-Instrumenten suchen, wenn noch keine im Cache sind
-                ScanVstInstruments();
-            }
         };
     }
 
@@ -1745,7 +1740,10 @@ public partial class MainWindow : Window
                     vstInstruments = merged;
                     ReplaceItemsSource(VstInstrumentsList, merged);
                 }
-                HintText.Content = $"{vstInstruments.Count} VST3-Instrumente verfügbar.";
+                OrganizerTabs.SelectedItem = InstrumentsTabItem;
+                if (vstInstruments.Count > 0)
+                    VstInstrumentsList.SelectedIndex = 0;
+                HintText.Content = $"{vstInstruments.Count} VST3-Instrumente verfügbar. Doppelklick oder 'Öffnen' startet das Plugin.";
             }
             else
             {
@@ -1760,10 +1758,94 @@ public partial class MainWindow : Window
         finally { isScanningVsti = false; }
     }
 
+    private void OpenVsti_Click(object sender, RoutedEventArgs e)
+    {
+        if (VstInstrumentsList.SelectedItem is Vst3InstrumentDescriptor descriptor)
+            OpenVstInstrument(descriptor);
+        else
+            MessageBox.Show(this, "Bitte zuerst ein Instrument aus der Liste auswählen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private void VstInstrumentsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (VstInstrumentsList.SelectedItem is not Vst3InstrumentDescriptor descriptor) return;
-        HintText.Content = $"VST3-Instrument ausgewählt: {descriptor.DisplayName}";
+        OpenVstInstrument(descriptor);
+    }
+
+    private void OpenVstInstrument(Vst3InstrumentDescriptor descriptor)
+    {
+        var sampleRate = document?.SampleRate ?? 44100;
+        VstPluginDialog dialog;
+        try
+        {
+            dialog = new VstPluginDialog(this, descriptor, sampleRate);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, BuildFullErrorText($"Das VST3-Instrument '{descriptor.Name}' konnte nicht geladen werden.", ex), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            HintText.Content = "VST3-Instrument konnte nicht geladen werden.";
+            return;
+        }
+
+        if (dialog.LoadErrorText != null)
+        {
+            dialog.ShowDialog();
+            HintText.Content = "VST3-Instrument konnte nicht geladen werden (Details siehe Dialog).";
+            return;
+        }
+
+        dialog.LivePreviewRequested += livePlugin =>
+        {
+            if (livePlugin is null) StopPreview();
+            else StartLiveVstInstrumentPreview(livePlugin, sampleRate);
+        };
+
+        try
+        {
+            HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' geöffnet.";
+            if (dialog.ShowDialog() != true) return;
+            StopPreview();
+            if (dialog.RenderedAudio != null)
+            {
+                openDocuments.Add(dialog.RenderedAudio);
+                ActivateDocument(dialog.RenderedAudio);
+                EditView_Click(this, new RoutedEventArgs());
+                HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' als Audiodatei gerendert und in Edit View geöffnet.";
+                StartPlayback(0, dialog.RenderedAudio.FrameCount);
+            }
+            else
+            {
+                HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' konfiguriert.";
+            }
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, BuildFullErrorText("Fehler beim Öffnen des VST3-Instruments.", exception), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            StopPreview();
+        }
+    }
+
+    private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, int sampleRate)
+    {
+        try
+        {
+            StopPlayback();
+            StopPreview();
+            var midiInst = new Vst3MidiInstrument(livePlugin);
+            livePlugin.SendNoteOn(60, 0.8f, 0);
+            previewPlayer = CreatePlayer();
+            previewPlayer.Init(midiInst);
+            previewPlayer.Play();
+            HintText.Content = "Instrument-Vorschau aktiv (Testnote C3 gesendet). Tasten und Regler wirken hörbar.";
+        }
+        catch (Exception exception)
+        {
+            StopPreview();
+            MessageBox.Show(this, $"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void VstEffectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

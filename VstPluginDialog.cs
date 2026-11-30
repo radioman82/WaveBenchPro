@@ -15,7 +15,8 @@ namespace WellenEditor;
 /// <summary>Dialog für VST3-Plugins mit nativer Oberfläche, Parameter-Reglern und Live-Vorschau.</summary>
 internal sealed class VstPluginDialog : Window
 {
-    private readonly Vst3EffectDescriptor descriptor;
+    private readonly Vst3PluginDescriptorBase descriptor;
+    private readonly int sampleRate;
     private Vst3Module? module;
     private Vst3PluginView? view;
     private Vst3Plugin? plugin;
@@ -27,11 +28,15 @@ internal sealed class VstPluginDialog : Window
     /// <summary>Wenn das Laden des Plugins fehlgeschlagen ist, hier die vollständige Fehlerausgabe.</summary>
     public string? LoadErrorText { get; private set; }
 
-    public VstPluginDialog(Window owner, Vst3EffectDescriptor descriptor, int sampleRate = 44100)
+    /// <summary>Wird gesetzt, wenn ein Instrument direkt in ein AudioDocument gerendert wurde.</summary>
+    public AudioDocument? RenderedAudio { get; private set; }
+
+    public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100)
     {
         Owner = owner;
         this.descriptor = descriptor ?? throw new ArgumentNullException(nameof(descriptor));
         var rate = sampleRate > 0 ? sampleRate : 44100;
+        this.sampleRate = rate;
 
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResize;
@@ -83,7 +88,7 @@ internal sealed class VstPluginDialog : Window
     public event Action<Vst3Plugin?>? LivePreviewRequested;
 
     /// <summary>Baut eine vollständige Fehlerausgabe aus der Exception-Kette (inkl. InnerException + StackTrace).</summary>
-    private static string BuildErrorText(Exception ex, Vst3EffectDescriptor descriptor)
+    private static string BuildErrorText(Exception ex, Vst3PluginDescriptorBase descriptor)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"VST3-Plugin konnte nicht geladen werden: {descriptor.Name}");
@@ -148,10 +153,14 @@ internal sealed class VstPluginDialog : Window
         if (PresentationSource.FromVisual(this) is HwndSource source)
             scale = source.CompositionTarget.TransformToDevice.M11;
 
+        var isInstrument = descriptor is Vst3InstrumentDescriptor;
+
         // Header
         var header = new TextBlock
         {
-            Text = $"{descriptor.DisplayName} auf die Auswahl anwenden (ohne Auswahl auf den gesamten Clip).",
+            Text = isInstrument
+                ? $"{descriptor.DisplayName} (VST3-Instrument) – Plugin-Oberfläche und Parameter anpassen."
+                : $"{descriptor.DisplayName} auf die Auswahl anwenden (ohne Auswahl auf den gesamten Clip).",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Application.Current.TryFindResource("Muted") as Brush ?? Brushes.Gray,
             Margin = new Thickness(0, 0, 0, 10)
@@ -164,14 +173,31 @@ internal sealed class VstPluginDialog : Window
         mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(460), MinWidth = 420 });
 
         // VST Editor Host
-        var host = new VstEditorHost(view!, scale);
-        var viewSize = view!.GetSize();
-        host.Width = viewSize.Width * scale;
-        host.Height = viewSize.Height * scale;
-        host.MinWidth = viewSize.Width * scale;
-        host.MinHeight = viewSize.Height * scale;
-        Grid.SetColumn(host, 0);
-        mainGrid.Children.Add(host);
+        if (view != null)
+        {
+            var host = new VstEditorHost(view, scale);
+            var viewSize = view.GetSize();
+            host.Width = viewSize.Width * scale;
+            host.Height = viewSize.Height * scale;
+            host.MinWidth = viewSize.Width * scale;
+            host.MinHeight = viewSize.Height * scale;
+            Grid.SetColumn(host, 0);
+            mainGrid.Children.Add(host);
+        }
+        else
+        {
+            var noViewText = new TextBlock
+            {
+                Text = "Dieses Plugin stellt keine native Benutzeroberfläche bereit.\nDie Parameter können rechts eingestellt werden.",
+                Foreground = Application.Current.TryFindResource("Muted") as Brush ?? Brushes.Gray,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(20)
+            };
+            Grid.SetColumn(noViewText, 0);
+            mainGrid.Children.Add(noViewText);
+        }
 
         // Separator
         var separator = new GridSplitter { Width = 4, HorizontalAlignment = HorizontalAlignment.Center, Background = Application.Current.TryFindResource("Line") as Brush ?? Brushes.Gray };
@@ -191,10 +217,13 @@ internal sealed class VstPluginDialog : Window
         mainGrid.Children.Add(paramPanel);
 
         // Parameter-Regler generieren
-        foreach (var param in plugin!.Parameters)
+        if (plugin?.Parameters != null)
         {
-            if (param.IsHidden) continue;
-            AddParameterRow(paramStack, param);
+            foreach (var param in plugin.Parameters)
+            {
+                if (param.IsHidden) continue;
+                AddParameterRow(paramStack, param);
+            }
         }
 
         // Buttons unten
@@ -204,13 +233,58 @@ internal sealed class VstPluginDialog : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 14, 0, 0)
         };
-        var liveBtn = new Button { Content = "Live ▶", MinWidth = 80, Margin = new Thickness(0, 0, 8, 0), FontSize = 13, ToolTip = "Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar." };
+        var liveBtn = new Button
+        {
+            Content = isInstrument ? "Test-Ton ▶" : "Live ▶",
+            MinWidth = 90,
+            Margin = new Thickness(0, 0, 8, 0),
+            FontSize = 13,
+            ToolTip = isInstrument
+                ? "Spielt einen Testton (C3) über das Instrument ab – Regler und Tasten wirken hörbar."
+                : "Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar."
+        };
         liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin);
-        var okBtn = new Button { Content = "OK", IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), FontSize = 13 };
+        buttons.Children.Add(liveBtn);
+
+        if (isInstrument && plugin != null)
+        {
+            var renderBtn = new Button
+            {
+                Content = "Als Audiodatei rendern ♫",
+                MinWidth = 170,
+                Margin = new Thickness(0, 0, 8, 0),
+                FontSize = 13,
+                ToolTip = "Rendert eine Testnote direkt als neues Audiodokument in WaveBench Pro."
+            };
+            renderBtn.Click += (_, _) =>
+            {
+                try
+                {
+                    var samples = Vst3OfflineRenderer.RenderInstrumentNote(plugin, sampleRate);
+                    RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - Note C3.wav");
+                    ResultState = plugin.SaveState() ?? currentState ?? initialState;
+                    DialogResult = true;
+                    Close();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, $"Rendering fehlgeschlagen: {ex.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            };
+            buttons.Children.Add(renderBtn);
+        }
+
+        var okBtn = new Button
+        {
+            Content = isInstrument ? "Schließen" : "OK",
+            IsDefault = true,
+            MinWidth = 96,
+            Margin = new Thickness(0, 0, 8, 0),
+            FontSize = 13
+        };
         okBtn.Click += (_, _) => { ResultState = plugin?.SaveState() ?? currentState ?? initialState; DialogResult = true; };
         var cancelBtn = new Button { Content = "Abbrechen", IsCancel = true, MinWidth = 110, FontSize = 13 };
         cancelBtn.Click += (_, _) => { DialogResult = false; };
-        buttons.Children.Add(liveBtn);
         buttons.Children.Add(okBtn);
         buttons.Children.Add(cancelBtn);
 
