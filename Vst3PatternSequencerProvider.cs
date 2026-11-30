@@ -28,11 +28,11 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     public WaveFormat WaveFormat => midiInst.WaveFormat;
     public bool HardwareReady => true;
 
-    private float volume = 1.35f;
+    private float volume = 1.5f;
     public float Volume
     {
         get => volume;
-        set => volume = Math.Clamp(value, 0.0f, 4.0f);
+        set => volume = Math.Clamp(value, 0.0f, 6.0f);
     }
 
     public Vst3PatternSequencerProvider(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float durationSeconds)
@@ -44,6 +44,17 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         this.loopFrames = Math.Max(this.sampleRate / 2, (long)(this.sampleRate * Math.Max(0.5f, durationSeconds)));
         this.loopPositionFrames = 0;
         this.nextNoteIndex = 0;
+        SendFullVolumeControllers();
+    }
+
+    private void SendFullVolumeControllers()
+    {
+        try
+        {
+            plugin.SendControlChange(7, 127, 0);  // CC 7 = Main Volume
+            plugin.SendControlChange(11, 127, 0); // CC 11 = Expression
+        }
+        catch { }
     }
 
     /// <summary>
@@ -59,6 +70,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
             loopFrames = Math.Max(sampleRate / 2, (long)(sampleRate * Math.Max(0.5f, newDurationSeconds)));
             loopPositionFrames = 0;
             nextNoteIndex = 0;
+            SendFullVolumeControllers();
         }
     }
 
@@ -78,6 +90,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                     activeNoteOffs.Clear();
                     loopPositionFrames = 0;
                     nextNoteIndex = 0;
+                    SendFullVolumeControllers();
                 }
 
                 // Alle Noten auslösen, deren Startzeitpunkt erreicht oder überschritten ist
@@ -137,14 +150,17 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                     targetSpan.Clear();
                     samplesRead = framesToRead * 2;
                 }
-                else if (Math.Abs(volume - 1.0f) > 0.01f)
+                else
                 {
-                    // Lautstärke-Skalierung mit Soft-Clipping
+                    // Vorhör-Verstärkung: VST-Synths reservieren im Rohsignal oft -12 bis -18 dBFS Headroom.
+                    // Verstärkung um den Faktor 2.0x mit analoger Tanh-Sättigung oberhalb von 0.90 sorgt
+                    // dafür, dass das Vorhören so druckvoll und laut klingt wie die normalisierte Spur in Multitrack.
+                    var gain = volume * 2.0f;
                     for (int i = 0; i < samplesRead; i++)
                     {
-                        var v = targetSpan[i] * volume;
-                        if (v > 1.0f) v = 1.0f - 0.05f / (v - 0.95f);
-                        else if (v < -1.0f) v = -1.0f + 0.05f / (-v - 0.95f);
+                        var v = targetSpan[i] * gain;
+                        if (v > 0.90f) v = 0.90f + 0.10f * (float)Math.Tanh((v - 0.90f) / 0.15f);
+                        else if (v < -0.90f) v = -0.90f + 0.10f * (float)Math.Tanh((v + 0.90f) / 0.15f);
                         targetSpan[i] = Math.Clamp(v, -1.0f, 1.0f);
                     }
                 }

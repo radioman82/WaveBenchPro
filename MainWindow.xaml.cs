@@ -1572,7 +1572,6 @@ public partial class MainWindow : Window
         {
             try
             {
-                playedFrames = positioned.PositionFrames;
                 if (positioned.SourceError is { } sourceError) throw sourceError;
                 HardwareStatusText.Text = positioned.Status + $" · Vorlauf-Unterläufe: {positioned.ReadAheadUnderruns}";
             }
@@ -1805,7 +1804,7 @@ public partial class MainWindow : Window
         VstPluginDialog dialog;
         try
         {
-            dialog = new VstPluginDialog(this, descriptor, sampleRate);
+            dialog = new VstPluginDialog(this, descriptor, sampleRate, multitrack.Bpm);
         }
         catch (Exception ex)
         {
@@ -1821,10 +1820,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        dialog.LivePreviewRequested += (livePlugin, pattern, customText) =>
+        dialog.LivePreviewRequested += (livePlugin, pattern, customText, bpm) =>
         {
             if (livePlugin is null) StopPreview();
-            else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate);
+            else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate, bpm);
         };
 
         dialog.LiveVolumeChanged += vol =>
@@ -1875,7 +1874,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, InstrumentPattern pattern, string? customNotes, int sampleRate)
+    private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, InstrumentPattern pattern, string? customNotes, int sampleRate, double bpm)
     {
         try
         {
@@ -1883,18 +1882,18 @@ public partial class MainWindow : Window
             float duration;
             if (pattern == InstrumentPattern.CustomNotes)
             {
-                notes = Vst3OfflineRenderer.ParseCustomNotes(customNotes ?? "", 120.0, out duration);
+                notes = Vst3OfflineRenderer.ParseCustomNotes(customNotes ?? "", bpm, out duration);
             }
             else
             {
-                notes = Vst3OfflineRenderer.GetPatternNotes(pattern, out duration);
+                notes = Vst3OfflineRenderer.GetPatternNotes(pattern, bpm, out duration);
             }
 
             // Wenn bereits ein Preview-Player für das Plugin läuft: dynamisch das Notenmuster aktualisieren!
             if (activeInstrumentPreviewProvider != null && previewPlayer != null && previewPlayer.PlaybackState == PlaybackState.Playing)
             {
                 activeInstrumentPreviewProvider.UpdatePattern(notes, duration);
-                HintText.Content = $"Instrument-Vorschau aktiv: Notenmuster gewechselt ({pattern}). Klänge & Regler im Plugin wirken live.";
+                HintText.Content = $"Instrument-Vorschau aktiv: {pattern} ({Math.Round(bpm)} BPM). Klänge & Regler im Plugin wirken live.";
                 return;
             }
 
@@ -1955,7 +1954,7 @@ public partial class MainWindow : Window
             HintText.Content = "VST3-Plugin konnte nicht geladen werden (Details siehe Dialog).";
             return;
         }
-        dialog.LivePreviewRequested += (livePlugin, _, _) =>
+        dialog.LivePreviewRequested += (livePlugin, _, _, _) =>
         {
             if (livePlugin is null) StopPreview();   // Dialog schließt → Live-Vorschau stoppen, bevor das Plugin disposed wird
             else StartLiveVstPreview(livePlugin);

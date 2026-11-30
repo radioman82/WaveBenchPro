@@ -60,7 +60,7 @@ internal sealed class TrackEffectsWindow : Window
         try
         {
             var dialog = new VstPluginDialog(this, slot.Vst, track.ProjectSampleRate);
-            dialog.LivePreviewRequested += (plugin, _, _) =>
+            dialog.LivePreviewRequested += (plugin, _, _, _) =>
             {
                 if (plugin is null) livePreview?.Invoke(null);
                 else livePreview?.Invoke(plugin);

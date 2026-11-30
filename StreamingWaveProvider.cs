@@ -97,7 +97,7 @@ internal sealed class StreamingWaveProvider : IRewindableWaveProvider, IDisposab
 }
 
 /// <summary>Wiederholt einen seekbaren Provider ohne Spieler-Neustart und ohne Lücke am Schleifenende.</summary>
-internal sealed class LoopingWaveProvider : IWaveProvider, IDisposable
+internal sealed class LoopingWaveProvider : IWaveProvider, IDisposable, IHardwareReadyWaveProvider
 {
     private readonly IRewindableWaveProvider source;
 
@@ -108,6 +108,7 @@ internal sealed class LoopingWaveProvider : IWaveProvider, IDisposable
     }
 
     public WaveFormat WaveFormat { get; }
+    public bool HardwareReady => source is IHardwareReadyWaveProvider { HardwareReady: true } or ArrayWaveProvider;
 
     public int Read(byte[] buffer, int offset, int count)
     {
@@ -161,7 +162,7 @@ internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwa
     }
 
     public WaveFormat WaveFormat { get; }
-    public bool HardwareReady => source is PreparedMultitrackPlayback or MultitrackWaveProvider or ArrayWaveProvider or IHardwareReadyWaveProvider { HardwareReady: true };
+    public bool HardwareReady => source is PreparedMultitrackPlayback or MultitrackWaveProvider or ArrayWaveProvider or LoopingWaveProvider or IHardwareReadyWaveProvider { HardwareReady: true };
     public IReadOnlyList<float> Peaks => peaks;
     public IReadOnlyList<float> Rms => rms;
     public bool Clipped => Volatile.Read(ref clipped) != 0;

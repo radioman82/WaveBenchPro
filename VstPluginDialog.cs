@@ -18,9 +18,12 @@ internal sealed class VstPluginDialog : Window
 {
     private readonly Vst3PluginDescriptorBase descriptor;
     private readonly int sampleRate;
+    private readonly double projectBpm;
+    private double currentBpm;
     private Vst3Module? module;
     private Vst3PluginView? view;
     private Vst3Plugin? plugin;
+    private VstEditorHost? editorHost;
     private readonly byte[]? initialState;
     private readonly List<Action> updaters = new();
     private byte[]? currentState;
@@ -38,12 +41,14 @@ internal sealed class VstPluginDialog : Window
     /// <summary>Name des ausgewählten Musters für die Spurbeschriftung.</summary>
     public string SelectedPatternName { get; private set; } = "Muster";
 
-    public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100)
+    public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100, double projectBpm = 120.0)
     {
         Owner = owner;
         this.descriptor = descriptor ?? throw new ArgumentNullException(nameof(descriptor));
         var rate = sampleRate > 0 ? sampleRate : 44100;
         this.sampleRate = rate;
+        this.projectBpm = projectBpm > 0 ? projectBpm : 120.0;
+        this.currentBpm = this.projectBpm;
 
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResize;
@@ -58,21 +63,20 @@ internal sealed class VstPluginDialog : Window
 
         try
         {
-            module = Vst3Module.Load(descriptor.Path);
+            // Vst3ModulePool hält Module im Speicher, damit FreeLibrary beim Schließen
+            // nicht den Prozess bei nachfolgenden VST3-Fenstern / Singletons zum Absturz bringt.
+            module = Vst3ModulePool.GetOrLoad(descriptor.Path);
             // Echte ClassInfo aus dem Modul lösen (funktioniert auch mit Cache-ClassInfo, die nur die ClassId trägt)
             var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
             plugin = module.CreatePlugin(classInfo, rate, 512);
             view = plugin.CreateView();
             initialState = plugin.SaveState();
             currentState = initialState;
-            // HINWEIS: module/plugin/view leben bewusst über die Dialog-Lebensdauer hinaus
-            // (Dispose in OnClosed). NICHT "using" – sonst ObjectDisposedException beim 2. Öffnen.
         }
         catch (Exception ex)
         {
             LoadErrorText = BuildErrorText(ex, descriptor);
             try { plugin?.Dispose(); } catch { }
-            try { module?.Dispose(); } catch { }
             plugin = null; view = null; module = null;
         }
 
@@ -120,8 +124,8 @@ internal sealed class VstPluginDialog : Window
     /// <summary>Aktueller Plugin-State – wird beim OK-Klick gesichert, bevor das Plugin disposed wird.</summary>
     public byte[]? ResultState { get; private set; }
 
-    /// <summary>Live-Vorschau: MainWindow bekommt das laufende Plugin-Objekt, das Muster und optionale Custom-Noten.</summary>
-    public event Action<Vst3Plugin?, InstrumentPattern, string?>? LivePreviewRequested;
+    /// <summary>Live-Vorschau: MainWindow bekommt das laufende Plugin-Objekt, das Muster, optionale Custom-Noten und das Tempo.</summary>
+    public event Action<Vst3Plugin?, InstrumentPattern, string?, double>? LivePreviewRequested;
 
     /// <summary>Lautstärkeänderung für die Live-Vorschau.</summary>
     public event Action<float>? LiveVolumeChanged;
@@ -243,7 +247,8 @@ internal sealed class VstPluginDialog : Window
             // Bei nativer Oberfläche keine doppelten Parameter anzeigen – VST füllt den gesamten Dialog
             mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var host = new VstEditorHost(view, scale);
+            editorHost = new VstEditorHost(view, scale);
+            var host = editorHost;
             var viewSize = view.GetSize();
             host.Width = viewSize.Width * scale;
             host.Height = viewSize.Height * scale;
@@ -326,24 +331,24 @@ internal sealed class VstPluginDialog : Window
             };
 
             // Notenmuster-Kategorien
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Basslauf Groove (120 BPM, 4 Takte)", Tag = InstrumentPattern.Bassline120Bpm, IsSelected = true });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "House / EDM Bass (124 BPM, 4 Takte)", Tag = InstrumentPattern.HouseBass124Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Acid 303 Groove (120 BPM, 2 Takte)", Tag = InstrumentPattern.AcidBass130Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Walking Bass Jazz (110 BPM, 4 Takte)", Tag = InstrumentPattern.WalkingBass110Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "808 Sub-Bass (8s Sustained)", Tag = InstrumentPattern.Sub808Bass });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Pop-Akkordfolge: Am - F - C - G (8s)", Tag = InstrumentPattern.ChordProgressionPop });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Retro Synthwave: Dm - Bb - F - C (8s)", Tag = InstrumentPattern.ChordProgressionRetro });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Jazz Chords: Dm7 - G7 - Cmaj7 - A7 (8s)", Tag = InstrumentPattern.ChordProgressionJazz });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Neo-Soul: Fmaj7 - Em7 - Dm7 - Cmaj7 (8s)", Tag = InstrumentPattern.ChordProgressionSoul });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "EDM SuperSaw Stabs (128 BPM)", Tag = InstrumentPattern.EdmSawStabs });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Akkord C-Dur (4s)", Tag = InstrumentPattern.ChordCMajor });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Akkord A-Moll (4s)", Tag = InstrumentPattern.ChordAMinor });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Klassisches Arpeggio (120 BPM, 2 Takte)", Tag = InstrumentPattern.Arpeggio120Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Trance / Uplifting Arp (136 BPM, 4 Takte)", Tag = InstrumentPattern.TranceArp136Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Pluck Melodie (120 BPM, 2 Takte)", Tag = InstrumentPattern.PluckMelody120Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Lead Hookline (120 BPM, 2 Takte)", Tag = InstrumentPattern.LeadHookline120Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Pentatonik Riff (120 BPM)", Tag = InstrumentPattern.PentatonicRiff });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Oktaven-Testlauf C1-C5 (8s)", Tag = InstrumentPattern.OctaveRangeTest });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Basslauf Groove (4 Takte)", Tag = InstrumentPattern.Bassline120Bpm, IsSelected = true });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "House / EDM Bass (4 Takte)", Tag = InstrumentPattern.HouseBass124Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Acid 303 Groove (2 Takte)", Tag = InstrumentPattern.AcidBass130Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Walking Bass Jazz (4 Takte)", Tag = InstrumentPattern.WalkingBass110Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "808 Sub-Bass (4 Takte)", Tag = InstrumentPattern.Sub808Bass });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Pop-Akkordfolge: Am - F - C - G (4 Takte)", Tag = InstrumentPattern.ChordProgressionPop });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Retro Synthwave: Dm - Bb - F - C (4 Takte)", Tag = InstrumentPattern.ChordProgressionRetro });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Jazz Chords: Dm7 - G7 - Cmaj7 - A7 (4 Takte)", Tag = InstrumentPattern.ChordProgressionJazz });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Neo-Soul: Fmaj7 - Em7 - Dm7 - Cmaj7 (4 Takte)", Tag = InstrumentPattern.ChordProgressionSoul });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "EDM SuperSaw Stabs (4 Takte)", Tag = InstrumentPattern.EdmSawStabs });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Akkord C-Dur (2 Takte)", Tag = InstrumentPattern.ChordCMajor });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Akkord A-Moll (2 Takte)", Tag = InstrumentPattern.ChordAMinor });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Klassisches Arpeggio (2 Takte)", Tag = InstrumentPattern.Arpeggio120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Trance / Uplifting Arp (4 Takte)", Tag = InstrumentPattern.TranceArp136Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Pluck Melodie (2 Takte)", Tag = InstrumentPattern.PluckMelody120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Lead Hookline (2 Takte)", Tag = InstrumentPattern.LeadHookline120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Pentatonik Riff (2 Takte)", Tag = InstrumentPattern.PentatonicRiff });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Oktaven-Testlauf C1-C5 (4 Takte)", Tag = InstrumentPattern.OctaveRangeTest });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Einzelton: C1 (Sub)", Tag = InstrumentPattern.NoteC1Sub });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Einzelton: C2 (Bass)", Tag = InstrumentPattern.NoteC2Bass });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Einzelton: C3 (Mitte)", Tag = InstrumentPattern.NoteC3Mid });
@@ -376,6 +381,47 @@ internal sealed class VstPluginDialog : Window
                 Visibility = Visibility.Collapsed
             };
 
+            var bpmLabel = new TextBlock
+            {
+                Text = "BPM:",
+                Foreground = Brushes.White,
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(2, 0, 4, 0)
+            };
+
+            var bpmBox = new TextBox
+            {
+                Text = Math.Round(currentBpm).ToString(),
+                Width = 44,
+                Height = 28,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                Background = new SolidColorBrush(Color.FromRgb(15, 23, 42)),
+                Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                Margin = new Thickness(0, 0, 4, 0),
+                ToolTip = "Geschwindigkeit / Tempo in Beats per Minute (30–300 BPM)"
+            };
+
+            var syncBpmBtn = new Button
+            {
+                Content = $"⟳ Projekt ({Math.Round(projectBpm)})",
+                Height = 28,
+                VerticalAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(8, 0, 8, 0),
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)),
+                Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                Margin = new Thickness(0, 0, 8, 0),
+                ToolTip = $"Tempo auf das aktuelle Multitrack-Projekt ({Math.Round(projectBpm)} BPM) anpassen"
+            };
+
             var liveBtn = new Button
             {
                 Content = "▶ Vorhören",
@@ -400,21 +446,21 @@ internal sealed class VstPluginDialog : Window
             };
             var volSlider = new Slider
             {
-                Minimum = 20,
-                Maximum = 250,
-                Value = 120,
-                Width = 65,
+                Minimum = 30,
+                Maximum = 300,
+                Value = 150,
+                Width = 70,
                 Height = 22,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = "Vorhör-Lautstärke (20% bis 250%)"
+                ToolTip = "Vorhör-Lautstärke (30% bis 300%, Boost für klare Hörbarkeit)"
             };
             var volText = new TextBlock
             {
-                Text = "120%",
+                Text = "150%",
                 Foreground = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
                 FontSize = 11,
-                Width = 36,
+                Width = 38,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0)
             };
@@ -444,18 +490,49 @@ internal sealed class VstPluginDialog : Window
                 }
             }
 
+            void ApplyBpmChange()
+            {
+                if (double.TryParse(bpmBox.Text, out var parsed) && parsed is >= 30 and <= 300)
+                {
+                    currentBpm = parsed;
+                    if (isLivePlaying)
+                    {
+                        LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
+                    }
+                }
+            }
+
+            syncBpmBtn.Click += (_, _) =>
+            {
+                currentBpm = projectBpm;
+                bpmBox.Text = Math.Round(projectBpm).ToString();
+                if (isLivePlaying)
+                {
+                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
+                }
+            };
+            bpmBox.LostFocus += (_, _) => ApplyBpmChange();
+            bpmBox.KeyDown += (_, ke) =>
+            {
+                if (ke.Key == Key.Enter)
+                {
+                    ApplyBpmChange();
+                    ke.Handled = true;
+                }
+            };
+
             void ToggleLivePreview()
             {
                 if (isLivePlaying)
                 {
                     UpdateLiveButton(false);
-                    LivePreviewRequested?.Invoke(null, GetSelectedPattern(), customNotesBox.Text);
+                    LivePreviewRequested?.Invoke(null, GetSelectedPattern(), customNotesBox.Text, currentBpm);
                 }
                 else
                 {
                     UpdateLiveButton(true);
-                    SelectedPatternName = GetPatternTitle();
-                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text);
+                    SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
+                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
                 }
             }
 
@@ -466,10 +543,10 @@ internal sealed class VstPluginDialog : Window
             {
                 var isCustom = GetSelectedPattern() == InstrumentPattern.CustomNotes;
                 customNotesBox.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
-                SelectedPatternName = GetPatternTitle();
+                SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                 if (isLivePlaying)
                 {
-                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text);
+                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
                 }
             };
 
@@ -477,7 +554,7 @@ internal sealed class VstPluginDialog : Window
             {
                 if (isLivePlaying && GetSelectedPattern() == InstrumentPattern.CustomNotes)
                 {
-                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text);
+                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
                 }
             };
 
@@ -500,19 +577,19 @@ internal sealed class VstPluginDialog : Window
                 try
                 {
                     UpdateLiveButton(false);
-                    LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null);
+                    LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
 
                     var pat = GetSelectedPattern();
-                    SelectedPatternName = GetPatternTitle();
+                    SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                     float[] samples;
                     if (pat == InstrumentPattern.CustomNotes)
                     {
-                        var notes = Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, 120.0, out var duration);
+                        var notes = Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var duration);
                         samples = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, duration);
                     }
                     else
                     {
-                        samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat);
+                        samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat, currentBpm);
                     }
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
@@ -546,19 +623,19 @@ internal sealed class VstPluginDialog : Window
                 try
                 {
                     UpdateLiveButton(false);
-                    LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null);
+                    LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
 
                     var pat = GetSelectedPattern();
-                    SelectedPatternName = GetPatternTitle();
+                    SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                     float[] samples;
                     if (pat == InstrumentPattern.CustomNotes)
                     {
-                        var notes = Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, 120.0, out var duration);
+                        var notes = Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var duration);
                         samples = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, duration);
                     }
                     else
                     {
-                        samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat);
+                        samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat, currentBpm);
                     }
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
@@ -576,6 +653,9 @@ internal sealed class VstPluginDialog : Window
             toolbar.Children.Add(patternLabel);
             toolbar.Children.Add(patternCombo);
             toolbar.Children.Add(customNotesBox);
+            toolbar.Children.Add(bpmLabel);
+            toolbar.Children.Add(bpmBox);
+            toolbar.Children.Add(syncBpmBtn);
             toolbar.Children.Add(liveBtn);
             toolbar.Children.Add(volLabel);
             toolbar.Children.Add(volSlider);
@@ -597,7 +677,7 @@ internal sealed class VstPluginDialog : Window
                 Foreground = Brushes.White,
                 ToolTip = "Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar."
             };
-            liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin, InstrumentPattern.Bassline120Bpm, null);
+            liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin, InstrumentPattern.Bassline120Bpm, null, currentBpm);
 
             var okBtn = new Button
             {
@@ -629,7 +709,7 @@ internal sealed class VstPluginDialog : Window
             Foreground = new SolidColorBrush(Color.FromRgb(228, 228, 231)),
             BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 91))
         };
-        closeBtn.Click += (_, _) => { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null); DialogResult = false; };
+        closeBtn.Click += (_, _) => { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null, currentBpm); DialogResult = false; };
         toolbar.Children.Add(closeBtn);
 
         var outerGrid = new Grid();
@@ -792,17 +872,24 @@ internal sealed class VstPluginDialog : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        toggleLivePreviewAction = null;
         ComponentDispatcher.ThreadFilterMessage -= OnThreadFilterMessage;
         // Zuerst die Live-Vorschau stoppen – sie läuft evtl. auf einem WasapiOut-Thread
         // durch DIESES Plugin und darf nicht auf einem disposed Plugin weiterlaufen.
-        try { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null); } catch { }
-        // Reihenfolge kritisch gegen nativen Crash beim 2. Öffnen:
-        // 1) View vom HWND lösen (Detach), 2) View disposen, 3) Plugin disposen, 4) Modul disposen.
+        try { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null, currentBpm); } catch { }
+        // Reihenfolge gegen nativen Crash bei wiederholtem Öffnen:
+        // 1) HwndHost explizit aufräumen, damit Child-HWNDs noch während geladenem DLL-Code zerstört werden.
+        try { editorHost?.Dispose(); } catch { }
+        editorHost = null;
+        // 2) View vom HWND lösen und COM-Interfaces freigeben.
         try { view?.Detach(); } catch { }
         try { view?.Dispose(); } catch { }
+        view = null;
+        // 3) Plugin disposen.
         try { plugin?.Dispose(); } catch { }
-        try { module?.Dispose(); } catch { }
-        view = null; plugin = null; module = null;
+        plugin = null;
+        // 4) Modul verbleibt sicher im Vst3ModulePool (kein FreeLibrary während Prozesslaufzeit).
+        module = null;
         base.OnClosed(e);
     }
 }

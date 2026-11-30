@@ -90,6 +90,32 @@ public sealed class Vst3OfflineRendererTests
         Assert.Equal(0.95f, max, 4);
     }
 
+    [Fact]
+    public void GetPatternNotesWithBpmScalesDurationsProportionally()
+    {
+        var notes120 = Vst3OfflineRenderer.GetPatternNotes(InstrumentPattern.Bassline120Bpm, 120.0, out var dur120);
+        var notes60 = Vst3OfflineRenderer.GetPatternNotes(InstrumentPattern.Bassline120Bpm, 60.0, out var dur60);
+        var notes240 = Vst3OfflineRenderer.GetPatternNotes(InstrumentPattern.Bassline120Bpm, 240.0, out var dur240);
+
+        Assert.Equal(notes120.Count, notes60.Count);
+        Assert.Equal(notes120.Count, notes240.Count);
+        Assert.Equal(dur120 * 2.0f, dur60, 2);
+        Assert.Equal(dur120 * 0.5f, dur240, 2);
+        Assert.Equal(notes120[0].DurationSeconds * 2.0, notes60[0].DurationSeconds, 3);
+        Assert.Equal(notes120[0].DurationSeconds * 0.5, notes240[0].DurationSeconds, 3);
+    }
+
+    [Fact]
+    public void LoopingWaveProviderImplementsHardwareReadyWhenSourceIsArrayWaveProvider()
+    {
+        var array = new ArrayWaveProvider(new float[1024], 0, 1024, WaveFormat.CreateIeeeFloatWaveFormat(44100, 2));
+        var loop = new LoopingWaveProvider(array);
+        Assert.True(loop.HardwareReady);
+
+        var meter = new MeteringWaveProvider(loop);
+        Assert.True(meter.HardwareReady);
+    }
+
     private sealed class ChunkedSampleProvider(float[] samples, WaveFormat format, int maximumRead) : ISampleProvider
     {
         private int position;

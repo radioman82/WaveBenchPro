@@ -145,7 +145,15 @@ public static class Vst3OfflineRenderer
     /// </summary>
     public static float[] RenderInstrumentPattern(Vst3Plugin plugin, int sampleRate, InstrumentPattern pattern)
     {
-        var notes = GetPatternNotes(pattern, out var duration);
+        return RenderInstrumentPattern(plugin, sampleRate, pattern, 120.0);
+    }
+
+    /// <summary>
+    /// Rendert ein vordefiniertes musikalisches Muster offline, skaliert auf die gewünschte BPM-Geschwindigkeit.
+    /// </summary>
+    public static float[] RenderInstrumentPattern(Vst3Plugin plugin, int sampleRate, InstrumentPattern pattern, double bpm)
+    {
+        var notes = GetPatternNotes(pattern, bpm, out var duration);
         return RenderInstrumentNotes(plugin, sampleRate, notes, duration);
     }
 
@@ -220,6 +228,31 @@ public static class Vst3OfflineRenderer
     }
 
     public static IReadOnlyList<MidiNoteEvent> GetPatternNotes(InstrumentPattern pattern, out float totalDurationSeconds)
+        => GetPatternNotes(pattern, 120.0, out totalDurationSeconds);
+
+    /// <summary>
+    /// Liefert die Notenfolge eines Musters, skaliert auf das gewünschte Tempo in BPM.
+    /// Bei 120 BPM entspricht 1 Beat genau 0.5 Sekunden.
+    /// </summary>
+    public static IReadOnlyList<MidiNoteEvent> GetPatternNotes(InstrumentPattern pattern, double bpm, out float totalDurationSeconds)
+    {
+        var targetBpm = Math.Clamp(bpm > 0 ? bpm : 120.0, 30.0, 300.0);
+        var scale = 120.0 / targetBpm;
+        var rawNotes = GetBase120BpmNotes(pattern, out var baseDuration);
+        totalDurationSeconds = (float)(baseDuration * scale);
+
+        if (Math.Abs(scale - 1.0) < 0.001)
+            return rawNotes;
+
+        var scaledNotes = new List<MidiNoteEvent>(rawNotes.Count);
+        foreach (var n in rawNotes)
+        {
+            scaledNotes.Add(new MidiNoteEvent(n.Pitch, n.Velocity, n.StartSeconds * scale, n.DurationSeconds * scale));
+        }
+        return scaledNotes;
+    }
+
+    private static IReadOnlyList<MidiNoteEvent> GetBase120BpmNotes(InstrumentPattern pattern, out float totalDurationSeconds)
     {
         switch (pattern)
         {
