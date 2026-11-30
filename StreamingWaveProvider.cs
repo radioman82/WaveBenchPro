@@ -101,6 +101,8 @@ internal sealed class LoopingWaveProvider : IWaveProvider, IDisposable, IHardwar
 {
     private readonly IRewindableWaveProvider source;
 
+    public bool LoopEnabled { get; set; } = true;
+
     public LoopingWaveProvider(IRewindableWaveProvider source)
     {
         this.source = source ?? throw new ArgumentNullException(nameof(source));
@@ -128,6 +130,8 @@ internal sealed class LoopingWaveProvider : IWaveProvider, IDisposable, IHardwar
                 continue;
             }
 
+            if (!LoopEnabled) return written;
+
             source.Rewind();
             read = source.Read(buffer.Slice(written));
             if (read <= 0) return written;
@@ -152,6 +156,7 @@ internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwa
     private readonly float[] peaks;
     private readonly float[] rms;
     private int clipped;
+    private long totalFramesRead;
 
     public MeteringWaveProvider(IWaveProvider source)
     {
@@ -166,6 +171,8 @@ internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwa
     public IReadOnlyList<float> Peaks => peaks;
     public IReadOnlyList<float> Rms => rms;
     public bool Clipped => Volatile.Read(ref clipped) != 0;
+    public long TotalFramesRead => Volatile.Read(ref totalFramesRead);
+    public long AudibleFrame(int latencyFrames) => Math.Max(0, Volatile.Read(ref totalFramesRead) - latencyFrames);
 
     public int Read(byte[] buffer, int offset, int count)
     {
@@ -183,6 +190,7 @@ internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwa
         Volatile.Write(ref clipped, 0);
         var samples = MemoryMarshal.Cast<byte, float>(buffer.Slice(0, bytesRead));
         var frames = samples.Length / WaveFormat.Channels;
+        Interlocked.Add(ref totalFramesRead, frames);
         for (var index = 0; index < samples.Length; index++)
         {
             var channel = index % WaveFormat.Channels;

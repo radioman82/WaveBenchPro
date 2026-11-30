@@ -107,7 +107,25 @@ public partial class MainWindow : Window
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
         Sequencer.TrackSelected += track => selectedTrack = track;
         Sequencer.ClipOpenRequested += doc => { ActivateDocument(doc); EditView_Click(this, new RoutedEventArgs()); };
-        Sequencer.InstrumentRequested += OpenOrEditTrackInstrument;
+        Sequencer.InstrumentRequested += track => OpenOrEditTrackInstrument(track);
+        Sequencer.InstrumentDropped += (descriptor, point) =>
+        {
+            var row = Sequencer.RowAt(point.Y);
+            MultitrackTrack targetTrack;
+            if (row >= 0 && row < multitrack.Tracks.Count)
+            {
+                targetTrack = multitrack.Tracks[row];
+            }
+            else
+            {
+                targetTrack = multitrack.AddEmptyTrack();
+                targetTrack.Name = $"{descriptor.Name} ({multitrack.Tracks.Count})";
+                RefreshMultitrack();
+            }
+            selectedTrack = targetTrack;
+            OpenOrEditTrackInstrument(targetTrack, descriptor);
+        };
+        Waveform.InstrumentDropped += descriptor => OpenVstInstrument(descriptor);
         Sequencer.ViewChanged += () => { if (!isPlaying && !projectWorkspace.IsBusy) multitrackDirty = true; };
         Sequencer.EffectsRequested += track =>
         {
@@ -130,7 +148,19 @@ public partial class MainWindow : Window
         Sequencer.PlaybackRangeChanged += () =>
         {
             multitrackDirty = true;
-            HintText.Content = Sequencer.GetPlaybackRange() is null ? "Mehrspur-Auswahl aufgehoben." : "Mehrspur-Auswahl gesetzt – der markierte Bereich wird wiederholt.";
+            var range = Sequencer.GetPlaybackRange();
+            if (range.HasValue)
+            {
+                loopPlaybackEnabled = true;
+                LoopButton.IsChecked = true;
+                HintText.Content = "Loop-Bereich gesetzt – Endlosschleife aktiv.";
+            }
+            else
+            {
+                loopPlaybackEnabled = false;
+                LoopButton.IsChecked = false;
+                HintText.Content = "Loop-Bereich aufgehoben.";
+            }
             UpdateMultitrackPlaybackRange();
             UpdateSelectionText();
         };
@@ -159,8 +189,34 @@ public partial class MainWindow : Window
             HintText.Content = "Clip im Beat-Raster platziert. Projekt abspielen startet alle Spuren.";
         };
         AllowDrop = true;
-        DragOver += (_, e) => e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
-        Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0) OpenAudio(files[0]); };
+        DragOver += (_, e) =>
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("WaveBench.Vst3Instrument"))
+                e.Effects = DragDropEffects.Copy;
+            else
+                e.Effects = DragDropEffects.None;
+        };
+        Drop += (_, e) =>
+        {
+            if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") && e.Data.GetData("WaveBench.Vst3Instrument") is Vst3InstrumentDescriptor vsti)
+            {
+                if (MultitrackPanel.Visibility == Visibility.Visible)
+                {
+                    var newTrack = multitrack.AddEmptyTrack();
+                    newTrack.Name = $"{vsti.Name} ({multitrack.Tracks.Count})";
+                    RefreshMultitrack();
+                    selectedTrack = newTrack;
+                    OpenOrEditTrackInstrument(newTrack, vsti);
+                }
+                else
+                {
+                    OpenVstInstrument(vsti);
+                }
+                e.Handled = true;
+                return;
+            }
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0) OpenAudio(files[0]);
+        };
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         Closing += async (_, e) =>
         {
@@ -502,6 +558,30 @@ public partial class MainWindow : Window
         }
     }
 
+    private Point vstiDragStartPoint;
+    private Vst3InstrumentDescriptor? dragSourceVsti;
+
+    private void VstInstrumentsList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        var index = item is null ? -1 : VstInstrumentsList.ItemContainerGenerator.IndexFromContainer(item);
+        dragSourceVsti = index >= 0 && index < vstInstruments.Count ? vstInstruments[index] : null;
+        vstiDragStartPoint = e.GetPosition(VstInstrumentsList);
+    }
+
+    private void VstInstrumentsList_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (dragSourceVsti is null || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
+        var distance = e.GetPosition(VstInstrumentsList) - vstiDragStartPoint;
+        if (Math.Abs(distance.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(distance.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+
+        var vsti = dragSourceVsti;
+        dragSourceVsti = null;
+        HintText.Content = $"'{vsti.DisplayName}' nach rechts ziehen (in Multitrack als Spur oder in Edit View ablegen).";
+        var data = new DataObject("WaveBench.Vst3Instrument", vsti);
+        DragDrop.DoDragDrop(VstInstrumentsList, data, DragDropEffects.Copy);
+    }
+
     private void AddTrack_Click(object sender, RoutedEventArgs e)
     {
         selectedTrack = multitrack.AddEmptyTrack();
@@ -658,12 +738,12 @@ public partial class MainWindow : Window
             var start = range?.Start ?? (cursorFrame < provider.FrameCount ? cursorFrame : 0);
             if (range.HasValue && start >= provider.FrameCount) throw new InvalidOperationException("Die Auswahl liegt hinter dem letzten Sample. Bitte einen Bereich mit Audio markieren.");
             var count = Math.Min(range?.Count ?? (provider.FrameCount - start), provider.FrameCount - start);
-            provider.ConfigurePlayback(start, count, range.HasValue || loopPlaybackEnabled);
+            provider.ConfigurePlayback(start, count, loopPlaybackEnabled);
             multitrackMixer = provider;
             multitrackPlaybackDocument = AudioDocument.FromSamples(new float[2], 2, multitrack.SampleRate);
             loopSelection = false; // Multitrack mixer wraps internally and accepts live range updates.
             StartPlayback(start, count, multitrackPlaybackDocument, provider);
-            var status = range.HasValue || loopPlaybackEnabled ? "Mehrspur-Schleife läuft." : "Mehrspurprojekt wird gemeinsam wiedergegeben.";
+            var status = loopPlaybackEnabled ? "Mehrspur-Schleife läuft." : "Mehrspurprojekt wird gemeinsam wiedergegeben.";
             HintText.Content = provider.PreparationWarnings.Count == 0
                 ? status
                 : $"{status} Hinweis: {string.Join(" | ", provider.PreparationWarnings)}";
@@ -748,7 +828,7 @@ public partial class MainWindow : Window
             var range = Sequencer.GetPlaybackRange();
             var start = range?.Start ?? Math.Clamp(cursor ?? (long)(Sequencer.PositionSeconds * multitrack.SampleRate), 0, prepared.FrameCount - 1);
             var count = Math.Min(range?.Count ?? prepared.FrameCount - start, prepared.FrameCount - start);
-            var configuring = prepared.ConfigurePlaybackAsync(start, count, range.HasValue || loopPlaybackEnabled, cancellation.Token);
+            var configuring = prepared.ConfigurePlaybackAsync(start, count, loopPlaybackEnabled, cancellation.Token);
             try { await configuring.WaitAsync(cancellation.Token); }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
@@ -821,7 +901,7 @@ public partial class MainWindow : Window
             var selected = Sequencer.GetPlaybackRange();
             var selectedStart = selected?.Start ?? 0;
             var selectedCount = Math.Min(selected?.Count ?? active.FrameCount, active.FrameCount - selectedStart);
-            try { await active.ConfigurePlaybackAsync(selectedStart, selectedCount, selected.HasValue || loopPlaybackEnabled); }
+            try { await active.ConfigurePlaybackAsync(selectedStart, selectedCount, loopPlaybackEnabled); }
             catch (Exception exception) { BlockPlaybackFailed(active, exception); }
             return;
         }
@@ -829,7 +909,7 @@ public partial class MainWindow : Window
         var range = Sequencer.GetPlaybackRange();
         var start = range?.Start ?? 0;
         var count = range?.Count ?? mixer.FrameCount;
-        mixer.ConfigurePlayback(start, count, range.HasValue || loopPlaybackEnabled);
+        mixer.ConfigurePlayback(start, count, loopPlaybackEnabled);
     }
 
     private void RefreshMultitrack()
@@ -1289,7 +1369,7 @@ public partial class MainWindow : Window
         if (start >= document.FrameCount) start = 0;
         var count = selection?.Length ?? (document.FrameCount - start);
         if (count <= 0) return;
-        loopSelection = selection.HasValue || loopPlaybackEnabled;
+        loopSelection = loopPlaybackEnabled;
         loopStartFrame = start;
         loopFrameCount = count;
         try
@@ -1297,7 +1377,7 @@ public partial class MainWindow : Window
             StartPlayback(start, count);
             HintText.Content = loopSelection
                 ? (selection.HasValue ? "Schleifenwiedergabe der Auswahl." : "Endlosschleife aktiv – Stopp beendet die Wiedergabe.")
-                : "Wiedergabe ab Cursorposition.";
+                : (selection.HasValue ? "Einmalige Wiedergabe der Auswahl." : "Wiedergabe ab Cursorposition.");
         }
         catch (Exception exception) { StopPlayback(); MessageBox.Show(this, $"Die Wiedergabe konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
@@ -1332,7 +1412,10 @@ public partial class MainWindow : Window
                 // wird die Position explizit vervollständigt.
                 var finalFrame = playbackStartFrame + playbackFrameCount;
                 if (ReferenceEquals(playbackDocument, document))
+                {
+                    Waveform.SetPlaybackCursor(null);
                     Waveform.SetCursor((int)Math.Clamp(finalFrame, 0, document?.FrameCount ?? 0), notifySelectionChanged: false);
+                }
                 StopPlayback();
                 HintText.Content = "Wiedergabe beendet.";
             }
@@ -1345,27 +1428,37 @@ public partial class MainWindow : Window
         if (MultitrackPanel.Visibility == Visibility.Visible)
         {
             multitrackDirty = true;
-            if (loopPlaybackEnabled && !Sequencer.GetPlaybackRange().HasValue && multitrack != null)
+            if (loopPlaybackEnabled)
             {
-                var firstClip = multitrack.Tracks.SelectMany(t => t.Clips).FirstOrDefault();
-                if (firstClip != null)
+                if (!Sequencer.GetPlaybackRange().HasValue && multitrack != null)
                 {
-                    var startBeat = firstClip.StartFrame / (double)multitrack.FramesPerBeat;
-                    var durFrames = firstClip.Source.FrameCount * firstClip.DurationScale * multitrack.SampleRate / firstClip.Source.SampleRate;
-                    var endBeat = startBeat + durFrames / multitrack.FramesPerBeat;
-                    Sequencer.SetPlaybackRangeBeats(Math.Round(startBeat), Math.Round(endBeat));
-                }
-                else
-                {
-                    Sequencer.SetPlaybackRangeBeats(0, 16); // 4 Takte (16 Schläge)
+                    var firstClip = multitrack.Tracks.SelectMany(t => t.Clips).FirstOrDefault();
+                    if (firstClip != null)
+                    {
+                        var startBeat = firstClip.StartFrame / (double)multitrack.FramesPerBeat;
+                        var durFrames = firstClip.Source.FrameCount * firstClip.DurationScale * multitrack.SampleRate / firstClip.Source.SampleRate;
+                        var endBeat = startBeat + durFrames / multitrack.FramesPerBeat;
+                        Sequencer.SetPlaybackRangeBeats(Math.Round(startBeat), Math.Round(endBeat));
+                    }
+                    else
+                    {
+                        Sequencer.SetPlaybackRangeBeats(0, 16); // 4 Takte (16 Schläge)
+                    }
                 }
             }
+            else
+            {
+                Sequencer.ClearPlaybackRange();
+            }
+            UpdateMultitrackPlaybackRange();
         }
-        UpdateMultitrackPlaybackRange();
-        HintText.Content = loopPlaybackEnabled ? "Endlosschleife aktiviert. Taktleiste oben ziehen oder Rechtsklick für Loop-Länge."
-            : MultitrackPanel.Visibility == Visibility.Visible && Sequencer.GetPlaybackRange().HasValue
-                ? "Endlosschleife deaktiviert. Der markierte Bereich bleibt aktiv."
-                : "Endlosschleife deaktiviert.";
+        else
+        {
+            loopSelection = loopPlaybackEnabled;
+        }
+        HintText.Content = loopPlaybackEnabled
+            ? "Endlosschleife aktiviert. Taktleiste oben ziehen oder Rechtsklick für Loop-Länge."
+            : "Endlosschleife deaktiviert.";
         UpdateSelectionText();
     }
     private void StopPlayback()
@@ -1392,6 +1485,7 @@ public partial class MainWindow : Window
         }
         blockPlayback = null;
         Sequencer.PositionSeconds = 0;
+        Waveform.SetPlaybackCursor(null);
         if (!recorder.IsRecording) ResetLevel();
         HintText.Content = hardwareLifetime.HasPending ? "Audiogerät wird noch nicht sicher freigegeben. Neustart gesperrt." : "Wiedergabe gestoppt.";
     }
@@ -1588,12 +1682,16 @@ public partial class MainWindow : Window
             ? block.AudibleFrame((int)(block.WaveFormat.SampleRate * hardwareLatency / 1000))
             : multitrackMixer is { } mixer
             ? mixer.AudibleFrame((int)(mixer.WaveFormat.SampleRate * hardwareLatency / 1000))
+            : playbackMeter is { } meterProvider && meterProvider.TotalFramesRead > 0
+            ? (loopSelection && playbackFrameCount > 0
+                ? playbackStartFrame + (meterProvider.AudibleFrame((int)(playbackDocument.SampleRate * hardwareLatency / 1000))) % playbackFrameCount
+                : Math.Min(playbackStartFrame + meterProvider.AudibleFrame((int)(playbackDocument.SampleRate * hardwareLatency / 1000)), playbackStartFrame + playbackFrameCount))
             : loopSelection && playbackFrameCount > 0
             ? playbackStartFrame + playedFrames % playbackFrameCount
             : Math.Min(playbackStartFrame + playedFrames, playbackStartFrame + playbackFrameCount);
         if (ReferenceEquals(playbackDocument, multitrackPlaybackDocument)) Sequencer.PositionSeconds = frame / (double)playbackDocument.SampleRate;
         if (ReferenceEquals(playbackDocument, document))
-            Waveform.SetCursor((int)Math.Clamp(frame, 0, playbackDocument.FrameCount), notifySelectionChanged: false);
+            Waveform.SetPlaybackCursor(frame);
 
         // Diese Werte entstehen im WASAPI-Read, nicht aus der UI-Uhr.
         SetLevels(playbackMeter?.Peaks ?? Array.Empty<float>(), playbackMeter?.Rms, playbackMeter?.Clipped == true);
@@ -1881,9 +1979,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OpenOrEditTrackInstrument(MultitrackTrack track)
+    private void OpenOrEditTrackInstrument(MultitrackTrack track, Vst3InstrumentDescriptor? overrideDescriptor = null)
     {
-        var descriptor = track.Instrument;
+        var descriptor = overrideDescriptor ?? track.Instrument;
         if (descriptor is null)
         {
             // Versuche anhand des Spur- oder Dateinamens ein bereits geladenes Instrument zu ermitteln
@@ -1911,7 +2009,7 @@ public partial class MainWindow : Window
                 initialPattern: track.InstrumentPattern,
                 initialCustomNotes: track.InstrumentCustomNotes,
                 initialBpm: track.InstrumentBpm ?? multitrack.Bpm,
-                isEditingTrack: true);
+                isEditingTrack: track.IsInstrumentTrack && overrideDescriptor == null);
         }
         catch (Exception ex)
         {
@@ -1951,9 +2049,9 @@ public partial class MainWindow : Window
                 track.InstrumentBpm = dialog.CurrentBpm;
                 track.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
 
-                if (dialog.UpdateExistingTrack)
+                if (dialog.UpdateExistingTrack || track.Clips.Count == 0)
                 {
-                    track.ReplaceClip(dialog.RenderedAudio, track.StartFrame);
+                    track.ReplaceClip(dialog.RenderedAudio, track.Clips.Count > 0 ? track.StartFrame : 0);
                     RefreshMultitrack();
                     multitrackDirty = true;
                     HintText.Content = $"Spur '{track.Name}' erfolgreich aktualisiert.";

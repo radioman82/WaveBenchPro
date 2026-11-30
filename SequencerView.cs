@@ -53,6 +53,7 @@ public sealed class SequencerView : UserControl
     public event Action<MultitrackTrack>? RemoveTrackRequested;
     public event Action<MultitrackTrack>? EffectsRequested;
     public event Action<MultitrackTrack>? InstrumentRequested;
+    public event Action<Vst3InstrumentDescriptor, Point>? InstrumentDropped;
     public event Action<AudioDocument>? ClipOpenRequested;
     internal void CaptureProjectView()
     {
@@ -265,7 +266,7 @@ public sealed class SequencerView : UserControl
 
     private double TrackHeight(MultitrackTrack track) => (track.Expanded ? 128 : 62) * scale.VerticalScale;
     private static Color TrackColor(int row) => new[] { Color.FromRgb(76, 191, 176), Color.FromRgb(103, 153, 215), Color.FromRgb(207, 174, 97), Color.FromRgb(171, 132, 194) }[row % 4];
-    private int RowAt(double y)
+    public int RowAt(double y)
     {
         var top = 28d;
         if (project is null) return 0;
@@ -302,9 +303,21 @@ public sealed class SequencerView : UserControl
         public SequencerTimeline(SequencerView owner)
         {
             this.owner = owner; AllowDrop = true;
-            DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent("WaveBench.AudioDocument") ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
+            DragOver += (_, e) =>
+            {
+                e.Effects = (e.Data.GetDataPresent("WaveBench.AudioDocument") || e.Data.GetDataPresent("WaveBench.Vst3Instrument"))
+                    ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+            };
             Drop += (_, e) =>
             {
+                if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") && e.Data.GetData("WaveBench.Vst3Instrument") is Vst3InstrumentDescriptor vsti)
+                {
+                    var p = e.GetPosition(this);
+                    owner.InstrumentDropped?.Invoke(vsti, p);
+                    e.Handled = true;
+                    return;
+                }
                 if (owner.project is not { } project || e.Data.GetData("WaveBench.AudioDocument") is not AudioDocument source) return;
                 var point = e.GetPosition(this);
                 var row = owner.RowAt(point.Y);

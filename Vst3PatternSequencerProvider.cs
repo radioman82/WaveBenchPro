@@ -24,6 +24,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     private long loopPositionFrames;
     private int nextNoteIndex;
     private readonly List<(long OffFrame, int Pitch)> activeNoteOffs = new();
+    private float smoothPeak = 0.5f;
 
     public WaveFormat WaveFormat => midiInst.WaveFormat;
     public bool HardwareReady => true;
@@ -59,6 +60,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
             loopFrames = Math.Max(sampleRate / 2, (long)(sampleRate * Math.Max(0.5f, newDurationSeconds)));
             loopPositionFrames = 0;
             nextNoteIndex = 0;
+            smoothPeak = 0.5f;
         }
     }
 
@@ -139,8 +141,9 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 }
                 else
                 {
-                    // Transparenter, linearer Peak-Limiter:
-                    // Verhindert jegliche Übersteuerung ("Krächzen"/Verzerrung) bei jeder Lautstärkeeinstellung und BPM.
+                    // Transparente automatische Pegelangleichung (Auto-Leveling) + Peak-Limiter:
+                    // Gleicht die Lautstärke unterschiedlich lauter VSTi-Presets harmonisch an,
+                    // sodass leisere Synths gut hörbar sind und lautere Synths nicht übersteuern.
                     float blockPeak = 0f;
                     for (int i = 0; i < samplesRead; i++)
                     {
@@ -148,17 +151,29 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                         if (abs > blockPeak) blockPeak = abs;
                     }
 
-                    float gain = volume;
-                    if (blockPeak * gain > 0.95f)
+                    if (blockPeak > 0.005f)
                     {
-                        gain = 0.95f / Math.Max(0.001f, blockPeak);
+                        if (blockPeak > smoothPeak)
+                            smoothPeak = smoothPeak * 0.7f + blockPeak * 0.3f;
+                        else
+                            smoothPeak = Math.Max(0.04f, smoothPeak * 0.995f);
                     }
 
-                    if (Math.Abs(gain - 1.0f) > 0.001f)
+                    // Zielpegel ca. 0.82 (entspricht ca. -1.7 dBFS, harmonisch zum gerenderten Clip)
+                    float targetGain = (0.82f / Math.Max(0.05f, smoothPeak)) * volume;
+                    targetGain = Math.Clamp(targetGain, 0.2f, 4.5f);
+
+                    // Peak-Limiter: Verhindert jegliche Übersteuerung
+                    if (blockPeak * targetGain > 0.95f)
+                    {
+                        targetGain = 0.95f / Math.Max(0.001f, blockPeak);
+                    }
+
+                    if (Math.Abs(targetGain - 1.0f) > 0.001f)
                     {
                         for (int i = 0; i < samplesRead; i++)
                         {
-                            targetSpan[i] = Math.Clamp(targetSpan[i] * gain, -1.0f, 1.0f);
+                            targetSpan[i] = Math.Clamp(targetSpan[i] * targetGain, -1.0f, 1.0f);
                         }
                     }
                 }
@@ -185,6 +200,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
             activeNoteOffs.Clear();
             loopPositionFrames = 0;
             nextNoteIndex = 0;
+            smoothPeak = 0.5f;
         }
     }
 }

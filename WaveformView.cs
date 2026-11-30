@@ -23,9 +23,23 @@ public sealed class WaveformView : FrameworkElement
     private bool baseDrawingInvalid = true;
     private SpectrogramCache? spectrogram;
     private bool spectrogramMode;
+    private double? playbackCursorFrame;
+
+    private static readonly Pen cursorPen = new(new SolidColorBrush(Color.FromRgb(255, 192, 92)), 1.5);
+    private static readonly Pen playbackCursorPen = new(new SolidColorBrush(Color.FromRgb(255, 230, 100)), 2.0);
+    private static readonly Pen hoverPen = new(new SolidColorBrush(Color.FromArgb(190, 215, 245, 245)), 1.5) { DashStyle = DashStyles.Dot };
+
+    static WaveformView()
+    {
+        cursorPen.Freeze();
+        playbackCursorPen.Freeze();
+        hoverPen.Freeze();
+    }
 
     public event EventHandler? SelectionChanged;
     public event EventHandler? ViewportChanged;
+    public event Action<Vst3InstrumentDescriptor>? InstrumentDropped;
+
     public int CursorSample => selectionEnd ?? selectionStart ?? viewportStart;
     internal (int Start, int Count) Viewport => (viewportStart, viewportFrames);
 
@@ -34,6 +48,36 @@ public sealed class WaveformView : FrameworkElement
         Focusable = true;
         Cursor = Cursors.Cross;
         SnapsToDevicePixels = true;
+        AllowDrop = true;
+        DragOver += (_, e) =>
+        {
+            if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") || e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+            }
+        };
+        Drop += (_, e) =>
+        {
+            if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") && e.Data.GetData("WaveBench.Vst3Instrument") is Vst3InstrumentDescriptor vsti)
+            {
+                InstrumentDropped?.Invoke(vsti);
+                e.Handled = true;
+            }
+        };
+    }
+
+    /// <summary>Aktualisiert den flüssigen Abspielcursor (subpixelgenau), ohne die bestehende Auswahl zu zerstören.</summary>
+    public void SetPlaybackCursor(double? frame)
+    {
+        if (playbackCursorFrame == frame) return;
+        playbackCursorFrame = frame;
+        if (frame.HasValue)
+        {
+            var cursor = (int)Math.Clamp(Math.Round(frame.Value), 0, FrameCount);
+            if (EnsureCursorVisible(cursor)) baseDrawingInvalid = true;
+        }
+        InvalidateVisual();
     }
 
     public void SetAudio(float[] audioSamples, int audioChannels, int audioSampleRate)
@@ -514,19 +558,31 @@ public sealed class WaveformView : FrameworkElement
 
     private void DrawCursor(DrawingContext context, Rect bounds)
     {
-        var cursor = CursorSample;
-        if (cursor < viewportStart || cursor > viewportStart + viewportFrames) return;
-        var pen = new Pen(new SolidColorBrush(Color.FromRgb(255, 192, 92)), 1.5);
-        var x = XAt(cursor, bounds);
-        context.DrawLine(pen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
+        if (playbackCursorFrame.HasValue)
+        {
+            var playFrame = playbackCursorFrame.Value;
+            if (playFrame >= viewportStart && playFrame <= (long)viewportStart + viewportFrames)
+            {
+                var x = XAt(playFrame, bounds);
+                context.DrawLine(playbackCursorPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
+            }
+        }
+        else
+        {
+            var cursor = CursorSample;
+            if (cursor >= viewportStart && cursor <= (long)viewportStart + viewportFrames)
+            {
+                var x = XAt(cursor, bounds);
+                context.DrawLine(cursorPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
+            }
+        }
     }
 
     private void DrawHover(DrawingContext context, Rect bounds)
     {
         if (!hoverFrame.HasValue || dragStart.HasValue) return;
         var x = XAt(hoverFrame.Value, bounds);
-        var pen = new Pen(new SolidColorBrush(Color.FromArgb(190, 215, 245, 245)), 1.5) { DashStyle = DashStyles.Dot };
-        context.DrawLine(pen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
+        context.DrawLine(hoverPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
     }
 
     private void DrawRulers(DrawingContext context, Rect fullBounds, Rect plot)
@@ -588,5 +644,5 @@ public sealed class WaveformView : FrameworkElement
         var plot = GetPlotBounds();
         return Math.Clamp(viewportStart + (int)Math.Round(Math.Clamp(x - plot.Left, 0, plot.Width) / plot.Width * viewportFrames), 0, FrameCount);
     }
-    private double XAt(int frame, Rect bounds) => bounds.Left + (frame - viewportStart) / (double)Math.Max(1, viewportFrames) * bounds.Width;
+    private double XAt(double frame, Rect bounds) => bounds.Left + (frame - viewportStart) / Math.Max(1.0, viewportFrames) * bounds.Width;
 }
