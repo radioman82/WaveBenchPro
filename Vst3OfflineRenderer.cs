@@ -193,7 +193,30 @@ public static class Vst3OfflineRenderer
         }
 
         plugin.AllNotesOff();
+        NormalizePeak(buffer, 0.95f);
         return buffer;
+    }
+
+    /// <summary>
+    /// Skaliert die Audiodaten schonend auf den Ziel-Spitzenpegel (Default 0.95 = ca. -0.45 dBFS).
+    /// </summary>
+    public static void NormalizePeak(float[] buffer, float targetPeak = 0.95f)
+    {
+        if (buffer == null || buffer.Length == 0) return;
+        float max = 0f;
+        for (int i = 0; i < buffer.Length; i++)
+        {
+            var abs = Math.Abs(buffer[i]);
+            if (abs > max) max = abs;
+        }
+        if (max > 0.0001f && max < targetPeak)
+        {
+            float gain = Math.Min(targetPeak / max, 16.0f);
+            for (int i = 0; i < buffer.Length; i++)
+            {
+                buffer[i] = Math.Clamp(buffer[i] * gain, -1.0f, 1.0f);
+            }
+        }
     }
 
     public static IReadOnlyList<MidiNoteEvent> GetPatternNotes(InstrumentPattern pattern, out float totalDurationSeconds)
@@ -205,47 +228,47 @@ public static class Vst3OfflineRenderer
                 return new List<MidiNoteEvent>
                 {
                     // Takt 1: A-Moll Groove
-                    new(33, 0.85f, 0.00, 0.35),
-                    new(33, 0.70f, 0.50, 0.20),
-                    new(45, 0.80f, 0.75, 0.20),
-                    new(33, 0.75f, 1.25, 0.35),
-                    new(38, 0.80f, 1.75, 0.20),
+                    new(45, 0.95f, 0.00, 0.35),
+                    new(45, 0.88f, 0.50, 0.20),
+                    new(57, 0.95f, 0.75, 0.20),
+                    new(45, 0.90f, 1.25, 0.35),
+                    new(50, 0.95f, 1.75, 0.20),
                     // Takt 2: F-Dur Groove
-                    new(29, 0.85f, 2.00, 0.35),
-                    new(29, 0.70f, 2.50, 0.20),
-                    new(41, 0.80f, 2.75, 0.20),
-                    new(29, 0.75f, 3.25, 0.35),
-                    new(36, 0.80f, 3.75, 0.20),
+                    new(41, 0.95f, 2.00, 0.35),
+                    new(41, 0.88f, 2.50, 0.20),
+                    new(53, 0.95f, 2.75, 0.20),
+                    new(41, 0.90f, 3.25, 0.35),
+                    new(48, 0.95f, 3.75, 0.20),
                     // Takt 3: C-Dur Groove
-                    new(36, 0.85f, 4.00, 0.35),
-                    new(36, 0.70f, 4.50, 0.20),
-                    new(48, 0.80f, 4.75, 0.20),
-                    new(36, 0.75f, 5.25, 0.35),
-                    new(43, 0.80f, 5.75, 0.20),
+                    new(48, 0.95f, 4.00, 0.35),
+                    new(48, 0.88f, 4.50, 0.20),
+                    new(60, 0.95f, 4.75, 0.20),
+                    new(48, 0.90f, 5.25, 0.35),
+                    new(55, 0.95f, 5.75, 0.20),
                     // Takt 4: G-Dur Groove
-                    new(31, 0.85f, 6.00, 0.35),
-                    new(31, 0.70f, 6.50, 0.20),
-                    new(43, 0.80f, 6.75, 0.20),
-                    new(41, 0.75f, 7.25, 0.20),
-                    new(33, 0.80f, 7.50, 0.40)
+                    new(43, 0.95f, 6.00, 0.35),
+                    new(43, 0.88f, 6.50, 0.20),
+                    new(55, 0.95f, 6.75, 0.20),
+                    new(53, 0.90f, 7.25, 0.20),
+                    new(45, 0.95f, 7.50, 0.40)
                 };
 
             case InstrumentPattern.HouseBass124Bpm:
                 totalDurationSeconds = 8.0f; // 4 Takte House/EDM Synkopen
                 return new List<MidiNoteEvent>
                 {
-                    new(36, 0.90f, 0.25, 0.20), new(36, 0.85f, 0.75, 0.20), new(36, 0.90f, 1.25, 0.20), new(39, 0.80f, 1.75, 0.20),
-                    new(41, 0.90f, 2.25, 0.20), new(41, 0.85f, 2.75, 0.20), new(41, 0.90f, 3.25, 0.20), new(44, 0.80f, 3.75, 0.20),
-                    new(38, 0.90f, 4.25, 0.20), new(38, 0.85f, 4.75, 0.20), new(38, 0.90f, 5.25, 0.20), new(41, 0.80f, 5.75, 0.20),
-                    new(34, 0.90f, 6.25, 0.20), new(34, 0.85f, 6.75, 0.20), new(36, 0.90f, 7.25, 0.20), new(43, 0.85f, 7.75, 0.20)
+                    new(48, 0.95f, 0.25, 0.20), new(48, 0.90f, 0.75, 0.20), new(48, 0.95f, 1.25, 0.20), new(51, 0.90f, 1.75, 0.20),
+                    new(53, 0.95f, 2.25, 0.20), new(53, 0.90f, 2.75, 0.20), new(53, 0.95f, 3.25, 0.20), new(56, 0.90f, 3.75, 0.20),
+                    new(50, 0.95f, 4.25, 0.20), new(50, 0.90f, 4.75, 0.20), new(50, 0.95f, 5.25, 0.20), new(53, 0.90f, 5.75, 0.20),
+                    new(46, 0.95f, 6.25, 0.20), new(46, 0.90f, 6.75, 0.20), new(48, 0.95f, 7.25, 0.20), new(55, 0.90f, 7.75, 0.20)
                 };
 
             case InstrumentPattern.AcidBass130Bpm:
-                totalDurationSeconds = 4.0f; // 2 Takte 16tel Acid Sequenz
+                totalDurationSeconds = 4.0f; // 2 Takte 120-BPM Acid-Groove
                 var acid = new List<MidiNoteEvent>();
-                int[] acidNotes = [36, 36, 48, 36, 39, 36, 46, 36, 38, 38, 50, 38, 41, 38, 48, 36];
+                int[] acidNotes = [48, 48, 60, 48, 51, 48, 58, 48, 50, 50, 62, 50, 53, 50, 60, 48];
                 for (int i = 0; i < acidNotes.Length; i++)
-                    acid.Add(new MidiNoteEvent(acidNotes[i], (i % 4 == 0 ? 0.95f : 0.75f), i * 0.23, 0.18));
+                    acid.Add(new MidiNoteEvent(acidNotes[i], (i % 4 == 0 ? 1.0f : 0.88f), i * 0.25, 0.20));
                 return acid;
 
             case InstrumentPattern.WalkingBass110Bpm:

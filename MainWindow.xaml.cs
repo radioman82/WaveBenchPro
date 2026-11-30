@@ -1100,7 +1100,11 @@ public partial class MainWindow : Window
         if (index < 0) return true;
         StopPlayback();
         openDocuments.RemoveAt(index);
-        documentToClose.Dispose();
+        var isUsedInMultitrack = multitrack?.Tracks.Any(t => t.Clips.Any(c => ReferenceEquals(c.Source, documentToClose))) == true;
+        if (!isUsedInMultitrack)
+        {
+            documentToClose.Dispose();
+        }
         if (openDocuments.Count == 0)
         {
             document = null;
@@ -1337,12 +1341,31 @@ public partial class MainWindow : Window
     private void LoopToggle_Click(object sender, RoutedEventArgs e)
     {
         loopPlaybackEnabled = LoopButton.IsChecked == true;
-        if (MultitrackPanel.Visibility == Visibility.Visible) multitrackDirty = true;
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            multitrackDirty = true;
+            if (loopPlaybackEnabled && !Sequencer.GetPlaybackRange().HasValue && multitrack != null)
+            {
+                var firstClip = multitrack.Tracks.SelectMany(t => t.Clips).FirstOrDefault();
+                if (firstClip != null)
+                {
+                    var startBeat = firstClip.StartFrame / (double)multitrack.FramesPerBeat;
+                    var durFrames = firstClip.Source.FrameCount * firstClip.DurationScale * multitrack.SampleRate / firstClip.Source.SampleRate;
+                    var endBeat = startBeat + durFrames / multitrack.FramesPerBeat;
+                    Sequencer.SetPlaybackRangeBeats(Math.Round(startBeat), Math.Round(endBeat));
+                }
+                else
+                {
+                    Sequencer.SetPlaybackRangeBeats(0, 16); // 4 Takte (16 Schläge)
+                }
+            }
+        }
         UpdateMultitrackPlaybackRange();
-        HintText.Content = loopPlaybackEnabled ? "Endlosschleife aktiviert."
+        HintText.Content = loopPlaybackEnabled ? "Endlosschleife aktiviert. Taktleiste oben ziehen oder Rechtsklick für Loop-Länge."
             : MultitrackPanel.Visibility == Visibility.Visible && Sequencer.GetPlaybackRange().HasValue
-                ? "Zusätzliche Endlosschleife deaktiviert. Die markierte Auswahl wird weiter wiederholt."
+                ? "Endlosschleife deaktiviert. Der markierte Bereich bleibt aktiv."
                 : "Endlosschleife deaktiviert.";
+        UpdateSelectionText();
     }
     private void StopPlayback()
     {
@@ -1804,6 +1827,12 @@ public partial class MainWindow : Window
             else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate);
         };
 
+        dialog.LiveVolumeChanged += vol =>
+        {
+            if (activeInstrumentPreviewProvider != null)
+                activeInstrumentPreviewProvider.Volume = vol;
+        };
+
         try
         {
             HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' geöffnet.";
@@ -1811,7 +1840,6 @@ public partial class MainWindow : Window
             StopPreview();
             if (dialog.RenderedAudio != null)
             {
-                openDocuments.Add(dialog.RenderedAudio);
                 if (dialog.InsertIntoMultitrack)
                 {
                     var newTrack = multitrack.AddEmptyTrack();
@@ -1825,6 +1853,7 @@ public partial class MainWindow : Window
                 }
                 else
                 {
+                    openDocuments.Add(dialog.RenderedAudio);
                     ActivateDocument(dialog.RenderedAudio);
                     EditView_Click(this, new RoutedEventArgs());
                     HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' als Audiodatei gerendert und in Edit View geöffnet.";
@@ -2090,7 +2119,18 @@ public partial class MainWindow : Window
             StartText.Content = range is { } r ? $"Start: {FormatTime(TimeSpan.FromSeconds(r.Start / (double)multitrack.SampleRate))}" : "Start: —";
             EndText.Content = range is { } end ? $"Ende: {FormatTime(TimeSpan.FromSeconds((end.Start + end.Count) / (double)multitrack.SampleRate))}" : "Ende: —";
             SelectionText.Content = range is { } length ? $"Dauer: {FormatTime(TimeSpan.FromSeconds(length.Count / (double)multitrack.SampleRate))}" : "Dauer: —";
-            SampleText.Content = range is null ? "Kein Loop-Bereich markiert" : "Markierter Loop-Bereich";
+            if (range is { } loop)
+            {
+                var startBeat = loop.Start / (double)multitrack.FramesPerBeat;
+                var endBeat = (loop.Start + loop.Count) / (double)multitrack.FramesPerBeat;
+                var bStart = (int)(startBeat / 4) + 1;
+                var bEnd = (int)Math.Ceiling(endBeat / 4);
+                SampleText.Content = $"🔁 Loop: Takt {bStart}–{bEnd}";
+            }
+            else
+            {
+                SampleText.Content = loopPlaybackEnabled ? "⟳ Loop: Ganzer Song" : "Loop: Aus";
+            }
             return;
         }
         if (document is null || Waveform.GetSelection() is not Selection selection) { StartText.Content = "Start: —"; EndText.Content = "Ende: —"; SelectionText.Content = "Dauer: —"; SampleText.Content = $"Samples: {Waveform.CursorSample:N0} · keine Auswahl"; return; }
@@ -2227,10 +2267,16 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (key == System.Windows.Input.Key.Space || key == System.Windows.Input.Key.Tab)
+        {
+            Play_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
         if (document is null) return;
 
-        if ((key == System.Windows.Input.Key.Space || key == System.Windows.Input.Key.Tab)) { Play_Click(this, new RoutedEventArgs()); e.Handled = true; }
-        else if (key == System.Windows.Input.Key.Delete) DeleteSelection();
+        if (key == System.Windows.Input.Key.Delete) DeleteSelection();
         else if (key == System.Windows.Input.Key.A && modifiers == System.Windows.Input.ModifierKeys.Control) Waveform.SelectAll();
         else if (key == System.Windows.Input.Key.Z && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
         {

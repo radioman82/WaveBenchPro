@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using NAudio.Vst3;
@@ -76,6 +77,19 @@ internal sealed class VstPluginDialog : Window
         }
 
         Title = $"{descriptor.DisplayName} – VST3";
+        ComponentDispatcher.ThreadFilterMessage += OnThreadFilterMessage;
+        PreviewKeyDown += (sender, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Tab)
+            {
+                if (e.OriginalSource is not TextBox)
+                {
+                    toggleLivePreviewAction?.Invoke();
+                    e.Handled = true;
+                }
+            }
+        };
+
         try
         {
             BuildUi();
@@ -87,11 +101,30 @@ internal sealed class VstPluginDialog : Window
         }
     }
 
+    private Action? toggleLivePreviewAction;
+
+    private void OnThreadFilterMessage(ref MSG msg, ref bool handled)
+    {
+        if (handled) return;
+        // WM_KEYDOWN = 0x0100, VK_TAB = 0x09
+        if (msg.message == 0x0100 && (int)msg.wParam == 0x09)
+        {
+            if (FocusManager.GetFocusedElement(this) is not TextBox)
+            {
+                Dispatcher.InvokeAsync(() => toggleLivePreviewAction?.Invoke());
+                handled = true;
+            }
+        }
+    }
+
     /// <summary>Aktueller Plugin-State – wird beim OK-Klick gesichert, bevor das Plugin disposed wird.</summary>
     public byte[]? ResultState { get; private set; }
 
     /// <summary>Live-Vorschau: MainWindow bekommt das laufende Plugin-Objekt, das Muster und optionale Custom-Noten.</summary>
     public event Action<Vst3Plugin?, InstrumentPattern, string?>? LivePreviewRequested;
+
+    /// <summary>Lautstärkeänderung für die Live-Vorschau.</summary>
+    public event Action<float>? LiveVolumeChanged;
 
     /// <summary>Baut eine vollständige Fehlerausgabe aus der Exception-Kette (inkl. InnerException + StackTrace).</summary>
     private static string BuildErrorText(Exception ex, Vst3PluginDescriptorBase descriptor)
@@ -295,7 +328,7 @@ internal sealed class VstPluginDialog : Window
             // Notenmuster-Kategorien
             patternCombo.Items.Add(new ComboBoxItem { Content = "Basslauf Groove (120 BPM, 4 Takte)", Tag = InstrumentPattern.Bassline120Bpm, IsSelected = true });
             patternCombo.Items.Add(new ComboBoxItem { Content = "House / EDM Bass (124 BPM, 4 Takte)", Tag = InstrumentPattern.HouseBass124Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = "Acid 303 Sequenz (130 BPM, 2 Takte)", Tag = InstrumentPattern.AcidBass130Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Acid 303 Groove (120 BPM, 2 Takte)", Tag = InstrumentPattern.AcidBass130Bpm });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Walking Bass Jazz (110 BPM, 4 Takte)", Tag = InstrumentPattern.WalkingBass110Bpm });
             patternCombo.Items.Add(new ComboBoxItem { Content = "808 Sub-Bass (8s Sustained)", Tag = InstrumentPattern.Sub808Bass });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Pop-Akkordfolge: Am - F - C - G (8s)", Tag = InstrumentPattern.ChordProgressionPop });
@@ -354,7 +387,42 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
                 Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(52, 211, 153)),
-                ToolTip = "Spielt das ausgewählte Notenmuster live in einer Schleife ab. Regler und Presets im Plugin wirken sofort hörbar."
+                ToolTip = "Spielt das Notenmuster live ab (Taste: TAB zum Starten/Stoppen). Regler und Presets im Plugin wirken sofort."
+            };
+
+            var volLabel = new TextBlock
+            {
+                Text = "Lautstärke:",
+                Foreground = Brushes.White,
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(2, 0, 4, 0)
+            };
+            var volSlider = new Slider
+            {
+                Minimum = 20,
+                Maximum = 250,
+                Value = 120,
+                Width = 65,
+                Height = 22,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 4, 0),
+                ToolTip = "Vorhör-Lautstärke (20% bis 250%)"
+            };
+            var volText = new TextBlock
+            {
+                Text = "120%",
+                Foreground = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
+                FontSize = 11,
+                Width = 36,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            volSlider.ValueChanged += (_, _) =>
+            {
+                var pct = (int)volSlider.Value;
+                volText.Text = $"{pct}%";
+                LiveVolumeChanged?.Invoke((float)(volSlider.Value / 100.0));
             };
 
             bool isLivePlaying = false;
@@ -376,7 +444,7 @@ internal sealed class VstPluginDialog : Window
                 }
             }
 
-            liveBtn.Click += (_, _) =>
+            void ToggleLivePreview()
             {
                 if (isLivePlaying)
                 {
@@ -389,7 +457,10 @@ internal sealed class VstPluginDialog : Window
                     SelectedPatternName = GetPatternTitle();
                     LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text);
                 }
-            };
+            }
+
+            toggleLivePreviewAction = ToggleLivePreview;
+            liveBtn.Click += (_, _) => ToggleLivePreview();
 
             patternCombo.SelectionChanged += (_, _) =>
             {
@@ -506,6 +577,9 @@ internal sealed class VstPluginDialog : Window
             toolbar.Children.Add(patternCombo);
             toolbar.Children.Add(customNotesBox);
             toolbar.Children.Add(liveBtn);
+            toolbar.Children.Add(volLabel);
+            toolbar.Children.Add(volSlider);
+            toolbar.Children.Add(volText);
             toolbar.Children.Add(multitrackBtn);
             toolbar.Children.Add(editViewBtn);
         }
@@ -718,6 +792,7 @@ internal sealed class VstPluginDialog : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        ComponentDispatcher.ThreadFilterMessage -= OnThreadFilterMessage;
         // Zuerst die Live-Vorschau stoppen – sie läuft evtl. auf einem WasapiOut-Thread
         // durch DIESES Plugin und darf nicht auf einem disposed Plugin weiterlaufen.
         try { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null); } catch { }

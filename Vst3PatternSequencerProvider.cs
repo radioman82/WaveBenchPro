@@ -10,8 +10,9 @@ namespace WellenEditor;
 /// Echtzeit-Midi-Sequencer-SampleProvider für VST3-Instrumente:
 /// Spielt ein musikalisches Notenmuster kontinuierlich in einer Endlosschleife ab,
 /// während der Benutzer live an Reglern, Tastaturen und Presets im Plugin dreht.
+/// Implementiert IHardwareReadyWaveProvider für minimale Latenz ohne Vorpufferung.
 /// </summary>
-public sealed class Vst3PatternSequencerProvider : ISampleProvider
+public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareReadyWaveProvider
 {
     private readonly Vst3Plugin plugin;
     private readonly Vst3MidiInstrument midiInst;
@@ -25,6 +26,14 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider
     private readonly List<(long OffFrame, int Pitch)> activeNoteOffs = new();
 
     public WaveFormat WaveFormat => midiInst.WaveFormat;
+    public bool HardwareReady => true;
+
+    private float volume = 1.35f;
+    public float Volume
+    {
+        get => volume;
+        set => volume = Math.Clamp(value, 0.0f, 4.0f);
+    }
 
     public Vst3PatternSequencerProvider(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float durationSeconds)
     {
@@ -125,9 +134,19 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider
                 var samplesRead = midiInst.Read(targetSpan);
                 if (samplesRead <= 0)
                 {
-                    // Stille füllen, falls Plugin keine Samples liefert
                     targetSpan.Clear();
                     samplesRead = framesToRead * 2;
+                }
+                else if (Math.Abs(volume - 1.0f) > 0.01f)
+                {
+                    // Lautstärke-Skalierung mit Soft-Clipping
+                    for (int i = 0; i < samplesRead; i++)
+                    {
+                        var v = targetSpan[i] * volume;
+                        if (v > 1.0f) v = 1.0f - 0.05f / (v - 0.95f);
+                        else if (v < -1.0f) v = -1.0f + 0.05f / (-v - 0.95f);
+                        targetSpan[i] = Math.Clamp(v, -1.0f, 1.0f);
+                    }
                 }
 
                 var framesRead = samplesRead / 2;

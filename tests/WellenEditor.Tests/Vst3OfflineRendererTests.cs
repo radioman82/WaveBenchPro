@@ -81,6 +81,15 @@ public sealed class Vst3OfflineRendererTests
         }
     }
 
+    [Fact]
+    public void NormalizePeakScalesQuietAudioToTargetLevel()
+    {
+        var buffer = new float[] { 0.1f, -0.2f, 0.05f, -0.01f };
+        Vst3OfflineRenderer.NormalizePeak(buffer, 0.95f);
+        var max = buffer.Max(Math.Abs);
+        Assert.Equal(0.95f, max, 4);
+    }
+
     private sealed class ChunkedSampleProvider(float[] samples, WaveFormat format, int maximumRead) : ISampleProvider
     {
         private int position;

@@ -92,8 +92,19 @@ public sealed class MultitrackProject
     internal static double? ReadSampleTempo(AudioDocument source)
     {
         var name = System.IO.Path.GetFileNameWithoutExtension(source.DisplayName);
-        var match = System.Text.RegularExpressions.Regex.Match(name, @"(?:^|[_\s-])(?<bpm>\d{2,3})(?=[_\s-]|$)");
-        return match.Success && double.TryParse(match.Groups["bpm"].Value, out var bpm) && bpm is >= 30 and <= 300 ? bpm : null;
+        // Bevorzuge explizite Angaben wie "130 BPM" oder "120bpm"
+        var explicitMatch = System.Text.RegularExpressions.Regex.Match(name, @"(?<bpm>\d{2,3})\s*(?:bpm|BPM)\b");
+        if (explicitMatch.Success && double.TryParse(explicitMatch.Groups["bpm"].Value, out var expBpm) && expBpm is >= 30 and <= 300)
+            return expBpm;
+
+        // Andernfalls alle Zahlen durchgehen und die erste im Bereich 30..300 nehmen
+        var matches = System.Text.RegularExpressions.Regex.Matches(name, @"(?:^|[_\s-])(?<bpm>\d{2,3})(?=[_\s-]|$)");
+        foreach (System.Text.RegularExpressions.Match match in matches)
+        {
+            if (double.TryParse(match.Groups["bpm"].Value, out var bpm) && bpm is >= 30 and <= 300)
+                return bpm;
+        }
+        return null;
     }
 
     public void Remove(MultitrackTrack track) => tracks.Remove(track);

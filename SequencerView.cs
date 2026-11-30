@@ -29,6 +29,25 @@ public sealed class SequencerView : UserControl
         var end = (long)Math.Round(Math.Max(rangeAnchor.Value, rangeEdge.Value) * project.FramesPerBeat);
         return (start, end - start);
     }
+
+    /// <summary>Setzt den Loop- / Wiedergabebereich in Taktschlägen (Beats).</summary>
+    public void SetPlaybackRangeBeats(double startBeat, double endBeat)
+    {
+        rangeAnchor = Math.Max(0, Math.Min(startBeat, endBeat));
+        rangeEdge = Math.Max(0, Math.Max(startBeat, endBeat));
+        if (rangeAnchor == rangeEdge) rangeEdge = rangeAnchor + 4;
+        timeline.RefreshDrawing();
+        PlaybackRangeChanged?.Invoke();
+    }
+
+    /// <summary>Entfernt den aktuellen Loop- / Wiedergabebereich.</summary>
+    public void ClearPlaybackRange()
+    {
+        rangeAnchor = null;
+        rangeEdge = null;
+        timeline.RefreshDrawing();
+        PlaybackRangeChanged?.Invoke();
+    }
     public event Action? ProjectChanged;
     public event Action<MultitrackTrack>? TrackSelected;
     public event Action<MultitrackTrack>? RemoveTrackRequested;
@@ -303,6 +322,16 @@ public sealed class SequencerView : UserControl
                 }
                 if (p.Y >= 28 && row >= 0 && row < project.Tracks.Count)
                 {
+                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+                    {
+                        dragBeat = owner.scale.XToBeat(p.X);
+                        pointerDownX = p.X; rangeMoved = false;
+                        priorAnchor = owner.rangeAnchor; priorEdge = owner.rangeEdge;
+                        rangeDrag = RangeDrag.Create;
+                        owner.rangeAnchor = owner.rangeEdge = Math.Max(0, Math.Round(dragBeat));
+                        selectingRange = true; CaptureMouse(); RefreshDrawing(); e.Handled = true; return;
+                    }
+
                     var track = project.Tracks[row]; owner.TrackSelected?.Invoke(track);
                     moving = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.Source.Duration.TotalSeconds * c.DurationScale * PixelsPerSecond);
                     if (e.ClickCount == 2 && moving is not null)
@@ -322,6 +351,16 @@ public sealed class SequencerView : UserControl
                 }
                 else if (p.Y >= 28)
                 {
+                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+                    {
+                        dragBeat = owner.scale.XToBeat(p.X);
+                        pointerDownX = p.X; rangeMoved = false;
+                        priorAnchor = owner.rangeAnchor; priorEdge = owner.rangeEdge;
+                        rangeDrag = RangeDrag.Create;
+                        owner.rangeAnchor = owner.rangeEdge = Math.Max(0, Math.Round(dragBeat));
+                        selectingRange = true; CaptureMouse(); RefreshDrawing(); e.Handled = true; return;
+                    }
+
                     var frame = (long)Math.Max(0, Math.Round(p.X / PixelsPerSecond * project.SampleRate));
                     owner.PositionSeconds = frame / (double)project.SampleRate;
                     owner.SeekRequested?.Invoke(frame);
@@ -378,6 +417,68 @@ public sealed class SequencerView : UserControl
                 if (moving is null) return;
                 moving = null; ReleaseMouseCapture(); if (owner.project is { } p) owner.SetProject(p); owner.ProjectChanged?.Invoke();
             };
+            MouseRightButtonUp += (_, e) =>
+            {
+                if (owner.project is not { } project) return;
+                var p = e.GetPosition(this);
+                var row = owner.RowAt(p.Y);
+                MultitrackClip? clickedClip = null;
+                if (p.Y >= 28 && row >= 0 && row < project.Tracks.Count)
+                {
+                    var track = project.Tracks[row];
+                    clickedClip = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.Source.Duration.TotalSeconds * c.DurationScale * PixelsPerSecond);
+                }
+                var clickedBeat = Math.Max(0, Math.Round(owner.scale.XToBeat(p.X)));
+
+                var menu = new ContextMenu();
+                if (clickedClip != null)
+                {
+                    var clipStartBeat = clickedClip.StartFrame / (double)project.FramesPerBeat;
+                    var durFrames = clickedClip.Source.FrameCount * clickedClip.DurationScale * project.SampleRate / clickedClip.Source.SampleRate;
+                    var clipEndBeat = clipStartBeat + durFrames / project.FramesPerBeat;
+
+                    var itemClipLoop = new MenuItem { Header = $"🔁 Loop auf '{clickedClip.Source.DisplayName}' setzen" };
+                    itemClipLoop.Click += (_, _) => owner.SetPlaybackRangeBeats(Math.Round(clipStartBeat), Math.Round(clipEndBeat));
+                    menu.Items.Add(itemClipLoop);
+                    menu.Items.Add(new Separator());
+                }
+
+                var barStart = Math.Floor(clickedBeat / 4) * 4;
+                var barNumber = (int)(barStart / 4) + 1;
+
+                var item2Bars = new MenuItem { Header = $"🔁 Loop: 2 Takte ab Takt {barNumber}" };
+                item2Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 8);
+                menu.Items.Add(item2Bars);
+
+                var item4Bars = new MenuItem { Header = $"🔁 Loop: 4 Takte ab Takt {barNumber}" };
+                item4Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 16);
+                menu.Items.Add(item4Bars);
+
+                var item8Bars = new MenuItem { Header = $"🔁 Loop: 8 Takte ab Takt {barNumber}" };
+                item8Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 32);
+                menu.Items.Add(item8Bars);
+
+                menu.Items.Add(new Separator());
+
+                var itemAll = new MenuItem { Header = "🔁 Loop auf gesamtes Projekt setzen" };
+                itemAll.Click += (_, _) =>
+                {
+                    var totalFrames = project.TimelineFrames;
+                    var endBeat = totalFrames / (double)project.FramesPerBeat;
+                    owner.SetPlaybackRangeBeats(0, Math.Max(4, Math.Ceiling(endBeat)));
+                };
+                menu.Items.Add(itemAll);
+
+                if (owner.rangeAnchor != null)
+                {
+                    var itemClear = new MenuItem { Header = "✕ Loop-Bereich aufheben" };
+                    itemClear.Click += (_, _) => owner.ClearPlaybackRange();
+                    menu.Items.Add(itemClear);
+                }
+
+                menu.IsOpen = true;
+                e.Handled = true;
+            };
         }
         private double X(long frame) => frame / (double)owner.project!.SampleRate * PixelsPerSecond;
         public void SetPosition(double seconds) { position = seconds; InvalidateVisual(); }
@@ -397,12 +498,18 @@ public sealed class SequencerView : UserControl
             {
                 var left = owner.scale.BeatToX(Math.Min(anchor, edge));
                 var width = owner.scale.BeatToX(Math.Abs(edge - anchor));
-                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(30, 57, 188, 168)), null, new Rect(left, 28, width, Math.Max(0, ActualHeight - 28)));
-                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(100, 57, 188, 168)), new Pen(Brushes.Turquoise, 1), new Rect(left, 0, width, 27));
-                dc.DrawLine(new Pen(Brushes.Turquoise, 1), new Point(left, 0), new Point(left, ActualHeight));
-                dc.DrawLine(new Pen(Brushes.Turquoise, 1), new Point(left + width, 0), new Point(left + width, ActualHeight));
-                dc.DrawRectangle(Brushes.Turquoise, null, new Rect(left, 3, 5, 21));
-                dc.DrawRectangle(Brushes.Turquoise, null, new Rect(left + width - 5, 3, 5, 21));
+                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(28, 13, 148, 136)), null, new Rect(left, 28, width, Math.Max(0, ActualHeight - 28)));
+                dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(15, 118, 110)), new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1.5), new Rect(left, 2, width, 23), 3, 3);
+                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(94, 234, 212)), null, new Rect(left, 2, 6, 23));
+                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(94, 234, 212)), null, new Rect(left + width - 6, 2, 6, 23));
+                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1), new Point(left, 25), new Point(left, ActualHeight));
+                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1), new Point(left + width, 25), new Point(left + width, ActualHeight));
+
+                var bStart = (int)(Math.Min(anchor, edge) / 4) + 1;
+                var bEnd = (int)Math.Ceiling(Math.Max(anchor, edge) / 4);
+                var bCount = Math.Max(1, bEnd - bStart + 1);
+                var loopTxt = width >= 80 ? $"🔁 Takt {bStart}–{bEnd} ({bCount} Takte)" : "🔁";
+                Text(dc, loopTxt, left + 9, 6, Brushes.White, 10);
             }
             var cursor = position * PixelsPerSecond;
             dc.DrawLine(new Pen(Brushes.Orange, 1.5), new Point(cursor, 22), new Point(cursor, ActualHeight));
@@ -411,7 +518,15 @@ public sealed class SequencerView : UserControl
         private void DrawBackground(DrawingContext dc)
         {
             dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(9, 14, 16)), null, new Rect(RenderSize));
+            // Taktleiste oben visuell absetzen
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(20, 27, 33)), null, new Rect(0, 0, ActualWidth, 27));
+            dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(45, 60, 72)), 1), new Point(0, 27), new Point(ActualWidth, 27));
+
             if (owner.project is not { } project) return;
+            if (owner.rangeAnchor == null)
+            {
+                Text(dc, "⟳ Taktleiste ziehen oder Rechtsklick für Loop-Bereich", 8, 8, new SolidColorBrush(Color.FromRgb(90, 115, 130)), 10);
+            }
             var beatWidth = owner.scale.PixelsPerBeat;
             var barWidth = beatWidth * 4;
             var barStep = 1;
