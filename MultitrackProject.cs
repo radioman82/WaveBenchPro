@@ -197,6 +197,12 @@ public sealed class MultitrackTrack
     }
     public double Pan { get; set; }
     public bool Expanded { get; set; }
+    public Vst3InstrumentDescriptor? Instrument { get; set; }
+    public byte[]? InstrumentState { get; set; }
+    public InstrumentPattern? InstrumentPattern { get; set; }
+    public string? InstrumentCustomNotes { get; set; }
+    public double? InstrumentBpm { get; set; }
+    public bool IsInstrumentTrack => Instrument is not null;
     private TrackEffectSlot[] effects = Array.Empty<TrackEffectSlot>();
     internal TrackEffectSlot[] Effects => Volatile.Read(ref effects);
     internal void SetEffects(IEnumerable<TrackEffectSlot> value) => Volatile.Write(ref effects, value.ToArray());
@@ -210,6 +216,14 @@ public sealed class MultitrackTrack
     internal void SetClip(AudioDocument source, long startFrame)
     {
         Source = source;
+        Clips.Add(new MultitrackClip(source, Math.Max(0, startFrame)));
+        if (name.StartsWith("Spur ", StringComparison.Ordinal)) name = source.DisplayName;
+    }
+
+    internal void ReplaceClip(AudioDocument source, long startFrame)
+    {
+        Source = source;
+        Clips.Clear();
         Clips.Add(new MultitrackClip(source, Math.Max(0, startFrame)));
         if (name.StartsWith("Spur ", StringComparison.Ordinal)) name = source.DisplayName;
     }

@@ -91,6 +91,15 @@ public sealed class Vst3OfflineRendererTests
     }
 
     [Fact]
+    public void NormalizePeakScalesLoudOverdrivenAudioDownToTargetLevel()
+    {
+        var buffer = new float[] { 1.5f, -2.0f, 0.5f, -0.8f };
+        Vst3OfflineRenderer.NormalizePeak(buffer, 0.95f);
+        var max = buffer.Max(Math.Abs);
+        Assert.Equal(0.95f, max, 4);
+    }
+
+    [Fact]
     public void GetPatternNotesWithBpmScalesDurationsProportionally()
     {
         var notes120 = Vst3OfflineRenderer.GetPatternNotes(InstrumentPattern.Bassline120Bpm, 120.0, out var dur120);

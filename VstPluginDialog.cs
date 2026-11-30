@@ -35,20 +35,40 @@ internal sealed class VstPluginDialog : Window
     /// <summary>Wird gesetzt, wenn ein Instrument direkt in ein AudioDocument gerendert wurde.</summary>
     public AudioDocument? RenderedAudio { get; private set; }
 
-    /// <summary>Gibt an, ob das gerenderte Instrument direkt als Spur in MultitrackView eingefügt werden soll.</summary>
+    /// <summary>Gibt an, ob das gerenderte Instrument direkt als neue Spur in MultitrackView eingefügt werden soll.</summary>
     public bool InsertIntoMultitrack { get; private set; }
+
+    /// <summary>Gibt an, ob das gerenderte Instrument eine bestehende Multitrack-Spur aktualisieren soll.</summary>
+    public bool UpdateExistingTrack { get; private set; }
 
     /// <summary>Name des ausgewählten Musters für die Spurbeschriftung.</summary>
     public string SelectedPatternName { get; private set; } = "Muster";
 
-    public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100, double projectBpm = 120.0)
+    /// <summary>Ausgewähltes Notenmuster.</summary>
+    public InstrumentPattern SelectedPattern { get; private set; } = InstrumentPattern.Bassline120Bpm;
+
+    /// <summary>Benutzerdefinierte Notenfolge bei CustomNotes.</summary>
+    public string? SelectedCustomNotes { get; private set; }
+
+    /// <summary>Aktuell gewähltes Tempo in BPM.</summary>
+    public double CurrentBpm => currentBpm;
+
+    private readonly bool isEditingTrack;
+    private readonly InstrumentPattern? initialPattern;
+    private readonly string? initialCustomNotes;
+
+    public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100, double projectBpm = 120.0,
+        byte[]? existingState = null, InstrumentPattern? initialPattern = null, string? initialCustomNotes = null, double? initialBpm = null, bool isEditingTrack = false)
     {
         Owner = owner;
         this.descriptor = descriptor ?? throw new ArgumentNullException(nameof(descriptor));
         var rate = sampleRate > 0 ? sampleRate : 44100;
         this.sampleRate = rate;
         this.projectBpm = projectBpm > 0 ? projectBpm : 120.0;
-        this.currentBpm = this.projectBpm;
+        this.currentBpm = initialBpm.HasValue && initialBpm.Value > 0 ? initialBpm.Value : this.projectBpm;
+        this.isEditingTrack = isEditingTrack;
+        this.initialPattern = initialPattern;
+        this.initialCustomNotes = initialCustomNotes;
 
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResize;
@@ -71,7 +91,15 @@ internal sealed class VstPluginDialog : Window
             plugin = module.CreatePlugin(classInfo, rate, 512);
             view = plugin.CreateView();
             initialState = plugin.SaveState();
-            currentState = initialState;
+            if (existingState != null && existingState.Length > 0)
+            {
+                try { plugin.LoadState(existingState); } catch { }
+                currentState = existingState;
+            }
+            else
+            {
+                currentState = initialState;
+            }
         }
         catch (Exception ex)
         {
@@ -356,6 +384,18 @@ internal sealed class VstPluginDialog : Window
             patternCombo.Items.Add(new ComboBoxItem { Content = "Einzelton: C5 (Lead)", Tag = InstrumentPattern.NoteC5Lead });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Eigenes Notenmuster... (Text eingeben)", Tag = InstrumentPattern.CustomNotes });
 
+            if (initialPattern.HasValue)
+            {
+                foreach (ComboBoxItem item in patternCombo.Items)
+                {
+                    if (item.Tag is InstrumentPattern p && p == initialPattern.Value)
+                    {
+                        item.IsSelected = true;
+                        break;
+                    }
+                }
+            }
+
             InstrumentPattern GetSelectedPattern()
             {
                 if (patternCombo.SelectedItem is ComboBoxItem item && item.Tag is InstrumentPattern p) return p;
@@ -376,9 +416,9 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(15, 23, 42)),
                 Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
-                Text = "Am F C G",
+                Text = !string.IsNullOrWhiteSpace(initialCustomNotes) ? initialCustomNotes : "Am F C G",
                 ToolTip = "Geben Sie Notennamen (z.B. C3 E3 G3), Akkorde (z.B. Am F C G) oder MIDI-Nummern (z.B. 60 64 67) ein.",
-                Visibility = Visibility.Collapsed
+                Visibility = initialPattern == InstrumentPattern.CustomNotes ? Visibility.Visible : Visibility.Collapsed
             };
 
             var bpmLabel = new TextBlock
@@ -388,7 +428,22 @@ internal sealed class VstPluginDialog : Window
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(2, 0, 4, 0)
+                Margin = new Thickness(4, 0, 4, 0)
+            };
+
+            var minusBpm = new Button
+            {
+                Content = "−",
+                Width = 22,
+                Height = 28,
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)),
+                Foreground = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                Margin = new Thickness(0, 0, 2, 0),
+                ToolTip = "Tempo um 1 BPM verringern"
             };
 
             var bpmBox = new TextBox
@@ -403,13 +458,28 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(15, 23, 42)),
                 Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                Margin = new Thickness(0, 0, 2, 0),
+                ToolTip = "Freies Tempo in BPM eingeben (30–300 BPM)"
+            };
+
+            var plusBpm = new Button
+            {
+                Content = "+",
+                Width = 22,
+                Height = 28,
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)),
+                Foreground = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
                 Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = "Geschwindigkeit / Tempo in Beats per Minute (30–300 BPM)"
+                ToolTip = "Tempo um 1 BPM erhöhen"
             };
 
             var syncBpmBtn = new Button
             {
-                Content = $"⟳ Projekt ({Math.Round(projectBpm)})",
+                Content = $"⟳ Projekt ({Math.Round(projectBpm)} BPM)",
                 Height = 28,
                 VerticalAlignment = VerticalAlignment.Center,
                 Padding = new Thickness(8, 0, 8, 0),
@@ -419,7 +489,37 @@ internal sealed class VstPluginDialog : Window
                 Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
                 Margin = new Thickness(0, 0, 8, 0),
-                ToolTip = $"Tempo auf das aktuelle Multitrack-Projekt ({Math.Round(projectBpm)} BPM) anpassen"
+                ToolTip = $"Tempo an das aktuelle Multitrack-Projekt ({Math.Round(projectBpm)} BPM) anpassen"
+            };
+
+            bool isLivePlaying = false;
+
+            void SetBpm(double newBpm)
+            {
+                newBpm = Math.Clamp(Math.Round(newBpm), 30, 300);
+                currentBpm = newBpm;
+                bpmBox.Text = newBpm.ToString();
+                if (isLivePlaying)
+                {
+                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
+                }
+            }
+
+            minusBpm.Click += (_, _) => SetBpm(currentBpm - 1);
+            plusBpm.Click += (_, _) => SetBpm(currentBpm + 1);
+            syncBpmBtn.Click += (_, _) => SetBpm(projectBpm);
+            bpmBox.LostFocus += (_, _) =>
+            {
+                if (double.TryParse(bpmBox.Text, out var parsed)) SetBpm(parsed);
+                else bpmBox.Text = Math.Round(currentBpm).ToString();
+            };
+            bpmBox.KeyDown += (_, ke) =>
+            {
+                if (ke.Key == Key.Enter)
+                {
+                    if (double.TryParse(bpmBox.Text, out var parsed)) SetBpm(parsed);
+                    ke.Handled = true;
+                }
             };
 
             var liveBtn = new Button
@@ -446,18 +546,18 @@ internal sealed class VstPluginDialog : Window
             };
             var volSlider = new Slider
             {
-                Minimum = 30,
-                Maximum = 300,
-                Value = 150,
+                Minimum = 20,
+                Maximum = 250,
+                Value = 100,
                 Width = 70,
                 Height = 22,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = "Vorhör-Lautstärke (30% bis 300%, Boost für klare Hörbarkeit)"
+                ToolTip = "Vorhör-Lautstärke (20% bis 250%, 100% = unverzerrter Originalpegel)"
             };
             var volText = new TextBlock
             {
-                Text = "150%",
+                Text = "100%",
                 Foreground = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
                 FontSize = 11,
                 Width = 38,
@@ -470,8 +570,6 @@ internal sealed class VstPluginDialog : Window
                 volText.Text = $"{pct}%";
                 LiveVolumeChanged?.Invoke((float)(volSlider.Value / 100.0));
             };
-
-            bool isLivePlaying = false;
 
             void UpdateLiveButton(bool playing)
             {
@@ -490,37 +588,6 @@ internal sealed class VstPluginDialog : Window
                 }
             }
 
-            void ApplyBpmChange()
-            {
-                if (double.TryParse(bpmBox.Text, out var parsed) && parsed is >= 30 and <= 300)
-                {
-                    currentBpm = parsed;
-                    if (isLivePlaying)
-                    {
-                        LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
-                    }
-                }
-            }
-
-            syncBpmBtn.Click += (_, _) =>
-            {
-                currentBpm = projectBpm;
-                bpmBox.Text = Math.Round(projectBpm).ToString();
-                if (isLivePlaying)
-                {
-                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
-                }
-            };
-            bpmBox.LostFocus += (_, _) => ApplyBpmChange();
-            bpmBox.KeyDown += (_, ke) =>
-            {
-                if (ke.Key == Key.Enter)
-                {
-                    ApplyBpmChange();
-                    ke.Handled = true;
-                }
-            };
-
             void ToggleLivePreview()
             {
                 if (isLivePlaying)
@@ -531,6 +598,8 @@ internal sealed class VstPluginDialog : Window
                 else
                 {
                     UpdateLiveButton(true);
+                    SelectedPattern = GetSelectedPattern();
+                    SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                     LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
                 }
@@ -543,6 +612,7 @@ internal sealed class VstPluginDialog : Window
             {
                 var isCustom = GetSelectedPattern() == InstrumentPattern.CustomNotes;
                 customNotesBox.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
+                SelectedPattern = GetSelectedPattern();
                 SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                 if (isLivePlaying)
                 {
@@ -552,6 +622,7 @@ internal sealed class VstPluginDialog : Window
 
             customNotesBox.LostFocus += (_, _) =>
             {
+                SelectedCustomNotes = customNotesBox.Text;
                 if (isLivePlaying && GetSelectedPattern() == InstrumentPattern.CustomNotes)
                 {
                     LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
@@ -560,8 +631,8 @@ internal sealed class VstPluginDialog : Window
 
             var multitrackBtn = new Button
             {
-                Content = "Als Multitrack-Spur einfügen ⊞",
-                MinWidth = 195,
+                Content = isEditingTrack ? "Spur aktualisieren ⊞" : "Als Multitrack-Spur einfügen ⊞",
+                MinWidth = isEditingTrack ? 170 : 195,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
                 Padding = new Thickness(14, 0, 14, 0),
@@ -570,7 +641,7 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(37, 99, 235)),
                 Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(96, 165, 250)),
-                ToolTip = "Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View."
+                ToolTip = isEditingTrack ? "Rendert das Muster und aktualisiert den Clip der bestehenden Spur in Multitrack View." : "Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View."
             };
             multitrackBtn.Click += (_, _) =>
             {
@@ -580,6 +651,8 @@ internal sealed class VstPluginDialog : Window
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
 
                     var pat = GetSelectedPattern();
+                    SelectedPattern = pat;
+                    SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                     float[] samples;
                     if (pat == InstrumentPattern.CustomNotes)
@@ -593,7 +666,8 @@ internal sealed class VstPluginDialog : Window
                     }
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
-                    InsertIntoMultitrack = true;
+                    InsertIntoMultitrack = !isEditingTrack;
+                    UpdateExistingTrack = isEditingTrack;
                     ResultState = plugin.SaveState() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
@@ -626,6 +700,8 @@ internal sealed class VstPluginDialog : Window
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
 
                     var pat = GetSelectedPattern();
+                    SelectedPattern = pat;
+                    SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                     float[] samples;
                     if (pat == InstrumentPattern.CustomNotes)
@@ -640,6 +716,7 @@ internal sealed class VstPluginDialog : Window
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = false;
+                    UpdateExistingTrack = false;
                     ResultState = plugin.SaveState() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
@@ -654,7 +731,9 @@ internal sealed class VstPluginDialog : Window
             toolbar.Children.Add(patternCombo);
             toolbar.Children.Add(customNotesBox);
             toolbar.Children.Add(bpmLabel);
+            toolbar.Children.Add(minusBpm);
             toolbar.Children.Add(bpmBox);
+            toolbar.Children.Add(plusBpm);
             toolbar.Children.Add(syncBpmBtn);
             toolbar.Children.Add(liveBtn);
             toolbar.Children.Add(volLabel);

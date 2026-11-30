@@ -217,7 +217,7 @@ public static class Vst3OfflineRenderer
             var abs = Math.Abs(buffer[i]);
             if (abs > max) max = abs;
         }
-        if (max > 0.0001f && max < targetPeak)
+        if (max > 0.0001f)
         {
             float gain = Math.Min(targetPeak / max, 16.0f);
             for (int i = 0; i < buffer.Length; i++)

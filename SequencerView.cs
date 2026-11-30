@@ -52,6 +52,7 @@ public sealed class SequencerView : UserControl
     public event Action<MultitrackTrack>? TrackSelected;
     public event Action<MultitrackTrack>? RemoveTrackRequested;
     public event Action<MultitrackTrack>? EffectsRequested;
+    public event Action<MultitrackTrack>? InstrumentRequested;
     public event Action<AudioDocument>? ClipOpenRequested;
     internal void CaptureProjectView()
     {
@@ -210,13 +211,30 @@ public sealed class SequencerView : UserControl
             var fxButton = MixerButton(activeFx > 0 ? $"FX {activeFx}" : "FX", activeFx > 0, Colors.MediumPurple);
             fxButton.MinWidth = 35; fxButton.ToolTip = "Spur-Effekte bearbeiten";
             fxButton.Click += (_, _) => EffectsRequested?.Invoke(track);
-            buttons.Children.Add(fxButton); panel.Children.Add(buttons);
+            buttons.Children.Add(fxButton);
+
+            var isVstTrack = track.IsInstrumentTrack || track.Name.Contains("VST", StringComparison.OrdinalIgnoreCase);
+            var vstiButton = MixerButton("VSTi 🎹", isVstTrack, isVstTrack ? Colors.SlateBlue : Colors.DarkSlateGray);
+            vstiButton.MinWidth = 42;
+            vstiButton.ToolTip = isVstTrack ? "VST-Instrument dieser Spur öffnen und anpassen (Doppelklick auf die Spur öffnet es ebenfalls)" : "Ein VST-Instrument für diese Spur öffnen";
+            vstiButton.Click += (_, _) => InstrumentRequested?.Invoke(track);
+            buttons.Children.Add(vstiButton);
+
+            panel.Children.Add(buttons);
             var sliders = new Grid(); sliders.ColumnDefinitions.Add(new ColumnDefinition()); sliders.ColumnDefinitions.Add(new ColumnDefinition());
             sliders.Children.Add(new RotaryKnob("Volume", 0, 2, track.Gain, 1, v => { track.Gain = v; ProjectChanged?.Invoke(); }));
             var pan = new RotaryKnob("Pan", -1, 1, track.Pan, 0, v => { track.Pan = v; ProjectChanged?.Invoke(); }); Grid.SetColumn(pan, 1); sliders.Children.Add(pan);
             if (track.Expanded) panel.Children.Add(sliders);
             var border = new Border { Height = TrackHeight(track), BorderBrush = new SolidColorBrush(color), BorderThickness = new Thickness(3, 0, 0, 1), Child = panel, Background = new SolidColorBrush(Color.FromRgb(23, 31, 37)) };
-            border.MouseLeftButtonDown += (_, _) => TrackSelected?.Invoke(track);
+            border.MouseLeftButtonDown += (_, e) =>
+            {
+                TrackSelected?.Invoke(track);
+                if (e.ClickCount == 2)
+                {
+                    InstrumentRequested?.Invoke(track);
+                    e.Handled = true;
+                }
+            };
             heads.Children.Add(border);
         }
         UpdateExtent();
@@ -336,7 +354,10 @@ public sealed class SequencerView : UserControl
                     moving = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.Source.Duration.TotalSeconds * c.DurationScale * PixelsPerSecond);
                     if (e.ClickCount == 2 && moving is not null)
                     {
-                        owner.ClipOpenRequested?.Invoke(moving.Source);
+                        if (track.IsInstrumentTrack)
+                            owner.InstrumentRequested?.Invoke(track);
+                        else
+                            owner.ClipOpenRequested?.Invoke(moving.Source);
                         e.Handled = true;
                         return;
                     }
@@ -433,6 +454,14 @@ public sealed class SequencerView : UserControl
                 var menu = new ContextMenu();
                 if (clickedClip != null)
                 {
+                    if (row >= 0 && row < project.Tracks.Count && project.Tracks[row].IsInstrumentTrack)
+                    {
+                        var targetTrack = project.Tracks[row];
+                        var itemVst = new MenuItem { Header = "🎹 VST-Instrument bearbeiten..." };
+                        itemVst.Click += (_, _) => owner.InstrumentRequested?.Invoke(targetTrack);
+                        menu.Items.Add(itemVst);
+                    }
+
                     var clipStartBeat = clickedClip.StartFrame / (double)project.FramesPerBeat;
                     var durFrames = clickedClip.Source.FrameCount * clickedClip.DurationScale * project.SampleRate / clickedClip.Source.SampleRate;
                     var clipEndBeat = clipStartBeat + durFrames / project.FramesPerBeat;

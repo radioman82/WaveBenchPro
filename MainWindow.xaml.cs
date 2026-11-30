@@ -107,6 +107,7 @@ public partial class MainWindow : Window
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
         Sequencer.TrackSelected += track => selectedTrack = track;
         Sequencer.ClipOpenRequested += doc => { ActivateDocument(doc); EditView_Click(this, new RoutedEventArgs()); };
+        Sequencer.InstrumentRequested += OpenOrEditTrackInstrument;
         Sequencer.ViewChanged += () => { if (!isPlaying && !projectWorkspace.IsBusy) multitrackDirty = true; };
         Sequencer.EffectsRequested += track =>
         {
@@ -1843,8 +1844,14 @@ public partial class MainWindow : Window
                 {
                     var newTrack = multitrack.AddEmptyTrack();
                     newTrack.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
+                    newTrack.Instrument = descriptor;
+                    newTrack.InstrumentState = dialog.ResultState;
+                    newTrack.InstrumentPattern = dialog.SelectedPattern;
+                    newTrack.InstrumentCustomNotes = dialog.SelectedCustomNotes;
+                    newTrack.InstrumentBpm = dialog.CurrentBpm;
                     multitrack.PutClipOnBeat(newTrack, dialog.RenderedAudio, 0);
                     RefreshMultitrack();
+                    multitrackDirty = true;
                     MultitrackView_Click(this, new RoutedEventArgs());
                     Sequencer.ZoomToFit();
                     HintText.Content = $"'{descriptor.DisplayName}' als neue Spur in Multitrack View eingefügt.";
@@ -1867,6 +1874,110 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             MessageBox.Show(this, BuildFullErrorText("Fehler beim Öffnen des VST3-Instruments.", exception), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            StopPreview();
+        }
+    }
+
+    private void OpenOrEditTrackInstrument(MultitrackTrack track)
+    {
+        var descriptor = track.Instrument;
+        if (descriptor is null)
+        {
+            // Versuche anhand des Spur- oder Dateinamens ein bereits geladenes Instrument zu ermitteln
+            descriptor = vstInstruments.FirstOrDefault(i =>
+                track.Name.Contains(i.Name, StringComparison.OrdinalIgnoreCase) ||
+                (track.Source?.DisplayName?.Contains(i.Name, StringComparison.OrdinalIgnoreCase) ?? false));
+        }
+
+        if (descriptor is null)
+        {
+            if (vstInstruments.Count == 0)
+            {
+                MessageBox.Show(this, "Keine VST3-Instrumente verfügbar. Bitte zuerst über 'VSTi scannen' nach Instrumenten suchen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            descriptor = (VstInstrumentsList.SelectedItem as Vst3InstrumentDescriptor) ?? vstInstruments[0];
+        }
+
+        var sampleRate = track.ProjectSampleRate > 0 ? track.ProjectSampleRate : (document?.SampleRate ?? 44100);
+        VstPluginDialog dialog;
+        try
+        {
+            dialog = new VstPluginDialog(this, descriptor, sampleRate, multitrack.Bpm,
+                existingState: track.InstrumentState,
+                initialPattern: track.InstrumentPattern,
+                initialCustomNotes: track.InstrumentCustomNotes,
+                initialBpm: track.InstrumentBpm ?? multitrack.Bpm,
+                isEditingTrack: true);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, BuildFullErrorText($"Das VST3-Instrument '{descriptor.Name}' konnte nicht geöffnet werden.", ex), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        if (dialog.LoadErrorText != null)
+        {
+            dialog.ShowDialog();
+            return;
+        }
+
+        dialog.LivePreviewRequested += (livePlugin, pattern, customText, bpm) =>
+        {
+            if (livePlugin is null) StopPreview();
+            else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate, bpm);
+        };
+
+        dialog.LiveVolumeChanged += vol =>
+        {
+            if (activeInstrumentPreviewProvider != null)
+                activeInstrumentPreviewProvider.Volume = vol;
+        };
+
+        try
+        {
+            HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' für Spur '{track.Name}' geöffnet.";
+            if (dialog.ShowDialog() != true) return;
+            StopPreview();
+            if (dialog.RenderedAudio != null)
+            {
+                track.Instrument = descriptor;
+                track.InstrumentState = dialog.ResultState;
+                track.InstrumentPattern = dialog.SelectedPattern;
+                track.InstrumentCustomNotes = dialog.SelectedCustomNotes;
+                track.InstrumentBpm = dialog.CurrentBpm;
+                track.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
+
+                if (dialog.UpdateExistingTrack)
+                {
+                    track.ReplaceClip(dialog.RenderedAudio, track.StartFrame);
+                    RefreshMultitrack();
+                    multitrackDirty = true;
+                    HintText.Content = $"Spur '{track.Name}' erfolgreich aktualisiert.";
+                }
+                else if (dialog.InsertIntoMultitrack)
+                {
+                    var newTrack = multitrack.AddEmptyTrack();
+                    newTrack.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
+                    newTrack.Instrument = descriptor;
+                    newTrack.InstrumentState = dialog.ResultState;
+                    newTrack.InstrumentPattern = dialog.SelectedPattern;
+                    newTrack.InstrumentCustomNotes = dialog.SelectedCustomNotes;
+                    newTrack.InstrumentBpm = dialog.CurrentBpm;
+                    multitrack.PutClipOnBeat(newTrack, dialog.RenderedAudio, 0);
+                    RefreshMultitrack();
+                    Sequencer.ZoomToFit();
+                    multitrackDirty = true;
+                    HintText.Content = $"'{descriptor.DisplayName}' als neue Spur in Multitrack View eingefügt.";
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, BuildFullErrorText("Fehler beim Bearbeiten des VST3-Instruments.", exception), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
