@@ -56,6 +56,8 @@ public partial class MainWindow : Window
     private int recordingTargetFrame;
     private IReadOnlyList<Vst3EffectDescriptor> vstEffects = Array.Empty<Vst3EffectDescriptor>();
     private bool isScanningVst;
+    private IReadOnlyList<Vst3InstrumentDescriptor> vstInstruments = Array.Empty<Vst3InstrumentDescriptor>();
+    private bool isScanningVsti;
     private readonly ProjectWorkspace projectWorkspace = new();
     private MultitrackProject multitrack => projectWorkspace.Project;
     private string? multitrackProjectPath => projectWorkspace.Path;
@@ -228,7 +230,6 @@ public partial class MainWindow : Window
                 else OpenAudio(startupFile);
             }
             else await OfferProjectRecoveryAsync();
-            // Scan-Dialog nur noch auf Bedarf über den Menüpunkt/„VST3 scannen"-Knopf öffnen.
             // Gespeicherte VST3-Plugins sofort in die Liste laden (kein Neuscan nötig).
             var cached = Vst3EffectCatalog.LoadCache();
             if (cached.Count > 0)
@@ -236,6 +237,18 @@ public partial class MainWindow : Window
                 vstEffects = cached;
                 ReplaceItemsSource(VstEffectsList, cached);
                 HintText.Content = $"{cached.Count} gespeicherte VST3-Effekte geladen. Doppelklick wendet ein Plugin an.";
+            }
+
+            var cachedInstruments = Vst3InstrumentCatalog.LoadCache();
+            if (cachedInstruments.Count > 0)
+            {
+                vstInstruments = cachedInstruments;
+                ReplaceItemsSource(VstInstrumentsList, cachedInstruments);
+            }
+            else
+            {
+                // Beim Start nach VST-Instrumenten suchen, wenn noch keine im Cache sind
+                ScanVstInstruments();
             }
         };
     }
@@ -1681,10 +1694,11 @@ public partial class MainWindow : Window
         HintText.Content = "VST3-Scan-Dialog wird geöffnet …";
         try
         {
-            var dialog = new VstScanDialog(this);
+            var dialog = new VstScanDialog(this, ScanTarget.Effects);
             if (dialog.ShowDialog() != true) { isScanningVst = false; return; }
-            if (dialog.Result is { } effects && effects.Count > 0)
+            if (dialog.Result is { Count: > 0 } plugins)
             {
+                var effects = plugins.OfType<Vst3EffectDescriptor>().ToList();
                 vstEffects = effects;
                 ReplaceItemsSource(VstEffectsList, effects);
                 // Übernommene Plugins in die Liste aufnehmen (Cache wurde bereits im Dialog aktualisiert).
@@ -1707,6 +1721,49 @@ public partial class MainWindow : Window
             HintText.Content = "VST3-Scan fehlgeschlagen.";
         }
         finally { isScanningVst = false; }
+    }
+
+    private void ScanVsti_Click(object sender, RoutedEventArgs e) => ScanVstInstruments();
+
+    private void ScanVstInstruments()
+    {
+        if (isScanningVsti) return;
+        isScanningVsti = true;
+        HintText.Content = "VST3-Instrumente Scan-Dialog wird geöffnet …";
+        try
+        {
+            var dialog = new VstScanDialog(this, ScanTarget.Instruments);
+            if (dialog.ShowDialog() != true) { isScanningVsti = false; return; }
+            if (dialog.Result is { Count: > 0 } plugins)
+            {
+                var instruments = plugins.OfType<Vst3InstrumentDescriptor>().ToList();
+                vstInstruments = instruments;
+                ReplaceItemsSource(VstInstrumentsList, instruments);
+                var merged = Vst3InstrumentCatalog.LoadCache();
+                if (merged.Count > 0)
+                {
+                    vstInstruments = merged;
+                    ReplaceItemsSource(VstInstrumentsList, merged);
+                }
+                HintText.Content = $"{vstInstruments.Count} VST3-Instrumente verfügbar.";
+            }
+            else
+            {
+                HintText.Content = "Keine VST3-Instrumente ausgewählt.";
+            }
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, $"Der VST3-Instrumenten-Scan ist fehlgeschlagen.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            HintText.Content = "VST3-Instrumenten-Scan fehlgeschlagen.";
+        }
+        finally { isScanningVsti = false; }
+    }
+
+    private void VstInstrumentsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (VstInstrumentsList.SelectedItem is not Vst3InstrumentDescriptor descriptor) return;
+        HintText.Content = $"VST3-Instrument ausgewählt: {descriptor.DisplayName}";
     }
 
     private void VstEffectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

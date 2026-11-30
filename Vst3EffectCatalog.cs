@@ -8,11 +8,15 @@ using NAudio.Vst3;
 
 namespace WellenEditor;
 
-/// <summary>Ein im Dateisystem gefundenes, ladbares VST3-Effektmodul.</summary>
-public sealed record Vst3EffectDescriptor(string Name, string Vendor, string Path, Vst3ClassInfo ClassInfo, string SubCategories)
+/// <summary>Gemeinsame Basis für VST3-Effekt- und -Instrument-Descriptoren.</summary>
+public abstract record Vst3PluginDescriptorBase(string Name, string Vendor, string Path, Vst3ClassInfo ClassInfo, string SubCategories)
 {
     public string DisplayName => string.IsNullOrWhiteSpace(Vendor) ? Name : $"{Name} — {Vendor}";
 }
+
+/// <summary>Ein im Dateisystem gefundenes, ladbares VST3-Effektmodul.</summary>
+public sealed record Vst3EffectDescriptor(string Name, string Vendor, string Path, Vst3ClassInfo ClassInfo, string SubCategories)
+    : Vst3PluginDescriptorBase(Name, Vendor, Path, ClassInfo, SubCategories);
 
 /// <summary>Fortschritt eines VST3-Scans. <paramref name="Total"/> ist in der Prüf-Phase die Gesamtzahl der Dateien, sonst 0.</summary>
 public sealed record Vst3ScanProgress(int Examined, int Found, string CurrentPath, string Phase = "Prüfe", int Total = 0);

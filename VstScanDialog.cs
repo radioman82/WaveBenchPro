@@ -13,6 +13,19 @@ using System.Windows.Media;
 
 namespace WellenEditor;
 
+/// <summary>Was der Ordnerbaum-Scandialog suchen soll.</summary>
+public enum ScanTarget
+{
+    /// <summary>Nur VST3-Effekte (Effekte-Katalog).</summary>
+    Effects,
+
+    /// <summary>Nur VST3-Instrumente (VSTi, Instrumenten-Katalog).</summary>
+    Instruments,
+
+    /// <summary>Beides – Ergebnisse werden auf beide Kataloge verteilt.</summary>
+    Both
+}
+
 /// <summary>Ein Ordner-Knoten im Scan-Baum. Kinder werden erst beim Aufklappen geladen.</summary>
 internal sealed class ScanFolderNode : INotifyPropertyChanged
 {
@@ -90,7 +103,7 @@ internal sealed class ScanFolderNode : INotifyPropertyChanged
 /// <summary>Ein gefundenes Plugin in der Ergebnisliste mit Anhaken-Status.</summary>
 internal sealed class VstResultEntry : INotifyPropertyChanged
 {
-    public Vst3EffectDescriptor Descriptor { get; }
+    public Vst3PluginDescriptorBase Descriptor { get; }
     public string DisplayName => Descriptor.DisplayName;
 
     private bool isTaken;
@@ -107,12 +120,13 @@ internal sealed class VstResultEntry : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public VstResultEntry(Vst3EffectDescriptor descriptor) => Descriptor = descriptor;
+    public VstResultEntry(Vst3PluginDescriptorBase descriptor) => Descriptor = descriptor;
 }
 
 /// <summary>
 /// Dialog: Ordnerbaum (Unterordner werden erst beim Aufklappen geladen), nur angehakte Ordner
 /// werden gescannt, gefundene Plugins werden einzeln angehakt und übernommen.
+/// Über <see cref="ScanTarget"/> wird zwischen Effekten, Instrumenten oder beidem unterschieden.
 /// </summary>
 internal sealed class VstScanDialog : Window
 {
@@ -124,14 +138,28 @@ internal sealed class VstScanDialog : Window
     private readonly ListView resultList;
     private readonly ObservableCollection<ScanFolderNode> roots = new();
     private readonly ObservableCollection<VstResultEntry> resultEntries = new();
+    private readonly ScanTarget target;
     private CancellationTokenSource? cts;
 
-    public IReadOnlyList<Vst3EffectDescriptor>? Result { get; private set; }
-
-    public VstScanDialog(Window owner)
+    private string PluginNoun => target switch
     {
+        ScanTarget.Instruments => "VST3-Instrumente",
+        ScanTarget.Both => "VST3-Plugins",
+        _ => "VST3-Effekte"
+    };
+
+    public IReadOnlyList<Vst3PluginDescriptorBase>? Result { get; private set; }
+
+    public VstScanDialog(Window owner, ScanTarget target = ScanTarget.Effects)
+    {
+        this.target = target;
         Owner = owner;
-        Title = "VST3 scannen – Ordner auswählen";
+        Title = target switch
+        {
+            ScanTarget.Instruments => "VST3-Instrumente scannen – Ordner auswählen",
+            ScanTarget.Both => "VST3-Plugins scannen – Ordner auswählen",
+            _ => "VST3 scannen – Ordner auswählen"
+        };
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Width = 780;
         Height = 580;
@@ -147,7 +175,7 @@ internal sealed class VstScanDialog : Window
 
         var header = new TextBlock
         {
-            Text = "Ordner aufklappen und anhaken, die durchsucht werden. Nach dem Scan die gefundenen Plugins anhaken und übernehmen.",
+            Text = $"Ordner aufklappen und anhaken, die durchsucht werden. Nach dem Scan die gefundenen {PluginNoun} anhaken und übernehmen.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)(Application.Current.TryFindResource("Muted") ?? Brushes.Gray),
             Margin = new Thickness(0, 0, 0, 8)
@@ -203,7 +231,7 @@ internal sealed class VstScanDialog : Window
 
         // Rechts: Ergebnisse
         var rightPanel = new DockPanel();
-        var rightHeader = new TextBlock { Text = "Gefundene VST3-Plugins", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) };
+        var rightHeader = new TextBlock { Text = $"Gefundene {PluginNoun}", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) };
         DockPanel.SetDock(rightHeader, Dock.Top);
         rightPanel.Children.Add(rightHeader);
         resultList = new ListView
@@ -333,13 +361,31 @@ internal sealed class VstScanDialog : Window
         });
         try
         {
-            var found = await Task.Run(() => Vst3EffectCatalog.Scan(selected, progress, cts.Token), cts.Token);
+            var found = new List<Vst3PluginDescriptorBase>();
+            if (target == ScanTarget.Instruments)
+            {
+                var instruments = await Task.Run(() => Vst3InstrumentCatalog.Scan(selected, progress, cts.Token), cts.Token);
+                found.AddRange(instruments);
+            }
+            else if (target == ScanTarget.Effects)
+            {
+                var effects = await Task.Run(() => Vst3EffectCatalog.Scan(selected, progress, cts.Token), cts.Token);
+                found.AddRange(effects);
+            }
+            else // Both
+            {
+                var effects = await Task.Run(() => Vst3EffectCatalog.Scan(selected, progress, cts.Token), cts.Token);
+                found.AddRange(effects);
+                var instruments = await Task.Run(() => Vst3InstrumentCatalog.Scan(selected, progress, cts.Token), cts.Token);
+                found.AddRange(instruments);
+            }
+
             foreach (var e in found) resultEntries.Add(new VstResultEntry(e));
             // Sichtbares Ende: Balken voll und nicht mehr indeterminate
             progressBar.IsIndeterminate = false;
             progressBar.Value = 100;
             statusText.Text = found.Count == 0
-                ? $"Fertig – keine VST3-Effekte in {selected.Count} Ordner(n) gefunden."
+                ? $"Fertig – keine {PluginNoun} in {selected.Count} Ordner(n) gefunden."
                 : $"Fertig: {found.Count} gefunden in {selected.Count} Ordner(n). Anhaken und übernehmen.";
             takeButton.IsEnabled = found.Count > 0;
         }
@@ -371,14 +417,32 @@ internal sealed class VstScanDialog : Window
             statusText.Text = "Bitte mindestens ein Plugin anhaken.";
             return;
         }
-        // In den dauerhaften Katalog übernehmen: bisherige + neue, Duplikate nach Datei+Name entfernen.
-        var merged = Vst3EffectCatalog.LoadCache()
-            .Concat(taken)
-            .GroupBy(d => d.Path + "|" + d.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First())
-            .OrderBy(d => d.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        Vst3EffectCatalog.SaveCache(merged);
+
+        var takenEffects = taken.OfType<Vst3EffectDescriptor>().ToList();
+        var takenInstruments = taken.OfType<Vst3InstrumentDescriptor>().ToList();
+
+        if (target is ScanTarget.Effects or ScanTarget.Both && takenEffects.Count > 0)
+        {
+            var merged = Vst3EffectCatalog.LoadCache()
+                .Concat(takenEffects)
+                .GroupBy(d => d.Path + "|" + d.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .OrderBy(d => d.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            Vst3EffectCatalog.SaveCache(merged);
+        }
+
+        if (target is ScanTarget.Instruments or ScanTarget.Both && takenInstruments.Count > 0)
+        {
+            var merged = Vst3InstrumentCatalog.LoadCache()
+                .Concat(takenInstruments)
+                .GroupBy(d => d.Path + "|" + d.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .OrderBy(d => d.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            Vst3InstrumentCatalog.SaveCache(merged);
+        }
+
         Result = taken;
         DialogResult = true;
         Close();

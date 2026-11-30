@@ -215,8 +215,15 @@ internal sealed class AsioPlayback : IAudioPlayback
     private void OnStopped(object? sender, StoppedEventArgs args)
     {
         state = PlaybackState.Stopped;
-        ThreadPool.QueueUserWorkItem(_ => PlaybackStopped?.Invoke(this,
-            args.Exception is null && SourceError is { } failure ? new StoppedEventArgs(failure) : args));
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                PlaybackStopped?.Invoke(this,
+                    args.Exception is null && SourceError is { } failure ? new StoppedEventArgs(failure) : args);
+            }
+            catch { }
+        });
     }
     private void OnReset(object? sender, EventArgs args) => OnStopped(this, new StoppedEventArgs(new IOException("Der ASIO-Treiber verlangt eine Neuinitialisierung. Bitte stoppen und das Gerät erneut auswählen.")));
     public event EventHandler<StoppedEventArgs>? PlaybackStopped;
@@ -251,8 +258,11 @@ internal sealed class AsioPlayback : IAudioPlayback
     {
         if (!nativeDisposed)
         {
-            control.Invoke(device.Dispose); nativeDisposed = true;
-            device.Stopped -= OnStopped; device.DriverResetRequest -= OnReset;
+            nativeDisposed = true;
+            device.Stopped -= OnStopped;
+            device.DriverResetRequest -= OnReset;
+            try { control.Invoke(device.Stop); } catch { }
+            try { control.Invoke(device.Dispose); } catch { }
         }
         readAhead?.DrainAndDispose();
         control.Dispose();
