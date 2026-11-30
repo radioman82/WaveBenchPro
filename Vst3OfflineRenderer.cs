@@ -230,6 +230,96 @@ public static class Vst3OfflineRenderer
                     new(33, 0.80f, 7.50, 0.40)
                 };
 
+            case InstrumentPattern.HouseBass124Bpm:
+                totalDurationSeconds = 8.0f; // 4 Takte House/EDM Synkopen
+                return new List<MidiNoteEvent>
+                {
+                    new(36, 0.90f, 0.25, 0.20), new(36, 0.85f, 0.75, 0.20), new(36, 0.90f, 1.25, 0.20), new(39, 0.80f, 1.75, 0.20),
+                    new(41, 0.90f, 2.25, 0.20), new(41, 0.85f, 2.75, 0.20), new(41, 0.90f, 3.25, 0.20), new(44, 0.80f, 3.75, 0.20),
+                    new(38, 0.90f, 4.25, 0.20), new(38, 0.85f, 4.75, 0.20), new(38, 0.90f, 5.25, 0.20), new(41, 0.80f, 5.75, 0.20),
+                    new(34, 0.90f, 6.25, 0.20), new(34, 0.85f, 6.75, 0.20), new(36, 0.90f, 7.25, 0.20), new(43, 0.85f, 7.75, 0.20)
+                };
+
+            case InstrumentPattern.AcidBass130Bpm:
+                totalDurationSeconds = 4.0f; // 2 Takte 16tel Acid Sequenz
+                var acid = new List<MidiNoteEvent>();
+                int[] acidNotes = [36, 36, 48, 36, 39, 36, 46, 36, 38, 38, 50, 38, 41, 38, 48, 36];
+                for (int i = 0; i < acidNotes.Length; i++)
+                    acid.Add(new MidiNoteEvent(acidNotes[i], (i % 4 == 0 ? 0.95f : 0.75f), i * 0.23, 0.18));
+                return acid;
+
+            case InstrumentPattern.WalkingBass110Bpm:
+                totalDurationSeconds = 9.0f; // 4 Takte Swing Walk
+                return new List<MidiNoteEvent>
+                {
+                    new(36, 0.85f, 0.00, 0.45), new(40, 0.80f, 0.54, 0.45), new(43, 0.80f, 1.09, 0.45), new(44, 0.80f, 1.63, 0.45),
+                    new(45, 0.85f, 2.18, 0.45), new(43, 0.80f, 2.72, 0.45), new(40, 0.80f, 3.27, 0.45), new(38, 0.80f, 3.81, 0.45),
+                    new(36, 0.85f, 4.36, 0.45), new(38, 0.80f, 4.90, 0.45), new(40, 0.80f, 5.45, 0.45), new(41, 0.80f, 6.00, 0.45),
+                    new(43, 0.85f, 6.54, 0.45), new(41, 0.80f, 7.09, 0.45), new(38, 0.80f, 7.63, 0.45), new(35, 0.80f, 8.18, 0.45)
+                };
+
+            case InstrumentPattern.Sub808Bass:
+                totalDurationSeconds = 8.5f;
+                return new List<MidiNoteEvent>
+                {
+                    new(24, 0.90f, 0.0, 1.8),
+                    new(28, 0.90f, 2.0, 1.8),
+                    new(29, 0.90f, 4.0, 1.8),
+                    new(26, 0.90f, 6.0, 1.8)
+                };
+
+            case InstrumentPattern.ChordProgressionPop:
+                totalDurationSeconds = 8.5f; // Am - F - C - G
+                return new List<MidiNoteEvent>
+                {
+                    new(45, 0.80f, 0.0, 1.8), new(48, 0.75f, 0.0, 1.8), new(52, 0.78f, 0.0, 1.8), new(57, 0.70f, 0.0, 1.8),
+                    new(41, 0.80f, 2.0, 1.8), new(45, 0.75f, 2.0, 1.8), new(48, 0.78f, 2.0, 1.8), new(53, 0.70f, 2.0, 1.8),
+                    new(36, 0.80f, 4.0, 1.8), new(48, 0.75f, 4.0, 1.8), new(52, 0.78f, 4.0, 1.8), new(55, 0.70f, 4.0, 1.8),
+                    new(35, 0.80f, 6.0, 1.8), new(47, 0.75f, 6.0, 1.8), new(50, 0.78f, 6.0, 1.8), new(55, 0.70f, 6.0, 1.8)
+                };
+
+            case InstrumentPattern.ChordProgressionRetro:
+                totalDurationSeconds = 8.5f; // Dm - Bb - F - C Synthwave
+                return new List<MidiNoteEvent>
+                {
+                    new(38, 0.85f, 0.0, 1.8), new(50, 0.80f, 0.0, 1.8), new(53, 0.80f, 0.0, 1.8), new(57, 0.75f, 0.0, 1.8),
+                    new(34, 0.85f, 2.0, 1.8), new(46, 0.80f, 2.0, 1.8), new(50, 0.80f, 2.0, 1.8), new(53, 0.75f, 2.0, 1.8),
+                    new(41, 0.85f, 4.0, 1.8), new(48, 0.80f, 4.0, 1.8), new(53, 0.80f, 4.0, 1.8), new(57, 0.75f, 4.0, 1.8),
+                    new(36, 0.85f, 6.0, 1.8), new(48, 0.80f, 6.0, 1.8), new(52, 0.80f, 6.0, 1.8), new(55, 0.75f, 6.0, 1.8)
+                };
+
+            case InstrumentPattern.ChordProgressionJazz:
+                totalDurationSeconds = 8.5f; // Dm7 - G7 - Cmaj7 - A7
+                return new List<MidiNoteEvent>
+                {
+                    new(50, 0.75f, 0.0, 1.8), new(53, 0.75f, 0.0, 1.8), new(57, 0.75f, 0.0, 1.8), new(60, 0.70f, 0.0, 1.8),
+                    new(47, 0.75f, 2.0, 1.8), new(53, 0.75f, 2.0, 1.8), new(55, 0.75f, 2.0, 1.8), new(59, 0.70f, 2.0, 1.8),
+                    new(48, 0.75f, 4.0, 1.8), new(52, 0.75f, 4.0, 1.8), new(55, 0.75f, 4.0, 1.8), new(59, 0.70f, 4.0, 1.8),
+                    new(45, 0.75f, 6.0, 1.8), new(49, 0.75f, 6.0, 1.8), new(52, 0.75f, 6.0, 1.8), new(55, 0.70f, 6.0, 1.8)
+                };
+
+            case InstrumentPattern.ChordProgressionSoul:
+                totalDurationSeconds = 8.5f;
+                return new List<MidiNoteEvent>
+                {
+                    new(45, 0.75f, 0.0, 1.8), new(52, 0.75f, 0.0, 1.8), new(55, 0.75f, 0.0, 1.8), new(60, 0.75f, 0.0, 1.8),
+                    new(43, 0.75f, 2.0, 1.8), new(50, 0.75f, 2.0, 1.8), new(53, 0.75f, 2.0, 1.8), new(57, 0.75f, 2.0, 1.8),
+                    new(41, 0.75f, 4.0, 1.8), new(48, 0.75f, 4.0, 1.8), new(52, 0.75f, 4.0, 1.8), new(55, 0.75f, 4.0, 1.8),
+                    new(40, 0.75f, 6.0, 1.8), new(47, 0.75f, 6.0, 1.8), new(50, 0.75f, 6.0, 1.8), new(55, 0.75f, 6.0, 1.8)
+                };
+
+            case InstrumentPattern.EdmSawStabs:
+                totalDurationSeconds = 4.5f;
+                return new List<MidiNoteEvent>
+                {
+                    new(48, 0.90f, 0.0, 0.3), new(55, 0.85f, 0.0, 0.3), new(60, 0.85f, 0.0, 0.3),
+                    new(48, 0.85f, 0.5, 0.2), new(55, 0.80f, 0.5, 0.2), new(60, 0.80f, 0.5, 0.2),
+                    new(45, 0.90f, 1.0, 0.3), new(52, 0.85f, 1.0, 0.3), new(57, 0.85f, 1.0, 0.3),
+                    new(45, 0.85f, 1.5, 0.2), new(52, 0.80f, 1.5, 0.2), new(57, 0.80f, 1.5, 0.2),
+                    new(41, 0.90f, 2.0, 0.3), new(48, 0.85f, 2.0, 0.3), new(53, 0.85f, 2.0, 0.3),
+                    new(43, 0.90f, 3.0, 0.4), new(50, 0.85f, 3.0, 0.4), new(55, 0.85f, 3.0, 0.4)
+                };
+
             case InstrumentPattern.ChordCMajor:
                 totalDurationSeconds = 4.5f;
                 return new List<MidiNoteEvent>
@@ -255,10 +345,61 @@ public static class Vst3OfflineRenderer
                 var arp = new List<MidiNoteEvent>();
                 int[] arpNotes = [48, 52, 55, 60, 64, 60, 55, 52, 45, 48, 52, 57, 60, 57, 52, 48];
                 for (int i = 0; i < arpNotes.Length; i++)
-                {
                     arp.Add(new MidiNoteEvent(arpNotes[i], 0.80f, i * 0.25, 0.20));
-                }
                 return arp;
+
+            case InstrumentPattern.TranceArp136Bpm:
+                totalDurationSeconds = 7.5f;
+                var trance = new List<MidiNoteEvent>();
+                int[] tranceNotes = [60, 63, 67, 72, 75, 72, 67, 63, 58, 62, 65, 70, 74, 70, 65, 62,
+                                     56, 60, 63, 68, 72, 68, 63, 60, 58, 62, 65, 70, 74, 70, 65, 62];
+                for (int i = 0; i < tranceNotes.Length; i++)
+                    trance.Add(new MidiNoteEvent(tranceNotes[i], 0.82f, i * 0.22, 0.18));
+                return trance;
+
+            case InstrumentPattern.PluckMelody120Bpm:
+                totalDurationSeconds = 4.5f;
+                return new List<MidiNoteEvent>
+                {
+                    new(60, 0.85f, 0.00, 0.20), new(64, 0.80f, 0.25, 0.20), new(67, 0.85f, 0.50, 0.20),
+                    new(72, 0.90f, 1.00, 0.35), new(71, 0.80f, 1.50, 0.20), new(67, 0.85f, 2.00, 0.20),
+                    new(65, 0.80f, 2.50, 0.20), new(64, 0.85f, 3.00, 0.40)
+                };
+
+            case InstrumentPattern.LeadHookline120Bpm:
+                totalDurationSeconds = 8.5f;
+                return new List<MidiNoteEvent>
+                {
+                    new(69, 0.90f, 0.00, 0.70), new(67, 0.85f, 0.75, 0.45), new(69, 0.85f, 1.25, 0.45), new(72, 0.90f, 1.75, 0.70),
+                    new(71, 0.85f, 2.50, 0.45), new(69, 0.85f, 3.00, 0.70), new(64, 0.80f, 3.75, 0.45),
+                    new(69, 0.90f, 4.00, 0.70), new(72, 0.85f, 4.75, 0.45), new(74, 0.90f, 5.25, 0.70), new(76, 0.95f, 6.00, 0.90),
+                    new(74, 0.85f, 7.00, 0.45), new(72, 0.85f, 7.50, 0.80)
+                };
+
+            case InstrumentPattern.PentatonicRiff:
+                totalDurationSeconds = 4.5f;
+                return new List<MidiNoteEvent>
+                {
+                    new(57, 0.85f, 0.00, 0.22), new(60, 0.80f, 0.25, 0.22), new(62, 0.85f, 0.50, 0.22),
+                    new(64, 0.85f, 0.75, 0.22), new(67, 0.90f, 1.00, 0.40), new(64, 0.80f, 1.50, 0.22),
+                    new(62, 0.85f, 2.00, 0.40), new(60, 0.80f, 2.50, 0.22), new(57, 0.90f, 3.00, 0.60)
+                };
+
+            case InstrumentPattern.OctaveRangeTest:
+                totalDurationSeconds = 8.5f;
+                return new List<MidiNoteEvent>
+                {
+                    new(24, 0.90f, 0.0, 1.2), // C1 Sub
+                    new(36, 0.90f, 1.5, 1.2), // C2 Bass
+                    new(48, 0.85f, 3.0, 1.2), // C3 Tief
+                    new(60, 0.85f, 4.5, 1.2), // C4 Mitte
+                    new(72, 0.80f, 6.0, 1.2), // C5 Hoch
+                    new(84, 0.75f, 7.5, 1.0)  // C6 Sehr hoch
+                };
+
+            case InstrumentPattern.NoteC1Sub:
+                totalDurationSeconds = 2.5f;
+                return new List<MidiNoteEvent> { new(24, 0.90f, 0.0, 1.8) };
 
             case InstrumentPattern.NoteC2Bass:
                 totalDurationSeconds = 2.5f;
@@ -268,23 +409,170 @@ public static class Vst3OfflineRenderer
                 totalDurationSeconds = 2.5f;
                 return new List<MidiNoteEvent> { new(72, 0.80f, 0.0, 1.8) };
 
+            case InstrumentPattern.NoteC5Lead:
+                totalDurationSeconds = 2.5f;
+                return new List<MidiNoteEvent> { new(84, 0.80f, 0.0, 1.8) };
+
             case InstrumentPattern.NoteC3Mid:
             default:
                 totalDurationSeconds = 2.5f;
                 return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, 1.8) };
         }
     }
+
+    /// <summary>
+    /// Parst eine benutzerdefinierte Noten- oder Akkordabfolge (z. B. "C3 D3 E3 G3" oder "Am, F, C, G" oder "60 64 67").
+    /// </summary>
+    public static IReadOnlyList<MidiNoteEvent> ParseCustomNotes(string input, double bpm, out float totalDurationSeconds)
+    {
+        var result = new List<MidiNoteEvent>();
+        var beatSeconds = Math.Max(0.1, 60.0 / (bpm > 0 ? bpm : 120.0));
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            totalDurationSeconds = 2.5f;
+            return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, 1.8) };
+        }
+
+        var tokens = input.Split(new[] { ' ', ',', ';', '-', '|' }, StringSplitOptions.RemoveEmptyEntries);
+        double currentTime = 0.0;
+
+        foreach (var rawToken in tokens)
+        {
+            var token = rawToken.Trim();
+            if (string.IsNullOrEmpty(token)) continue;
+
+            if (int.TryParse(token, out int midiPitch) && midiPitch is >= 0 and <= 127)
+            {
+                result.Add(new MidiNoteEvent(midiPitch, 0.80f, currentTime, beatSeconds * 0.85));
+                currentTime += beatSeconds;
+                continue;
+            }
+
+            if (TryParseChord(token, out var chordPitches))
+            {
+                foreach (var pitch in chordPitches)
+                {
+                    result.Add(new MidiNoteEvent(pitch, 0.78f, currentTime, beatSeconds * 1.8));
+                }
+                currentTime += beatSeconds * 2.0;
+                continue;
+            }
+
+            if (TryParseNoteName(token, out int notePitch))
+            {
+                result.Add(new MidiNoteEvent(notePitch, 0.80f, currentTime, beatSeconds * 0.85));
+                currentTime += beatSeconds;
+            }
+        }
+
+        if (result.Count == 0)
+        {
+            totalDurationSeconds = 2.5f;
+            return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, 1.8) };
+        }
+
+        totalDurationSeconds = (float)(currentTime + 0.5);
+        return result;
+    }
+
+    private static bool TryParseChord(string chordName, out int[] pitches)
+    {
+        pitches = Array.Empty<int>();
+        if (string.IsNullOrWhiteSpace(chordName)) return false;
+        var s = chordName.Trim();
+
+        var rootName = s.Length >= 2 && (s[1] == '#' || s[1] == 'b') ? s[..2] : s[..1];
+        if (!TryParseNoteBase(rootName, out int rootNote)) return false;
+        var root = 48 + rootNote; // 4. Oktave
+        var modifier = s[rootName.Length..].ToLowerInvariant();
+
+        var chordList = modifier switch
+        {
+            "" or "dur" => [root, root + 4, root + 7],
+            "m" or "min" or "moll" => [root, root + 3, root + 7],
+            "m7" or "min7" => [root, root + 3, root + 7, root + 10],
+            "maj7" or "maj" => [root, root + 4, root + 7, root + 11],
+            "7" or "dom7" => [root, root + 4, root + 7, root + 10],
+            "dim" => [root, root + 3, root + 6],
+            "sus4" => [root, root + 5, root + 7],
+            _ => (int[]?)null
+        };
+
+        if (chordList is null) return false;
+        pitches = chordList;
+        return true;
+    }
+
+    private static bool TryParseNoteName(string name, out int pitch)
+    {
+        pitch = 60;
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        var s = name.Trim();
+
+        int octave = 3; // Standard-Oktave
+        if (s.Length >= 2 && char.IsDigit(s[^1]))
+        {
+            octave = s[^1] - '0';
+            s = s[..^1];
+        }
+
+        if (!TryParseNoteBase(s, out int noteBase)) return false;
+        pitch = Math.Clamp((octave + 1) * 12 + noteBase, 0, 127);
+        return true;
+    }
+
+    private static bool TryParseNoteBase(string note, out int noteVal)
+    {
+        noteVal = 0;
+        if (string.IsNullOrWhiteSpace(note)) return false;
+        var upper = note.ToUpperInvariant();
+
+        noteVal = upper switch
+        {
+            "C" => 0,
+            "C#" or "DB" => 1,
+            "D" => 2,
+            "D#" or "EB" => 3,
+            "E" => 4,
+            "F" => 5,
+            "F#" or "GB" => 6,
+            "G" => 7,
+            "G#" or "AB" => 8,
+            "A" => 9,
+            "A#" or "BB" or "B" => 10,
+            "H" => 11,
+            _ => -1
+        };
+        return noteVal >= 0;
+    }
 }
 
 public enum InstrumentPattern
 {
     Bassline120Bpm,
+    HouseBass124Bpm,
+    AcidBass130Bpm,
+    WalkingBass110Bpm,
+    Sub808Bass,
+    ChordProgressionPop,
+    ChordProgressionRetro,
+    ChordProgressionJazz,
+    ChordProgressionSoul,
+    EdmSawStabs,
     ChordCMajor,
     ChordAMinor,
     Arpeggio120Bpm,
+    TranceArp136Bpm,
+    PluckMelody120Bpm,
+    LeadHookline120Bpm,
+    PentatonicRiff,
+    OctaveRangeTest,
+    NoteC1Sub,
     NoteC2Bass,
     NoteC3Mid,
-    NoteC4High
+    NoteC4High,
+    NoteC5Lead,
+    CustomNotes
 }
 
 public sealed record MidiNoteEvent(int Pitch, float Velocity, double StartSeconds, double DurationSeconds);

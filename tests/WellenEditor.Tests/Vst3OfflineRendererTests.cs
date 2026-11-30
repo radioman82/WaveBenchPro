@@ -38,6 +38,49 @@ public sealed class Vst3OfflineRendererTests
         Assert.Throws<OverflowException>(() => Vst3OfflineRenderer.ReadStereoInput(provider, 44100, 2, int.MaxValue));
     }
 
+    [Fact]
+    public void ParseCustomNotesParsesChordsAndNoteNamesCorrectly()
+    {
+        var notes = Vst3OfflineRenderer.ParseCustomNotes("Am F C G", 120, out var duration);
+        Assert.NotEmpty(notes);
+        Assert.True(duration > 0);
+
+        // Am = A, C, E
+        var cMajorNotes = Vst3OfflineRenderer.ParseCustomNotes("C3 E3 G3", 120, out var durC);
+        Assert.Equal(3, cMajorNotes.Count);
+        Assert.Equal(48, cMajorNotes[0].Pitch); // C3
+        Assert.Equal(52, cMajorNotes[1].Pitch); // E3
+        Assert.Equal(55, cMajorNotes[2].Pitch); // G3
+    }
+
+    [Theory]
+    [InlineData(InstrumentPattern.Bassline120Bpm)]
+    [InlineData(InstrumentPattern.HouseBass124Bpm)]
+    [InlineData(InstrumentPattern.AcidBass130Bpm)]
+    [InlineData(InstrumentPattern.WalkingBass110Bpm)]
+    [InlineData(InstrumentPattern.Sub808Bass)]
+    [InlineData(InstrumentPattern.ChordProgressionPop)]
+    [InlineData(InstrumentPattern.ChordProgressionRetro)]
+    [InlineData(InstrumentPattern.ChordProgressionJazz)]
+    [InlineData(InstrumentPattern.ChordProgressionSoul)]
+    [InlineData(InstrumentPattern.EdmSawStabs)]
+    [InlineData(InstrumentPattern.TranceArp136Bpm)]
+    [InlineData(InstrumentPattern.PluckMelody120Bpm)]
+    [InlineData(InstrumentPattern.LeadHookline120Bpm)]
+    public void GetPatternNotesReturnsValidNotesForAllMusicalPatterns(InstrumentPattern pattern)
+    {
+        var notes = Vst3OfflineRenderer.GetPatternNotes(pattern, out var duration);
+        Assert.NotEmpty(notes);
+        Assert.True(duration >= 1.0f);
+        foreach (var n in notes)
+        {
+            Assert.InRange(n.Pitch, 0, 127);
+            Assert.InRange(n.Velocity, 0.1f, 1.0f);
+            Assert.True(n.StartSeconds >= 0);
+            Assert.True(n.DurationSeconds > 0);
+        }
+    }
+
     private sealed class ChunkedSampleProvider(float[] samples, WaveFormat format, int maximumRead) : ISampleProvider
     {
         private int position;

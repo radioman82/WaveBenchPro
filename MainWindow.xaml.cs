@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private PreparedMultitrackPlayback? retiringBlock;
     private Task unpublishedPreparationCleanup = Task.CompletedTask;
     private IWavePlayer? previewPlayer;
+    private Vst3PatternSequencerProvider? activeInstrumentPreviewProvider;
     private bool isPlaying;
     // Render-Priorität verhindert, dass Cursor und Meter bei einer großen
     // Wellenform erst nach weniger wichtigen UI-Aufgaben aktualisiert werden.
@@ -1524,6 +1525,8 @@ public partial class MainWindow : Window
 
     private void StopPreview()
     {
+        try { activeInstrumentPreviewProvider?.Stop(); } catch { }
+        activeInstrumentPreviewProvider = null;
         var oldPlayer = previewPlayer;
         previewPlayer = null;
         if (oldPlayer is null) return;
@@ -1795,10 +1798,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        dialog.LivePreviewRequested += livePlugin =>
+        dialog.LivePreviewRequested += (livePlugin, pattern, customText) =>
         {
             if (livePlugin is null) StopPreview();
-            else StartLiveVstInstrumentPreview(livePlugin, sampleRate);
+            else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate);
         };
 
         try
@@ -1843,18 +1846,37 @@ public partial class MainWindow : Window
         }
     }
 
-    private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, int sampleRate)
+    private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, InstrumentPattern pattern, string? customNotes, int sampleRate)
     {
         try
         {
+            IReadOnlyList<MidiNoteEvent> notes;
+            float duration;
+            if (pattern == InstrumentPattern.CustomNotes)
+            {
+                notes = Vst3OfflineRenderer.ParseCustomNotes(customNotes ?? "", 120.0, out duration);
+            }
+            else
+            {
+                notes = Vst3OfflineRenderer.GetPatternNotes(pattern, out duration);
+            }
+
+            // Wenn bereits ein Preview-Player für das Plugin läuft: dynamisch das Notenmuster aktualisieren!
+            if (activeInstrumentPreviewProvider != null && previewPlayer != null && previewPlayer.PlaybackState == PlaybackState.Playing)
+            {
+                activeInstrumentPreviewProvider.UpdatePattern(notes, duration);
+                HintText.Content = $"Instrument-Vorschau aktiv: Notenmuster gewechselt ({pattern}). Klänge & Regler im Plugin wirken live.";
+                return;
+            }
+
             StopPlayback();
             StopPreview();
-            var midiInst = new Vst3MidiInstrument(livePlugin);
-            livePlugin.SendNoteOn(60, 0.8f, 0);
+
+            activeInstrumentPreviewProvider = new Vst3PatternSequencerProvider(livePlugin, sampleRate, notes, duration);
             previewPlayer = CreatePlayer();
-            previewPlayer.Init(midiInst);
+            previewPlayer.Init(activeInstrumentPreviewProvider);
             previewPlayer.Play();
-            HintText.Content = "Instrument-Vorschau aktiv (Testnote C3 gesendet). Tasten und Regler wirken hörbar.";
+            HintText.Content = "Instrument-Vorschau aktiv: Notenmuster läuft in Schleife – Klänge und Regler im Plugin wirken sofort hörbar.";
         }
         catch (Exception exception)
         {
@@ -1904,7 +1926,7 @@ public partial class MainWindow : Window
             HintText.Content = "VST3-Plugin konnte nicht geladen werden (Details siehe Dialog).";
             return;
         }
-        dialog.LivePreviewRequested += livePlugin =>
+        dialog.LivePreviewRequested += (livePlugin, _, _) =>
         {
             if (livePlugin is null) StopPreview();   // Dialog schließt → Live-Vorschau stoppen, bevor das Plugin disposed wird
             else StartLiveVstPreview(livePlugin);
