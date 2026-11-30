@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using WellenEditor;
+using NAudio.Vst3;
 
 namespace WaveBench.Mcp
 {
@@ -241,6 +242,51 @@ namespace WaveBench.Mcp
                             name = "get_project_summary",
                             description = "Liefert eine JSON-Zusammenfassung des aktuellen Projekts (BPM, Tracks, Clips, Effekte).",
                             inputSchema = new { type = "object", properties = new { } }
+                        },
+                        new {
+                            name = "list_instruments",
+                            description = "Liefert alle installierten und gescannten VST3-Instrumente aus dem WaveBench-Katalog.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    filter = new { type = "string", description = "Optionaler Filter fuer Name oder Hersteller" }
+                                }
+                            }
+                        },
+                        new {
+                            name = "render_instrument_clip",
+                            description = "Rendert eine musikalische Phrase oder benutzerdefinierte MIDI-Noten mit einem installierten VST3-Instrument offline in eine WAV-Datei und fuegt sie optional direkt als neue Spur in das Multitrack-Projekt ein.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    instrument_name = new { type = "string", description = "Name oder Teilname des VST3-Instruments (z. B. 'Mini V3', 'Prophet', 'Serum')" },
+                                    pattern = new {
+                                        type = "string",
+                                        @enum = new[] { "Bassline", "ChordCMajor", "ChordAMinor", "Arpeggio", "NoteC2", "NoteC3", "NoteC4" },
+                                        description = "Vordefiniertes musikalisches Muster (z. B. 'Bassline' fuer 4-Takt-Basslauf bei 120 BPM, 'ChordCMajor' fuer Akkord, etc.)"
+                                    },
+                                    notes = new {
+                                        type = "array",
+                                        description = "Optionale benutzerdefinierte MIDI-Noten fuer eigene KI-Kompositionen",
+                                        items = new {
+                                            type = "object",
+                                            properties = new {
+                                                pitch = new { type = "integer", description = "MIDI-Note (0-127, z. B. 60 fuer C4, 36 fuer C2)" },
+                                                velocity = new { type = "number", description = "Anschlagsstaerke 0.0 bis 1.0 (Standard: 0.8)", @default = 0.8 },
+                                                start_beat = new { type = "number", description = "Startposition in Beats (0.0 = Anfang)" },
+                                                duration_beats = new { type = "number", description = "Dauer in Beats (z. B. 1.0 = Viertelnote)", @default = 1.0 }
+                                            },
+                                            required = new[] { "pitch", "start_beat" }
+                                        }
+                                    },
+                                    bpm = new { type = "number", description = "Tempo in BPM fuer Noten-Timing (Standard: Projekt-BPM oder 120)", @default = 120.0 },
+                                    track_name = new { type = "string", description = "Name der neuen Multitrack-Spur (optional)" },
+                                    start_bar = new { type = "number", description = "Taktposition in der Multitrack-Ansicht, 1-basiert (Standard: 1.0)", @default = 1.0 },
+                                    insert_into_project = new { type = "boolean", description = "Direkt als neue Spur/Clip in das Projekt einfuegen (Standard: true)", @default = true },
+                                    output_wav_path = new { type = "string", description = "Optionaler individueller Speicherpfad fuer die WAV-Datei" }
+                                },
+                                required = new[] { "instrument_name" }
+                            }
                         }
                     }
                 }
@@ -265,6 +311,8 @@ namespace WaveBench.Mcp
                     "render_mixdown" => await ToolRenderMixdown(call.Arguments),
                     "play_project" => ToolPlayProject(call.Arguments),
                     "get_project_summary" => ToolGetProjectSummary(),
+                    "list_instruments" => ToolListInstruments(call.Arguments),
+                    "render_instrument_clip" => await ToolRenderInstrumentClip(call.Arguments),
                     _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
                 };
 
@@ -563,8 +611,149 @@ namespace WaveBench.Mcp
             return McpContent(JsonSerializer.Serialize(summary, _jsonOptions));
         }
 
+        private object ToolListInstruments(JsonElement args)
+        {
+            var filter = args.TryGetProperty("filter", out var f) ? f.GetString() : null;
+            var cached = Vst3InstrumentCatalog.LoadCache();
+            if (!string.IsNullOrWhiteSpace(filter))
+            {
+                cached = cached.Where(i => i.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+                                           i.Vendor.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+                                           i.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+
+            var items = cached.Select(i => new
+            {
+                name = i.Name,
+                vendor = i.Vendor,
+                displayName = i.DisplayName,
+                path = i.Path,
+                classId = i.ClassInfo.ClassId,
+                subCategories = i.SubCategories
+            }).ToList();
+
+            return McpContent(new
+            {
+                message = $"Katalog enthaelt {items.Count} VST3-Instrument(e).",
+                count = items.Count,
+                instruments = items
+            });
+        }
+
+        private async Task<object> ToolRenderInstrumentClip(JsonElement args)
+        {
+            EnsureProject();
+
+            var instName = args.GetProperty("instrument_name").GetString() ?? throw new ArgumentException("instrument_name fehlt");
+            var cached = Vst3InstrumentCatalog.LoadCache();
+            var descriptor = cached.FirstOrDefault(i => i.Name.Contains(instName, StringComparison.OrdinalIgnoreCase) ||
+                                                        i.DisplayName.Contains(instName, StringComparison.OrdinalIgnoreCase));
+            if (descriptor == null)
+            {
+                throw new FileNotFoundException($"Kein VST3-Instrument gefunden, das zu '{instName}' passt. Im Cache vorhanden: {(cached.Count == 0 ? "Keine Instrumente gescannt" : string.Join(", ", cached.Select(i => i.Name)))}");
+            }
+
+            var patternStr = args.TryGetProperty("pattern", out var p) ? p.GetString() : null;
+            var hasCustomNotes = args.TryGetProperty("notes", out var notesElem) && notesElem.ValueKind == JsonValueKind.Array && notesElem.GetArrayLength() > 0;
+
+            double bpm = args.TryGetProperty("bpm", out var b) ? b.GetDouble() : (_currentProject!.Bpm > 0 ? _currentProject.Bpm : 120.0);
+            if (bpm < 30 || bpm > 300) bpm = 120.0;
+            double secondsPerBeat = 60.0 / bpm;
+
+            int sampleRate = _currentProject!.SampleRate > 0 ? _currentProject.SampleRate : 44100;
+            float[] renderedSamples;
+            string patternName;
+
+            using (var module = Vst3Module.Load(descriptor.Path))
+            {
+                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                using var plugin = module.CreatePlugin(classInfo, sampleRate, 512);
+
+                if (hasCustomNotes)
+                {
+                    var noteList = new List<MidiNoteEvent>();
+                    double maxEndSeconds = 0;
+                    foreach (var n in notesElem.EnumerateArray())
+                    {
+                        int pitch = n.GetProperty("pitch").GetInt32();
+                        float vel = n.TryGetProperty("velocity", out var v) ? (float)v.GetDouble() : 0.8f;
+                        double startBeat = n.GetProperty("start_beat").GetDouble();
+                        double durBeats = n.TryGetProperty("duration_beats", out var d) ? d.GetDouble() : 1.0;
+                        double startSec = startBeat * secondsPerBeat;
+                        double durSec = durBeats * secondsPerBeat;
+                        noteList.Add(new MidiNoteEvent(pitch, vel, startSec, durSec));
+                        if (startSec + durSec > maxEndSeconds) maxEndSeconds = startSec + durSec;
+                    }
+                    patternName = "CustomMIDI";
+                    renderedSamples = await Task.Run(() => Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, noteList, (float)(maxEndSeconds + 1.0)));
+                }
+                else
+                {
+                    var pattern = patternStr?.ToLowerInvariant() switch
+                    {
+                        "chordcmajor" or "chord" => InstrumentPattern.ChordCMajor,
+                        "chordaminor" => InstrumentPattern.ChordAMinor,
+                        "arpeggio" => InstrumentPattern.Arpeggio120Bpm,
+                        "notec2" or "bass" => InstrumentPattern.NoteC2Bass,
+                        "notec4" => InstrumentPattern.NoteC4High,
+                        "notec3" => InstrumentPattern.NoteC3Mid,
+                        _ => InstrumentPattern.Bassline120Bpm
+                    };
+                    patternName = pattern.ToString();
+                    renderedSamples = await Task.Run(() => Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pattern));
+                }
+            }
+
+            string outPath = args.TryGetProperty("output_wav_path", out var op) && !string.IsNullOrWhiteSpace(op.GetString())
+                ? op.GetString()!
+                : Path.Combine(Path.GetTempPath(), $"wavebench_{descriptor.Name}_{patternName}_{Guid.NewGuid():N}.wav");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
+            var doc = AudioDocument.FromSamples(renderedSamples, 2, sampleRate, Path.GetFileName(outPath));
+            doc.SaveAsWave(outPath);
+            _loadedDocuments[outPath] = doc;
+
+            bool insert = !args.TryGetProperty("insert_into_project", out var ins) || ins.GetBoolean();
+            string? clipId = null;
+            string? trackId = null;
+
+            if (insert)
+            {
+                var trackName = args.TryGetProperty("track_name", out var tn) && !string.IsNullOrWhiteSpace(tn.GetString())
+                    ? tn.GetString()!
+                    : $"{descriptor.Name} ({patternName})";
+                var track = _currentProject.AddEmptyTrack();
+                track.Name = trackName;
+                trackId = track.Id.ToString();
+
+                double startBar = args.TryGetProperty("start_bar", out var sb) ? sb.GetDouble() : 1.0;
+                double beat = (Math.Max(1.0, startBar) - 1.0) * 4.0;
+                _currentProject.PutClipOnBeat(track, doc, beat);
+                clipId = track.Clips.LastOrDefault()?.Id.ToString();
+
+                _mainWindow?.McpAddDocument(doc);
+                _mainWindow?.McpRefreshUi();
+            }
+
+            return McpContent(new
+            {
+                message = $"VST3-Instrument '{descriptor.DisplayName}' erfolgreich gerendert (Muster: {patternName}).",
+                instrument = descriptor.DisplayName,
+                pattern = patternName,
+                audio_path = outPath,
+                duration_seconds = Math.Round((renderedSamples.Length / 2.0) / sampleRate, 2),
+                inserted_into_project = insert,
+                track_id = trackId,
+                clip_id = clipId
+            });
+        }
+
         private void EnsureProject()
         {
+            if (_currentProject == null && _mainWindow != null)
+            {
+                _currentProject = _mainWindow.CurrentMultitrackProject;
+            }
             if (_currentProject == null)
                 throw new InvalidOperationException("Kein aktives Projekt. Bitte zuerst 'create_project' aufrufen.");
         }

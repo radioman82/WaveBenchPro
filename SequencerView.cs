@@ -76,10 +76,20 @@ public sealed class SequencerView : UserControl
 
     public void ResetHorizontalZoom()
     {
-        var beatAtLeft = scale.XToBeat(horizontal.HorizontalOffset);
-        scale.ResetHorizontal();
+        ZoomToFit();
+    }
+
+    public void ZoomToFit()
+    {
+        if (project is null) return;
+        var viewport = horizontal.ViewportWidth > 0 ? horizontal.ViewportWidth : ActualWidth - 160;
+        if (viewport <= 50) return;
+        var totalBeats = project.TimelineFrames / (double)project.FramesPerBeat;
+        if (totalBeats <= 0) totalBeats = 16;
+        var targetPixelsPerBeat = Math.Clamp((viewport - 40) / totalBeats, 0.1, 256);
+        scale.SetPixelsPerBeat(targetPixelsPerBeat);
         UpdateExtent();
-        horizontal.ScrollToHorizontalOffset(scale.BeatToX(beatAtLeft));
+        horizontal.ScrollToHorizontalOffset(0);
         ViewChanged?.Invoke();
     }
 
@@ -113,7 +123,15 @@ public sealed class SequencerView : UserControl
         project = value;
         if (changedProject)
         {
-            scale.Restore(value.HorizontalZoom ?? 64, value.VerticalZoom ?? 1);
+            if (value.HorizontalZoom.HasValue)
+            {
+                scale.Restore(value.HorizontalZoom.Value, value.VerticalZoom ?? 1);
+            }
+            else
+            {
+                scale.Restore(64, value.VerticalZoom ?? 1);
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(ZoomToFit));
+            }
             rangeAnchor = value.SelectionStart / value.FramesPerBeat; rangeEdge = value.SelectionEnd / value.FramesPerBeat;
             positionSeconds = (value.CursorPosition ?? 0) / (double)value.SampleRate;
             timeline.SetPosition(positionSeconds);
@@ -395,12 +413,28 @@ public sealed class SequencerView : UserControl
             dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(9, 14, 16)), null, new Rect(RenderSize));
             if (owner.project is not { } project) return;
             var beatWidth = owner.scale.PixelsPerBeat;
+            var barWidth = beatWidth * 4;
+            var barStep = 1;
+            while (barStep * barWidth < 45) barStep *= 2;
             for (var beat = 0; beat * beatWidth < ActualWidth; beat++)
             {
-                var x = beat * beatWidth;
-                dc.DrawLine(new Pen(new SolidColorBrush(beat % 4 == 0 ? Color.FromRgb(87, 103, 113) : Color.FromRgb(42, 55, 63)), beat % 4 == 0 ? 1.2 : .7), new Point(x, 28), new Point(x, ActualHeight));
-                if (beat % 4 == 0) Text(dc, $"Takt {beat / 4 + 1}", x + 4, 5, Brushes.LightGray);
-                else if (beatWidth >= 32) Text(dc, $"{beat / 4 + 1}.{beat % 4 + 1}", x + 4, 5, Brushes.Gray, 9);
+                var bar = beat / 4;
+                var isBarStart = beat % 4 == 0;
+                if (isBarStart)
+                {
+                    if (bar % barStep == 0)
+                    {
+                        var x = beat * beatWidth;
+                        dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(87, 103, 113)), 1.2), new Point(x, 28), new Point(x, ActualHeight));
+                        Text(dc, $"Takt {bar + 1}", x + 4, 5, Brushes.LightGray);
+                    }
+                }
+                else if (beatWidth >= 20)
+                {
+                    var x = beat * beatWidth;
+                    dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(42, 55, 63)), 0.7), new Point(x, 28), new Point(x, ActualHeight));
+                    if (beatWidth >= 32) Text(dc, $"{bar + 1}.{beat % 4 + 1}", x + 4, 5, Brushes.Gray, 9);
+                }
             }
             var top = 28d;
             for (var row = 0; row < project.Tracks.Count; row++)
@@ -415,20 +449,43 @@ public sealed class SequencerView : UserControl
                     dc.PushClip(new RectangleGeometry(new Rect(x, top + 5, width, height - 10)));
                     dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(19, 34, 39)), new Pen(brush, 1), new Rect(x, top + 5, width, height - 10), 3, 3);
                     var samples = clip.Source.WaveformSamples; var channels = clip.Source.Channels; var count = samples.Length / channels;
-                    var geometry = new StreamGeometry();
-                    using (var ctx = geometry.Open())
+                    if (count > 0 && width > 1)
                     {
-                        var columns = (int)Math.Min(1600, Math.Ceiling(width));
+                        var columns = Math.Max(2, (int)Math.Min(2000, Math.Ceiling(width)));
+                        var midY = top + (height - 10) / 2.0;
+                        var maxH = Math.Max(1.0, (height - 28) / 2.0);
+                        var heights = new double[columns];
                         for (var col = 0; col < columns; col++)
                         {
                             float peak = 0;
-                            var from = (int)((long)col * count / columns); var to = Math.Max(from + 1, (int)((long)(col + 1) * count / columns));
+                            var from = (int)((long)col * count / columns);
+                            var to = Math.Max(from + 1, (int)((long)(col + 1) * count / columns));
                             for (var i = from; i < Math.Min(to, count); i++) peak = Math.Max(peak, Math.Abs(samples[i * channels]));
-                            var px = x + col * width / columns; var h = Math.Min(1, peak) * (height - 28) / 2;
-                            ctx.BeginFigure(new Point(px, top + (height - 10) / 2 - h), false, false); ctx.LineTo(new Point(px, top + (height - 10) / 2 + h), true, false);
+                            heights[col] = Math.Max(0.5, Math.Min(1, peak) * maxH);
                         }
+
+                        var geometry = new StreamGeometry();
+                        using (var ctx = geometry.Open())
+                        {
+                            ctx.BeginFigure(new Point(x, midY - heights[0]), true, true);
+                            for (var col = 1; col < columns; col++)
+                            {
+                                var px = x + (double)col * width / (columns - 1);
+                                ctx.LineTo(new Point(px, midY - heights[col]), true, false);
+                            }
+                            for (var col = columns - 1; col >= 0; col--)
+                            {
+                                var px = x + (double)col * width / (columns - 1);
+                                ctx.LineTo(new Point(px, midY + heights[col]), true, false);
+                            }
+                        }
+                        geometry.Freeze();
+                        var fillBrush = new SolidColorBrush(Color.FromArgb(90, brush.Color.R, brush.Color.G, brush.Color.B));
+                        fillBrush.Freeze();
+                        var outlinePen = new Pen(brush, 1);
+                        outlinePen.Freeze();
+                        dc.DrawGeometry(fillBrush, outlinePen, geometry);
                     }
-                    geometry.Freeze(); dc.DrawGeometry(null, new Pen(brush, 1), geometry);
                     Text(dc, clip.Source.DisplayName, x + 5, top + height - 20, brush); dc.Pop();
                 }
                 top += height;

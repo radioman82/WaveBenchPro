@@ -353,7 +353,7 @@ public partial class MainWindow : Window
         foreach (var source in loaded.Documents) if (!openDocuments.Contains(source)) openDocuments.Add(source);
         selectedTrack = multitrack.Tracks.FirstOrDefault(); loopPlaybackEnabled = multitrack.LoopPlaybackEnabled;
         loopStartFrame = multitrack.LoopStartFrame; loopFrameCount = multitrack.LoopFrameCount; LoopButton.IsChecked = loopPlaybackEnabled;
-        RefreshMultitrack(); MultitrackView_Click(this, new RoutedEventArgs()); RefreshFileList();
+        RefreshMultitrack(); MultitrackView_Click(this, new RoutedEventArgs()); RefreshFileList(); Sequencer.ZoomToFit();
         if (loaded.Documents.Count > 0)
         {
             ActivateDocument(loaded.Documents[0]);
@@ -911,6 +911,7 @@ public partial class MainWindow : Window
             Waveform.SetAudio(documentToActivate.Samples, documentToActivate.Channels, documentToActivate.SampleRate);
         Waveform.SetPeakCache(documentToActivate.PeakCache);
         Waveform.SetSpectrogram(documentToActivate.Spectrogram);
+        Waveform.ShowAll();
         if (SpectrogramMenuItem.IsChecked) documentToActivate.RequestSpectrogram();
         RefreshDocumentTabs();
         RefreshDocumentInfo();
@@ -1613,7 +1614,7 @@ public partial class MainWindow : Window
     private void ZoomVerticalOut_Click(object sender, RoutedEventArgs e) { if (MultitrackPanel.Visibility == Visibility.Visible) Sequencer.ZoomVertical(1 / 1.25); else Waveform.ZoomVerticalOut(); }
     private void ResetHorizontalZoom_Click(object sender, RoutedEventArgs e) { if (MultitrackPanel.Visibility == Visibility.Visible) Sequencer.ResetHorizontalZoom(); else Waveform.ResetHorizontalZoom(); }
     private void ResetVerticalZoom_Click(object sender, RoutedEventArgs e) { if (MultitrackPanel.Visibility == Visibility.Visible) Sequencer.ResetVerticalZoom(); else Waveform.ResetVerticalZoom(); }
-    private void ShowAll_Click(object sender, RoutedEventArgs e) => Waveform.ShowAll();
+    private void ShowAll_Click(object sender, RoutedEventArgs e) { if (MultitrackPanel.Visibility == Visibility.Visible) Sequencer.ZoomToFit(); else Waveform.ShowAll(); }
 
     private void Normalize_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Normalize, "Normalisierung abgeschlossen."); }
     private void FadeIn_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.FadeIn, "Einblenden angewendet."); }
@@ -1808,10 +1809,24 @@ public partial class MainWindow : Window
             if (dialog.RenderedAudio != null)
             {
                 openDocuments.Add(dialog.RenderedAudio);
-                ActivateDocument(dialog.RenderedAudio);
-                EditView_Click(this, new RoutedEventArgs());
-                HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' als Audiodatei gerendert und in Edit View geöffnet.";
-                StartPlayback(0, dialog.RenderedAudio.FrameCount);
+                if (dialog.InsertIntoMultitrack)
+                {
+                    var newTrack = multitrack.AddEmptyTrack();
+                    newTrack.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
+                    multitrack.PutClipOnBeat(newTrack, dialog.RenderedAudio, 0);
+                    RefreshMultitrack();
+                    MultitrackView_Click(this, new RoutedEventArgs());
+                    Sequencer.ZoomToFit();
+                    HintText.Content = $"'{descriptor.DisplayName}' als neue Spur in Multitrack View eingefügt.";
+                    StartPlayback(0, dialog.RenderedAudio.FrameCount);
+                }
+                else
+                {
+                    ActivateDocument(dialog.RenderedAudio);
+                    EditView_Click(this, new RoutedEventArgs());
+                    HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' als Audiodatei gerendert und in Edit View geöffnet.";
+                    StartPlayback(0, dialog.RenderedAudio.FrameCount);
+                }
             }
             else
             {

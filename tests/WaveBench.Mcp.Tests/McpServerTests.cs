@@ -95,7 +95,8 @@ namespace WaveBench.Mcp.Tests
             Assert.Equal(new[]
             {
                 "scan_samples", "create_project", "add_track", "add_clip",
-                "set_track_effects", "save_project", "render_mixdown", "play_project", "get_project_summary"
+                "set_track_effects", "save_project", "render_mixdown", "play_project", "get_project_summary",
+                "list_instruments", "render_instrument_clip"
             }, names);
             foreach (var tool in tools.EnumerateArray())
             {

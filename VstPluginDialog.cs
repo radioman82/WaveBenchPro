@@ -31,6 +31,12 @@ internal sealed class VstPluginDialog : Window
     /// <summary>Wird gesetzt, wenn ein Instrument direkt in ein AudioDocument gerendert wurde.</summary>
     public AudioDocument? RenderedAudio { get; private set; }
 
+    /// <summary>Gibt an, ob das gerenderte Instrument direkt als Spur in MultitrackView eingefügt werden soll.</summary>
+    public bool InsertIntoMultitrack { get; private set; }
+
+    /// <summary>Name des ausgewählten Musters für die Spurbeschriftung.</summary>
+    public string SelectedPatternName { get; private set; } = "Muster";
+
     public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100)
     {
         Owner = owner;
@@ -155,24 +161,75 @@ internal sealed class VstPluginDialog : Window
 
         var isInstrument = descriptor is Vst3InstrumentDescriptor;
 
+        var screenW = SystemParameters.WorkArea.Width;
+        var screenH = SystemParameters.WorkArea.Height;
+        if (view != null)
+        {
+            var vSize = view.GetSize();
+            Width = Math.Min(screenW * 0.95, Math.Max(1000, vSize.Width * scale + 340));
+            Height = Math.Min(screenH * 0.95, Math.Max(720, vSize.Height * scale + 180));
+        }
+        else
+        {
+            Width = Math.Min(screenW * 0.85, 950);
+            Height = Math.Min(screenH * 0.85, 650);
+        }
+
         // Header
-        var header = new TextBlock
+        var headerPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var headerText = new TextBlock
         {
             Text = isInstrument
-                ? $"{descriptor.DisplayName} (VST3-Instrument) – Plugin-Oberfläche und Parameter anpassen."
+                ? $"{descriptor.DisplayName} (VST3-Instrument) – Plugin-Oberfläche und Preset anpassen."
                 : $"{descriptor.DisplayName} auf die Auswahl anwenden (ohne Auswahl auf den gesamten Clip).",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Application.Current.TryFindResource("Muted") as Brush ?? Brushes.Gray,
-            Margin = new Thickness(0, 0, 0, 10)
+            VerticalAlignment = VerticalAlignment.Center
         };
+        headerPanel.Children.Add(headerText);
 
         // Plugin UI (links) + Parameter (rechts)
         var mainGrid = new Grid();
+        var paramCol = new ColumnDefinition
+        {
+            Width = new GridLength(310),
+            MinWidth = 220
+        };
+        var splitterCol = new ColumnDefinition { Width = GridLength.Auto };
         mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(460), MinWidth = 420 });
+        mainGrid.ColumnDefinitions.Add(splitterCol);
+        mainGrid.ColumnDefinitions.Add(paramCol);
 
-        // VST Editor Host
+        if (view != null)
+        {
+            var paramToggle = new Button
+            {
+                Content = "Parameter verbergen ✕",
+                FontSize = 11,
+                Padding = new Thickness(8, 2, 8, 2),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                ToolTip = "Blendet die VST-Drehregler-Sektion neben der Plugin-Oberfläche ein oder aus."
+            };
+            paramToggle.Click += (_, _) =>
+            {
+                if (paramCol.Width.Value == 0)
+                {
+                    paramCol.Width = new GridLength(310);
+                    paramCol.MinWidth = 220;
+                    paramToggle.Content = "Parameter verbergen ✕";
+                }
+                else
+                {
+                    paramCol.Width = new GridLength(0);
+                    paramCol.MinWidth = 0;
+                    paramToggle.Content = "Parameter-Liste ⚙";
+                }
+            };
+            DockPanel.SetDock(paramToggle, Dock.Right);
+            headerPanel.Children.Add(paramToggle);
+        }
+
+        // VST Editor Host in ScrollViewer (verhindert Abschneiden der GUI)
         if (view != null)
         {
             var host = new VstEditorHost(view, scale);
@@ -181,8 +238,15 @@ internal sealed class VstPluginDialog : Window
             host.Height = viewSize.Height * scale;
             host.MinWidth = viewSize.Width * scale;
             host.MinHeight = viewSize.Height * scale;
-            Grid.SetColumn(host, 0);
-            mainGrid.Children.Add(host);
+
+            var hostScroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = host
+            };
+            Grid.SetColumn(hostScroll, 0);
+            mainGrid.Children.Add(hostScroll);
         }
         else
         {
@@ -204,25 +268,25 @@ internal sealed class VstPluginDialog : Window
         Grid.SetColumn(separator, 1);
         mainGrid.Children.Add(separator);
 
-        // Parameter Panel (rechts)
+        // Parameter Panel (rechts mit professionellen Drehreglern)
         var paramPanel = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Margin = new Thickness(12, 0, 0, 0)
+            Margin = new Thickness(8, 0, 0, 0)
         };
-        var paramStack = new StackPanel();
-        paramPanel.Content = paramStack;
+        var paramWrap = new WrapPanel { Orientation = Orientation.Horizontal };
+        paramPanel.Content = paramWrap;
         Grid.SetColumn(paramPanel, 2);
         mainGrid.Children.Add(paramPanel);
 
-        // Parameter-Regler generieren
+        // Parameter-Regler generieren (Drehregler-Karten)
         if (plugin?.Parameters != null)
         {
             foreach (var param in plugin.Parameters)
             {
                 if (param.IsHidden) continue;
-                AddParameterRow(paramStack, param);
+                AddParameterCard(paramWrap, param);
             }
         }
 
@@ -233,35 +297,73 @@ internal sealed class VstPluginDialog : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 14, 0, 0)
         };
-        var liveBtn = new Button
-        {
-            Content = isInstrument ? "Test-Ton ▶" : "Live ▶",
-            MinWidth = 90,
-            Margin = new Thickness(0, 0, 8, 0),
-            FontSize = 13,
-            ToolTip = isInstrument
-                ? "Spielt einen Testton (C3) über das Instrument ab – Regler und Tasten wirken hörbar."
-                : "Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar."
-        };
-        liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin);
-        buttons.Children.Add(liveBtn);
 
         if (isInstrument && plugin != null)
         {
-            var renderBtn = new Button
+            var patternLabel = new TextBlock
             {
-                Content = "Als Audiodatei rendern ♫",
-                MinWidth = 170,
+                Text = "Muster:",
+                Foreground = Application.Current.TryFindResource("Muted") as Brush ?? Brushes.Gray,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            var patternCombo = new ComboBox
+            {
+                MinWidth = 200,
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Basslauf (120 BPM, 4 Takte)", Tag = InstrumentPattern.Bassline120Bpm, IsSelected = true });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Akkord C-Dur (4s)", Tag = InstrumentPattern.ChordCMajor });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Akkord A-Moll (4s)", Tag = InstrumentPattern.ChordAMinor });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Arpeggio (120 BPM, 2 Takte)", Tag = InstrumentPattern.Arpeggio120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Einzeltöne: C2 (Bass)", Tag = InstrumentPattern.NoteC2Bass });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Einzeltöne: C3 (Mitte)", Tag = InstrumentPattern.NoteC3Mid });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Einzeltöne: C4 (Hoch)", Tag = InstrumentPattern.NoteC4High });
+
+            InstrumentPattern GetSelectedPattern()
+            {
+                if (patternCombo.SelectedItem is ComboBoxItem item && item.Tag is InstrumentPattern p) return p;
+                return InstrumentPattern.Bassline120Bpm;
+            }
+
+            string GetPatternTitle()
+            {
+                return (patternCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Muster";
+            }
+
+            var liveBtn = new Button
+            {
+                Content = "Vorhören ▶",
+                MinWidth = 95,
                 Margin = new Thickness(0, 0, 8, 0),
                 FontSize = 13,
-                ToolTip = "Rendert eine Testnote direkt als neues Audiodokument in WaveBench Pro."
+                ToolTip = "Spielt das ausgewählte Muster live über das Instrument ab."
             };
-            renderBtn.Click += (_, _) =>
+            liveBtn.Click += (_, _) =>
+            {
+                SelectedPatternName = GetPatternTitle();
+                LivePreviewRequested?.Invoke(plugin);
+            };
+
+            var multitrackBtn = new Button
+            {
+                Content = "Als Multitrack-Spur einfügen ⊞",
+                MinWidth = 210,
+                Margin = new Thickness(0, 0, 8, 0),
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                ToolTip = "Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View."
+            };
+            multitrackBtn.Click += (_, _) =>
             {
                 try
                 {
-                    var samples = Vst3OfflineRenderer.RenderInstrumentNote(plugin, sampleRate);
-                    RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - Note C3.wav");
+                    var pat = GetSelectedPattern();
+                    SelectedPatternName = GetPatternTitle();
+                    var samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat);
+                    RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
+                    InsertIntoMultitrack = true;
                     ResultState = plugin.SaveState() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
@@ -271,22 +373,73 @@ internal sealed class VstPluginDialog : Window
                     MessageBox.Show(this, $"Rendering fehlgeschlagen: {ex.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             };
-            buttons.Children.Add(renderBtn);
+
+            var editViewBtn = new Button
+            {
+                Content = "In Edit View öffnen ♫",
+                MinWidth = 150,
+                Margin = new Thickness(0, 0, 8, 0),
+                FontSize = 13,
+                ToolTip = "Rendert das ausgewählte Muster und öffnet es als Wellenform in der Einzelansicht."
+            };
+            editViewBtn.Click += (_, _) =>
+            {
+                try
+                {
+                    var pat = GetSelectedPattern();
+                    SelectedPatternName = GetPatternTitle();
+                    var samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat);
+                    RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
+                    InsertIntoMultitrack = false;
+                    ResultState = plugin.SaveState() ?? currentState ?? initialState;
+                    DialogResult = true;
+                    Close();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, $"Rendering fehlgeschlagen: {ex.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            };
+
+            buttons.Children.Add(patternLabel);
+            buttons.Children.Add(patternCombo);
+            buttons.Children.Add(liveBtn);
+            buttons.Children.Add(multitrackBtn);
+            buttons.Children.Add(editViewBtn);
+        }
+        else
+        {
+            var liveBtn = new Button
+            {
+                Content = "Live ▶",
+                MinWidth = 90,
+                Margin = new Thickness(0, 0, 8, 0),
+                FontSize = 13,
+                ToolTip = "Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar."
+            };
+            liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin);
+            var okBtn = new Button
+            {
+                Content = "OK",
+                IsDefault = true,
+                MinWidth = 96,
+                Margin = new Thickness(0, 0, 8, 0),
+                FontSize = 13
+            };
+            okBtn.Click += (_, _) => { ResultState = plugin?.SaveState() ?? currentState ?? initialState; DialogResult = true; };
+            buttons.Children.Add(liveBtn);
+            buttons.Children.Add(okBtn);
         }
 
-        var okBtn = new Button
+        var closeBtn = new Button
         {
-            Content = isInstrument ? "Schließen" : "OK",
-            IsDefault = true,
-            MinWidth = 96,
-            Margin = new Thickness(0, 0, 8, 0),
+            Content = isInstrument ? "Schließen" : "Abbrechen",
+            IsCancel = true,
+            MinWidth = 100,
             FontSize = 13
         };
-        okBtn.Click += (_, _) => { ResultState = plugin?.SaveState() ?? currentState ?? initialState; DialogResult = true; };
-        var cancelBtn = new Button { Content = "Abbrechen", IsCancel = true, MinWidth = 110, FontSize = 13 };
-        cancelBtn.Click += (_, _) => { DialogResult = false; };
-        buttons.Children.Add(okBtn);
-        buttons.Children.Add(cancelBtn);
+        closeBtn.Click += (_, _) => { DialogResult = false; };
+        buttons.Children.Add(closeBtn);
 
         var buttonBorder = new Border { Child = buttons, Margin = new Thickness(0, 14, 0, 0) };
         Grid.SetColumn(buttonBorder, 0);
@@ -296,10 +449,10 @@ internal sealed class VstPluginDialog : Window
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Grid.SetRow(header, 0);
+        Grid.SetRow(headerPanel, 0);
         Grid.SetRow(mainGrid, 1);
         Grid.SetRow(buttonBorder, 2);
-        outerGrid.Children.Add(header);
+        outerGrid.Children.Add(headerPanel);
         outerGrid.Children.Add(mainGrid);
         outerGrid.Children.Add(buttonBorder);
 
@@ -352,47 +505,55 @@ internal sealed class VstPluginDialog : Window
         Content = root;
     }
 
-    private void AddParameterRow(StackPanel panel, Vst3Parameter param)
+    private void AddParameterCard(WrapPanel panel, Vst3Parameter param)
     {
-        var valueText = new TextBlock
+        var card = new Border
         {
-            TextAlignment = TextAlignment.Right,
-            MinWidth = 58,
-            Margin = new Thickness(8, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        valueText.Text = param.DisplayValue;
-
-        var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var label = new TextBlock
-        {
-            Text = param.Title,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 6, 0),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            ToolTip = param.Title
+            Width = 84,
+            Height = 74,
+            Margin = new Thickness(3),
+            Padding = new Thickness(2),
+            Background = new SolidColorBrush(Color.FromRgb(21, 28, 35)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(42, 56, 69)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4)
         };
 
-        FrameworkElement control;
         if (param.StepCount == 1)
         {
-            // Zweistufiger Parameter (Bypass, On/Off) – Schalter statt Slider.
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock
+            {
+                Text = param.Title,
+                FontSize = 9.5,
+                Foreground = new SolidColorBrush(Color.FromRgb(204, 214, 221)),
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                ToolTip = param.Title,
+                Margin = new Thickness(2, 0, 2, 4)
+            };
             var toggle = new CheckBox
             {
                 IsChecked = param.NormalizedValue >= 0.5,
-                VerticalAlignment = VerticalAlignment.Center,
-                Content = param.NormalizedValue >= 0.5 ? "Ein" : "Aus"
+                Content = param.NormalizedValue >= 0.5 ? "Ein" : "Aus",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 2, 0, 2)
+            };
+            var valText = new TextBlock
+            {
+                Text = param.DisplayValue,
+                FontSize = 9.0,
+                Foreground = new SolidColorBrush(Color.FromRgb(73, 214, 191)),
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(2, 4, 2, 0)
             };
             toggle.Click += (_, _) =>
             {
                 if (updating) return;
                 param.NormalizedValue = toggle.IsChecked == true ? 1 : 0;
                 toggle.Content = toggle.IsChecked == true ? "Ein" : "Aus";
-                valueText.Text = param.DisplayValue;
+                valText.Text = param.DisplayValue;
                 UpdateState();
             };
             updaters.Add(() =>
@@ -400,67 +561,43 @@ internal sealed class VstPluginDialog : Window
                 updating = true;
                 toggle.IsChecked = param.NormalizedValue >= 0.5;
                 toggle.Content = toggle.IsChecked == true ? "Ein" : "Aus";
-                valueText.Text = param.DisplayValue;
+                valText.Text = param.DisplayValue;
                 updating = false;
             });
-            control = toggle;
-        }
-        else if (param.StepCount > 1 && param.StepCount <= 12)
-        {
-            // Diskretes Modell (Filtertyp, Qualität) – Dropdown statt Slider.
-            var combo = new ComboBox { Height = 24, VerticalAlignment = VerticalAlignment.Center };
-            for (var step = 0; step <= param.StepCount; step++) combo.Items.Add(step.ToString());
-            combo.SelectedIndex = (int)Math.Clamp(Math.Round(param.NormalizedValue * param.StepCount), 0, param.StepCount);
-            combo.SelectionChanged += (_, _) =>
-            {
-                if (updating || combo.SelectedIndex < 0) return;
-                param.NormalizedValue = (double)combo.SelectedIndex / param.StepCount;
-                valueText.Text = param.DisplayValue;
-                UpdateState();
-            };
-            updaters.Add(() =>
-            {
-                updating = true;
-                combo.SelectedIndex = (int)Math.Clamp(Math.Round(param.NormalizedValue * param.StepCount), 0, param.StepCount);
-                valueText.Text = param.DisplayValue;
-                updating = false;
-            });
-            control = combo;
+            stack.Children.Add(label);
+            stack.Children.Add(toggle);
+            stack.Children.Add(valText);
+            card.Child = stack;
         }
         else
         {
-            var slider = new Slider
+            RotaryKnob knob = null!;
+            knob = new RotaryKnob(
+                param.Title,
+                0, 1,
+                param.NormalizedValue,
+                0.5,
+                v =>
+                {
+                    if (updating) return;
+                    param.NormalizedValue = v;
+                    UpdateState();
+                },
+                _ => param.DisplayValue)
             {
-                Minimum = 0,
-                Maximum = 1,
-                Height = 24,
-                VerticalAlignment = VerticalAlignment.Center,
-                Value = param.NormalizedValue
-            };
-            slider.ValueChanged += (_, _) =>
-            {
-                if (updating) return;
-                param.NormalizedValue = slider.Value;
-                valueText.Text = param.DisplayValue;
-                UpdateState();
+                IsStepped = param.StepCount > 1 && param.StepCount <= 12,
+                StepCount = param.StepCount
             };
             updaters.Add(() =>
             {
                 updating = true;
-                slider.Value = param.NormalizedValue;
-                valueText.Text = param.DisplayValue;
+                knob.Value = param.NormalizedValue;
                 updating = false;
             });
-            control = slider;
+            card.Child = knob;
         }
 
-        Grid.SetColumn(label, 0);
-        Grid.SetColumn(control, 1);
-        Grid.SetColumn(valueText, 2);
-        row.Children.Add(label);
-        row.Children.Add(control);
-        row.Children.Add(valueText);
-        panel.Children.Add(row);
+        panel.Children.Add(card);
     }
 
     private void UpdateState()

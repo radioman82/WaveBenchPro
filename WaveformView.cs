@@ -476,23 +476,12 @@ public sealed class WaveformView : FrameworkElement
                     maxs[x] = max;
                 }
                 var screenX = bounds.Left;
-                if (framesPerPixel <= 8)
-                {
-                    // Detailansicht: zusammenhängender Wellenkörper statt isolierter Balken.
-                    drawing.BeginFigure(new Point(screenX, middle - maxs[0] * halfHeight), true, true);
-                    for (var x = 1; x < width; x++)
-                        drawing.LineTo(new Point(bounds.Left + x, middle - maxs[x] * halfHeight), true, false);
-                    for (var x = width - 1; x >= 0; x--)
-                        drawing.LineTo(new Point(bounds.Left + x, middle - mins[x] * halfHeight), true, false);
-                }
-                else
-                {
-                    for (var x = 0; x < width; x++)
-                    {
-                        drawing.BeginFigure(new Point(bounds.Left + x, middle - maxs[x] * halfHeight), false, false);
-                        drawing.LineTo(new Point(bounds.Left + x, middle - mins[x] * halfHeight), true, false);
-                    }
-                }
+                // Kontinuierlicher, fein gezeichneter Wellenkörper (smooth envelope) statt grober isolierter Rechteck-Balken:
+                drawing.BeginFigure(new Point(screenX, middle - Math.Max(maxs[0] * halfHeight, 0.5)), true, true);
+                for (var x = 1; x < width; x++)
+                    drawing.LineTo(new Point(bounds.Left + x, middle - Math.Max(maxs[x] * halfHeight, 0.5)), true, false);
+                for (var x = width - 1; x >= 0; x--)
+                    drawing.LineTo(new Point(bounds.Left + x, middle - Math.Min(mins[x] * halfHeight, -0.5)), true, false);
             }
             geometry.Freeze();
             context.PushClip(new RectangleGeometry(new Rect(bounds.Left, top, bounds.Width, bounds.Height / channels)));
