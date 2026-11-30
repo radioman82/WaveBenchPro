@@ -649,6 +649,7 @@ internal sealed class VstPluginDialog : Window
                 {
                     UpdateLiveButton(false);
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
+                    System.Threading.Thread.Sleep(30);
 
                     var pat = GetSelectedPattern();
                     SelectedPattern = pat;
@@ -698,6 +699,7 @@ internal sealed class VstPluginDialog : Window
                 {
                     UpdateLiveButton(false);
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
+                    System.Threading.Thread.Sleep(30);
 
                     var pat = GetSelectedPattern();
                     SelectedPattern = pat;

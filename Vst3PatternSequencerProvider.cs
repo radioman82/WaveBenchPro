@@ -52,7 +52,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     /// </summary>
     public void UpdatePattern(IEnumerable<MidiNoteEvent> newNotes, float newDurationSeconds)
     {
-        lock (syncLock)
+        lock (plugin)
         {
             try { plugin.AllNotesOff(); } catch { }
             activeNoteOffs.Clear();
@@ -69,7 +69,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         var framesNeeded = buffer.Length / 2;
         var framesGenerated = 0;
 
-        lock (syncLock)
+        lock (plugin)
         {
             while (framesGenerated < framesNeeded)
             {
@@ -194,7 +194,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
 
     public void Stop()
     {
-        lock (syncLock)
+        lock (plugin)
         {
             try { plugin.AllNotesOff(); } catch { }
             activeNoteOffs.Clear();

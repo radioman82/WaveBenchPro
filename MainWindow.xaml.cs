@@ -1648,6 +1648,7 @@ public partial class MainWindow : Window
         var oldPlayer = previewPlayer;
         previewPlayer = null;
         if (oldPlayer is null) return;
+        try { oldPlayer.Stop(); } catch { }
         if (hardwareLifetime.Retire(oldPlayer, null) is { } error)
         {
             AudioHardwareSettings.RequireReselection(AudioDirection.Output);

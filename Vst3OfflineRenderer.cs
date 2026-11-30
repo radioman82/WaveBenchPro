@@ -163,46 +163,49 @@ public static class Vst3OfflineRenderer
     public static float[] RenderInstrumentNotes(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float totalDurationSeconds)
     {
         ArgumentNullException.ThrowIfNull(plugin);
-        var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
-        var midiInst = new Vst3MidiInstrument(plugin);
-        var totalFrames = (int)(rate * Math.Max(1.0f, totalDurationSeconds));
-        var buffer = new float[totalFrames * 2];
-        var noteList = notes.OrderBy(n => n.StartSeconds).ToList();
-
-        var activeNoteOffs = new List<(long Frame, int Pitch)>();
-        int nextNoteIndex = 0;
-        int currentFrame = 0;
-        var block = new float[512];
-
-        while (currentFrame < totalFrames)
+        lock (plugin)
         {
-            while (nextNoteIndex < noteList.Count && (long)(noteList[nextNoteIndex].StartSeconds * rate) <= currentFrame)
-            {
-                var n = noteList[nextNoteIndex];
-                plugin.SendNoteOn(n.Pitch, n.Velocity, 0);
-                activeNoteOffs.Add(((long)((n.StartSeconds + n.DurationSeconds) * rate), n.Pitch));
-                nextNoteIndex++;
-            }
+            var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
+            var midiInst = new Vst3MidiInstrument(plugin);
+            var totalFrames = (int)Math.Round(rate * Math.Max(0.5f, totalDurationSeconds));
+            var buffer = new float[totalFrames * 2];
+            var noteList = notes.OrderBy(n => n.StartSeconds).ToList();
 
-            for (int i = activeNoteOffs.Count - 1; i >= 0; i--)
+            var activeNoteOffs = new List<(long Frame, int Pitch)>();
+            int nextNoteIndex = 0;
+            int currentFrame = 0;
+            var block = new float[512];
+
+            while (currentFrame < totalFrames)
             {
-                if (activeNoteOffs[i].Frame <= currentFrame)
+                while (nextNoteIndex < noteList.Count && (long)(noteList[nextNoteIndex].StartSeconds * rate) <= currentFrame)
                 {
-                    plugin.SendNoteOff(activeNoteOffs[i].Pitch, 0.0f, 0);
-                    activeNoteOffs.RemoveAt(i);
+                    var n = noteList[nextNoteIndex];
+                    plugin.SendNoteOn(n.Pitch, n.Velocity, 0);
+                    activeNoteOffs.Add(((long)((n.StartSeconds + n.DurationSeconds) * rate), n.Pitch));
+                    nextNoteIndex++;
                 }
+
+                for (int i = activeNoteOffs.Count - 1; i >= 0; i--)
+                {
+                    if (activeNoteOffs[i].Frame <= currentFrame)
+                    {
+                        plugin.SendNoteOff(activeNoteOffs[i].Pitch, 0.0f, 0);
+                        activeNoteOffs.RemoveAt(i);
+                    }
+                }
+
+                int framesToRead = Math.Min(block.Length / 2, totalFrames - currentFrame);
+                int samplesRead = midiInst.Read(block.AsSpan(0, framesToRead * 2));
+                if (samplesRead <= 0) break;
+                Array.Copy(block, 0, buffer, currentFrame * 2, samplesRead);
+                currentFrame += samplesRead / 2;
             }
 
-            int framesToRead = Math.Min(block.Length / 2, totalFrames - currentFrame);
-            int samplesRead = midiInst.Read(block.AsSpan(0, framesToRead * 2));
-            if (samplesRead <= 0) break;
-            Array.Copy(block, 0, buffer, currentFrame * 2, samplesRead);
-            currentFrame += samplesRead / 2;
+            plugin.AllNotesOff();
+            NormalizePeak(buffer, 0.95f);
+            return buffer;
         }
-
-        plugin.AllNotesOff();
-        NormalizePeak(buffer, 0.95f);
-        return buffer;
     }
 
     /// <summary>
@@ -257,7 +260,7 @@ public static class Vst3OfflineRenderer
         switch (pattern)
         {
             case InstrumentPattern.Bassline120Bpm:
-                totalDurationSeconds = 8.5f; // 4 Takte bei 120 BPM (8s) + Ausklang
+                totalDurationSeconds = 8.0f; // 4 Takte bei 120 BPM (16 Beats = 8.0s)
                 return new List<MidiNoteEvent>
                 {
                     // Takt 1: A-Moll Groove
@@ -305,17 +308,17 @@ public static class Vst3OfflineRenderer
                 return acid;
 
             case InstrumentPattern.WalkingBass110Bpm:
-                totalDurationSeconds = 9.0f; // 4 Takte Swing Walk
+                totalDurationSeconds = 8.0f; // 4 Takte Swing Walk (16 Beats = 8.0s)
                 return new List<MidiNoteEvent>
                 {
-                    new(36, 0.85f, 0.00, 0.45), new(40, 0.80f, 0.54, 0.45), new(43, 0.80f, 1.09, 0.45), new(44, 0.80f, 1.63, 0.45),
-                    new(45, 0.85f, 2.18, 0.45), new(43, 0.80f, 2.72, 0.45), new(40, 0.80f, 3.27, 0.45), new(38, 0.80f, 3.81, 0.45),
-                    new(36, 0.85f, 4.36, 0.45), new(38, 0.80f, 4.90, 0.45), new(40, 0.80f, 5.45, 0.45), new(41, 0.80f, 6.00, 0.45),
-                    new(43, 0.85f, 6.54, 0.45), new(41, 0.80f, 7.09, 0.45), new(38, 0.80f, 7.63, 0.45), new(35, 0.80f, 8.18, 0.45)
+                    new(36, 0.85f, 0.00, 0.42), new(40, 0.80f, 0.50, 0.42), new(43, 0.80f, 1.00, 0.42), new(44, 0.80f, 1.50, 0.42),
+                    new(45, 0.85f, 2.00, 0.42), new(43, 0.80f, 2.50, 0.42), new(40, 0.80f, 3.00, 0.42), new(38, 0.80f, 3.50, 0.42),
+                    new(36, 0.85f, 4.00, 0.42), new(38, 0.80f, 4.50, 0.42), new(40, 0.80f, 5.00, 0.42), new(41, 0.80f, 5.50, 0.42),
+                    new(43, 0.85f, 6.00, 0.42), new(41, 0.80f, 6.50, 0.42), new(38, 0.80f, 7.00, 0.42), new(35, 0.80f, 7.50, 0.42)
                 };
 
             case InstrumentPattern.Sub808Bass:
-                totalDurationSeconds = 8.5f;
+                totalDurationSeconds = 8.0f; // 4 Takte Sub-Bass (16 Beats = 8.0s)
                 return new List<MidiNoteEvent>
                 {
                     new(24, 0.90f, 0.0, 1.8),
@@ -325,7 +328,7 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.ChordProgressionPop:
-                totalDurationSeconds = 8.5f; // Am - F - C - G
+                totalDurationSeconds = 8.0f; // 4 Takte (Am - F - C - G)
                 return new List<MidiNoteEvent>
                 {
                     new(45, 0.80f, 0.0, 1.8), new(48, 0.75f, 0.0, 1.8), new(52, 0.78f, 0.0, 1.8), new(57, 0.70f, 0.0, 1.8),
@@ -335,7 +338,7 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.ChordProgressionRetro:
-                totalDurationSeconds = 8.5f; // Dm - Bb - F - C Synthwave
+                totalDurationSeconds = 8.0f; // 4 Takte (Dm - Bb - F - C Synthwave)
                 return new List<MidiNoteEvent>
                 {
                     new(38, 0.85f, 0.0, 1.8), new(50, 0.80f, 0.0, 1.8), new(53, 0.80f, 0.0, 1.8), new(57, 0.75f, 0.0, 1.8),
@@ -345,7 +348,7 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.ChordProgressionJazz:
-                totalDurationSeconds = 8.5f; // Dm7 - G7 - Cmaj7 - A7
+                totalDurationSeconds = 8.0f; // 4 Takte (Dm7 - G7 - Cmaj7 - A7)
                 return new List<MidiNoteEvent>
                 {
                     new(50, 0.75f, 0.0, 1.8), new(53, 0.75f, 0.0, 1.8), new(57, 0.75f, 0.0, 1.8), new(60, 0.70f, 0.0, 1.8),
@@ -355,7 +358,7 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.ChordProgressionSoul:
-                totalDurationSeconds = 8.5f;
+                totalDurationSeconds = 8.0f; // 4 Takte
                 return new List<MidiNoteEvent>
                 {
                     new(45, 0.75f, 0.0, 1.8), new(52, 0.75f, 0.0, 1.8), new(55, 0.75f, 0.0, 1.8), new(60, 0.75f, 0.0, 1.8),
@@ -365,7 +368,7 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.EdmSawStabs:
-                totalDurationSeconds = 4.5f;
+                totalDurationSeconds = 4.0f; // 2 Takte
                 return new List<MidiNoteEvent>
                 {
                     new(48, 0.90f, 0.0, 0.3), new(55, 0.85f, 0.0, 0.3), new(60, 0.85f, 0.0, 0.3),
@@ -377,7 +380,7 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.ChordCMajor:
-                totalDurationSeconds = 4.5f;
+                totalDurationSeconds = 4.0f; // 2 Takte
                 return new List<MidiNoteEvent>
                 {
                     new(48, 0.80f, 0.0, 3.5),
@@ -387,7 +390,7 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.ChordAMinor:
-                totalDurationSeconds = 4.5f;
+                totalDurationSeconds = 4.0f; // 2 Takte
                 return new List<MidiNoteEvent>
                 {
                     new(45, 0.80f, 0.0, 3.5),
@@ -397,7 +400,7 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.Arpeggio120Bpm:
-                totalDurationSeconds = 4.5f;
+                totalDurationSeconds = 4.0f; // 2 Takte (16 Sechzehntel = 4.0s)
                 var arp = new List<MidiNoteEvent>();
                 int[] arpNotes = [48, 52, 55, 60, 64, 60, 55, 52, 45, 48, 52, 57, 60, 57, 52, 48];
                 for (int i = 0; i < arpNotes.Length; i++)
@@ -405,16 +408,16 @@ public static class Vst3OfflineRenderer
                 return arp;
 
             case InstrumentPattern.TranceArp136Bpm:
-                totalDurationSeconds = 7.5f;
+                totalDurationSeconds = 8.0f; // 4 Takte (32 Achtel = 8.0s)
                 var trance = new List<MidiNoteEvent>();
                 int[] tranceNotes = [60, 63, 67, 72, 75, 72, 67, 63, 58, 62, 65, 70, 74, 70, 65, 62,
                                      56, 60, 63, 68, 72, 68, 63, 60, 58, 62, 65, 70, 74, 70, 65, 62];
                 for (int i = 0; i < tranceNotes.Length; i++)
-                    trance.Add(new MidiNoteEvent(tranceNotes[i], 0.82f, i * 0.22, 0.18));
+                    trance.Add(new MidiNoteEvent(tranceNotes[i], 0.82f, i * 0.25, 0.20));
                 return trance;
 
             case InstrumentPattern.PluckMelody120Bpm:
-                totalDurationSeconds = 4.5f;
+                totalDurationSeconds = 4.0f; // 2 Takte
                 return new List<MidiNoteEvent>
                 {
                     new(60, 0.85f, 0.00, 0.20), new(64, 0.80f, 0.25, 0.20), new(67, 0.85f, 0.50, 0.20),
@@ -423,17 +426,17 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.LeadHookline120Bpm:
-                totalDurationSeconds = 8.5f;
+                totalDurationSeconds = 8.0f; // 4 Takte
                 return new List<MidiNoteEvent>
                 {
                     new(69, 0.90f, 0.00, 0.70), new(67, 0.85f, 0.75, 0.45), new(69, 0.85f, 1.25, 0.45), new(72, 0.90f, 1.75, 0.70),
                     new(71, 0.85f, 2.50, 0.45), new(69, 0.85f, 3.00, 0.70), new(64, 0.80f, 3.75, 0.45),
                     new(69, 0.90f, 4.00, 0.70), new(72, 0.85f, 4.75, 0.45), new(74, 0.90f, 5.25, 0.70), new(76, 0.95f, 6.00, 0.90),
-                    new(74, 0.85f, 7.00, 0.45), new(72, 0.85f, 7.50, 0.80)
+                    new(74, 0.85f, 7.00, 0.45), new(72, 0.85f, 7.50, 0.45)
                 };
 
             case InstrumentPattern.PentatonicRiff:
-                totalDurationSeconds = 4.5f;
+                totalDurationSeconds = 4.0f; // 2 Takte
                 return new List<MidiNoteEvent>
                 {
                     new(57, 0.85f, 0.00, 0.22), new(60, 0.80f, 0.25, 0.22), new(62, 0.85f, 0.50, 0.22),
@@ -442,36 +445,36 @@ public static class Vst3OfflineRenderer
                 };
 
             case InstrumentPattern.OctaveRangeTest:
-                totalDurationSeconds = 8.5f;
+                totalDurationSeconds = 8.0f; // 4 Takte
                 return new List<MidiNoteEvent>
                 {
-                    new(24, 0.90f, 0.0, 1.2), // C1 Sub
-                    new(36, 0.90f, 1.5, 1.2), // C2 Bass
-                    new(48, 0.85f, 3.0, 1.2), // C3 Tief
-                    new(60, 0.85f, 4.5, 1.2), // C4 Mitte
-                    new(72, 0.80f, 6.0, 1.2), // C5 Hoch
-                    new(84, 0.75f, 7.5, 1.0)  // C6 Sehr hoch
+                    new(24, 0.90f, 0.0, 1.0), // C1 Sub
+                    new(36, 0.90f, 1.3, 1.0), // C2 Bass
+                    new(48, 0.85f, 2.6, 1.0), // C3 Tief
+                    new(60, 0.85f, 3.9, 1.0), // C4 Mitte
+                    new(72, 0.80f, 5.2, 1.0), // C5 Hoch
+                    new(84, 0.75f, 6.5, 1.2)  // C6 Sehr hoch
                 };
 
             case InstrumentPattern.NoteC1Sub:
-                totalDurationSeconds = 2.5f;
+                totalDurationSeconds = 2.0f; // 1 Takt
                 return new List<MidiNoteEvent> { new(24, 0.90f, 0.0, 1.8) };
 
             case InstrumentPattern.NoteC2Bass:
-                totalDurationSeconds = 2.5f;
+                totalDurationSeconds = 2.0f; // 1 Takt
                 return new List<MidiNoteEvent> { new(36, 0.85f, 0.0, 1.8) };
 
             case InstrumentPattern.NoteC4High:
-                totalDurationSeconds = 2.5f;
+                totalDurationSeconds = 2.0f; // 1 Takt
                 return new List<MidiNoteEvent> { new(72, 0.80f, 0.0, 1.8) };
 
             case InstrumentPattern.NoteC5Lead:
-                totalDurationSeconds = 2.5f;
+                totalDurationSeconds = 2.0f; // 1 Takt
                 return new List<MidiNoteEvent> { new(84, 0.80f, 0.0, 1.8) };
 
             case InstrumentPattern.NoteC3Mid:
             default:
-                totalDurationSeconds = 2.5f;
+                totalDurationSeconds = 2.0f; // 1 Takt
                 return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, 1.8) };
         }
     }
@@ -483,10 +486,11 @@ public static class Vst3OfflineRenderer
     {
         var result = new List<MidiNoteEvent>();
         var beatSeconds = Math.Max(0.1, 60.0 / (bpm > 0 ? bpm : 120.0));
+        var measureSeconds = (float)(beatSeconds * 4.0);
         if (string.IsNullOrWhiteSpace(input))
         {
-            totalDurationSeconds = 2.5f;
-            return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, 1.8) };
+            totalDurationSeconds = measureSeconds;
+            return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, beatSeconds * 1.8) };
         }
 
         var tokens = input.Split(new[] { ' ', ',', ';', '-', '|' }, StringSplitOptions.RemoveEmptyEntries);
@@ -523,11 +527,13 @@ public static class Vst3OfflineRenderer
 
         if (result.Count == 0)
         {
-            totalDurationSeconds = 2.5f;
-            return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, 1.8) };
+            totalDurationSeconds = measureSeconds;
+            return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, beatSeconds * 1.8) };
         }
 
-        totalDurationSeconds = (float)(currentTime + 0.5);
+        var beats = currentTime / beatSeconds;
+        var fullMeasures = Math.Max(1.0, Math.Ceiling(beats / 4.0));
+        totalDurationSeconds = (float)(fullMeasures * 4.0 * beatSeconds);
         return result;
     }
 
