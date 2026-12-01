@@ -42,6 +42,11 @@
     <PackageReference Include="org.sndfile.runtime.win-x64" Version="1.2.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="skills\**\*.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
   <ItemGroup Condition="'$(BetaProfile)' != 'true'">
     <None Include="NativeCodecs\*.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

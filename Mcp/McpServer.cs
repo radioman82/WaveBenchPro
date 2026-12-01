@@ -23,6 +23,7 @@ namespace WaveBench.Mcp
         private readonly MainWindow? _mainWindow;
         private MultitrackProject? _currentProject;
         private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<(string Label, DateTime TimestampUtc, MultitrackProject Snapshot)> _checkpoints = new();
 
         public McpServer(MainWindow? mainWindow = null)
         {
@@ -287,6 +288,179 @@ namespace WaveBench.Mcp
                                 },
                                 required = new[] { "instrument_name" }
                             }
+                        },
+                        new {
+                            name = "open_project",
+                            description = "Laedt ein gespeichertes .wbproj-Multitrack-Projekt inkl. Quellenpruefung und VSTi/Effekt-Referenzen.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    path = new { type = "string", description = "Pfad zur .wbproj-Datei" }
+                                },
+                                required = new[] { "path" }
+                            }
+                        },
+                        new {
+                            name = "update_track",
+                            description = "Aendert Spur-Eigenschaften (Name, Gain/GainDb, Pan, Mute, Solo) gezielt mit automatischem Undo-Checkpoint.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    track_index = new { type = "integer", description = "0-basierter Spur-Index" },
+                                    name = new { type = "string", description = "Neuer Spurname" },
+                                    gain = new { type = "number", description = "Linearer Gain (0.0 bis 4.0)" },
+                                    gain_db = new { type = "number", description = "Gain in dB (alternativ zu gain)" },
+                                    pan = new { type = "number", description = "Panorama (-1.0 links bis 1.0 rechts)" },
+                                    muted = new { type = "boolean", description = "Spur stummschalten" },
+                                    solo = new { type = "boolean", description = "Spur solo schalten" }
+                                },
+                                required = new[] { "track_index" }
+                            }
+                        },
+                        new {
+                            name = "edit_clip",
+                            description = "Bearbeitet einen Clip gezielt: move, trim, split, delete, duplicate oder replace.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    track_index = new { type = "integer", description = "0-basierter Spur-Index" },
+                                    clip_index = new { type = "integer", description = "0-basierter Clip-Index (Standard: 0)", @default = 0 },
+                                    clip_id = new { type = "string", description = "Optional: Clip-GUID (hat Vorrang vor clip_index)" },
+                                    action = new { type = "string", @enum = new[] { "move", "trim", "split", "delete", "duplicate", "replace" } },
+                                    start_bar = new { type = "number", description = "Neue Taktposition (1-basiert) fuer move/duplicate" },
+                                    duration_scale = new { type = "number", description = "Dauer-Skalierung (>0) fuer trim" },
+                                    split_bar = new { type = "number", description = "Taktposition (1-basiert) fuer split" },
+                                    audio_path = new { type = "string", description = "Pfad zur neuen Audiodatei fuer replace" }
+                                },
+                                required = new[] { "track_index", "action" }
+                            }
+                        },
+                        new {
+                            name = "checkpoint_project",
+                            description = "Verwaltet In-Memory-Checkpoints fuer Undo/Rollback im aktuellen Projekt.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    action = new { type = "string", @enum = new[] { "save", "undo", "list" } },
+                                    label = new { type = "string", description = "Optionales Label fuer save" }
+                                },
+                                required = new[] { "action" }
+                            }
+                        },
+                        new {
+                            name = "analyze_audio",
+                            description = "Technische Audio-Analyse (Peak, RMS, Clipping, Stereobild, Spektrum, Signal-BPM & Tonart mit Konfidenz).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    target = new { type = "string", @enum = new[] { "mixdown", "track", "file" }, @default = "mixdown" },
+                                    track_index = new { type = "integer", description = "Spur-Index fuer target='track'" },
+                                    path = new { type = "string", description = "Dateipfad fuer target='file'" }
+                                }
+                            }
+                        },
+                        new {
+                            name = "import_midi",
+                            description = "Liest eine Standard-MIDI-Datei (.mid) und rendert sie optional direkt ueber ein VST3-Instrument in eine Spur.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    path = new { type = "string", description = "Pfad zur .mid-Datei" },
+                                    instrument_name = new { type = "string", description = "Optionales VST3-Instrument fuer direktes Rendering" },
+                                    track_name = new { type = "string", description = "Optionaler Spurname" },
+                                    start_bar = new { type = "number", description = "Start-Takt (1-basiert)", @default = 1.0 }
+                                },
+                                required = new[] { "path" }
+                            }
+                        },
+                        new {
+                            name = "export_midi",
+                            description = "Exportiert Noten oder die MIDI-Daten einer Instrumentenspur als Standard-MIDI-Datei (.mid).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    path = new { type = "string", description = "Zielpfad (.mid)" },
+                                    track_index = new { type = "integer", description = "Optionaler Spur-Index mit gespeicherten MIDI-Daten" },
+                                    bpm = new { type = "number", description = "Tempo in BPM", @default = 120.0 }
+                                },
+                                required = new[] { "path" }
+                            }
+                        },
+                        new {
+                            name = "smart_edit_audio",
+                            description = "Smarte Editor-Operationen auf Audiodateien: detect_silence, detect_transients, auto_slice, crossfade_loop, normalize.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    path = new { type = "string", description = "Eingabe-Audiodatei" },
+                                    operation = new { type = "string", @enum = new[] { "detect_silence", "detect_transients", "auto_slice", "crossfade_loop", "normalize" } },
+                                    output_path = new { type = "string", description = "Zieldatei fuer crossfade_loop/normalize oder Zielordner fuer auto_slice" },
+                                    threshold_db = new { type = "number", @default = -45.0 },
+                                    sensitivity = new { type = "number", @default = 0.35 },
+                                    crossfade_ms = new { type = "number", @default = 25.0 },
+                                    target_peak_db = new { type = "number", @default = -1.0 }
+                                },
+                                required = new[] { "path", "operation" }
+                            }
+                        },
+                        new {
+                            name = "sample_factory_batch",
+                            description = "Sample Factory: Plant (Dry-Run), generiert (WAV + Manifest) oder filtert Sample-Bibliotheken.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    action = new { type = "string", @enum = new[] { "plan", "execute", "filter" } },
+                                    output_directory = new { type = "string", description = "Ziel- oder Bibliotheksordner" },
+                                    overwrite = new { type = "boolean", @default = false },
+                                    style = new { type = "string" },
+                                    role = new { type = "string" },
+                                    min_bpm = new { type = "number" },
+                                    max_bpm = new { type = "number" },
+                                    key = new { type = "string" },
+                                    jobs = new {
+                                        type = "array",
+                                        items = new {
+                                            type = "object",
+                                            properties = new {
+                                                id = new { type = "string" },
+                                                instrument_name = new { type = "string" },
+                                                output_file_name = new { type = "string" },
+                                                role = new { type = "string" },
+                                                style = new { type = "string" },
+                                                bpm = new { type = "number" },
+                                                key = new { type = "string" },
+                                                pattern = new { type = "string" }
+                                            },
+                                            required = new[] { "instrument_name", "output_file_name" }
+                                        }
+                                    }
+                                },
+                                required = new[] { "action", "output_directory" }
+                            }
+                        },
+                        new {
+                            name = "get_music_skill",
+                            description = "Laedt externe Genre-Wissensbasis-Skills (Markdown aus skills/music/) selektiv oder listet verfuegbare Skills auf.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    skill = new { type = "string", description = "Skill-Name (z. B. 'italo-disco') oder 'list'", @default = "list" }
+                                }
+                            }
+                        },
+                        new {
+                            name = "evaluate_mix_quality",
+                            description = "Erstellt eine technische Qualitaetsbewertung inkl. Bewertungsbogen (P4) fuer Mixdown, Spur oder Datei.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    target = new { type = "string", @enum = new[] { "mixdown", "track", "file" }, @default = "mixdown" },
+                                    genre = new { type = "string", @default = "Italo-Disco" },
+                                    iteration = new { type = "integer", @default = 1 },
+                                    track_index = new { type = "integer" },
+                                    path = new { type = "string" }
+                                }
+                            }
                         }
                     }
                 }
@@ -313,6 +487,17 @@ namespace WaveBench.Mcp
                     "get_project_summary" => ToolGetProjectSummary(),
                     "list_instruments" => ToolListInstruments(call.Arguments),
                     "render_instrument_clip" => await ToolRenderInstrumentClip(call.Arguments),
+                    "open_project" => await ToolOpenProject(call.Arguments),
+                    "update_track" => ToolUpdateTrack(call.Arguments),
+                    "edit_clip" => ToolEditClip(call.Arguments),
+                    "checkpoint_project" => ToolCheckpointProject(call.Arguments),
+                    "analyze_audio" => ToolAnalyzeAudio(call.Arguments),
+                    "import_midi" => await ToolImportMidi(call.Arguments),
+                    "export_midi" => ToolExportMidi(call.Arguments),
+                    "smart_edit_audio" => ToolSmartEditAudio(call.Arguments),
+                    "sample_factory_batch" => await ToolSampleFactoryBatch(call.Arguments),
+                    "get_music_skill" => ToolGetMusicSkill(call.Arguments),
+                    "evaluate_mix_quality" => ToolEvaluateMixQuality(call.Arguments),
                     _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
                 };
 
@@ -746,6 +931,420 @@ namespace WaveBench.Mcp
                 track_id = trackId,
                 clip_id = clipId
             });
+        }
+
+        private void PushCheckpoint(string label)
+        {
+            if (_currentProject == null) return;
+            _checkpoints.Add((label, DateTime.UtcNow, _currentProject.Snapshot()));
+            if (_checkpoints.Count > 20) _checkpoints.RemoveAt(0);
+        }
+
+        private async Task<object> ToolOpenProject(JsonElement args)
+        {
+            var path = args.GetProperty("path").GetString() ?? throw new ArgumentException("path fehlt");
+            if (!File.Exists(path)) throw new FileNotFoundException($"Projektdatei nicht gefunden: {path}");
+
+            var loaded = await ProjectStorage.LoadReferenceAsync(path, CancellationToken.None).ConfigureAwait(false);
+            foreach (var doc in _loadedDocuments.Values) doc.Dispose();
+            _loadedDocuments.Clear();
+            foreach (var doc in loaded.Documents)
+            {
+                if (!string.IsNullOrWhiteSpace(doc.SourcePath)) _loadedDocuments[doc.SourcePath] = doc;
+                else _loadedDocuments[Guid.NewGuid().ToString("N")] = doc;
+            }
+            _currentProject = loaded.Project;
+            _checkpoints.Clear();
+
+            return McpContent(new
+            {
+                status = "ok",
+                name = _currentProject.Name,
+                bpm = _currentProject.Bpm,
+                sample_rate = _currentProject.SampleRate,
+                tracks = _currentProject.Tracks.Count,
+                warnings = loaded.Warnings
+            });
+        }
+
+        private object ToolUpdateTrack(JsonElement args)
+        {
+            EnsureProject();
+            var idx = args.GetProperty("track_index").GetInt32();
+            if (idx < 0 || idx >= _currentProject!.Tracks.Count)
+                throw new ArgumentOutOfRangeException(nameof(idx), "track_index ausserhalb des Bereichs");
+
+            PushCheckpoint($"update_track[{idx}]");
+            var track = _currentProject.Tracks[idx];
+            if (args.TryGetProperty("name", out var n) && n.GetString() is { } name) track.Name = name;
+            if (args.TryGetProperty("gain_db", out var gdb)) track.Gain = Math.Clamp(Math.Pow(10.0, gdb.GetDouble() / 20.0), 0.0, 4.0);
+            else if (args.TryGetProperty("gain", out var g)) track.Gain = Math.Clamp(g.GetDouble(), 0.0, 4.0);
+            if (args.TryGetProperty("pan", out var p)) track.Pan = Math.Clamp(p.GetDouble(), -1.0, 1.0);
+            if (args.TryGetProperty("muted", out var m)) track.Muted = m.GetBoolean();
+            if (args.TryGetProperty("solo", out var s)) track.Solo = s.GetBoolean();
+
+            return McpContent(new
+            {
+                status = "ok",
+                track_index = idx,
+                name = track.Name,
+                gain = Math.Round(track.Gain, 4),
+                pan = Math.Round(track.Pan, 4),
+                muted = track.Muted,
+                solo = track.Solo
+            });
+        }
+
+        private object ToolEditClip(JsonElement args)
+        {
+            EnsureProject();
+            var trackIdx = args.GetProperty("track_index").GetInt32();
+            if (trackIdx < 0 || trackIdx >= _currentProject!.Tracks.Count)
+                throw new ArgumentOutOfRangeException(nameof(trackIdx), "track_index ausserhalb des Bereichs");
+            var track = _currentProject.Tracks[trackIdx];
+            if (track.Clips.Count == 0) throw new InvalidOperationException("Spur enthaelt keine Clips.");
+
+            var clipIdx = args.TryGetProperty("clip_index", out var ci) ? ci.GetInt32() : 0;
+            if (args.TryGetProperty("clip_id", out var cid) && Guid.TryParse(cid.GetString(), out var guid))
+            {
+                clipIdx = track.Clips.FindIndex(c => c.Id == guid);
+                if (clipIdx < 0) throw new KeyNotFoundException($"Clip {guid} nicht gefunden.");
+            }
+            if (clipIdx < 0 || clipIdx >= track.Clips.Count)
+                throw new ArgumentOutOfRangeException(nameof(clipIdx), "clip_index ausserhalb des Bereichs");
+
+            var action = args.GetProperty("action").GetString()?.ToLowerInvariant()
+                ?? throw new ArgumentException("action fehlt");
+            PushCheckpoint($"edit_clip[{trackIdx}:{clipIdx}:{action}]");
+
+            var clip = track.Clips[clipIdx];
+            var framesPerBar = _currentProject.FramesPerBeat * 4.0;
+
+            switch (action)
+            {
+                case "move":
+                {
+                    var bar = args.GetProperty("start_bar").GetDouble();
+                    clip.StartFrame = Math.Max(0, (long)Math.Round(Math.Max(0, bar - 1.0) * framesPerBar));
+                    break;
+                }
+                case "trim":
+                {
+                    var scale = args.GetProperty("duration_scale").GetDouble();
+                    if (!double.IsFinite(scale) || scale <= 0 || scale > 100) throw new ArgumentOutOfRangeException(nameof(scale));
+                    clip.DurationScale = scale;
+                    break;
+                }
+                case "split":
+                {
+                    var splitBar = args.GetProperty("split_bar").GetDouble();
+                    var splitFrame = Math.Max(0, (long)Math.Round(Math.Max(0, splitBar - 1.0) * framesPerBar));
+                    if (splitFrame <= clip.StartFrame) throw new ArgumentException("split_bar muss hinter Clip-Start liegen.");
+                    var dup = new MultitrackClip(clip.Source, splitFrame) { DurationScale = clip.DurationScale * 0.5 };
+                    clip.DurationScale *= 0.5;
+                    track.Clips.Add(dup);
+                    break;
+                }
+                case "delete":
+                    track.Clips.RemoveAt(clipIdx);
+                    break;
+                case "duplicate":
+                {
+                    var startBar = args.TryGetProperty("start_bar", out var sb) ? sb.GetDouble() : 1.0 + clip.StartFrame / framesPerBar + 4.0;
+                    var dup = new MultitrackClip(clip.Source, Math.Max(0, (long)Math.Round(Math.Max(0, startBar - 1.0) * framesPerBar)))
+                    {
+                        DurationScale = clip.DurationScale
+                    };
+                    track.Clips.Add(dup);
+                    break;
+                }
+                case "replace":
+                {
+                    var audioPath = args.GetProperty("audio_path").GetString() ?? throw new ArgumentException("audio_path fehlt");
+                    if (!_loadedDocuments.TryGetValue(audioPath, out var doc))
+                    {
+                        doc = AudioDocument.Load(audioPath);
+                        _loadedDocuments[audioPath] = doc;
+                    }
+                    track.Clips[clipIdx] = new MultitrackClip(doc, clip.StartFrame) { DurationScale = clip.DurationScale };
+                    break;
+                }
+                default:
+                    throw new ArgumentException($"Unbekannte Aktion: {action}");
+            }
+
+            return McpContent(new { status = "ok", action, track_index = trackIdx, clip_count = track.Clips.Count });
+        }
+
+        private object ToolCheckpointProject(JsonElement args)
+        {
+            EnsureProject();
+            var action = args.GetProperty("action").GetString()?.ToLowerInvariant() ?? "list";
+            switch (action)
+            {
+                case "save":
+                {
+                    var label = args.TryGetProperty("label", out var l) ? l.GetString() ?? "manual" : "manual";
+                    PushCheckpoint(label);
+                    return McpContent(new { status = "ok", saved = label, count = _checkpoints.Count });
+                }
+                case "undo":
+                {
+                    if (_checkpoints.Count == 0) throw new InvalidOperationException("Kein Checkpoint vorhanden.");
+                    var last = _checkpoints[^1];
+                    _checkpoints.RemoveAt(_checkpoints.Count - 1);
+                    _currentProject = last.Snapshot;
+                    return McpContent(new { status = "ok", restored = last.Label, remaining_checkpoints = _checkpoints.Count });
+                }
+                case "list":
+                    return McpContent(new
+                    {
+                        count = _checkpoints.Count,
+                        checkpoints = _checkpoints.Select((c, i) => new { index = i, label = c.Label, timestamp_utc = c.TimestampUtc })
+                    });
+                default:
+                    throw new ArgumentException($"Unbekannte Checkpoint-Aktion: {action}");
+            }
+        }
+
+        private AudioAnalysisResult AnalyzeTarget(JsonElement args)
+        {
+            var target = args.TryGetProperty("target", out var t) ? t.GetString()?.ToLowerInvariant() ?? "mixdown" : "mixdown";
+            if (target == "file")
+            {
+                var path = args.GetProperty("path").GetString() ?? throw new ArgumentException("path fehlt");
+                using var doc = AudioDocument.Load(path);
+                return AudioAnalysis.Analyze(doc);
+            }
+
+            EnsureProject();
+            if (target == "track")
+            {
+                var idx = args.GetProperty("track_index").GetInt32();
+                if (idx < 0 || idx >= _currentProject!.Tracks.Count)
+                    throw new ArgumentOutOfRangeException(nameof(idx), "track_index ausserhalb des Bereichs");
+                var isolated = _currentProject.IsolateTrack(_currentProject.Tracks[idx]);
+                var trackSamples = isolated.RenderMixdown();
+                return AudioAnalysis.Analyze(trackSamples, 2, isolated.SampleRate);
+            }
+
+            var mix = _currentProject!.RenderMixdown();
+            return AudioAnalysis.Analyze(mix, 2, _currentProject.SampleRate);
+        }
+
+        private object ToolAnalyzeAudio(JsonElement args) => McpContent(AnalyzeTarget(args));
+
+        private async Task<object> ToolImportMidi(JsonElement args)
+        {
+            var path = args.GetProperty("path").GetString() ?? throw new ArgumentException("path fehlt");
+            if (!File.Exists(path)) throw new FileNotFoundException($"MIDI-Datei nicht gefunden: {path}");
+
+            var (notes, bpm) = MidiFileCodec.Read(path);
+            if (!args.TryGetProperty("instrument_name", out var instProp) || string.IsNullOrWhiteSpace(instProp.GetString()))
+            {
+                return McpContent(new { status = "ok", bpm = Math.Round(bpm, 2), note_count = notes.Count, notes = notes.Take(64) });
+            }
+
+            var instrumentName = instProp.GetString()!;
+            var catalog = Vst3InstrumentCatalog.LoadCache();
+            if (catalog.Count == 0) catalog = Vst3InstrumentCatalog.Scan();
+            var descriptor = catalog.FirstOrDefault(i => i.Name.Contains(instrumentName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException($"VST3-Instrument nicht gefunden: {instrumentName}");
+
+            EnsureProject();
+            var startBar = args.TryGetProperty("start_bar", out var sb) ? sb.GetDouble() : 1.0;
+            var trackName = args.TryGetProperty("track_name", out var tn) ? tn.GetString() : Path.GetFileNameWithoutExtension(path);
+            var outPath = Path.Combine(Path.GetTempPath(), $"WaveBench_Midi_{Guid.NewGuid():N}.wav");
+
+            var renderedSamples = await Task.Run(() =>
+            {
+                using var module = Vst3Module.Load(descriptor.Path);
+                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                using var plugin = module.CreatePlugin(classInfo, _currentProject!.SampleRate, 512);
+                var totalSec = (float)(notes.Count > 0 ? notes.Max(n => n.StartSeconds + n.DurationSeconds) + 1.0 : 2.0);
+                return Vst3OfflineRenderer.RenderInstrumentNotes(plugin, _currentProject.SampleRate, notes, totalSec);
+            }).ConfigureAwait(false);
+            using var doc = AudioDocument.FromSamples(renderedSamples, 2, _currentProject!.SampleRate, Path.GetFileName(outPath));
+            doc.SaveAsWave(outPath);
+            var loaded = AudioDocument.Load(outPath);
+            _loadedDocuments[outPath] = loaded;
+
+            var track = _currentProject!.AddEmptyTrack();
+            track.Name = trackName ?? descriptor.DisplayName;
+            track.Instrument = descriptor;
+            track.InstrumentBpm = bpm;
+            track.InstrumentCustomNotes = JsonSerializer.Serialize(notes, _jsonOptions);
+            track.SetClip(loaded, Math.Max(0, (long)Math.Round(Math.Max(0, startBar - 1.0) * _currentProject.FramesPerBeat * 4.0)));
+
+            return McpContent(new { status = "ok", track_id = track.Id, audio_path = outPath, bpm = Math.Round(bpm, 2), note_count = notes.Count });
+        }
+
+        private object ToolExportMidi(JsonElement args)
+        {
+            var path = args.GetProperty("path").GetString() ?? throw new ArgumentException("path fehlt");
+            var bpm = args.TryGetProperty("bpm", out var b) ? b.GetDouble() : (_currentProject?.Bpm ?? 120.0);
+            IReadOnlyList<MidiNoteEvent> notes = Array.Empty<MidiNoteEvent>();
+
+            if (args.TryGetProperty("track_index", out var ti))
+            {
+                EnsureProject();
+                var idx = ti.GetInt32();
+                var track = _currentProject!.Tracks[idx];
+                if (!string.IsNullOrWhiteSpace(track.InstrumentCustomNotes))
+                    notes = JsonSerializer.Deserialize<List<MidiNoteEvent>>(track.InstrumentCustomNotes, _jsonOptions) ?? new();
+            }
+            if (notes.Count == 0)
+            {
+                var beat = 60.0 / bpm;
+                notes = [new MidiNoteEvent(36, 0.9f, 0, beat), new MidiNoteEvent(48, 0.85f, beat, beat)];
+            }
+
+            MidiFileCodec.Write(path, notes, bpm);
+            return McpContent(new { status = "ok", path = Path.GetFullPath(path), bpm, note_count = notes.Count });
+        }
+
+        private object ToolSmartEditAudio(JsonElement args)
+        {
+            var path = args.GetProperty("path").GetString() ?? throw new ArgumentException("path fehlt");
+            var op = args.GetProperty("operation").GetString()?.ToLowerInvariant() ?? throw new ArgumentException("operation fehlt");
+            using var doc = AudioDocument.Load(path);
+            doc.EnsureMaterialized();
+            var samples = (float[])doc.Samples.Clone();
+
+            switch (op)
+            {
+                case "detect_silence":
+                {
+                    var threshold = args.TryGetProperty("threshold_db", out var th) ? th.GetDouble() : -45.0;
+                    var regions = SmartAudioEditor.DetectSilenceRegions(samples, doc.Channels, doc.SampleRate, threshold);
+                    return McpContent(new { status = "ok", count = regions.Count, regions });
+                }
+                case "detect_transients":
+                {
+                    var sens = args.TryGetProperty("sensitivity", out var s) ? s.GetDouble() : 0.35;
+                    var transients = SmartAudioEditor.DetectTransients(samples, doc.Channels, doc.SampleRate, sens);
+                    return McpContent(new { status = "ok", count = transients.Count, frames = transients });
+                }
+                case "auto_slice":
+                {
+                    var sens = args.TryGetProperty("sensitivity", out var s) ? s.GetDouble() : 0.35;
+                    var outDir = args.TryGetProperty("output_path", out var opath) ? opath.GetString() : Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + "_slices");
+                    Directory.CreateDirectory(outDir!);
+                    var slices = SmartAudioEditor.SliceAtTransients(samples, doc.Channels, doc.SampleRate, sens);
+                    var written = new List<string>();
+                    foreach (var slice in slices)
+                    {
+                        using var sdoc = AudioDocument.FromSamples(slice.Samples, doc.Channels, doc.SampleRate, $"slice_{slice.Index:D3}.wav");
+                        var target = Path.Combine(outDir!, $"slice_{slice.Index:D3}.wav");
+                        sdoc.SaveAsWave(target);
+                        written.Add(target);
+                    }
+                    return McpContent(new { status = "ok", slice_count = slices.Count, files = written });
+                }
+                case "crossfade_loop":
+                {
+                    var cfMs = args.TryGetProperty("crossfade_ms", out var cf) ? cf.GetDouble() : 25.0;
+                    var outPath = args.TryGetProperty("output_path", out var opath) ? opath.GetString()! : Path.ChangeExtension(path, null) + "_loop.wav";
+                    var looped = SmartAudioEditor.CreateCrossfadeLoop(samples, doc.Channels, (int)(doc.SampleRate * cfMs / 1000.0));
+                    using var ldoc = AudioDocument.FromSamples(looped, doc.Channels, doc.SampleRate, Path.GetFileName(outPath));
+                    ldoc.SaveAsWave(outPath);
+                    return McpContent(new { status = "ok", output_path = outPath });
+                }
+                case "normalize":
+                {
+                    var targetDb = args.TryGetProperty("target_peak_db", out var tp) ? tp.GetDouble() : -1.0;
+                    var outPath = args.TryGetProperty("output_path", out var opath) ? opath.GetString()! : Path.ChangeExtension(path, null) + "_norm.wav";
+                    SmartAudioEditor.NormalizeToPeakDb(samples, targetDb);
+                    using var ndoc = AudioDocument.FromSamples(samples, doc.Channels, doc.SampleRate, Path.GetFileName(outPath));
+                    ndoc.SaveAsWave(outPath);
+                    return McpContent(new { status = "ok", output_path = outPath, target_peak_db = targetDb });
+                }
+                default:
+                    throw new ArgumentException($"Unbekannte Operation: {op}");
+            }
+        }
+
+        private async Task<object> ToolSampleFactoryBatch(JsonElement args)
+        {
+            var action = args.GetProperty("action").GetString()?.ToLowerInvariant() ?? throw new ArgumentException("action fehlt");
+            var dir = args.GetProperty("output_directory").GetString() ?? throw new ArgumentException("output_directory fehlt");
+            var overwrite = args.TryGetProperty("overwrite", out var ov) && ov.GetBoolean();
+
+            if (action == "filter")
+            {
+                var style = args.TryGetProperty("style", out var st) ? st.GetString() : null;
+                var role = args.TryGetProperty("role", out var rl) ? rl.GetString() : null;
+                double? minBpm = args.TryGetProperty("min_bpm", out var mb) ? mb.GetDouble() : null;
+                double? maxBpm = args.TryGetProperty("max_bpm", out var xb) ? xb.GetDouble() : null;
+                var key = args.TryGetProperty("key", out var ky) ? ky.GetString() : null;
+                var matches = SampleFactory.FilterLibrary(dir, style, role, minBpm, maxBpm, key);
+                return McpContent(new { status = "ok", count = matches.Count, entries = matches });
+            }
+
+            var jobs = new List<SampleFactoryJob>();
+            if (args.TryGetProperty("jobs", out var jobsArr) && jobsArr.ValueKind == JsonValueKind.Array)
+            {
+                var idx = 0;
+                foreach (var j in jobsArr.EnumerateArray())
+                {
+                    idx++;
+                    var id = j.TryGetProperty("id", out var idP) ? idP.GetString() ?? $"job_{idx}" : $"job_{idx}";
+                    var inst = j.GetProperty("instrument_name").GetString()!;
+                    var fileName = j.GetProperty("output_file_name").GetString()!;
+                    var role = j.TryGetProperty("role", out var rP) ? rP.GetString() ?? "synth" : "synth";
+                    var style = j.TryGetProperty("style", out var sP) ? sP.GetString() ?? "generic" : "generic";
+                    var bpm = j.TryGetProperty("bpm", out var bP) ? bP.GetDouble() : 120.0;
+                    var key = j.TryGetProperty("key", out var kP) ? kP.GetString() : null;
+                    InstrumentPattern? pat = j.TryGetProperty("pattern", out var pP) && Enum.TryParse<InstrumentPattern>(pP.GetString(), out var parsed) ? parsed : null;
+                    jobs.Add(new SampleFactoryJob(id, inst, fileName, role, style, bpm, key, pat));
+                }
+            }
+
+            if (action == "plan")
+            {
+                var plan = SampleFactory.BuildPlan(dir, jobs, overwrite);
+                return McpContent(new { status = "ok", plan });
+            }
+            if (action == "execute")
+            {
+                var rendered = await SampleFactory.ExecuteBatchAsync(dir, jobs, overwrite).ConfigureAwait(false);
+                return McpContent(new { status = "ok", rendered_count = rendered.Count, entries = rendered });
+            }
+            throw new ArgumentException($"Unbekannte Aktion: {action}");
+        }
+
+        private object ToolGetMusicSkill(JsonElement args)
+        {
+            var skill = args.TryGetProperty("skill", out var s) ? s.GetString() ?? "list" : "list";
+            var baseDir = Path.Combine(AppContext.BaseDirectory, "skills", "music");
+            if (!Directory.Exists(baseDir))
+                baseDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "skills", "music"));
+
+            if (!Directory.Exists(baseDir))
+                throw new DirectoryNotFoundException("Verzeichnis skills/music nicht gefunden.");
+
+            if (skill.Equals("list", StringComparison.OrdinalIgnoreCase))
+            {
+                var files = Directory.GetFiles(baseDir, "*.md")
+                    .Select(Path.GetFileNameWithoutExtension)
+                    .Where(n => !string.Equals(n, "README", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+                return McpContent(new { status = "ok", skills = files });
+            }
+
+            var safeName = Path.GetFileNameWithoutExtension(skill);
+            var skillPath = Path.Combine(baseDir, safeName + ".md");
+            if (!File.Exists(skillPath)) throw new FileNotFoundException($"Skill nicht gefunden: {safeName}");
+            return McpContent(new { status = "ok", skill = safeName, markdown = File.ReadAllText(skillPath) });
+        }
+
+        private object ToolEvaluateMixQuality(JsonElement args)
+        {
+            var metrics = AnalyzeTarget(args);
+            var genre = args.TryGetProperty("genre", out var g) ? g.GetString() ?? "Italo-Disco" : "Italo-Disco";
+            var iteration = args.TryGetProperty("iteration", out var it) ? it.GetInt32() : 1;
+            var assessment = CreativeQualityControl.Evaluate(metrics, genre, iteration);
+            return McpContent(assessment);
         }
 
         private void EnsureProject()

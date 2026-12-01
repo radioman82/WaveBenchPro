@@ -96,7 +96,10 @@ namespace WaveBench.Mcp.Tests
             {
                 "scan_samples", "create_project", "add_track", "add_clip",
                 "set_track_effects", "save_project", "render_mixdown", "play_project", "get_project_summary",
-                "list_instruments", "render_instrument_clip"
+                "list_instruments", "render_instrument_clip",
+                "open_project", "update_track", "edit_clip", "checkpoint_project",
+                "analyze_audio", "import_midi", "export_midi",
+                "smart_edit_audio", "sample_factory_batch", "get_music_skill", "evaluate_mix_quality"
             }, names);
             foreach (var tool in tools.EnumerateArray())
             {
@@ -255,6 +258,42 @@ namespace WaveBench.Mcp.Tests
             using var doc = await ToolAsync(server, "get_project_summary", new { });
             using var payload = Payload(doc.RootElement);
             Assert.Contains("Kein aktives Projekt", payload.RootElement.GetProperty("message").GetString());
+        }
+
+        [Fact]
+        public async Task ExtendedP1ToP4Tools_WorkEndToEnd()
+        {
+            using var server = new McpServer();
+            using var listDoc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+            var tools = listDoc.RootElement.GetProperty("result").GetProperty("tools");
+            Assert.Equal(22, tools.GetArrayLength());
+
+            var sample = Sample("loop.wav");
+            await ToolAsync(server, "create_project", new { name = "P1To4", bpm = 122.0 });
+            await ToolAsync(server, "add_track", new { name = "Bass" });
+
+            using var upd = await ToolAsync(server, "update_track", new { track_index = 0, name = "ItaloBass", pan = -0.2, gain_db = -3.0 });
+            Assert.False(IsError(upd.RootElement));
+
+            using var undo = await ToolAsync(server, "checkpoint_project", new { action = "undo" });
+            Assert.False(IsError(undo.RootElement));
+
+            using var analyze = await ToolAsync(server, "analyze_audio", new { target = "file", path = sample });
+            Assert.False(IsError(analyze.RootElement));
+
+            using var eval = await ToolAsync(server, "evaluate_mix_quality", new { target = "file", path = sample, genre = "Italo-Disco", iteration = 1 });
+            Assert.False(IsError(eval.RootElement));
+
+            var midiPath = Path.Combine(_directory, "test.mid");
+            using var expMidi = await ToolAsync(server, "export_midi", new { path = midiPath, bpm = 122.0 });
+            Assert.False(IsError(expMidi.RootElement));
+            Assert.True(File.Exists(midiPath));
+
+            using var impMidi = await ToolAsync(server, "import_midi", new { path = midiPath });
+            Assert.False(IsError(impMidi.RootElement));
+
+            using var skill = await ToolAsync(server, "get_music_skill", new { skill = "italo-disco" });
+            Assert.False(IsError(skill.RootElement));
         }
     }
 }

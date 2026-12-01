@@ -127,6 +127,11 @@ public sealed class MultitrackProject
             var target = copy.AddEmptyTrack();
             target.Id = track.Id; target.Name = track.Name; target.Gain = track.Gain; target.Pan = track.Pan;
             target.Muted = track.Muted; target.Solo = track.Solo;
+            target.Instrument = track.Instrument;
+            target.InstrumentState = track.InstrumentState?.ToArray();
+            target.InstrumentPattern = track.InstrumentPattern;
+            target.InstrumentCustomNotes = track.InstrumentCustomNotes;
+            target.InstrumentBpm = track.InstrumentBpm;
             target.SetEffects(track.Effects.Select(effect => effect with { VstState = effect.VstState?.ToArray() }));
             foreach (var clip in track.Clips)
             {

@@ -30,7 +30,9 @@ internal static class ProjectFileFormat
         bool LoopPlaybackEnabled = false, long LoopStartFrame = 0, long LoopFrameCount = 0, double? HorizontalZoom = null);
     internal sealed record Source(Guid Id, string Path, long LengthBytes, string Sha256, bool IsAsset = false);
     internal sealed record Track(Guid Id, string Name, double Gain, double Pan, bool Muted, bool Solo,
-        Clip[] Clips, Effect[]? Effects = null);
+        Clip[] Clips, Effect[]? Effects = null,
+        Vst? Instrument = null, string? InstrumentStateBase64 = null, string? InstrumentPattern = null,
+        string? InstrumentCustomNotes = null, double? InstrumentBpm = null);
     internal sealed record Clip(Guid Id, Guid SourceId, long StartFrame, double DurationScale,
         long SourceOffsetFrames = 0, long? SourceLengthFrames = null);
     internal sealed record Effect(Guid Id, string Kind, bool Enabled, Settings Settings,
@@ -106,6 +108,7 @@ internal static class ProjectFileFormat
                     clip.SourceOffsetFrames != 0 || clip.SourceLengthFrames is not null || !double.IsFinite(clip.DurationScale) || clip.DurationScale is <= 0 or > 100)
                     throw new InvalidDataException("Ungültiger Projektclip.");
             foreach (var effect in track.Effects ?? Array.Empty<Effect>()) ValidateEffect(effect, ids);
+            ValidateTrackInstrument(track);
         }
         if (value.ProjectId == Guid.Empty) throw new InvalidDataException("Ungültige Projektidentität.");
         if (value.View is { } view) ValidateView(view);
@@ -138,5 +141,22 @@ internal static class ProjectFileFormat
             try { if (Convert.FromBase64String(effect.StateBase64).Length > MaximumPluginStateBytes) throw new InvalidDataException("VST3-State ist zu groß."); }
             catch (FormatException) { throw new InvalidDataException("Ungültiger VST3-State."); }
         }
+    }
+
+    private static void ValidateTrackInstrument(Track track)
+    {
+        if (track.Instrument is { } inst && (string.IsNullOrWhiteSpace(inst.ClassId) || inst.ClassId.Length > 256 || inst.Name.Length > 256 || inst.Vendor.Length > 256))
+            throw new InvalidDataException("Ungültige VST3-Instrument-Referenz.");
+        if (track.InstrumentStateBase64 is not null)
+        {
+            try { if (Convert.FromBase64String(track.InstrumentStateBase64).Length > MaximumPluginStateBytes) throw new InvalidDataException("VST3-Instrument-State ist zu groß."); }
+            catch (FormatException) { throw new InvalidDataException("Ungültiger VST3-Instrument-State."); }
+        }
+        if (track.InstrumentPattern is not null && !Enum.TryParse<InstrumentPattern>(track.InstrumentPattern, out _))
+            throw new InvalidDataException("Ungültiges Instrumenten-Muster.");
+        if (track.InstrumentCustomNotes is { Length: > MaximumBytes })
+            throw new InvalidDataException("MIDI-Notendaten sind zu groß.");
+        if (track.InstrumentBpm is { } bpm && (!double.IsFinite(bpm) || bpm is < 30 or > 300))
+            throw new InvalidDataException("Ungültige Instrumenten-BPM.");
     }
 }

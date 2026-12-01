@@ -33,7 +33,7 @@ foreach ($codec in @("FLAC.dll", "ogg.dll", "opus.dll", "vorbis.dll", "vorbisenc
 foreach ($name in @("LICENSE", "README.md", "README.de.md", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "global.json", "packages.lock.json")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $publish
 }
-foreach ($name in @("docs", "licenses")) {
+foreach ($name in @("docs", "licenses", "skills")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $publish -Recurse
 }
 foreach ($file in (Get-ChildItem -LiteralPath $publish -File -Recurse)) {

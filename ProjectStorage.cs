@@ -76,7 +76,12 @@ internal static class ProjectStorage
             }
             var tracks = snapshot.Tracks.Select(track => new ProjectFileFormat.Track(track.Id, track.Name, track.Gain, track.Pan, track.Muted, track.Solo,
                 track.Clips.Select(clip => new ProjectFileFormat.Clip(clip.Id, sourceIds[clip.Source], clip.StartFrame, clip.DurationScale)).ToArray(),
-                track.Effects.Select(ToManifestEffect).ToArray())).ToArray();
+                track.Effects.Select(ToManifestEffect).ToArray(),
+                track.Instrument is { } inst ? new ProjectFileFormat.Vst(inst.ClassInfo.ClassId, inst.Name, inst.Vendor) : null,
+                track.InstrumentState is { Length: > 0 } state ? Convert.ToBase64String(state) : null,
+                track.InstrumentPattern?.ToString(),
+                track.InstrumentCustomNotes,
+                track.InstrumentBpm)).ToArray();
             var manifest = new ProjectFileFormat.Manifest(ProjectFileFormat.Version, Path.GetFileNameWithoutExtension(fullPath), snapshot.SampleRate, snapshot.Bpm,
                 sources.ToArray(), tracks, View: ToManifestView(snapshot), ProjectId: snapshot.Id, Portable: mode == ProjectSaveMode.Portable);
             var bytes = ProjectFileFormat.Serialize(manifest);
@@ -169,6 +174,7 @@ internal static class ProjectStorage
                 project.LoopPlaybackEnabled = view.LoopPlaybackEnabled; project.LoopStartFrame = view.LoopStartFrame; project.LoopFrameCount = view.LoopFrameCount;
             }
             var catalog = Vst3EffectCatalog.LoadCache();
+            var instrumentCatalog = Vst3InstrumentCatalog.LoadCache();
             foreach (var savedTrack in manifest.Tracks)
             {
                 var track = project.AddEmptyTrack(); track.Id = savedTrack.Id;
@@ -179,6 +185,7 @@ internal static class ProjectStorage
                     _ = track.EndFrame;
                 }
                 track.SetEffects((savedTrack.Effects ?? Array.Empty<ProjectFileFormat.Effect>()).Select(effect => FromManifestEffect(effect, catalog, warnings)));
+                RestoreTrackInstrument(savedTrack, track, instrumentCatalog, warnings);
             }
             return new(project, documents.Values.ToArray(), warnings, relinked, manifest.Portable, manifest.ProjectId is null);
         }
@@ -270,6 +277,25 @@ internal static class ProjectStorage
             if (current.StartsWith(@"\\", StringComparison.Ordinal) && current == Path.GetDirectoryName(current))
                 break;
         }
+    }
+    private static void RestoreTrackInstrument(ProjectFileFormat.Track savedTrack, MultitrackTrack track,
+        IReadOnlyList<Vst3InstrumentDescriptor> catalog, List<string> warnings)
+    {
+        if (savedTrack.InstrumentPattern is not null && Enum.TryParse<InstrumentPattern>(savedTrack.InstrumentPattern, out var pattern))
+            track.InstrumentPattern = pattern;
+        track.InstrumentCustomNotes = savedTrack.InstrumentCustomNotes;
+        track.InstrumentBpm = savedTrack.InstrumentBpm;
+        if (savedTrack.InstrumentStateBase64 is not null)
+            track.InstrumentState = Convert.FromBase64String(savedTrack.InstrumentStateBase64);
+
+        if (savedTrack.Instrument is not { } inst) return;
+        var resolved = catalog.FirstOrDefault(item => string.Equals(item.ClassInfo.ClassId, inst.ClassId, StringComparison.OrdinalIgnoreCase));
+        if (resolved is null)
+        {
+            warnings.Add($"VST3-Instrument fehlt: {inst.Name} ({inst.Vendor}) – gerendertes Audio bleibt abspielbar.");
+            return;
+        }
+        track.Instrument = resolved;
     }
     private static string EnsureProjectExtension(string path) => string.Equals(Path.GetExtension(path), ".wbproj", StringComparison.OrdinalIgnoreCase) ? path : path + ".wbproj";
 }

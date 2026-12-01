@@ -1,6 +1,6 @@
 # WaveBench Pro
 
-WaveBench Pro (`main`) includes **VST3 Instruments (VSTi)** with offline rendering and real-time pattern preview, the **WaveBench MCP Server** (11 production tools) for AI-driven music and audio production, UNC network storage support, and refined editing workflows. Project format 3 preserves view/loop state and reads format 2. Saves are transactional and cancellable. See [Project format](docs/ProjectFormat.md). (Source builds additionally support MP3, OGG, FLAC, Opus and ASIO; the public portable ZIP uses the WAV/WASAPI release profile.)
+WaveBench Pro (`main`) includes **VST3 Instruments (VSTi)** with offline rendering and real-time pattern preview, the **WaveBench MCP Server** (22 production tools) for AI-driven music and audio production, Sample Factory batch rendering, smart audio editing/analysis, external genre skills (pilot: Italo-Disco), UNC network storage support, and refined editing workflows. Project format 3 preserves view/loop state, VSTi/MIDI metadata, and reads format 2. Saves are transactional and cancellable. See [Project format](docs/ProjectFormat.md). (Source builds additionally support MP3, OGG, FLAC, Opus and ASIO; the public portable ZIP uses the WAV/WASAPI release profile.)
 
 [Deutsch](README.de.md) · [User guide](docs/UserGuide.md) · [Architecture](docs/Architecture.md)
 
@@ -33,7 +33,9 @@ The public GitHub portable ZIP is intentionally built with **`-p:BetaProfile=tru
 
 ## Features
 
-- **WaveBench MCP Server:** Integrated Model Context Protocol server over `stdio` JSON-RPC 2.0 with 11 production tools (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `play_project`, `get_project_summary`, `list_instruments`, `render_instrument_clip`).
+- **WaveBench MCP Server (22 Tools):** Integrated Model Context Protocol server over `stdio` JSON-RPC 2.0 (`scan_samples`, `create_project`, `open_project`, `add_track`, `update_track`, `add_clip`, `edit_clip`, `checkpoint_project`, `set_track_effects`, `save_project`, `render_mixdown`, `play_project`, `get_project_summary`, `list_instruments`, `render_instrument_clip`, `analyze_audio`, `import_midi`, `export_midi`, `smart_edit_audio`, `sample_factory_batch`, `get_music_skill`, `evaluate_mix_quality`).
+- **Sample Factory & Smart Audio Editor:** Batch sample generation with JSON manifests and library filtering, silence/transient detection, auto-slicing, zero-crossing crossfade loops, normalization, and signal-based BPM/key/spectral analysis with confidence scores.
+- **External Music Skills & Quality Control:** Versioned Markdown genre skills outside the executable (`skills/music/italo-disco.md`) and structured technical/creative quality scorecards.
 - **VST3 Instruments (VSTi) & Offline Rendering:** Scan installed VST3 instruments, audition patterns/notes in real time, and render MIDI/patterns offline into audio clips or multitrack tracks.
 - **Audio Formats & Codecs:** WAV import/export in the portable release (`BetaProfile`); source builds additionally include MP3 (LAME), Ogg Vorbis, FLAC, Opus, and `libsndfile` via NuGet.
 - **UNC Path Support:** Load and save projects directly from SMB/NAS network shares (`\\server\share\...`).
@@ -76,7 +78,7 @@ The previous engine remains the default and a manual fallback. Failed inserts ar
 - Standard RIFF/WAV size limits (~4 GB) apply; RF64 and WASAPI Exclusive capture are not supported.
 - **Portable release scope (`-p:BetaProfile=true`):** The public GitHub ZIP supports WAV and WASAPI only (no MP3/FLAC/OGG/Opus and no ASIO, and these cannot be enabled by adding DLLs). Build from source without `BetaProfile=true` to enable compressed formats and ASIO.
 - VST3 plugins run in-process and can hang or crash the application; not every VST3 plugin is compatible or deterministic.
-- The built-in peak clipper is a frame-by-frame hard clipper, not a lookahead limiter. BPM hints in sample scanning come from filenames, not audio signal beat detection.
+- The built-in peak clipper is a frame-by-frame hard clipper, not a lookahead limiter. `scan_samples` reads BPM hints from filenames; `analyze_audio` provides signal-based BPM and key estimation with confidence scores.
 - Startup time, RAM usage, acoustic latency and glitch-free playback are not guaranteed.
 
 ## Build and test
