@@ -346,6 +346,7 @@ public partial class MainWindow : Window
         if (!await ConfirmProjectDiscardAsync()) return;
         if (!await StopForProjectAsync()) return;
         projectWorkspace.New(); selectedTrack = null;
+        ResetOpenDocumentsForProject();
         RefreshMultitrack(); MultitrackView_Click(this, new RoutedEventArgs());
         HintText.Content = "Neues Mehrspurprojekt erstellt.";
     }
@@ -406,17 +407,50 @@ public partial class MainWindow : Window
     }
     private void CaptureProjectView()
     { Sequencer.CaptureProjectView(); multitrack.LoopPlaybackEnabled = loopPlaybackEnabled; multitrack.LoopStartFrame = loopStartFrame; multitrack.LoopFrameCount = loopFrameCount; }
+    private void ResetOpenDocumentsForProject(IReadOnlyList<AudioDocument>? nextDocuments = null)
+    {
+        var keep = nextDocuments is { Count: > 0 } ? new HashSet<AudioDocument>(nextDocuments) : new HashSet<AudioDocument>();
+        foreach (var oldDoc in openDocuments)
+        {
+            if (!keep.Contains(oldDoc))
+                oldDoc.Dispose();
+        }
+        openDocuments.Clear();
+        if (nextDocuments != null)
+        {
+            foreach (var doc in nextDocuments)
+            {
+                if (!openDocuments.Contains(doc))
+                    openDocuments.Add(doc);
+            }
+        }
+        if (openDocuments.Count == 0)
+        {
+            document = null;
+            Waveform.SetAudio(Array.Empty<float>(), 1, 44100);
+            RefreshDocumentTabs();
+            StartText.Content = "Start: —";
+            EndText.Content = "Ende: —";
+            SelectionText.Content = "Dauer: —";
+            SampleText.Content = "Samples: —";
+            RefreshDocumentInfo();
+            RefreshFileList();
+            UpdateUndoRedoState();
+        }
+        else
+        {
+            ActivateDocument(openDocuments[0]);
+            RefreshDocumentTabs();
+            RefreshFileList();
+        }
+    }
+
     private void ActivateLoadedProject(ProjectStorage.LoadedProject loaded)
     {
-        foreach (var source in loaded.Documents) if (!openDocuments.Contains(source)) openDocuments.Add(source);
         selectedTrack = multitrack.Tracks.FirstOrDefault(); loopPlaybackEnabled = multitrack.LoopPlaybackEnabled;
         loopStartFrame = multitrack.LoopStartFrame; loopFrameCount = multitrack.LoopFrameCount; LoopButton.IsChecked = loopPlaybackEnabled;
-        RefreshMultitrack(); MultitrackView_Click(this, new RoutedEventArgs()); RefreshFileList(); Sequencer.ZoomToFit();
-        if (loaded.Documents.Count > 0)
-        {
-            ActivateDocument(loaded.Documents[0]);
-            RefreshDocumentTabs();
-        }
+        ResetOpenDocumentsForProject(loaded.Documents);
+        RefreshMultitrack(); MultitrackView_Click(this, new RoutedEventArgs()); Sequencer.ZoomToFit();
     }
     private Task<IReadOnlyDictionary<Guid, string>?> RelinkProjectSourcesAsync(IReadOnlyList<ProjectStorage.SourceIssue> issues, CancellationToken token)
         => Dispatcher.InvokeAsync(() =>
