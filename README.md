@@ -56,12 +56,11 @@ The previous engine remains the default and a manual fallback. Failed inserts ar
 
 ## Current limitations
 
-- Multitrack projects cannot yet be saved/reopened. Export a mixdown and retain sources separately.
-- Full hardware acceptance is pending; short tests do not establish long-session reliability.
-- Clip/effect changes rerender all occupied tracks. Long projects can need minutes and substantial disk.
-- RIFF/WAV size limits apply. RF64 and Exclusive capture are unavailable. ASIO and compressed audio formats are disabled in the beta profile pending acceptance and codec licensing review. The ordinary development build retains these features.
-- Native plugins run in-process and can hang/crash the app. Not every VST3 is compatible or deterministic.
-- The peak clipper is not a lookahead limiter. BPM hints come from filenames, not signal beat detection.
+- Full hardware acceptance is pending; short tests do not establish long-session reliability across all audio interfaces.
+- In the experimental prepared multitrack playback mode, clip or effect changes rerender all occupied tracks into temporary WAV files; long projects can take minutes and substantial disk space.
+- Standard RIFF/WAV size limits (~4 GB) apply; RF64 and WASAPI Exclusive capture are not supported. (Building with `-p:BetaProfile=true` additionally disables ASIO and excludes bundled compressed-audio codecs.)
+- VST3 plugins run in-process and can hang or crash the application; not every VST3 plugin is compatible or deterministic.
+- The built-in peak clipper is a frame-by-frame hard clipper, not a lookahead limiter. BPM hints in sample scanning come from filenames, not audio signal beat detection.
 - Startup time, RAM usage, acoustic latency and glitch-free playback are not guaranteed.
 
 ## Build and test

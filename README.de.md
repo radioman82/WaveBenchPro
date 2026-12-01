@@ -53,14 +53,12 @@ Die Mixerregler benötigen keine neue Effektvorbereitung. Bereits gepufferte Dat
 
 ## Bekannte Grenzen
 
-- Die grafische Abnahme der Projekt-Dialoge steht noch aus; die Speicherung und
-  Wiederherstellung sind über die Regressionstests abgedeckt.
-- Eine vollständige Hardware-Langzeitabnahme steht aus.
-- Nach Clip-/Effektänderungen werden alle belegten Spuren vorbereitet. Große Projekte können Minuten und viel Disk benötigen.
-- RIFF-WAV-Grenzen gelten. RF64 und Exclusive-Aufnahme fehlen. ASIO und komprimierte Audioformate sind im Beta-Profil bis zur Abnahme beziehungsweise Lizenzklärung deaktiviert. Im normalen Entwicklungsbuild bleiben sie erhalten.
-- Native Plugins laufen im Programmprozess und können hängen/abstürzen. Nicht jedes VST3 ist kompatibel oder deterministisch.
-- Der Peak-Clipper ist kein Lookahead-Limiter. BPM-Zahlen kommen aus Dateinamen; es gibt keine Beat-Erkennung.
-- Startzeit, RAM, akustische Latenz und dauerhaft störungsfreie Wiedergabe sind nicht pauschal zugesichert.
+- Eine vollständige Hardware-Langzeitabnahme steht aus; Kurztests belegen keine Dauerbetriebs-Stabilität über alle Audio-Interfaces hinweg.
+- Im experimentellen Modus für vorbereitete Mehrspur-Wiedergabe werden bei Clip- oder Effektänderungen alle belegten Spuren neu in temporäre WAV-Dateien gerendert; große Projekte können Minuten und viel Speicherplatz benötigen.
+- Es gelten die Standard-RIFF/WAV-Größenlimits (~4 GB); RF64 und WASAPI-Exclusive-Aufnahme werden nicht unterstützt. (Ein Build mit `-p:BetaProfile=true` deaktiviert zusätzlich ASIO und schließt gebündelte komprimierte Audio-Codecs aus.)
+- VST3-Plugins laufen im Programmprozess und können die Anwendung aufhängen oder zum Absturz bringen; nicht jedes VST3-Plugin ist kompatibel oder deterministisch.
+- Der integrierte Peak-Clipper arbeitet frameweise ohne Lookahead-Limiter. BPM-Hinweise beim Sample-Scan stammen aus Dateinamen, nicht aus einer Signal-Beat-Erkennung.
+- Startzeit, RAM-Bedarf, akustische Latenz und dauerhaft störungsfreie Wiedergabe sind nicht pauschal zugesichert.
 
 Build-Befehle stehen im [englischen README](README.md#build-and-test) und in der [Architektur](docs/Architecture.md#build-and-packaging). Windows und das zu [global.json](global.json) passende .NET-9-SDK sind nötig.
 
