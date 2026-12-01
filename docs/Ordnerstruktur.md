@@ -5,7 +5,7 @@
 | Root C# / XAML | WPF application, sources, DSP, rendering and transport |
 | Mcp | Integrated MCP server (`--mcp`) and 11 audio/project production tools |
 | WaveBench.Mcp | Standalone MCP console wrapper project |
-| NativeCodecs | Bundled 64-bit native codec DLLs (FLAC, MP3 LAME, Ogg Vorbis, Opus, libsndfile) |
+| NativeCodecs | Optional local folder for native codec DLLs (ignored in Git; restored via NuGet for source builds) |
 | WellenEditor.csproj | Windows x64 application and package references |
 | tests/WellenEditor.Tests | Automated audio/lifecycle regression tests |
 | tests/WaveBench.Mcp.Tests | Automated MCP server unit tests |
@@ -20,4 +20,4 @@
 
 Sources remain at repository root. Build outputs can be regenerated when the app/build tools are stopped. Do not remove individual runtime DLLs from a package you intend to run.
 
-Third-party VST3 plugins and private recordings are not part of the repository or release package (`NativeCodecs/` contains bundled open-source codec DLLs and `docs/examples/` contains a synthetic silent WAV example). Back up recordings and sources separately, and save multitrack arrangements as `.wbproj` project files.
+Third-party VST3 plugins, native codec binaries (`NativeCodecs/*.dll`), and private recordings are not tracked in the repository or included in the `BetaProfile` release package (`docs/examples/` contains only a synthetic silent WAV example). Back up recordings and sources separately, and save multitrack arrangements as `.wbproj` project files.

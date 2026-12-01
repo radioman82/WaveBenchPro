@@ -34,6 +34,7 @@ AGENTS.local.md
 *.wbpeaks
 *.dmp
 artifacts/
+NativeCodecs/*.dll
 benchmarks/scratch/
 local-audio/
 .env

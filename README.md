@@ -1,6 +1,6 @@
 # WaveBench Pro
 
-WaveBench Pro (`main`) includes **VST3 Instruments (VSTi)** with offline rendering and real-time pattern preview, the **WaveBench MCP Server** (11 production tools) for AI-driven music and audio production, bundled **native audio codecs** (MP3, OGG, FLAC, Opus), UNC network storage support, and refined editing workflows. Project format 3 preserves view/loop state and reads format 2. Saves are transactional and cancellable. See [Project format](docs/ProjectFormat.md).
+WaveBench Pro (`main`) includes **VST3 Instruments (VSTi)** with offline rendering and real-time pattern preview, the **WaveBench MCP Server** (11 production tools) for AI-driven music and audio production, UNC network storage support, and refined editing workflows. Project format 3 preserves view/loop state and reads format 2. Saves are transactional and cancellable. See [Project format](docs/ProjectFormat.md). (Source builds additionally support MP3, OGG, FLAC, Opus and ASIO; the public portable ZIP uses the WAV/WASAPI release profile.)
 
 [Deutsch](README.de.md) · [User guide](docs/UserGuide.md) · [Architecture](docs/Architecture.md)
 
@@ -12,15 +12,30 @@ A Windows audio editor and multitrack sequencer with AI MCP integration. Built w
 
 The **v0.4.1** release is available as a self-contained portable package. See [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
 
-Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.exe** (GUI) or **`WaveBenchPro.exe --mcp`** (MCP Server over `stdio`). Keep companion native DLLs and license notices together. The self-contained package includes the .NET runtime; users do not need the .NET SDK. Builds are currently unsigned.
+Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.exe** (GUI) or **`WaveBenchPro.exe --mcp`** (MCP Server over `stdio`). The self-contained package includes the .NET runtime; users do not need the .NET SDK. Builds are currently unsigned.
 
 **Platform:** Windows 11 x64 with a working WASAPI audio device. Disk and memory needs depend on the material/effects; multitrack preparation can use shared disk cache.
+
+### Portable release profile vs. source build (important for users)
+
+The public GitHub portable ZIP is intentionally built with **`-p:BetaProfile=true`** to avoid redistributing third-party LGPL codec binaries (`libsndfile`, `LAME`, `mpg123`) and unverified ASIO driver paths:
+
+- **What works out of the box in the portable ZIP:**
+  - Full **WAV** import, editing, effects, multitrack sequencer, `.wbproj` project save/open/recovery, and WAV mixdown export
+  - **VST3 effects & VST3 instruments (VSTi)** (installed separately by the user)
+  - **WASAPI** Shared & Exclusive playback, recording (Shared/Loopback), and **MCP Server** (`WaveBenchPro.exe --mcp`)
+- **What is disabled in the portable ZIP:**
+  - **No MP3, FLAC, OGG Vorbis, or Opus** import/export (WAV only)
+  - **No ASIO** audio driver support (WASAPI only)
+  - **Cannot be unlocked by copying DLLs:** Because `#if BETA_PROFILE` compiles those format/ASIO paths out of `WaveBenchPro.exe`, dropping external codec DLLs next to the executable will **not** enable them.
+- **How to get MP3/FLAC/OGG/Opus & ASIO:**
+  - Build from source yourself (see [Build and test](#build-and-test) below). Install the Windows **.NET 9 SDK** matching `global.json` and run `dotnet build -c Release` — NuGet automatically restores the native codec packages (`org.sndfile.runtime.win-x64`, `NAudio.Lame`) and enables ASIO.
 
 ## Features
 
 - **WaveBench MCP Server:** Integrated Model Context Protocol server over `stdio` JSON-RPC 2.0 with 11 production tools (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `play_project`, `get_project_summary`, `list_instruments`, `render_instrument_clip`).
 - **VST3 Instruments (VSTi) & Offline Rendering:** Scan installed VST3 instruments, audition patterns/notes in real time, and render MIDI/patterns offline into audio clips or multitrack tracks.
-- **Native Audio Codecs:** Pre-bundled 64-bit native codecs for MP3 (LAME), Ogg Vorbis, FLAC, Opus, and libsndfile.
+- **Audio Formats & Codecs:** WAV import/export in the portable release (`BetaProfile`); source builds additionally include MP3 (LAME), Ogg Vorbis, FLAC, Opus, and `libsndfile` via NuGet.
 - **UNC Path Support:** Load and save projects directly from SMB/NAS network shares (`\\server\share\...`).
 - Versioned `.wbproj` multitrack projects with atomic saves, source hashes,
   durable assets for edited/recorded audio and local recovery generations.
@@ -58,7 +73,8 @@ The previous engine remains the default and a manual fallback. Failed inserts ar
 
 - Full hardware acceptance is pending; short tests do not establish long-session reliability across all audio interfaces.
 - In the experimental prepared multitrack playback mode, clip or effect changes rerender all occupied tracks into temporary WAV files; long projects can take minutes and substantial disk space.
-- Standard RIFF/WAV size limits (~4 GB) apply; RF64 and WASAPI Exclusive capture are not supported. (Building with `-p:BetaProfile=true` additionally disables ASIO and excludes bundled compressed-audio codecs.)
+- Standard RIFF/WAV size limits (~4 GB) apply; RF64 and WASAPI Exclusive capture are not supported.
+- **Portable release scope (`-p:BetaProfile=true`):** The public GitHub ZIP supports WAV and WASAPI only (no MP3/FLAC/OGG/Opus and no ASIO, and these cannot be enabled by adding DLLs). Build from source without `BetaProfile=true` to enable compressed formats and ASIO.
 - VST3 plugins run in-process and can hang or crash the application; not every VST3 plugin is compatible or deterministic.
 - The built-in peak clipper is a frame-by-frame hard clipper, not a lookahead limiter. BPM hints in sample scanning come from filenames, not audio signal beat detection.
 - Startup time, RAM usage, acoustic latency and glitch-free playback are not guaranteed.
