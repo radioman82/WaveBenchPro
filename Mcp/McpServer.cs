@@ -246,12 +246,26 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "list_instruments",
-                            description = "Liefert alle installierten und gescannten VST3-Instrumente aus dem WaveBench-Katalog.",
+                            description = "Liefert alle installierten und gescannten VST3-Instrumente aus dem WaveBench-Katalog inklusive Rollenhinweisen (z. B. Synth, Keys, Drums/Percussion, Multi).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    filter = new { type = "string", description = "Optionaler Filter fuer Name oder Hersteller" }
+                                    filter = new { type = "string", description = "Optionaler Filter fuer Name oder Hersteller" },
+                                    role = new { type = "string", description = "Optionaler Rollenfilter (z. B. 'Drums', 'Synth', 'Keys', 'Multi')" }
                                 }
+                            }
+                        },
+                        new {
+                            name = "get_instrument_details",
+                            description = "Untersucht ein VST3-Instrument im Detail und liefert verfuegbare Programme/Presets (inkl. Drum-Kit-Hinweisen) sowie steuerbare Parameter.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    instrument_name = new { type = "string", description = "Name oder Teilname des VST3-Instruments" },
+                                    parameter_filter = new { type = "string", description = "Optionaler Filter fuer Parameternamen (z. B. 'Cutoff', 'Resonance', 'Drum')" },
+                                    max_parameters = new { type = "integer", description = "Maximale Anzahl zurueckgegebener Parameter (Standard: 64)", @default = 64 }
+                                },
+                                required = new[] { "instrument_name" }
                             }
                         },
                         new {
@@ -284,7 +298,23 @@ namespace WaveBench.Mcp
                                     track_name = new { type = "string", description = "Name der neuen Multitrack-Spur (optional)" },
                                     start_bar = new { type = "number", description = "Taktposition in der Multitrack-Ansicht, 1-basiert (Standard: 1.0)", @default = 1.0 },
                                     insert_into_project = new { type = "boolean", description = "Direkt als neue Spur/Clip in das Projekt einfuegen (Standard: true)", @default = true },
-                                    output_wav_path = new { type = "string", description = "Optionaler individueller Speicherpfad fuer die WAV-Datei" }
+                                    output_wav_path = new { type = "string", description = "Optionaler individueller Speicherpfad fuer die WAV-Datei" },
+                                    program_index = new { type = "integer", description = "Optionaler 0-basierter VST3-Programm-/Preset-Index (falls vom Plugin unterstuetzt)" },
+                                    program_name = new { type = "string", description = "Optionaler Programm-/Preset-Name (Teilstring-Suche in ProgramLists)" },
+                                    preset_path = new { type = "string", description = "Optionaler Pfad zu einer .vstpreset-Datei" },
+                                    parameters = new {
+                                        type = "array",
+                                        description = "Optionale Parameter-Werte (0.0 bis 1.0) vor dem Rendern",
+                                        items = new {
+                                            type = "object",
+                                            properties = new {
+                                                id = new { type = "integer", description = "Parameter-ID" },
+                                                name = new { type = "string", description = "Parameter-Titel (Teilstring)" },
+                                                value = new { type = "number", description = "Normierter Wert (0.0 bis 1.0)" }
+                                            },
+                                            required = new[] { "value" }
+                                        }
+                                    }
                                 },
                                 required = new[] { "instrument_name" }
                             }
@@ -486,6 +516,7 @@ namespace WaveBench.Mcp
                     "play_project" => ToolPlayProject(call.Arguments),
                     "get_project_summary" => ToolGetProjectSummary(),
                     "list_instruments" => ToolListInstruments(call.Arguments),
+                    "get_instrument_details" => ToolGetInstrumentDetails(call.Arguments),
                     "render_instrument_clip" => await ToolRenderInstrumentClip(call.Arguments),
                     "open_project" => await ToolOpenProject(call.Arguments),
                     "update_track" => ToolUpdateTrack(call.Arguments),
@@ -796,9 +827,34 @@ namespace WaveBench.Mcp
             return McpContent(JsonSerializer.Serialize(summary, _jsonOptions));
         }
 
+        private static (string[] RoleHints, bool SupportsDrumsOrPercussion) ClassifyInstrumentRoles(Vst3InstrumentDescriptor i)
+        {
+            var text = $"{i.Name} {i.SubCategories}".ToLowerInvariant();
+            var roles = new List<string>();
+            bool hasDrums = text.Contains("drum") || text.Contains("perc") || text.Contains("kit") ||
+                            text.Contains("808") || text.Contains("909") || text.Contains("beat") ||
+                            text.Contains("rhythm") || text.Contains("groove") || text.Contains("sampler");
+            if (hasDrums) roles.Add("Drums/Percussion");
+            if (text.Contains("sampler") || text.Contains("multi") || text.Contains("lab") || text.Contains("pigments") || text.Contains("kontakt") || text.Contains("halion"))
+            {
+                roles.Add("Multi/Workstation");
+                hasDrums = true;
+            }
+            if (text.Contains("piano") || text.Contains("organ") || text.Contains("wurli") || text.Contains("clav") || text.Contains("stage") || text.Contains("b-3") || text.Contains("vox") || text.Contains("farfisa"))
+                roles.Add("Keys");
+            if (text.Contains("bass") || text.Contains("mini") || text.Contains("303") || text.Contains("sub"))
+                roles.Add("Bass/Lead");
+            if (text.Contains("pad") || text.Contains("solina") || text.Contains("string") || text.Contains("mellotron") || text.Contains("jup") || text.Contains("prophet") || text.Contains("matrix") || text.Contains("cs-80"))
+                roles.Add("Pad/PolySynth");
+            if (text.Contains("synth") || roles.Count == 0)
+                roles.Add("Synth");
+            return (roles.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), hasDrums);
+        }
+
         private object ToolListInstruments(JsonElement args)
         {
             var filter = args.TryGetProperty("filter", out var f) ? f.GetString() : null;
+            var roleFilter = args.TryGetProperty("role", out var rf) ? rf.GetString() : null;
             var cached = Vst3InstrumentCatalog.LoadCache();
             if (!string.IsNullOrWhiteSpace(filter))
             {
@@ -807,21 +863,92 @@ namespace WaveBench.Mcp
                                            i.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
             }
 
-            var items = cached.Select(i => new
+            var items = cached.Select(i =>
             {
-                name = i.Name,
-                vendor = i.Vendor,
-                displayName = i.DisplayName,
-                path = i.Path,
-                classId = i.ClassInfo.ClassId,
-                subCategories = i.SubCategories
-            }).ToList();
+                var (roles, hasDrums) = ClassifyInstrumentRoles(i);
+                return new
+                {
+                    name = i.Name,
+                    vendor = i.Vendor,
+                    displayName = i.DisplayName,
+                    path = i.Path,
+                    classId = i.ClassInfo.ClassId,
+                    subCategories = i.SubCategories,
+                    role_hints = roles,
+                    supports_drums_or_percussion = hasDrums
+                };
+            }).Where(item => string.IsNullOrWhiteSpace(roleFilter) ||
+                             item.role_hints.Any(r => r.Contains(roleFilter, StringComparison.OrdinalIgnoreCase))).ToList();
 
             return McpContent(new
             {
                 message = $"Katalog enthaelt {items.Count} VST3-Instrument(e).",
                 count = items.Count,
                 instruments = items
+            });
+        }
+
+        private object ToolGetInstrumentDetails(JsonElement args)
+        {
+            var instName = args.GetProperty("instrument_name").GetString() ?? throw new ArgumentException("instrument_name fehlt");
+            var paramFilter = args.TryGetProperty("parameter_filter", out var pf) ? pf.GetString() : null;
+            int maxParams = args.TryGetProperty("max_parameters", out var mp) ? Math.Clamp(mp.GetInt32(), 1, 256) : 64;
+
+            var cached = Vst3InstrumentCatalog.LoadCache();
+            var descriptor = cached.FirstOrDefault(i => i.Name.Contains(instName, StringComparison.OrdinalIgnoreCase) ||
+                                                        i.DisplayName.Contains(instName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new FileNotFoundException($"Kein VST3-Instrument gefunden, das zu '{instName}' passt.");
+
+            var (roles, hasDrums) = ClassifyInstrumentRoles(descriptor);
+
+            using var module = Vst3Module.Load(descriptor.Path);
+            var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+            using var plugin = module.CreatePlugin(classInfo, 44100, 512);
+
+            var programLists = plugin.ProgramLists.Select(pl => new
+            {
+                id = pl.Id,
+                name = pl.Name,
+                program_count = pl.Programs.Count,
+                programs = pl.Programs.Select((pname, idx) => new { index = idx, name = pname }).Take(128).ToArray(),
+                drum_programs = pl.Programs
+                    .Select((pname, idx) => new { index = idx, name = pname })
+                    .Where(x => x.name.Contains("drum", StringComparison.OrdinalIgnoreCase) ||
+                                x.name.Contains("kit", StringComparison.OrdinalIgnoreCase) ||
+                                x.name.Contains("perc", StringComparison.OrdinalIgnoreCase) ||
+                                x.name.Contains("808", StringComparison.OrdinalIgnoreCase) ||
+                                x.name.Contains("909", StringComparison.OrdinalIgnoreCase))
+                    .Take(32).ToArray()
+            }).ToArray();
+
+            var parameters = plugin.Parameters
+                .Where(p => !p.IsHidden && !p.IsReadOnly)
+                .Where(p => string.IsNullOrWhiteSpace(paramFilter) || p.Title.Contains(paramFilter, StringComparison.OrdinalIgnoreCase))
+                .Take(maxParams)
+                .Select(p => new
+                {
+                    id = p.Id,
+                    title = p.Title,
+                    units = p.Units,
+                    normalized_value = Math.Round(p.NormalizedValue, 4),
+                    display_value = p.DisplayValue
+                }).ToArray();
+
+            return McpContent(new
+            {
+                name = descriptor.Name,
+                vendor = descriptor.Vendor,
+                subCategories = descriptor.SubCategories,
+                role_hints = roles,
+                supports_drums_or_percussion = hasDrums || programLists.Any(pl => pl.drum_programs.Length > 0),
+                is_instrument = plugin.IsInstrument,
+                input_channels = plugin.InputChannelCount,
+                output_channels = plugin.OutputChannelCount,
+                supports_program_change = plugin.SupportsProgramChange,
+                current_program = plugin.CurrentProgram,
+                program_lists = programLists,
+                total_parameters = plugin.Parameters.Count,
+                parameters = parameters
             });
         }
 
@@ -853,6 +980,59 @@ namespace WaveBench.Mcp
             {
                 var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
                 using var plugin = module.CreatePlugin(classInfo, sampleRate, 512);
+
+                if (args.TryGetProperty("preset_path", out var pp) && !string.IsNullOrWhiteSpace(pp.GetString()))
+                {
+                    var presetPath = pp.GetString()!;
+                    if (!File.Exists(presetPath)) throw new FileNotFoundException($"Preset-Datei nicht gefunden: {presetPath}");
+                    plugin.LoadPreset(presetPath);
+                }
+
+                if (args.TryGetProperty("program_index", out var pi) && pi.ValueKind == JsonValueKind.Number)
+                {
+                    plugin.SendProgramChange(pi.GetInt32(), 0);
+                }
+                else if (args.TryGetProperty("program_name", out var pn) && !string.IsNullOrWhiteSpace(pn.GetString()))
+                {
+                    var targetName = pn.GetString()!;
+                    int? matchedIndex = null;
+                    foreach (var pl in plugin.ProgramLists)
+                    {
+                        for (int idx = 0; idx < pl.Programs.Count; idx++)
+                        {
+                            if (pl.Programs[idx].Contains(targetName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                matchedIndex = idx;
+                                break;
+                            }
+                        }
+                        if (matchedIndex.HasValue) break;
+                    }
+                    if (!matchedIndex.HasValue)
+                        throw new KeyNotFoundException($"Kein Programm/Preset '{targetName}' in {descriptor.Name} gefunden.");
+                    plugin.SendProgramChange(matchedIndex.Value, 0);
+                }
+
+                if (args.TryGetProperty("parameters", out var parms) && parms.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var pe in parms.EnumerateArray())
+                    {
+                        double val = Math.Clamp(pe.GetProperty("value").GetDouble(), 0.0, 1.0);
+                        Vst3Parameter? targetParam = null;
+                        if (pe.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.Number)
+                        {
+                            uint id = idEl.GetUInt32();
+                            targetParam = plugin.Parameters.FirstOrDefault(x => x.Id == id);
+                        }
+                        else if (pe.TryGetProperty("name", out var nameEl) && !string.IsNullOrWhiteSpace(nameEl.GetString()))
+                        {
+                            var pname = nameEl.GetString()!;
+                            targetParam = plugin.Parameters.FirstOrDefault(x => x.Title.Contains(pname, StringComparison.OrdinalIgnoreCase));
+                        }
+                        if (targetParam != null && !targetParam.IsReadOnly)
+                            targetParam.NormalizedValue = val;
+                    }
+                }
 
                 if (hasCustomNotes)
                 {

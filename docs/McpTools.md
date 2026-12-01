@@ -1,6 +1,6 @@
-# WaveBench MCP Server – Tool Reference (22 Tools)
+# WaveBench MCP Server – Tool Reference (23 Tools)
 
-WaveBench Pro exposes **22** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe --mcp` or `WaveBench.Mcp.exe`).
+WaveBench Pro exposes **23** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe --mcp` or `WaveBench.Mcp.exe`).
 
 ## Project & Track Management
 - `create_project` — Creates a new multitrack project (`name`, `bpm`, `sample_rate`).
@@ -18,8 +18,9 @@ WaveBench Pro exposes **22** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe 
 - `smart_edit_audio` — Headless smart editor operations (`detect_silence`, `detect_transients`, `auto_slice`, `find_loop_points`, `normalize`, `analyze_tempo_key`).
 
 ## VST3 Instruments, MIDI & Sample Factory
-- `list_instruments` — Lists scanned VST3 instruments from the WaveBench catalog.
-- `render_instrument_clip` — Renders predefined patterns or custom MIDI notes through a VST3 instrument into WAV and optionally inserts it as a track.
+- `list_instruments` — Lists scanned VST3 instruments from the WaveBench catalog with role hints (`Synth`, `Keys`, `Drums/Percussion`, `Multi/Workstation`) and optional `role` filter.
+- `get_instrument_details` — Inspects a VST3 instrument's exposed `ProgramLists` (presets/patches, highlighting drum/kit programs), controllable parameters, and channel/role metadata.
+- `render_instrument_clip` — Renders predefined patterns or custom MIDI notes through a VST3 instrument into WAV (with optional `program_index`, `program_name`, `preset_path`, `parameters`) and optionally inserts it as a track.
 - `import_midi` — Imports a Standard MIDI File (`.mid`) into structured note events.
 - `export_midi` — Exports note events to a Standard MIDI File (`.mid`).
 - `sample_factory_batch` — Runs batch sample generation (`dry_run`, manifests with SHA256, tail handling, and library filtering/indexing).
