@@ -1,6 +1,6 @@
 # WaveBench Pro
 
-WaveBench Pro v0.4.0 führt den **WaveBench MCP-Server** für KI-gestützte Musik- und Audioproduktion ein, bündelt **native Audio-Codecs** (MP3, OGG, FLAC, Opus), unterstützt UNC-Netzwerkpfade (NAS/Shares) und bietet verfeinerte Editing-Workflows. Format 3 erhält Ansichts-/Loop-Zustand und liest Format 2. Speichern ist transaktional und abbrechbar. Details: [Projektformat](docs/ProjectFormat.md).
+WaveBench Pro (`main`) umfasst **VST3-Instrumente (VSTi)** mit Offline-Rendering und Echtzeit-Pattern-Vorhören, den **WaveBench MCP-Server** (11 Produktions-Tools) für KI-gestützte Musik- und Audioproduktion, gebündelte **native Audio-Codecs** (MP3, OGG, FLAC, Opus), UNC-Netzwerkpfade (NAS/Shares) und verfeinerte Editing-Workflows. Format 3 erhält Ansichts-/Loop-Zustand und liest Format 2. Speichern ist transaktional und abbrechbar. Details: [Projektformat](docs/ProjectFormat.md).
 
 [English](README.md) · [Bedienung](docs/UserGuide.md) · [Architektur](docs/Architecture.md)
 
@@ -18,7 +18,8 @@ Das portable ZIP vollständig in einen beschreibbaren Ordner entpacken und **Wav
 
 ## Funktionen
 
-- **WaveBench MCP-Server:** Integrierter Model Context Protocol Server über `stdio` (JSON-RPC 2.0) mit 8 Produktions-Tools (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `get_project_summary`).
+- **WaveBench MCP-Server:** Integrierter Model Context Protocol Server über `stdio` (JSON-RPC 2.0) mit 11 Produktions-Tools (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `play_project`, `get_project_summary`, `list_instruments`, `render_instrument_clip`).
+- **VST3-Instrumente (VSTi) & Offline-Rendering:** Installierte VST3-Instrumente scannen, Pattern/Noten live vorhören und MIDI/Pattern offline als Audioclip oder Mehrspur-Track rendern.
 - **Native Audio-Codecs:** Vorab gebündelte 64-Bit Codecs für MP3 (LAME), Ogg Vorbis, FLAC, Opus und libsndfile.
 - **UNC-Pfad-Unterstützung:** Projekte und Samples direkt von SMB/NAS-Freigaben (`\\server\share\...`) laden und speichern.
 - Auswahl, Ausschneiden, Kopieren, Einfügen, Löschen, Undo/Redo und Auswahl-Schleifen.
@@ -37,6 +38,10 @@ Das portable ZIP vollständig in einen beschreibbaren Ordner entpacken und **Wav
   Details: [Projektformat](docs/ProjectFormat.md).
 
 ![Mehrspuransicht](docs/images/multitrack.png)
+
+![FX-Rack](docs/images/fx-rack.png)
+
+![Spektrogramm](docs/images/spectrogram.png)
 
 ## Experimentelle Wiedergabe
 

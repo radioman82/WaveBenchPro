@@ -1,6 +1,6 @@
 # WaveBench Pro
 
-WaveBench Pro v0.4.0 introduces the **WaveBench MCP Server** for AI-driven music and audio production, bundled **native audio codecs** (MP3, OGG, FLAC, Opus), UNC network storage support, and refined editing workflows. Project format 3 preserves view/loop state and reads format 2. Saves are transactional and cancellable. See [Project format](docs/ProjectFormat.md).
+WaveBench Pro (`main`) includes **VST3 Instruments (VSTi)** with offline rendering and real-time pattern preview, the **WaveBench MCP Server** (11 production tools) for AI-driven music and audio production, bundled **native audio codecs** (MP3, OGG, FLAC, Opus), UNC network storage support, and refined editing workflows. Project format 3 preserves view/loop state and reads format 2. Saves are transactional and cancellable. See [Project format](docs/ProjectFormat.md).
 
 [Deutsch](README.de.md) · [User guide](docs/UserGuide.md) · [Architecture](docs/Architecture.md)
 

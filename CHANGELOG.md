@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (main) — VST3 Instruments (VSTi) & 11 MCP Tools
+
+- **VST3 Instruments (VSTi):** Added VST3 instrument catalog (`Vst3InstrumentCatalog`), scan explorer, instrument dialog with native GUI / rotary parameter controls, real-time pattern sequencer preview (`Vst3PatternSequencerProvider`), drag-and-drop into multitrack, and offline rendering (`Vst3OfflineRenderer`).
+- **WaveBench MCP Server (11 Tools):** Added `play_project`, `list_instruments`, and `render_instrument_clip` (supports predefined patterns and custom MIDI notes, BPM timing, and direct multitrack insertion).
+- **UI & Playback Polish:** Initial zoom-to-fit, smooth EditView cursor/meter, BPM tempo sync, and measure-aligned loop playback.
+- **Test Coverage:** 376 automated unit tests passing (367 in `WellenEditor.Tests` + 9 in `WaveBench.Mcp.Tests`).
+
 ## 0.4.0 — 2026-11-29
 
 - **WaveBench MCP Server:** Integrated Model Context Protocol server (`WaveBench.Mcp.exe`) over `stdio` (JSON-RPC 2.0) exposing 8 tools for AI agents (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `get_project_summary`).
