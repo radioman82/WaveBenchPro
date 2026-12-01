@@ -6,4 +6,4 @@ Keep private audio, plugins, logs, SDKs and generated files out of commits. Use 
 
 Keep blocking IO, plugin calls and unbounded waits out of device callbacks. Render equivalence, loop behavior, ownership and length changes are user-visible.
 
-**Licensing is undecided.** The owner must establish contribution/reuse terms before third-party code contributions can be accepted. Do not assume an open-source license or rights to someone else's samples/plugins. There is no promised response schedule.
+The project's own code is licensed under the [MIT License](LICENSE). Third-party components retain their own licenses. Do not assume rights to someone else's samples/plugins. There is no promised response schedule.

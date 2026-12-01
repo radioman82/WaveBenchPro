@@ -38,8 +38,8 @@
   {
     "file": "sndfile.dll",
     "package": "org.sndfile.runtime.win-x64/1.2.2",
-    "bytes": 560640,
-    "sha256": "0474d7171cbba77891f9c98f0356187ba291b204d422578216eca160c8813429"
+    "bytes": 560684,
+    "sha256": "cbdf95ad84092068f57175a6854dabc8c8327acdb43e789efd3ec31dbf780a30"
   },
   {
     "file": "syn123.dll",
@@ -64,12 +64,6 @@
     "package": "org.sndfile.runtime.win-x64/1.2.2",
     "bytes": 36864,
     "sha256": "2770c504b2eb2fc121e485b0e567b041b6b8460d33d2b1ae1b6a999682ffdc48"
-  },
-  {
-    "file": "libmp3lame.32.dll",
-    "package": "NAudio.Lame/2.1.0",
-    "bytes": 697344,
-    "sha256": "91d3c0cc833265066c51408d940faaf76c5b8fc5bda854540a9cc6c88b1d1f20"
   },
   {
     "file": "libmp3lame.64.dll",

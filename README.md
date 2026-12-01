@@ -10,9 +10,9 @@ A Windows audio editor and multitrack sequencer with AI MCP integration. Built w
 
 ## Download and start
 
-The **v0.4.0** release is available as a self-contained portable package. See [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
+The **v0.4.1** release is available as a self-contained portable package. See [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
 
-Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.exe** (GUI) or **WaveBench.Mcp.exe** (MCP Server). Keep companion native DLLs and license notices together. The self-contained package includes the .NET runtime; users do not need the .NET SDK. Builds are currently unsigned.
+Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.exe** (GUI) or **`WaveBenchPro.exe --mcp`** (MCP Server over `stdio`). Keep companion native DLLs and license notices together. The self-contained package includes the .NET runtime; users do not need the .NET SDK. Builds are currently unsigned.
 
 **Platform:** Windows 11 x64 with a working WASAPI audio device. Disk and memory needs depend on the material/effects; multitrack preparation can use shared disk cache.
 
@@ -81,4 +81,4 @@ The package script uses a fresh ignored output directory. [Build details](docs/A
 
 Report reproducible problems through [Issues](https://github.com/radioman82/WaveBenchPro/issues). Include version, Windows/audio device, steps and a synthetic example where possible; omit private paths/recordings. No response time is guaranteed.
 
-The project's own code is available under the [MIT License](LICENSE). Third-party components have their own license terms. See [license status](docs/LicenseStatus.md) and [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md) for outstanding package checks. The beta draft is not approved for redistribution.
+The project's own code is available under the [MIT License](LICENSE). Third-party components have their own license terms. See [license status](docs/LicenseStatus.md) and [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md) for third-party notices and package checks.

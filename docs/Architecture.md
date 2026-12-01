@@ -42,7 +42,7 @@ Stable endpoint IDs/driver names and modes persist independently for input/outpu
 
 ## Build and packaging
 
-Version: v0.4.0. global.json pins the SDK; packages.lock.json pins application dependency resolution.
+Version: v0.4.1. global.json pins the SDK; packages.lock.json pins application dependency resolution.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Portable.ps1
@@ -54,4 +54,4 @@ Deterministic compiler paths are enabled. This is a repeatable procedure, not a 
 
 Tests include simulated failures. Benchmarks are separate; playback/device-check modes really use audio hardware. Short success does not establish long-session reliability.
 
-RF64, project persistence and native plugin isolation are not included. The current hardware migration is unreleased; beta.2 draft binaries and version fields remain unchanged pending owner approval.
+RF64 and out-of-process native plugin isolation are not included.
