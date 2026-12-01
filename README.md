@@ -42,6 +42,8 @@ Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.ex
 
 ![FX Rack](docs/images/fx-rack.png)
 
+![VST3 Instruments (VSTi)](docs/images/vsti-organizer.png)
+
 ![Spectrogram](docs/images/spectrogram.png)
 
 ## Experimental playback

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (main) — VST3 Instruments (VSTi) & 11 MCP Tools
+## 0.4.1 — 2026-12-01 — VST3 Instruments (VSTi) & 11 MCP Tools
 
 - **VST3 Instruments (VSTi):** Added VST3 instrument catalog (`Vst3InstrumentCatalog`), scan explorer, instrument dialog with native GUI / rotary parameter controls, real-time pattern sequencer preview (`Vst3PatternSequencerProvider`), drag-and-drop into multitrack, and offline rendering (`Vst3OfflineRenderer`).
 - **WaveBench MCP Server (11 Tools):** Added `play_project`, `list_instruments`, and `render_instrument_clip` (supports predefined patterns and custom MIDI notes, BPM timing, and direct multitrack insertion).

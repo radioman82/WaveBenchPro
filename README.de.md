@@ -41,6 +41,8 @@ Das portable ZIP vollständig in einen beschreibbaren Ordner entpacken und **Wav
 
 ![FX-Rack](docs/images/fx-rack.png)
 
+![VST3-Instrumente (VSTi)](docs/images/vsti-organizer.png)
+
 ![Spektrogramm](docs/images/spectrogram.png)
 
 ## Experimentelle Wiedergabe
