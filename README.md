@@ -10,7 +10,7 @@ A Windows audio editor and multitrack sequencer with AI MCP integration. Built w
 
 ## Download and start
 
-The **v0.4.1** release is available as a self-contained portable package. See [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
+The **v0.5.0** release is available as a self-contained portable package. See [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) and the [MCP Tool Reference (22 Tools)](docs/McpTools.md).
 
 Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.exe** (GUI) or **`WaveBenchPro.exe --mcp`** (MCP Server over `stdio`). The self-contained package includes the .NET runtime; users do not need the .NET SDK. Builds are currently unsigned.
 

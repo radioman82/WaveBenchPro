@@ -1,0 +1,33 @@
+# WaveBench MCP Server – Tool Reference (22 Tools)
+
+WaveBench Pro exposes **22** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe --mcp` or `WaveBench.Mcp.exe`).
+
+## Project & Track Management
+- `create_project` — Creates a new multitrack project (`name`, `bpm`, `sample_rate`).
+- `open_project` — Opens an existing `.wbproj` project file.
+- `save_project` — Saves the active project as `.wbproj` (reference or portable mode).
+- `get_project_summary` — Returns JSON summary of BPM, sample rate, tracks, clips, and effects.
+- `checkpoint_project` — Creates, lists, or restores transactional in-memory project checkpoints (`create`, `list`, `restore`, `undo`).
+- `add_track` — Adds a new audio track (`name`, `gain`, `pan`).
+- `update_track` — Updates track properties (`gain`, `pan`, `muted`, `solo`, `name`) or removes a track.
+- `set_track_effects` — Configures native track effect chain (`Gain`, `Equalizer`, `Compressor`, `HighPass`, `LowPass`, `Limiter`).
+
+## Clip & Audio Editing
+- `add_clip` — Places an audio clip bar-aligned onto a track with optional `auto_bpm_sync`.
+- `edit_clip` — Moves, trims, splits, duplicates, replaces, or removes a clip by `clip_id`.
+- `smart_edit_audio` — Headless smart editor operations (`detect_silence`, `detect_transients`, `auto_slice`, `find_loop_points`, `normalize`, `analyze_tempo_key`).
+
+## VST3 Instruments, MIDI & Sample Factory
+- `list_instruments` — Lists scanned VST3 instruments from the WaveBench catalog.
+- `render_instrument_clip` — Renders predefined patterns or custom MIDI notes through a VST3 instrument into WAV and optionally inserts it as a track.
+- `import_midi` — Imports a Standard MIDI File (`.mid`) into structured note events.
+- `export_midi` — Exports note events to a Standard MIDI File (`.mid`).
+- `sample_factory_batch` — Runs batch sample generation (`dry_run`, manifests with SHA256, tail handling, and library filtering/indexing).
+
+## Analysis, Mixing, Playback & Knowledge
+- `scan_samples` — Scans a directory for audio files and metadata (duration, BPM hint, sample rate).
+- `analyze_audio` — Technical audio analysis (peak dBFS, RMS dBFS, clipping count, spectral bands/centroid, stereo correlation, tempo estimate with confidence).
+- `render_mixdown` — Renders the active multitrack project offline to 32-bit float stereo WAV.
+- `play_project` — Starts or stops playback in GUI foreground mode.
+- `get_music_skill` — Loads external genre or production Markdown skills from `skills/music/` (e.g. `italo-disco`, `schlager-discofox`, `synthwave`, `pop`, `house`, `techno`, `hip-hop`, `sound-design-drums`, `arrangement-mixing`).
+- `evaluate_mix_quality` — Evaluates a rendered mixdown against technical thresholds and generates a structured quality-control report.

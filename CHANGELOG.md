@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2026-12-01 — Complete P1–P4 Roadmap, 22 MCP Tools & External Music Skills
+
+- **22 MCP Tools (`docs/McpTools.md`):** Added iterative composition & editing tools (`open_project`, `update_track`, `edit_clip`, `checkpoint_project`), Standard MIDI File import/export (`import_midi`, `export_midi`), technical audio analysis (`analyze_audio`), smart audio editing (`smart_edit_audio`), batch sample generation (`sample_factory_batch`), external music skill loading (`get_music_skill`), and mix quality evaluation (`evaluate_mix_quality`).
+- **VSTi / MIDI Persistence (`MidiFileCodec` & `ProjectFileFormat`):** Persisted MIDI patterns, custom notes, and BPM alongside rendered audio in `.wbproj` projects.
+- **Sample Factory (`SampleFactory`):** Batch rendering with dry-run planning, tail handling, SHA256 manifests, and library filtering/indexing.
+- **Smart Audio Editor (`SmartAudioEditor`):** Headless silence/transient detection, auto-slicing, loop point finding, normalization, and tempo/key estimation with confidence.
+- **External Music Skills (`skills/music/`):** Added genre and production Markdown skills (`italo-disco`, `schlager-discofox`, `synthwave`, `pop`, `house`, `techno`, `hip-hop`, `sound-design-drums`, `arrangement-mixing`).
+- **Test Coverage:** 385 automated unit tests passing (374 in `WellenEditor.Tests` + 11 in `WaveBench.Mcp.Tests`, including automatic MCP schema/documentation sync check).
+
 ## 0.4.1 — 2026-12-01 — VST3 Instruments (VSTi) & 11 MCP Tools
 
 - **VST3 Instruments (VSTi):** Added VST3 instrument catalog (`Vst3InstrumentCatalog`), scan explorer, instrument dialog with native GUI / rotary parameter controls, real-time pattern sequencer preview (`Vst3PatternSequencerProvider`), drag-and-drop into multitrack, and offline rendering (`Vst3OfflineRenderer`).

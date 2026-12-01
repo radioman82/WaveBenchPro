@@ -295,5 +295,23 @@ namespace WaveBench.Mcp.Tests
             using var skill = await ToolAsync(server, "get_music_skill", new { skill = "italo-disco" });
             Assert.False(IsError(skill.RootElement));
         }
+
+        [Fact]
+        public async Task ToolsListMatchesDocumentation()
+        {
+            var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+            var docPath = Path.Combine(repoRoot, "docs", "McpTools.md");
+            Assert.True(File.Exists(docPath), $"Missing {docPath}");
+            var doc = File.ReadAllText(docPath);
+
+            using var server = new McpServer();
+            using var listDoc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":\"doc-1\",\"method\":\"tools/list\"}");
+            var tools = listDoc.RootElement.GetProperty("result").GetProperty("tools");
+            foreach (var tool in tools.EnumerateArray())
+            {
+                var name = tool.GetProperty("name").GetString()!;
+                Assert.Contains($"`{name}`", doc, StringComparison.Ordinal);
+            }
+        }
     }
 }

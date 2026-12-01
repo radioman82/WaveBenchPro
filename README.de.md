@@ -10,7 +10,7 @@ Windows-Audioeditor und Mehrspur-Sequenzer mit integrierter KI-MCP-Schnittstelle
 
 ## Download und Start
 
-Das Release **v0.4.1** steht als portables Paket bereit. Siehe [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
+Das Release **v0.5.0** steht als portables Paket bereit. Siehe [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) und die [MCP-Tool-Referenz (22 Tools)](docs/McpTools.md).
 
 Das portable ZIP vollständig in einen beschreibbaren Ordner entpacken und **WaveBenchPro.exe** (GUI) oder **`WaveBenchPro.exe --mcp`** (MCP-Server über `stdio`) starten. Die .NET-Laufzeit ist enthalten; zum Start wird kein SDK benötigt. Die Builds sind derzeit nicht signiert.
 
