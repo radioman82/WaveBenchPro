@@ -1,6 +1,7 @@
 param(
     [string]$Dotnet = "dotnet",
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [string]$ReleaseStatus = "draft-pending-acceptance"
 )
 $ErrorActionPreference = "Stop"
 function Get-Sha256([string]$Path) {
@@ -47,7 +48,7 @@ $buildInfo = [ordered]@{
     sdk = (& $Dotnet --version).Trim()
     build_utc = [DateTime]::UtcNow.ToString("o")
     signed = $false
-    release_status = "draft-pending-acceptance-and-licensing"
+    release_status = $ReleaseStatus
 }
 $buildInfo | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $publish "BUILD.json") -Encoding UTF8
 Add-Type -AssemblyName System.IO.Compression.FileSystem
