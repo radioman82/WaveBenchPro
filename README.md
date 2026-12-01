@@ -18,7 +18,8 @@ Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.ex
 
 ## Features
 
-- **WaveBench MCP Server:** Integrated Model Context Protocol server over `stdio` JSON-RPC 2.0 with 8 production tools (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `get_project_summary`).
+- **WaveBench MCP Server:** Integrated Model Context Protocol server over `stdio` JSON-RPC 2.0 with 11 production tools (`scan_samples`, `create_project`, `add_track`, `add_clip`, `set_track_effects`, `save_project`, `render_mixdown`, `play_project`, `get_project_summary`, `list_instruments`, `render_instrument_clip`).
+- **VST3 Instruments (VSTi) & Offline Rendering:** Scan installed VST3 instruments, audition patterns/notes in real time, and render MIDI/patterns offline into audio clips or multitrack tracks.
 - **Native Audio Codecs:** Pre-bundled 64-bit native codecs for MP3 (LAME), Ogg Vorbis, FLAC, Opus, and libsndfile.
 - **UNC Path Support:** Load and save projects directly from SMB/NAS network shares (`\\server\share\...`).
 - Versioned `.wbproj` multitrack projects with atomic saves, source hashes,
@@ -38,6 +39,10 @@ Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.ex
 - Track native/VST3 inserts, movable selection loops and block-based WAV mixdown.
 
 ![Multitrack workspace](docs/images/multitrack.png)
+
+![FX Rack](docs/images/fx-rack.png)
+
+![Spectrogram](docs/images/spectrogram.png)
 
 ## Experimental playback
 
