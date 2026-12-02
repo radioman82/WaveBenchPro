@@ -56,6 +56,7 @@ internal sealed class VstPluginDialog : Window
     private readonly bool isEditingTrack;
     private readonly InstrumentPattern? initialPattern;
     private readonly string? initialCustomNotes;
+    private readonly Vst3MultiOutRenderer.MultiOutInfo? multiOutInfo;
 
     public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100, double projectBpm = 120.0,
         byte[]? existingState = null, InstrumentPattern? initialPattern = null, string? initialCustomNotes = null, double? initialBpm = null, bool isEditingTrack = false)
@@ -103,7 +104,15 @@ internal sealed class VstPluginDialog : Window
         }
         catch (Exception ex)
         {
-            LoadErrorText = BuildErrorText(ex, descriptor);
+            if (descriptor is Vst3InstrumentDescriptor && Vst3MultiOutRenderer.IsMultiOutBusError(ex))
+            {
+                try { multiOutInfo = Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId); }
+                catch { LoadErrorText = BuildErrorText(ex, descriptor); }
+            }
+            else
+            {
+                LoadErrorText = BuildErrorText(ex, descriptor);
+            }
             try { plugin?.Dispose(); } catch { }
             plugin = null; view = null; module = null;
         }
@@ -228,7 +237,12 @@ internal sealed class VstPluginDialog : Window
 
         var screenW = SystemParameters.WorkArea.Width;
         var screenH = SystemParameters.WorkArea.Height;
-        if (view != null)
+        if (multiOutInfo != null)
+        {
+            Width = Math.Min(screenW * 0.85, 960);
+            Height = Math.Min(screenH * 0.85, 340);
+        }
+        else if (view != null)
         {
             var vSize = view.GetSize();
             Width = Math.Min(screenW * 0.95, Math.Max(840, vSize.Width * scale + 40));
@@ -292,6 +306,29 @@ internal sealed class VstPluginDialog : Window
             Grid.SetColumn(hostScroll, 0);
             mainGrid.Children.Add(hostScroll);
         }
+        else if (multiOutInfo != null)
+        {
+            mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var infoCard = new Border
+            {
+                Margin = new Thickness(18),
+                Padding = new Thickness(16),
+                Background = new SolidColorBrush(Color.FromRgb(15, 23, 42)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Child = new TextBlock
+                {
+                    Text = $"Multi-Output-Bus VST3-Instrument erkannt ({multiOutInfo.AudioOutputBuses} Ausgangsbusse: {string.Join(", ", multiOutInfo.BusNames.Take(6))}{(multiOutInfo.BusNames.Count > 6 ? ", …" : "")}).\n\n" +
+                           "Live-GUI & Live-Vorhören werden für Multi-Out-Plugins im Standard-Host noch nicht eingebettet, aber Offline-Rendering & Multitrack-Einfügen über die obere Toolbar sind aktiv.",
+                    Foreground = Brushes.White,
+                    FontSize = 13,
+                    TextWrapping = TextWrapping.Wrap
+                }
+            };
+            Grid.SetColumn(infoCard, 0);
+            mainGrid.Children.Add(infoCard);
+        }
         else
         {
             // Nur wenn das Plugin keine native Oberfläche besitzt: Drehregler-Sektion rechts anzeigen
@@ -339,7 +376,7 @@ internal sealed class VstPluginDialog : Window
         }
 
         // Toolbar-Steuerelemente
-        if (isInstrument && plugin != null)
+        if (isInstrument && (plugin != null || multiOutInfo != null))
         {
             var patternLabel = new TextBlock
             {
@@ -606,6 +643,12 @@ internal sealed class VstPluginDialog : Window
             }
 
             toggleLivePreviewAction = ToggleLivePreview;
+            if (plugin == null)
+            {
+                liveBtn.IsEnabled = false;
+                liveBtn.Opacity = 0.45;
+                liveBtn.ToolTip = "Live-Vorhören ist für Multi-Out-Bus-Plugins deaktiviert; bitte direkt rendern oder als Multitrack-Spur einfügen.";
+            }
             liveBtn.Click += (_, _) => ToggleLivePreview();
 
             patternCombo.SelectionChanged += (_, _) =>
@@ -643,6 +686,24 @@ internal sealed class VstPluginDialog : Window
                 BorderBrush = new SolidColorBrush(Color.FromRgb(96, 165, 250)),
                 ToolTip = isEditingTrack ? "Rendert das Muster und aktualisiert den Clip der bestehenden Spur in Multitrack View." : "Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View."
             };
+            float[] RenderInstrumentSelection(InstrumentPattern pat)
+            {
+                if (plugin != null)
+                {
+                    if (pat == InstrumentPattern.CustomNotes)
+                    {
+                        var notes = Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var duration);
+                        return Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, duration);
+                    }
+                    return Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat, currentBpm);
+                }
+
+                var targetNotes = pat == InstrumentPattern.CustomNotes
+                    ? Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var dur)
+                    : Vst3OfflineRenderer.GetPatternNotes(pat, currentBpm, out dur);
+                return Vst3MultiOutRenderer.RenderNotes(descriptor.Path, descriptor.ClassInfo.ClassId, sampleRate, currentBpm, targetNotes, dur + 1.0f);
+            }
+
             multitrackBtn.Click += (_, _) =>
             {
                 try
@@ -655,21 +716,12 @@ internal sealed class VstPluginDialog : Window
                     SelectedPattern = pat;
                     SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
-                    float[] samples;
-                    if (pat == InstrumentPattern.CustomNotes)
-                    {
-                        var notes = Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var duration);
-                        samples = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, duration);
-                    }
-                    else
-                    {
-                        samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat, currentBpm);
-                    }
+                    var samples = RenderInstrumentSelection(pat);
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = !isEditingTrack;
                     UpdateExistingTrack = isEditingTrack;
-                    ResultState = plugin.SaveState() ?? currentState ?? initialState;
+                    ResultState = plugin?.SaveState() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
                 }
@@ -705,21 +757,12 @@ internal sealed class VstPluginDialog : Window
                     SelectedPattern = pat;
                     SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
-                    float[] samples;
-                    if (pat == InstrumentPattern.CustomNotes)
-                    {
-                        var notes = Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var duration);
-                        samples = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, duration);
-                    }
-                    else
-                    {
-                        samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat, currentBpm);
-                    }
+                    var samples = RenderInstrumentSelection(pat);
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = false;
                     UpdateExistingTrack = false;
-                    ResultState = plugin.SaveState() ?? currentState ?? initialState;
+                    ResultState = plugin?.SaveState() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
                 }

@@ -901,55 +901,74 @@ namespace WaveBench.Mcp
 
             var (roles, hasDrums) = ClassifyInstrumentRoles(descriptor);
 
-            using var module = Vst3Module.Load(descriptor.Path);
-            var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-            using var plugin = module.CreatePlugin(classInfo, 44100, 512);
-
-            var programLists = plugin.ProgramLists.Select(pl => new
+            try
             {
-                id = pl.Id,
-                name = pl.Name,
-                program_count = pl.Programs.Count,
-                programs = pl.Programs.Select((pname, idx) => new { index = idx, name = pname }).Take(128).ToArray(),
-                drum_programs = pl.Programs
-                    .Select((pname, idx) => new { index = idx, name = pname })
-                    .Where(x => x.name.Contains("drum", StringComparison.OrdinalIgnoreCase) ||
-                                x.name.Contains("kit", StringComparison.OrdinalIgnoreCase) ||
-                                x.name.Contains("perc", StringComparison.OrdinalIgnoreCase) ||
-                                x.name.Contains("808", StringComparison.OrdinalIgnoreCase) ||
-                                x.name.Contains("909", StringComparison.OrdinalIgnoreCase))
-                    .Take(32).ToArray()
-            }).ToArray();
+                using var module = Vst3Module.Load(descriptor.Path);
+                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                using var plugin = module.CreatePlugin(classInfo, 44100, 512);
 
-            var parameters = plugin.Parameters
-                .Where(p => !p.IsHidden && !p.IsReadOnly)
-                .Where(p => string.IsNullOrWhiteSpace(paramFilter) || p.Title.Contains(paramFilter, StringComparison.OrdinalIgnoreCase))
-                .Take(maxParams)
-                .Select(p => new
+                var programLists = plugin.ProgramLists.Select(pl => new
                 {
-                    id = p.Id,
-                    title = p.Title,
-                    units = p.Units,
-                    normalized_value = Math.Round(p.NormalizedValue, 4),
-                    display_value = p.DisplayValue
+                    id = pl.Id,
+                    name = pl.Name,
+                    program_count = pl.Programs.Count,
+                    programs = pl.Programs.Select((pname, idx) => new { index = idx, name = pname }).Take(128).ToArray(),
+                    drum_programs = pl.Programs
+                        .Select((pname, idx) => new { index = idx, name = pname })
+                        .Where(x => x.name.Contains("drum", StringComparison.OrdinalIgnoreCase) ||
+                                    x.name.Contains("kit", StringComparison.OrdinalIgnoreCase) ||
+                                    x.name.Contains("perc", StringComparison.OrdinalIgnoreCase) ||
+                                    x.name.Contains("808", StringComparison.OrdinalIgnoreCase) ||
+                                    x.name.Contains("909", StringComparison.OrdinalIgnoreCase))
+                        .Take(32).ToArray()
                 }).ToArray();
 
-            return McpContent(new
+                var parameters = plugin.Parameters
+                    .Where(p => !p.IsHidden && !p.IsReadOnly)
+                    .Where(p => string.IsNullOrWhiteSpace(paramFilter) || p.Title.Contains(paramFilter, StringComparison.OrdinalIgnoreCase))
+                    .Take(maxParams)
+                    .Select(p => new
+                    {
+                        id = p.Id,
+                        title = p.Title,
+                        units = p.Units,
+                        normalized_value = Math.Round(p.NormalizedValue, 4),
+                        display_value = p.DisplayValue
+                    }).ToArray();
+
+                return McpContent(new
+                {
+                    name = descriptor.Name,
+                    vendor = descriptor.Vendor,
+                    subCategories = descriptor.SubCategories,
+                    role_hints = roles,
+                    supports_drums_or_percussion = hasDrums || programLists.Any(pl => pl.drum_programs.Length > 0),
+                    is_instrument = plugin.IsInstrument,
+                    input_channels = plugin.InputChannelCount,
+                    output_channels = plugin.OutputChannelCount,
+                    supports_program_change = plugin.SupportsProgramChange,
+                    current_program = plugin.CurrentProgram,
+                    program_lists = programLists,
+                    total_parameters = plugin.Parameters.Count,
+                    parameters = parameters
+                });
+            }
+            catch (Exception ex) when (Vst3MultiOutRenderer.IsMultiOutBusError(ex))
             {
-                name = descriptor.Name,
-                vendor = descriptor.Vendor,
-                subCategories = descriptor.SubCategories,
-                role_hints = roles,
-                supports_drums_or_percussion = hasDrums || programLists.Any(pl => pl.drum_programs.Length > 0),
-                is_instrument = plugin.IsInstrument,
-                input_channels = plugin.InputChannelCount,
-                output_channels = plugin.OutputChannelCount,
-                supports_program_change = plugin.SupportsProgramChange,
-                current_program = plugin.CurrentProgram,
-                program_lists = programLists,
-                total_parameters = plugin.Parameters.Count,
-                parameters = parameters
-            });
+                var info = Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId);
+                return McpContent(new
+                {
+                    name = descriptor.Name,
+                    vendor = descriptor.Vendor,
+                    subCategories = descriptor.SubCategories,
+                    role_hints = roles,
+                    supports_drums_or_percussion = true,
+                    multi_bus_fallback = true,
+                    audio_output_buses = info.AudioOutputBuses,
+                    event_input_buses = info.EventInputBuses,
+                    bus_names = info.BusNames
+                });
+            }
         }
 
         private async Task<object> ToolRenderInstrumentClip(JsonElement args)
@@ -973,101 +992,148 @@ namespace WaveBench.Mcp
             double secondsPerBeat = 60.0 / bpm;
 
             int sampleRate = _currentProject!.SampleRate > 0 ? _currentProject.SampleRate : 44100;
-            float[] renderedSamples;
-            string patternName;
 
-            using (var module = Vst3Module.Load(descriptor.Path))
+            var presetPath = args.TryGetProperty("preset_path", out var pp) ? pp.GetString() : null;
+            int? programIndex = args.TryGetProperty("program_index", out var pi) && pi.ValueKind == JsonValueKind.Number ? pi.GetInt32() : null;
+            var programName = args.TryGetProperty("program_name", out var pn) ? pn.GetString() : null;
+
+            var paramSettings = new List<(uint? Id, string? Name, double Value)>();
+            if (args.TryGetProperty("parameters", out var parms) && parms.ValueKind == JsonValueKind.Array)
             {
-                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-                using var plugin = module.CreatePlugin(classInfo, sampleRate, 512);
-
-                if (args.TryGetProperty("preset_path", out var pp) && !string.IsNullOrWhiteSpace(pp.GetString()))
+                foreach (var pe in parms.EnumerateArray())
                 {
-                    var presetPath = pp.GetString()!;
-                    if (!File.Exists(presetPath)) throw new FileNotFoundException($"Preset-Datei nicht gefunden: {presetPath}");
-                    plugin.LoadPreset(presetPath);
-                }
-
-                if (args.TryGetProperty("program_index", out var pi) && pi.ValueKind == JsonValueKind.Number)
-                {
-                    plugin.SendProgramChange(pi.GetInt32(), 0);
-                }
-                else if (args.TryGetProperty("program_name", out var pn) && !string.IsNullOrWhiteSpace(pn.GetString()))
-                {
-                    var targetName = pn.GetString()!;
-                    int? matchedIndex = null;
-                    foreach (var pl in plugin.ProgramLists)
-                    {
-                        for (int idx = 0; idx < pl.Programs.Count; idx++)
-                        {
-                            if (pl.Programs[idx].Contains(targetName, StringComparison.OrdinalIgnoreCase))
-                            {
-                                matchedIndex = idx;
-                                break;
-                            }
-                        }
-                        if (matchedIndex.HasValue) break;
-                    }
-                    if (!matchedIndex.HasValue)
-                        throw new KeyNotFoundException($"Kein Programm/Preset '{targetName}' in {descriptor.Name} gefunden.");
-                    plugin.SendProgramChange(matchedIndex.Value, 0);
-                }
-
-                if (args.TryGetProperty("parameters", out var parms) && parms.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var pe in parms.EnumerateArray())
-                    {
-                        double val = Math.Clamp(pe.GetProperty("value").GetDouble(), 0.0, 1.0);
-                        Vst3Parameter? targetParam = null;
-                        if (pe.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.Number)
-                        {
-                            uint id = idEl.GetUInt32();
-                            targetParam = plugin.Parameters.FirstOrDefault(x => x.Id == id);
-                        }
-                        else if (pe.TryGetProperty("name", out var nameEl) && !string.IsNullOrWhiteSpace(nameEl.GetString()))
-                        {
-                            var pname = nameEl.GetString()!;
-                            targetParam = plugin.Parameters.FirstOrDefault(x => x.Title.Contains(pname, StringComparison.OrdinalIgnoreCase));
-                        }
-                        if (targetParam != null && !targetParam.IsReadOnly)
-                            targetParam.NormalizedValue = val;
-                    }
-                }
-
-                if (hasCustomNotes)
-                {
-                    var noteList = new List<MidiNoteEvent>();
-                    double maxEndSeconds = 0;
-                    foreach (var n in notesElem.EnumerateArray())
-                    {
-                        int pitch = n.GetProperty("pitch").GetInt32();
-                        float vel = n.TryGetProperty("velocity", out var v) ? (float)v.GetDouble() : 0.8f;
-                        double startBeat = n.GetProperty("start_beat").GetDouble();
-                        double durBeats = n.TryGetProperty("duration_beats", out var d) ? d.GetDouble() : 1.0;
-                        double startSec = startBeat * secondsPerBeat;
-                        double durSec = durBeats * secondsPerBeat;
-                        noteList.Add(new MidiNoteEvent(pitch, vel, startSec, durSec));
-                        if (startSec + durSec > maxEndSeconds) maxEndSeconds = startSec + durSec;
-                    }
-                    patternName = "CustomMIDI";
-                    renderedSamples = await Task.Run(() => Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, noteList, (float)(maxEndSeconds + 1.0)));
-                }
-                else
-                {
-                    var pattern = patternStr?.ToLowerInvariant() switch
-                    {
-                        "chordcmajor" or "chord" => InstrumentPattern.ChordCMajor,
-                        "chordaminor" => InstrumentPattern.ChordAMinor,
-                        "arpeggio" => InstrumentPattern.Arpeggio120Bpm,
-                        "notec2" or "bass" => InstrumentPattern.NoteC2Bass,
-                        "notec4" => InstrumentPattern.NoteC4High,
-                        "notec3" => InstrumentPattern.NoteC3Mid,
-                        _ => InstrumentPattern.Bassline120Bpm
-                    };
-                    patternName = pattern.ToString();
-                    renderedSamples = await Task.Run(() => Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pattern));
+                    double val = Math.Clamp(pe.GetProperty("value").GetDouble(), 0.0, 1.0);
+                    uint? id = pe.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.Number ? idEl.GetUInt32() : null;
+                    string? pname = pe.TryGetProperty("name", out var nameEl) ? nameEl.GetString() : null;
+                    paramSettings.Add((id, pname, val));
                 }
             }
+
+            List<MidiNoteEvent>? customNoteList = null;
+            double maxEndSeconds = 0;
+            if (hasCustomNotes)
+            {
+                customNoteList = new List<MidiNoteEvent>();
+                foreach (var n in notesElem.EnumerateArray())
+                {
+                    int pitch = n.GetProperty("pitch").GetInt32();
+                    float vel = n.TryGetProperty("velocity", out var v) ? (float)v.GetDouble() : 0.8f;
+                    double startBeat = n.GetProperty("start_beat").GetDouble();
+                    double durBeats = n.TryGetProperty("duration_beats", out var d) ? d.GetDouble() : 1.0;
+                    double startSec = startBeat * secondsPerBeat;
+                    double durSec = durBeats * secondsPerBeat;
+                    customNoteList.Add(new MidiNoteEvent(pitch, vel, startSec, durSec));
+                    if (startSec + durSec > maxEndSeconds) maxEndSeconds = startSec + durSec;
+                }
+            }
+
+            var tcs = new TaskCompletionSource<(float[] Samples, string PatternName)>();
+            var staThread = new Thread(() =>
+            {
+                try
+                {
+                    var busInfo = Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId);
+                    if (busInfo.AudioOutputBuses > 1)
+                    {
+                        if (customNoteList != null)
+                        {
+                            var samples = Vst3MultiOutRenderer.RenderNotes(descriptor.Path, descriptor.ClassInfo.ClassId, sampleRate, bpm, customNoteList, (float)(maxEndSeconds + 1.0));
+                            tcs.SetResult((samples, "CustomMIDI"));
+                        }
+                        else
+                        {
+                            var pattern = patternStr?.ToLowerInvariant() switch
+                            {
+                                "chordcmajor" or "chord" => InstrumentPattern.ChordCMajor,
+                                "chordaminor" => InstrumentPattern.ChordAMinor,
+                                "arpeggio" => InstrumentPattern.Arpeggio120Bpm,
+                                "notec2" or "bass" => InstrumentPattern.NoteC2Bass,
+                                "notec4" => InstrumentPattern.NoteC4High,
+                                "notec3" => InstrumentPattern.NoteC3Mid,
+                                _ => InstrumentPattern.Bassline120Bpm
+                            };
+                            var notes = Vst3OfflineRenderer.GetPatternNotes(pattern, bpm, out var durSec);
+                            var samples = Vst3MultiOutRenderer.RenderNotes(descriptor.Path, descriptor.ClassInfo.ClassId, sampleRate, bpm, notes, durSec + 1.0f);
+                            tcs.SetResult((samples, pattern.ToString()));
+                        }
+                        return;
+                    }
+
+                    using var module = Vst3Module.Load(descriptor.Path);
+                    var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                    using var plugin = module.CreatePlugin(classInfo, sampleRate, 512);
+
+                    if (!string.IsNullOrWhiteSpace(presetPath))
+                    {
+                        if (!File.Exists(presetPath)) throw new FileNotFoundException($"Preset-Datei nicht gefunden: {presetPath}");
+                        plugin.LoadPreset(presetPath);
+                    }
+
+                    if (programIndex.HasValue)
+                    {
+                        plugin.SendProgramChange(programIndex.Value, 0);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(programName))
+                    {
+                        int? matchedIndex = null;
+                        foreach (var pl in plugin.ProgramLists)
+                        {
+                            for (int idx = 0; idx < pl.Programs.Count; idx++)
+                            {
+                                if (pl.Programs[idx].Contains(programName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    matchedIndex = idx;
+                                    break;
+                                }
+                            }
+                            if (matchedIndex.HasValue) break;
+                        }
+                        if (!matchedIndex.HasValue)
+                            throw new KeyNotFoundException($"Kein Programm/Preset '{programName}' in {descriptor.Name} gefunden.");
+                        plugin.SendProgramChange(matchedIndex.Value, 0);
+                    }
+
+                    foreach (var ps in paramSettings)
+                    {
+                        Vst3Parameter? targetParam = ps.Id.HasValue
+                            ? plugin.Parameters.FirstOrDefault(x => x.Id == ps.Id.Value)
+                            : !string.IsNullOrWhiteSpace(ps.Name)
+                                ? plugin.Parameters.FirstOrDefault(x => x.Title.Contains(ps.Name, StringComparison.OrdinalIgnoreCase))
+                                : null;
+                        if (targetParam != null && !targetParam.IsReadOnly)
+                            targetParam.NormalizedValue = ps.Value;
+                    }
+
+                    if (customNoteList != null)
+                    {
+                        var samples = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, customNoteList, (float)(maxEndSeconds + 1.0));
+                        tcs.SetResult((samples, "CustomMIDI"));
+                    }
+                    else
+                    {
+                        var pattern = patternStr?.ToLowerInvariant() switch
+                        {
+                            "chordcmajor" or "chord" => InstrumentPattern.ChordCMajor,
+                            "chordaminor" => InstrumentPattern.ChordAMinor,
+                            "arpeggio" => InstrumentPattern.Arpeggio120Bpm,
+                            "notec2" or "bass" => InstrumentPattern.NoteC2Bass,
+                            "notec4" => InstrumentPattern.NoteC4High,
+                            "notec3" => InstrumentPattern.NoteC3Mid,
+                            _ => InstrumentPattern.Bassline120Bpm
+                        };
+                        var samples = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pattern);
+                        tcs.SetResult((samples, pattern.ToString()));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    tcs.SetException(ex);
+                }
+            });
+            staThread.SetApartmentState(ApartmentState.STA);
+            staThread.Start();
+
+            var (renderedSamples, patternName) = await tcs.Task;
 
             string outPath = args.TryGetProperty("output_wav_path", out var op) && !string.IsNullOrWhiteSpace(op.GetString())
                 ? op.GetString()!
