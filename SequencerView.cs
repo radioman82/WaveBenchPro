@@ -290,6 +290,7 @@ public sealed class SequencerView : UserControl
         private readonly SequencerView owner;
         private double position;
         private MultitrackClip? moving;
+        private MultitrackClip? resizing;
         private double mouseOffset;
         private DrawingGroup? background;
         private bool selectingRange;
@@ -364,6 +365,17 @@ public sealed class SequencerView : UserControl
                     }
 
                     var track = project.Tracks[row]; owner.TrackSelected?.Invoke(track);
+                    var rowTop = 28d;
+                    for (var r = 0; r < row; r++) rowTop += owner.TrackHeight(project.Tracks[r]);
+                    var rowHeight = owner.TrackHeight(track);
+                    var resizeHit = track.Clips.LastOrDefault(c => HitResizeHandle(c, rowTop, rowHeight, p));
+                    if (resizeHit is not null && e.ClickCount == 1)
+                    {
+                        resizing = resizeHit;
+                        CaptureMouse();
+                        e.Handled = true;
+                        return;
+                    }
                     moving = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.Source.Duration.TotalSeconds * c.DurationScale * PixelsPerSecond);
                     if (e.ClickCount == 2 && moving is not null)
                     {
@@ -428,7 +440,25 @@ public sealed class SequencerView : UserControl
                     var left = owner.scale.BeatToX(Math.Min(ra, re)); var right = owner.scale.BeatToX(Math.Max(ra, re));
                     Cursor = Math.Abs(hover.X - left) <= 9 || Math.Abs(hover.X - right) <= 9 ? Cursors.SizeWE : hover.X > left && hover.X < right ? Cursors.SizeAll : Cursors.Cross;
                 }
+                else if (resizing is not null || IsOverResizeHandle(hover))
+                {
+                    Cursor = Cursors.SizeWE;
+                }
                 else Cursor = Cursors.Arrow;
+
+                if (resizing is not null && owner.project is { } proj && e.LeftButton == MouseButtonState.Pressed)
+                {
+                    var startBeat = owner.scale.XToBeat(X(resizing.StartFrame));
+                    var endBeat = Math.Max(startBeat + 0.25, Math.Round(owner.scale.XToBeat(e.GetPosition(this).X)));
+                    var targetSeconds = (endBeat - startBeat) * 60.0 / proj.Bpm;
+                    var baseSeconds = Math.Max(0.001, resizing.Source.Duration.TotalSeconds);
+                    resizing.DurationScale = Math.Clamp(targetSeconds / baseSeconds, 0.05, 100.0);
+                    var neededWidth = X(resizing.StartFrame) + resizing.Source.Duration.TotalSeconds * resizing.DurationScale * PixelsPerSecond + 160;
+                    if (neededWidth > Width) Width = neededWidth;
+                    RefreshDrawing();
+                    e.Handled = true;
+                    return;
+                }
                 if (moving is null || owner.project is not { } project || e.LeftButton != MouseButtonState.Pressed) return;
                 var clipBeat = Math.Max(0, Math.Round(owner.scale.XToBeat(e.GetPosition(this).X - mouseOffset)));
                 moving.StartFrame = (long)Math.Round(clipBeat * project.FramesPerBeat); RefreshDrawing();
@@ -447,6 +477,11 @@ public sealed class SequencerView : UserControl
                         ReleaseMouseCapture(); RefreshDrawing(); e.Handled = true; return;
                     }
                     ReleaseMouseCapture(); RefreshDrawing(); owner.PlaybackRangeChanged?.Invoke(); e.Handled = true; return;
+                }
+                if (resizing is not null)
+                {
+                    resizing = null; ReleaseMouseCapture(); if (owner.project is { } rp) owner.SetProject(rp); owner.ProjectChanged?.Invoke();
+                    e.Handled = true; return;
                 }
                 if (moving is null) return;
                 moving = null; ReleaseMouseCapture(); if (owner.project is { } p) owner.SetProject(p); owner.ProjectChanged?.Invoke();
@@ -565,10 +600,6 @@ public sealed class SequencerView : UserControl
             dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(45, 60, 72)), 1), new Point(0, 27), new Point(ActualWidth, 27));
 
             if (owner.project is not { } project) return;
-            if (owner.rangeAnchor == null)
-            {
-                Text(dc, "⟳ Taktleiste ziehen oder Rechtsklick für Loop-Bereich", 8, 8, new SolidColorBrush(Color.FromRgb(90, 115, 130)), 10);
-            }
             var beatWidth = owner.scale.PixelsPerBeat;
             var barWidth = beatWidth * 4;
             var barStep = 1;
@@ -583,14 +614,14 @@ public sealed class SequencerView : UserControl
                     {
                         var x = beat * beatWidth;
                         dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(87, 103, 113)), 1.2), new Point(x, 28), new Point(x, ActualHeight));
-                        Text(dc, $"Takt {bar + 1}", x + 4, 5, Brushes.LightGray);
+                        Text(dc, $"Takt {bar + 1}", x + 4, 6, Brushes.LightGray);
                     }
                 }
                 else if (beatWidth >= 20)
                 {
                     var x = beat * beatWidth;
                     dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(42, 55, 63)), 0.7), new Point(x, 28), new Point(x, ActualHeight));
-                    if (beatWidth >= 32) Text(dc, $"{bar + 1}.{beat % 4 + 1}", x + 4, 5, Brushes.Gray, 9);
+                    if (beatWidth >= 42) Text(dc, $"{bar + 1}.{beat % 4 + 1}", x + 4, 7, Brushes.Gray, 9);
                 }
             }
             var top = 28d;
@@ -644,11 +675,32 @@ public sealed class SequencerView : UserControl
                         dc.DrawGeometry(fillBrush, outlinePen, geometry);
                     }
                     Text(dc, clip.Source.DisplayName, x + 5, top + height - 20, brush); dc.Pop();
+                    var handleRect = new Rect(x + width - 4, top + height / 2.0 - 4, 8, 8);
+                    dc.DrawRectangle(Brushes.White, new Pen(brush, 1.2), handleRect);
                 }
                 top += height;
             }
             for (var y = top + 62; y < ActualHeight; y += 62)
                 dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(47, 61, 71)), .8), new Point(0, y), new Point(ActualWidth, y));
+        }
+
+        private bool HitResizeHandle(MultitrackClip clip, double rowTop, double rowHeight, Point p)
+        {
+            var rightEdge = X(clip.StartFrame) + Math.Max(3, clip.Source.Duration.TotalSeconds * clip.DurationScale * PixelsPerSecond);
+            var midY = rowTop + rowHeight / 2.0;
+            return Math.Abs(p.X - rightEdge) <= 6 && Math.Abs(p.Y - midY) <= 7;
+        }
+
+        private bool IsOverResizeHandle(Point p)
+        {
+            if (owner.project is not { } project || p.Y < 28) return false;
+            var row = owner.RowAt(p.Y);
+            if (row < 0 || row >= project.Tracks.Count) return false;
+            var rowTop = 28d;
+            for (var r = 0; r < row; r++) rowTop += owner.TrackHeight(project.Tracks[r]);
+            var track = project.Tracks[row];
+            var rowHeight = owner.TrackHeight(track);
+            return track.Clips.Any(c => HitResizeHandle(c, rowTop, rowHeight, p));
         }
     }
 }
