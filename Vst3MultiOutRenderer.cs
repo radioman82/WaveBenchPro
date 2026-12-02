@@ -708,6 +708,7 @@ public static unsafe partial class Vst3MultiOutRenderer
         {
             const int BlockSize = 512;
             if (_procRaw == IntPtr.Zero) throw new InvalidOperationException("IAudioProcessor nicht verfügbar.");
+            Vst3Com.CompSetActive(_compRaw, 0);
             fixed (ulong* pOut = _outArrs)
             {
                 Vst3Com.ProcSetBusArrangements(_procRaw, null, 0, pOut, OutBusCount);

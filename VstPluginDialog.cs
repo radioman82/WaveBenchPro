@@ -871,6 +871,10 @@ internal sealed class VstPluginDialog : Window
             toolbar.Children.Add(volSlider);
             toolbar.Children.Add(volText);
             toolbar.Children.Add(multitrackBtn);
+            if (isEditingTrack && !initialPattern.HasValue && string.IsNullOrWhiteSpace(initialCustomNotes))
+            {
+                HintTextBlockCompat(toolbar, "⚠ Spur hat keine gespeicherten MIDI-Noten – nutzt gewähltes Muster.");
+            }
             if (!isEditingTrack) toolbar.Children.Add(editViewBtn);
         }
         else
@@ -932,6 +936,18 @@ internal sealed class VstPluginDialog : Window
         Closed += (_, _) => { try { multiOutSession?.Dispose(); } catch { } };
 
         Content = outerGrid;
+    }
+
+    private static void HintTextBlockCompat(WrapPanel toolbar, string text)
+    {
+        toolbar.Children.Add(new TextBlock
+        {
+            Text = text,
+            Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36)),
+            FontSize = 11,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(4, 2, 8, 2)
+        });
     }
 
     /// <summary>Zeigt den vollständigen Fehlertext in einer kopierbaren TextBox.</summary>
