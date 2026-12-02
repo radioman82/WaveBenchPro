@@ -291,6 +291,9 @@ public sealed class SequencerView : UserControl
         private double position;
         private MultitrackClip? moving;
         private MultitrackClip? resizing;
+        private MultitrackTrack? resizingTrack;
+        private double resizingRowTop, resizingRowHeight;
+        private int duplicateCount = 1;
         private double mouseOffset;
         private DrawingGroup? background;
         private bool selectingRange;
@@ -372,6 +375,10 @@ public sealed class SequencerView : UserControl
                     if (resizeHit is not null && e.ClickCount == 1)
                     {
                         resizing = resizeHit;
+                        resizingTrack = track;
+                        resizingRowTop = rowTop;
+                        resizingRowHeight = rowHeight;
+                        duplicateCount = 1;
                         CaptureMouse();
                         e.Handled = true;
                         return;
@@ -448,14 +455,11 @@ public sealed class SequencerView : UserControl
 
                 if (resizing is not null && owner.project is { } proj && e.LeftButton == MouseButtonState.Pressed)
                 {
-                    var startBeat = owner.scale.XToBeat(X(resizing.StartFrame));
-                    var endBeat = Math.Max(startBeat + 0.25, Math.Round(owner.scale.XToBeat(e.GetPosition(this).X)));
-                    var targetSeconds = (endBeat - startBeat) * 60.0 / proj.Bpm;
-                    var baseSeconds = Math.Max(0.001, resizing.Source.Duration.TotalSeconds);
-                    resizing.DurationScale = Math.Clamp(targetSeconds / baseSeconds, 0.05, 100.0);
-                    var neededWidth = X(resizing.StartFrame) + resizing.Source.Duration.TotalSeconds * resizing.DurationScale * PixelsPerSecond + 160;
+                    var clipWidthPx = Math.Max(3, resizing.Source.Duration.TotalSeconds * resizing.DurationScale * PixelsPerSecond);
+                    duplicateCount = Math.Clamp((int)Math.Floor((e.GetPosition(this).X - X(resizing.StartFrame)) / clipWidthPx + 0.35), 1, 64);
+                    var neededWidth = X(resizing.StartFrame) + duplicateCount * clipWidthPx + 160;
                     if (neededWidth > Width) Width = neededWidth;
-                    RefreshDrawing();
+                    InvalidateVisual();
                     e.Handled = true;
                     return;
                 }
@@ -480,8 +484,16 @@ public sealed class SequencerView : UserControl
                 }
                 if (resizing is not null)
                 {
-                    resizing = null; ReleaseMouseCapture(); if (owner.project is { } rp) owner.SetProject(rp); owner.ProjectChanged?.Invoke();
-                    e.Handled = true; return;
+                    if (resizingTrack is not null && duplicateCount > 1 && owner.project is { } proj)
+                        DuplicateClip(resizingTrack, resizing, duplicateCount - 1, proj.SampleRate);
+                    resizing = null;
+                    resizingTrack = null;
+                    duplicateCount = 1;
+                    ReleaseMouseCapture();
+                    if (owner.project is { } rp) owner.SetProject(rp);
+                    owner.ProjectChanged?.Invoke();
+                    e.Handled = true;
+                    return;
                 }
                 if (moving is null) return;
                 moving = null; ReleaseMouseCapture(); if (owner.project is { } p) owner.SetProject(p); owner.ProjectChanged?.Invoke();
@@ -517,6 +529,26 @@ public sealed class SequencerView : UserControl
                     var itemClipLoop = new MenuItem { Header = $"🔁 Loop auf '{clickedClip.Source.DisplayName}' setzen" };
                     itemClipLoop.Click += (_, _) => owner.SetPlaybackRangeBeats(Math.Round(clipStartBeat), Math.Round(clipEndBeat));
                     menu.Items.Add(itemClipLoop);
+
+                    var targetTrackForDup = project.Tracks[row];
+                    var clipForDup = clickedClip;
+                    var itemDup1 = new MenuItem { Header = "📋 Clip vervielfältigen (+1)" };
+                    itemDup1.Click += (_, _) =>
+                    {
+                        DuplicateClip(targetTrackForDup, clipForDup, 1, project.SampleRate);
+                        owner.SetProject(project);
+                        owner.ProjectChanged?.Invoke();
+                    };
+                    menu.Items.Add(itemDup1);
+
+                    var itemDup4 = new MenuItem { Header = "📋 Clip 4× wiederholen (+3)" };
+                    itemDup4.Click += (_, _) =>
+                    {
+                        DuplicateClip(targetTrackForDup, clipForDup, 3, project.SampleRate);
+                        owner.SetProject(project);
+                        owner.ProjectChanged?.Invoke();
+                    };
+                    menu.Items.Add(itemDup4);
                     menu.Items.Add(new Separator());
                 }
 
@@ -587,6 +619,19 @@ public sealed class SequencerView : UserControl
                 var bCount = Math.Max(1, bEnd - bStart + 1);
                 var loopTxt = width >= 80 ? $"🔁 Takt {bStart}–{bEnd} ({bCount} Takte)" : "🔁";
                 Text(dc, loopTxt, left + 9, 6, Brushes.White, 10);
+            }
+            if (resizing is not null && duplicateCount > 1)
+            {
+                var startX = X(resizing.StartFrame);
+                var clipWidthPx = Math.Max(3, resizing.Source.Duration.TotalSeconds * resizing.DurationScale * PixelsPerSecond);
+                var ghostFill = new SolidColorBrush(Color.FromArgb(45, 94, 234, 212));
+                var ghostPen = new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1.2) { DashStyle = DashStyles.Dash };
+                for (var k = 1; k < duplicateCount; k++)
+                {
+                    var gx = startX + k * clipWidthPx;
+                    dc.DrawRoundedRectangle(ghostFill, ghostPen, new Rect(gx, resizingRowTop + 5, clipWidthPx, resizingRowHeight - 10), 3, 3);
+                }
+                Text(dc, $"×{duplicateCount}", startX + duplicateCount * clipWidthPx + 6, resizingRowTop + resizingRowHeight / 2.0 - 7, Brushes.White, 11);
             }
             var cursor = position * PixelsPerSecond;
             dc.DrawLine(new Pen(Brushes.Orange, 1.5), new Point(cursor, 22), new Point(cursor, ActualHeight));
@@ -682,6 +727,24 @@ public sealed class SequencerView : UserControl
             }
             for (var y = top + 62; y < ActualHeight; y += 62)
                 dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(47, 61, 71)), .8), new Point(0, y), new Point(ActualWidth, y));
+        }
+
+        private static void DuplicateClip(MultitrackTrack track, MultitrackClip clip, int additionalCopies, int sampleRate)
+        {
+            if (additionalCopies <= 0) return;
+            var clipLenFrames = (long)Math.Max(1, Math.Round(clip.Source.FrameCount * clip.DurationScale * sampleRate / clip.Source.SampleRate));
+            var baseStart = clip.StartFrame;
+            var placed = 0;
+            var step = 1;
+            while (placed < additionalCopies && step < 256)
+            {
+                var nextStart = baseStart + step * clipLenFrames;
+                step++;
+                if (track.Clips.Any(c => Math.Abs(c.StartFrame - nextStart) < clipLenFrames / 4)) continue;
+                track.SetClip(clip.Source, nextStart);
+                track.Clips[^1].DurationScale = clip.DurationScale;
+                placed++;
+            }
         }
 
         private bool HitResizeHandle(MultitrackClip clip, double rowTop, double rowHeight, Point p)
