@@ -319,6 +319,7 @@ public partial class MainWindow : Window
                 vstInstruments = cachedInstruments;
                 ReplaceItemsSource(VstInstrumentsList, cachedInstruments);
             }
+            RefreshProjectsList();
         };
     }
 
@@ -367,6 +368,95 @@ public partial class MainWindow : Window
         HintText.Content = "Neues Mehrspurprojekt erstellt.";
     }
 
+    private sealed record ProjectListItem(string FullPath, string DisplayName)
+    {
+        public override string ToString() => DisplayName;
+    }
+
+    private static string RecentProjectsFilePath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "recent_projects.txt");
+
+    private void RecordRecentProject(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+        try
+        {
+            var full = Path.GetFullPath(path);
+            var list = new List<string> { full };
+            if (File.Exists(RecentProjectsFilePath))
+            {
+                foreach (var line in File.ReadAllLines(RecentProjectsFilePath))
+                {
+                    if (!string.IsNullOrWhiteSpace(line) && !list.Contains(line, StringComparer.OrdinalIgnoreCase) && File.Exists(line))
+                        list.Add(line);
+                }
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(RecentProjectsFilePath)!);
+            File.WriteAllLines(RecentProjectsFilePath, list.Take(20));
+        }
+        catch { }
+        RefreshProjectsList();
+    }
+
+    private void RefreshProjectsList()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var items = new List<ProjectListItem>();
+        void AddFile(string file)
+        {
+            try
+            {
+                var full = Path.GetFullPath(file);
+                if (!File.Exists(full) || !seen.Add(full)) return;
+                var name = Path.GetFileNameWithoutExtension(full);
+                var folder = Path.GetFileName(Path.GetDirectoryName(full));
+                items.Add(new ProjectListItem(full, string.IsNullOrWhiteSpace(folder) ? name : $"{name} ({folder})"));
+            }
+            catch { }
+        }
+
+        if (File.Exists(RecentProjectsFilePath))
+        {
+            try { foreach (var line in File.ReadAllLines(RecentProjectsFilePath)) AddFile(line); } catch { }
+        }
+        var dirs = new List<string>
+        {
+            Path.Combine(AppContext.BaseDirectory, "Projekte"),
+            Path.Combine(Environment.CurrentDirectory, "Projekte"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WaveBench Pro")
+        };
+        if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
+        {
+            var currentDir = Path.GetDirectoryName(multitrackProjectPath);
+            if (!string.IsNullOrWhiteSpace(currentDir)) dirs.Insert(0, currentDir);
+        }
+        foreach (var dir in dirs.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(dir)) continue;
+            try
+            {
+                foreach (var f in Directory.EnumerateFiles(dir, "*.wbproj", SearchOption.TopDirectoryOnly)
+                    .OrderByDescending(File.GetLastWriteTimeUtc))
+                    AddFile(f);
+            }
+            catch { }
+        }
+
+        if (items.Count > 0)
+            ReplaceItemsSource(ProjectsList, items);
+        else
+            ReplaceItemsSource(ProjectsList, new[] { new ListBoxItem { Content = "Keine Projekte gefunden", Foreground = (Brush)FindResource("Muted") } });
+    }
+
+    private void RefreshProjectsList_Click(object sender, RoutedEventArgs e) => RefreshProjectsList();
+
+    private async void ProjectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ProjectsList.SelectedItem is not ProjectListItem item) return;
+        if (!await ConfirmProjectDiscardAsync()) return;
+        await OpenProjectPathAsync(item.FullPath);
+    }
+
     private async void OpenProject_Click(object sender, RoutedEventArgs e)
     {
         if (!await ConfirmProjectDiscardAsync()) return;
@@ -398,6 +488,7 @@ public partial class MainWindow : Window
             CaptureProjectView();
             HintText.Content = "Projekt wird gespeichert …";
             await RunProjectIoAsync(async token => { await projectWorkspace.SaveAsync(path!, mode, token); return true; });
+            RecordRecentProject(multitrackProjectPath);
             HintText.Content = "Projekt gespeichert: " + Path.GetFileName(multitrackProjectPath); return true;
         }
         catch (OperationCanceledException) { HintText.Content = "Projektspeichern abgebrochen; bisherige Datei bleibt erhalten."; return false; }
@@ -482,6 +573,7 @@ public partial class MainWindow : Window
             if (!await StopForProjectAsync()) return;
             var loaded = await RunProjectIoAsync(token => projectWorkspace.OpenAsync(path, RelinkProjectSourcesAsync, token));
             ActivateLoadedProject(loaded);
+            RecordRecentProject(path);
             HintText.Content = loaded.Relinked ? "Projekt geöffnet; neue Quellenzuordnung bitte speichern." : "Projekt geöffnet.";
             if (loaded.Warnings.Count > 0) HintText.Content += " " + string.Join(" · ", loaded.Warnings);
         }
