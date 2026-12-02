@@ -199,7 +199,7 @@ public static unsafe partial class Vst3MultiOutRenderer
     }
 
     [GeneratedComInterface]
-    [Guid("F89F80F0-5F3B-4526-8D3A-47194651933E")]
+    [Guid("58E595CC-DB2D-4969-8B6A-AF8C36A664E5")]
     internal partial interface IHostApplication
     {
         [PreserveSig] int GetName(IntPtr name);
@@ -209,7 +209,12 @@ public static unsafe partial class Vst3MultiOutRenderer
     [GeneratedComClass]
     internal sealed partial class HostApp : IHostApplication
     {
-        public int GetName(IntPtr name) => 0;
+        public int GetName(IntPtr name)
+        {
+            var s = "WaveBenchPro\0".ToCharArray();
+            Marshal.Copy(s, 0, name, s.Length);
+            return 0;
+        }
         public int CreateInstance(in Guid cid, in Guid iid, out IntPtr obj) { obj = IntPtr.Zero; return unchecked((int)0x80004002); }
     }
 
@@ -410,7 +415,7 @@ public static unsafe partial class Vst3MultiOutRenderer
             var comp = (IComponent)cw.GetOrCreateObjectForComInstance(compRaw, CreateObjectFlags.None);
             var host = new HostApp();
             var hostUnk = cw.GetOrCreateComInterfaceForObject(host, CreateComInterfaceFlags.None);
-            var iidHost = new Guid("F89F80F0-5F3B-4526-8D3A-47194651933E");
+            var iidHost = new Guid("58E595CC-DB2D-4969-8B6A-AF8C36A664E5");
             Marshal.QueryInterface(hostUnk, in iidHost, out var hostPtr);
             comp.Initialize(hostPtr);
 
