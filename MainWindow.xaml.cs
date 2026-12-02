@@ -271,7 +271,7 @@ public partial class MainWindow : Window
                 projectRecoveryTimer.Stop();
                 playbackTimer.Stop();
                 closeAfterRecording = true;
-                Close();
+                _ = Dispatcher.BeginInvoke(new Action(Close));
                 return;
             }
             if (!DisposeRecorderForClose()) return;
@@ -283,7 +283,7 @@ public partial class MainWindow : Window
             projectRecoveryTimer.Stop();
             playbackTimer.Stop();
             closeAfterRecording = true;
-            Close();
+            _ = Dispatcher.BeginInvoke(new Action(Close));
         };
         playbackTimer.Tick += PlaybackTimer_Tick;
         projectRecoveryTimer.Tick += async (_, _) =>
