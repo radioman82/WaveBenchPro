@@ -1155,6 +1155,12 @@ namespace WaveBench.Mcp
                     : $"{descriptor.Name} ({patternName})";
                 var track = _currentProject.AddEmptyTrack();
                 track.Name = trackName;
+                track.Instrument = descriptor;
+                track.InstrumentBpm = bpm;
+                if (Enum.TryParse<InstrumentPattern>(patternName, out var parsedPat))
+                    track.InstrumentPattern = parsedPat;
+                if (args.TryGetProperty("notes", out var rawNotes) && rawNotes.ValueKind == JsonValueKind.Array)
+                    track.InstrumentCustomNotes = rawNotes.GetRawText();
                 trackId = track.Id.ToString();
 
                 double startBar = args.TryGetProperty("start_bar", out var sb) ? sb.GetDouble() : 1.0;

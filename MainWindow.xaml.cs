@@ -2065,7 +2065,8 @@ public partial class MainWindow : Window
             // Versuche anhand des Spur- oder Dateinamens ein bereits geladenes Instrument zu ermitteln
             descriptor = vstInstruments.FirstOrDefault(i =>
                 track.Name.Contains(i.Name, StringComparison.OrdinalIgnoreCase) ||
-                (track.Source?.DisplayName?.Contains(i.Name, StringComparison.OrdinalIgnoreCase) ?? false));
+                (track.Source?.DisplayName?.Contains(i.Name, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                track.Clips.Any(c => c.Source.DisplayName.Contains(i.Name, StringComparison.OrdinalIgnoreCase)));
         }
 
         if (descriptor is null)
@@ -2075,7 +2076,17 @@ public partial class MainWindow : Window
                 MessageBox.Show(this, "Keine VST3-Instrumente verfügbar. Bitte zuerst über 'VSTi scannen' nach Instrumenten suchen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            descriptor = (VstInstrumentsList.SelectedItem as Vst3InstrumentDescriptor) ?? vstInstruments[0];
+            if (VstInstrumentsList.SelectedItem is Vst3InstrumentDescriptor selected)
+            {
+                descriptor = selected;
+            }
+            else
+            {
+                MessageBox.Show(this,
+                    $"Der Spur „{track.Name}“ ist kein VST3-Instrument zugeordnet (oder das gespeicherte Instrument ist nicht mehr im VSTi-Katalog).\n\nBitte wähle links im Tab „Instrumente“ das gewünschte VSTi aus und ziehe es auf die Spur oder klicke erneut auf „VSTi“.",
+                    "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
         }
 
         var sampleRate = track.ProjectSampleRate > 0 ? track.ProjectSampleRate : (document?.SampleRate ?? 44100);

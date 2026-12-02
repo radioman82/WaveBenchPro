@@ -301,7 +301,12 @@ internal static class ProjectStorage
             track.InstrumentState = Convert.FromBase64String(savedTrack.InstrumentStateBase64);
 
         if (savedTrack.Instrument is not { } inst) return;
-        var resolved = catalog.FirstOrDefault(item => string.Equals(item.ClassInfo.ClassId, inst.ClassId, StringComparison.OrdinalIgnoreCase));
+        static string NormCid(string? cid) => (cid ?? string.Empty).Replace("-", string.Empty, StringComparison.Ordinal).Trim();
+        var targetCid = NormCid(inst.ClassId);
+        var resolved = catalog.FirstOrDefault(item => string.Equals(NormCid(item.ClassInfo.ClassId), targetCid, StringComparison.OrdinalIgnoreCase))
+            ?? catalog.FirstOrDefault(item => string.Equals(item.Name, inst.Name, StringComparison.OrdinalIgnoreCase) &&
+                                              (string.IsNullOrWhiteSpace(inst.Vendor) || string.Equals(item.Vendor, inst.Vendor, StringComparison.OrdinalIgnoreCase)))
+            ?? catalog.FirstOrDefault(item => string.Equals(item.Name, inst.Name, StringComparison.OrdinalIgnoreCase));
         if (resolved is null)
         {
             warnings.Add($"VST3-Instrument fehlt: {inst.Name} ({inst.Vendor}) – gerendertes Audio bleibt abspielbar.");
