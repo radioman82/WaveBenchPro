@@ -1129,7 +1129,22 @@ public partial class MainWindow : Window
         HintText.Content = $"{newDocument.DisplayName} aus Auswahl erstellt: {selection.Length:N0} Samples.";
     }
 
-    private void CloseDocument_Click(object sender, RoutedEventArgs e) => CloseDocument();
+    private async void CloseDocument_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            if (!await ConfirmProjectDiscardAsync()) return;
+            if (!await StopForProjectAsync()) return;
+            projectWorkspace.New();
+            selectedTrack = null;
+            ResetOpenDocumentsForProject();
+            RefreshMultitrack();
+            EditView_Click(this, new RoutedEventArgs());
+            HintText.Content = "Projekt geschlossen.";
+            return;
+        }
+        CloseDocument();
+    }
 
     private void DocumentTab_Click(object sender, RoutedEventArgs e)
     {
