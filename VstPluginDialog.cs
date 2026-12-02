@@ -84,22 +84,29 @@ internal sealed class VstPluginDialog : Window
 
         try
         {
-            // Vst3ModulePool hält Module im Speicher, damit FreeLibrary beim Schließen
-            // nicht den Prozess bei nachfolgenden VST3-Fenstern / Singletons zum Absturz bringt.
-            module = Vst3ModulePool.GetOrLoad(descriptor.Path);
-            // Echte ClassInfo aus dem Modul lösen (funktioniert auch mit Cache-ClassInfo, die nur die ClassId trägt)
-            var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-            plugin = module.CreatePlugin(classInfo, rate, 512);
-            view = plugin.CreateView();
-            initialState = plugin.SaveState();
-            if (existingState != null && existingState.Length > 0)
+            if (isInstrument && Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId).AudioOutputBuses > 1)
             {
-                try { plugin.LoadState(existingState); } catch { }
-                currentState = existingState;
+                multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
             }
             else
             {
-                currentState = initialState;
+                // Vst3ModulePool hält Module im Speicher, damit FreeLibrary beim Schließen
+                // nicht den Prozess bei nachfolgenden VST3-Fenstern / Singletons zum Absturz bringt.
+                module = Vst3ModulePool.GetOrLoad(descriptor.Path);
+                // Echte ClassInfo aus dem Modul lösen (funktioniert auch mit Cache-ClassInfo, die nur die ClassId trägt)
+                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                plugin = module.CreatePlugin(classInfo, rate, 512);
+                view = plugin.CreateView();
+                initialState = plugin.SaveState();
+                if (existingState != null && existingState.Length > 0)
+                {
+                    try { plugin.LoadState(existingState); } catch { }
+                    currentState = existingState;
+                }
+                else
+                {
+                    currentState = initialState;
+                }
             }
         }
         catch (Exception ex)
