@@ -1159,6 +1159,8 @@ namespace WaveBench.Mcp
                 track.InstrumentBpm = bpm;
                 if (Enum.TryParse<InstrumentPattern>(patternName, out var parsedPat))
                     track.InstrumentPattern = parsedPat;
+                else if (args.TryGetProperty("notes", out _))
+                    track.InstrumentPattern = InstrumentPattern.CustomNotes;
                 if (args.TryGetProperty("notes", out var rawNotes) && rawNotes.ValueKind == JsonValueKind.Array)
                     track.InstrumentCustomNotes = rawNotes.GetRawText();
                 trackId = track.Id.ToString();

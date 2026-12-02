@@ -464,11 +464,12 @@ internal sealed class VstPluginDialog : Window
             patternCombo.Items.Add(new ComboBoxItem { Content = "Einzelton: C5 (Lead)", Tag = InstrumentPattern.NoteC5Lead });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Eigenes Notenmuster... (Text eingeben)", Tag = InstrumentPattern.CustomNotes });
 
-            if (initialPattern.HasValue)
+            var effectivePattern = initialPattern ?? (!string.IsNullOrWhiteSpace(initialCustomNotes) ? InstrumentPattern.CustomNotes : (InstrumentPattern?)null);
+            if (effectivePattern.HasValue)
             {
                 foreach (ComboBoxItem item in patternCombo.Items)
                 {
-                    if (item.Tag is InstrumentPattern p && p == initialPattern.Value)
+                    if (item.Tag is InstrumentPattern p && p == effectivePattern.Value)
                     {
                         item.IsSelected = true;
                         break;
@@ -498,7 +499,7 @@ internal sealed class VstPluginDialog : Window
                 BorderBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
                 Text = !string.IsNullOrWhiteSpace(initialCustomNotes) ? initialCustomNotes : "Am F C G",
                 ToolTip = "Geben Sie Notennamen (z.B. C3 E3 G3), Akkorde (z.B. Am F C G) oder MIDI-Nummern (z.B. 60 64 67) ein.",
-                Visibility = initialPattern == InstrumentPattern.CustomNotes ? Visibility.Visible : Visibility.Collapsed
+                Visibility = effectivePattern == InstrumentPattern.CustomNotes ? Visibility.Visible : Visibility.Collapsed
             };
 
             var bpmLabel = new TextBlock

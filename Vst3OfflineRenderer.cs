@@ -493,6 +493,41 @@ public static class Vst3OfflineRenderer
             return new List<MidiNoteEvent> { new(60, 0.80f, 0.0, beatSeconds * 1.8) };
         }
 
+        var trimmed = input.Trim();
+        if (trimmed.StartsWith('['))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(trimmed);
+                if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                {
+                    var jsonNotes = new List<MidiNoteEvent>();
+                    foreach (var el in doc.RootElement.EnumerateArray())
+                    {
+                        int pitch = el.TryGetProperty("pitch", out var p1) ? p1.GetInt32()
+                            : (el.TryGetProperty("Pitch", out var p2) ? p2.GetInt32() : 60);
+                        float vel = el.TryGetProperty("velocity", out var v1) ? (float)v1.GetDouble()
+                            : (el.TryGetProperty("Velocity", out var v2) ? (float)v2.GetDouble() : 0.8f);
+                        double startSec = el.TryGetProperty("start_beat", out var sb) ? sb.GetDouble() * beatSeconds
+                            : (el.TryGetProperty("startSeconds", out var ss1) ? ss1.GetDouble()
+                            : (el.TryGetProperty("StartSeconds", out var ss2) ? ss2.GetDouble() : 0.0));
+                        double durSec = el.TryGetProperty("duration_beats", out var db) ? db.GetDouble() * beatSeconds
+                            : (el.TryGetProperty("durationSeconds", out var ds1) ? ds1.GetDouble()
+                            : (el.TryGetProperty("DurationSeconds", out var ds2) ? ds2.GetDouble() : beatSeconds));
+                        jsonNotes.Add(new MidiNoteEvent(Math.Clamp(pitch, 0, 127), Math.Clamp(vel, 0.01f, 1f), Math.Max(0.0, startSec), Math.Max(0.05, durSec)));
+                    }
+                    if (jsonNotes.Count > 0)
+                    {
+                        var maxEnd = jsonNotes.Max(n => n.StartSeconds + n.DurationSeconds);
+                        var jsonMeasures = Math.Max(1.0, Math.Ceiling(maxEnd / measureSeconds));
+                        totalDurationSeconds = (float)(jsonMeasures * measureSeconds);
+                        return jsonNotes;
+                    }
+                }
+            }
+            catch { }
+        }
+
         var tokens = input.Split(new[] { ' ', ',', ';', '-', '|' }, StringSplitOptions.RemoveEmptyEntries);
         double currentTime = 0.0;
 
