@@ -84,11 +84,21 @@ internal sealed class VstPluginDialog : Window
 
         try
         {
-            if (descriptor is Vst3InstrumentDescriptor && Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId).AudioOutputBuses > 1)
+            Vst3MultiOutRenderer.MultiOutSession? candidateMultiOut = null;
+            if (descriptor is Vst3InstrumentDescriptor)
             {
-                multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
+                candidateMultiOut = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
+                if (candidateMultiOut.OutBusCount > 1)
+                {
+                    multiOutSession = candidateMultiOut;
+                }
+                else
+                {
+                    candidateMultiOut.Dispose();
+                    candidateMultiOut = null;
+                }
             }
-            else
+            if (multiOutSession == null)
             {
                 // Vst3ModulePool hält Module im Speicher, damit FreeLibrary beim Schließen
                 // nicht den Prozess bei nachfolgenden VST3-Fenstern / Singletons zum Absturz bringt.
