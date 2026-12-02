@@ -84,7 +84,7 @@ internal sealed class VstPluginDialog : Window
 
         try
         {
-            if (isInstrument && Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId).AudioOutputBuses > 1)
+            if (descriptor is Vst3InstrumentDescriptor && Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId).AudioOutputBuses > 1)
             {
                 multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
             }
