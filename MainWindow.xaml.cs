@@ -126,7 +126,6 @@ public partial class MainWindow : Window
             OpenOrEditTrackInstrument(targetTrack, descriptor);
         };
         Waveform.InstrumentDropped += descriptor => OpenVstInstrument(descriptor);
-        Sequencer.ViewChanged += () => { if (!isPlaying && !projectWorkspace.IsBusy) multitrackDirty = true; };
         Sequencer.EffectsRequested += track =>
         {
             var restartBlock = blockPlayback is not null;
@@ -453,6 +452,11 @@ public partial class MainWindow : Window
     private async void ProjectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (ProjectsList.SelectedItem is not ProjectListItem item) return;
+        if (string.Equals(multitrackProjectPath, item.FullPath, StringComparison.OrdinalIgnoreCase))
+        {
+            MultitrackView_Click(this, new RoutedEventArgs());
+            return;
+        }
         if (!await ConfirmProjectDiscardAsync()) return;
         await OpenProjectPathAsync(item.FullPath);
     }
@@ -498,7 +502,7 @@ public partial class MainWindow : Window
     private async Task<bool> ConfirmProjectDiscardAsync()
     {
         if (!ProjectIoAvailable()) return false;
-        if (!multitrackDirty) return true;
+        if (!multitrackDirty || (multitrack.Tracks.Count == 0 && multitrackProjectPath is null)) return true;
         var answer = MessageBox.Show(this, "Das Mehrspurprojekt enthält ungespeicherte Änderungen.\n\nSpeichern?", "WaveBench Pro", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.Yes) return await SaveProjectAsync(false) && !multitrackDirty;
