@@ -2205,7 +2205,7 @@ public partial class MainWindow : Window
                 initialPattern: track.InstrumentPattern,
                 initialCustomNotes: track.InstrumentCustomNotes,
                 initialBpm: track.InstrumentBpm ?? multitrack.Bpm,
-                isEditingTrack: track.IsInstrumentTrack && overrideDescriptor == null);
+                isEditingTrack: true);
         }
         catch (Exception ex)
         {
@@ -2243,7 +2243,8 @@ public partial class MainWindow : Window
                 track.InstrumentPattern = dialog.SelectedPattern;
                 track.InstrumentCustomNotes = dialog.SelectedCustomNotes;
                 track.InstrumentBpm = dialog.CurrentBpm;
-                track.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
+                if (string.IsNullOrWhiteSpace(track.Name) || track.Name.StartsWith("Spur ", StringComparison.OrdinalIgnoreCase))
+                    track.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
 
                 if (dialog.UpdateExistingTrack || track.Clips.Count == 0)
                 {

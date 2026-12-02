@@ -718,8 +718,8 @@ internal sealed class VstPluginDialog : Window
 
             var multitrackBtn = new Button
             {
-                Content = isEditingTrack ? "Spur aktualisieren ⊞" : "Als Multitrack-Spur einfügen ⊞",
-                MinWidth = isEditingTrack ? 170 : 195,
+                Content = isEditingTrack ? "Klang auf Spur anwenden ✓" : "Als Multitrack-Spur einfügen ⊞",
+                MinWidth = isEditingTrack ? 185 : 195,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
                 Padding = new Thickness(14, 0, 14, 0),
@@ -728,7 +728,7 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(37, 99, 235)),
                 Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(96, 165, 250)),
-                ToolTip = isEditingTrack ? "Rendert das Muster und aktualisiert den Clip der bestehenden Spur in Multitrack View." : "Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View."
+                ToolTip = isEditingTrack ? "Rendert den geänderten Klang und aktualisiert diese Spur (keine neue Spur)." : "Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View."
             };
             float[] RenderInstrumentSelection(InstrumentPattern pat)
             {
@@ -816,6 +816,44 @@ internal sealed class VstPluginDialog : Window
                 }
             };
 
+            if (plugin != null && plugin.ProgramLists.Count > 0 && plugin.ProgramLists[0].Programs.Count > 1)
+            {
+                var presetLabel = new TextBlock
+                {
+                    Text = "Klang:",
+                    Foreground = Brushes.White,
+                    FontSize = 11,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 4, 0)
+                };
+                var presetCombo = new ComboBox
+                {
+                    Width = 175,
+                    Height = 30,
+                    Margin = new Thickness(0, 0, 8, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    FontSize = 11,
+                    ToolTip = "Plugin-Preset direkt umschalten (wirkt auch live beim Vorhören)."
+                };
+                var programs = plugin.ProgramLists[0].Programs;
+                for (var idx = 0; idx < programs.Count; idx++)
+                {
+                    var pName = string.IsNullOrWhiteSpace(programs[idx]) ? $"Preset {idx + 1}" : programs[idx];
+                    presetCombo.Items.Add(new ComboBoxItem { Content = pName, Tag = idx });
+                }
+                if (plugin.CurrentProgram >= 0 && plugin.CurrentProgram < presetCombo.Items.Count)
+                    presetCombo.SelectedIndex = plugin.CurrentProgram;
+                presetCombo.SelectionChanged += (_, _) =>
+                {
+                    if (presetCombo.SelectedItem is ComboBoxItem ci && ci.Tag is int progIdx)
+                    {
+                        try { plugin.SendProgramChange(progIdx, 0); } catch { }
+                    }
+                };
+                toolbar.Children.Add(presetLabel);
+                toolbar.Children.Add(presetCombo);
+            }
+
             toolbar.Children.Add(patternLabel);
             toolbar.Children.Add(patternCombo);
             toolbar.Children.Add(customNotesBox);
@@ -829,7 +867,7 @@ internal sealed class VstPluginDialog : Window
             toolbar.Children.Add(volSlider);
             toolbar.Children.Add(volText);
             toolbar.Children.Add(multitrackBtn);
-            toolbar.Children.Add(editViewBtn);
+            if (!isEditingTrack) toolbar.Children.Add(editViewBtn);
         }
         else
         {
