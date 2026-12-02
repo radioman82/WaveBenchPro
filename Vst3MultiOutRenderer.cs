@@ -259,6 +259,25 @@ public static unsafe partial class Vst3MultiOutRenderer
     }
 
     [GeneratedComInterface]
+    [Guid("93A0BEA3-0BD0-45DB-8E89-0B0CC1E46AA6")]
+    internal partial interface IComponentHandler
+    {
+        [PreserveSig] int BeginEdit(uint id);
+        [PreserveSig] int PerformEdit(uint id, double valueNormalized);
+        [PreserveSig] int EndEdit(uint id);
+        [PreserveSig] int RestartComponent(int flags);
+    }
+
+    [GeneratedComClass]
+    internal sealed partial class ComponentHandler : IComponentHandler
+    {
+        public int BeginEdit(uint id) => 0;
+        public int PerformEdit(uint id, double valueNormalized) => 0;
+        public int EndEdit(uint id) => 0;
+        public int RestartComponent(int flags) => 0;
+    }
+
+    [GeneratedComInterface]
     [Guid("DCD7BBE3-7742-448D-A874-AACC979C759E")]
     internal partial interface IEditController : IPluginBase
     {
@@ -430,11 +449,12 @@ public static unsafe partial class Vst3MultiOutRenderer
             comp.Initialize(hostPtr);
 
             IEditController? ctrl = null;
+            IntPtr ctrlRaw = IntPtr.Zero;
             comp.GetControllerClassId(out var ctrlCid);
             if (ctrlCid != Guid.Empty && ctrlCid != cid)
             {
                 var iidCtrl = new Guid("DCD7BBE3-7742-448D-A874-AACC979C759E");
-                if (factory.CreateInstance(in ctrlCid, in iidCtrl, out var ctrlRaw) == 0 && ctrlRaw != IntPtr.Zero)
+                if (factory.CreateInstance(in ctrlCid, in iidCtrl, out ctrlRaw) == 0 && ctrlRaw != IntPtr.Zero)
                 {
                     ctrl = (IEditController)cw.GetOrCreateObjectForComInstance(ctrlRaw, CreateObjectFlags.None);
                     ctrl.Initialize(hostPtr);
@@ -443,33 +463,18 @@ public static unsafe partial class Vst3MultiOutRenderer
             else if (comp is IEditController singleCtrl)
             {
                 ctrl = singleCtrl;
+                ctrlRaw = compRaw;
             }
 
-            if (ctrl != null && comp is IConnectionPoint compCp && ctrl is IConnectionPoint ctrlCp)
+            if (ctrl != null && comp is IConnectionPoint compCp && ctrl is IConnectionPoint ctrlCp && compRaw != IntPtr.Zero && ctrlRaw != IntPtr.Zero && compRaw != ctrlRaw)
             {
                 var iidCp = new Guid("70A4156F-6E6E-4026-9891-48BFAA60D8D1");
-                var compUnk = cw.GetOrCreateComInterfaceForObject(compCp, CreateComInterfaceFlags.None);
-                var ctrlUnk = cw.GetOrCreateComInterfaceForObject(ctrlCp, CreateComInterfaceFlags.None);
-                if (Marshal.QueryInterface(compUnk, in iidCp, out var compCpPtr) == 0 &&
-                    Marshal.QueryInterface(ctrlUnk, in iidCp, out var ctrlCpPtr) == 0)
+                if (Marshal.QueryInterface(compRaw, in iidCp, out var compCpPtr) == 0 &&
+                    Marshal.QueryInterface(ctrlRaw, in iidCp, out var ctrlCpPtr) == 0)
                 {
                     compCp.Connect(ctrlCpPtr);
                     ctrlCp.Connect(compCpPtr);
                 }
-            }
-
-            IPlugView? plugView = null;
-            if (ctrl != null)
-            {
-                var editorStr = Marshal.StringToHGlobalAnsi("editor");
-                try
-                {
-                    var viewRaw = ctrl.CreateView(editorStr);
-                    if (viewRaw != IntPtr.Zero)
-                        plugView = (IPlugView)cw.GetOrCreateObjectForComInstance(viewRaw, CreateObjectFlags.None);
-                }
-                catch { }
-                finally { Marshal.FreeHGlobal(editorStr); }
             }
 
             int outBuses = Math.Max(1, comp.GetBusCount(0, 1));
@@ -481,6 +486,41 @@ public static unsafe partial class Vst3MultiOutRenderer
                 comp.GetBusInfo(0, 1, b, out var bi);
                 outArrs[b] = bi.channelCount == 1 ? 1UL : 3UL;
                 names.Add(Marshal.PtrToStringUni((IntPtr)bi.name) ?? $"Bus {b + 1}");
+            }
+
+            if (comp is IAudioProcessor procInit)
+            {
+                fixed (ulong* pOutInit = outArrs)
+                {
+                    procInit.SetBusArrangements(null, 0, pOutInit, outBuses);
+                }
+                for (int b = 0; b < outBuses; b++) comp.ActivateBus(0, 1, b, 1);
+                if (evInBuses > 0) comp.ActivateBus(1, 0, 0, 1);
+                var setupInit = new ProcessSetup { processMode = 0, symbolicSampleSize = 0, maxSamplesPerBlock = 512, sampleRate = 44100 };
+                procInit.SetupProcessing(ref setupInit);
+                comp.SetActive(1);
+            }
+
+            IPlugView? plugView = null;
+            if (ctrl != null)
+            {
+                var compHandler = new ComponentHandler();
+                var chUnk = cw.GetOrCreateComInterfaceForObject(compHandler, CreateComInterfaceFlags.None);
+                var iidCh = new Guid("93A0BEA3-0BD0-45DB-8E89-0B0CC1E46AA6");
+                if (Marshal.QueryInterface(chUnk, in iidCh, out var chPtr) == 0 && chPtr != IntPtr.Zero)
+                {
+                    ctrl.SetComponentHandler(chPtr);
+                }
+
+                var editorStr = Marshal.StringToHGlobalAnsi("editor");
+                try
+                {
+                    var viewRaw = ctrl.CreateView(editorStr);
+                    if (viewRaw != IntPtr.Zero)
+                        plugView = (IPlugView)cw.GetOrCreateObjectForComInstance(viewRaw, CreateObjectFlags.None);
+                }
+                catch { }
+                finally { Marshal.FreeHGlobal(editorStr); }
             }
 
             return new MultiOutSession(mod, comp, ctrl, plugView, outBuses, evInBuses, names, outArrs);
