@@ -10,6 +10,7 @@ namespace WellenEditor;
 internal sealed class VstEditorHost : HwndHost
 {
     private Vst3PluginView? view;
+    private Vst3MultiOutRenderer.MultiOutSession? multiOutSession;
     private readonly double scale;
 
     public VstEditorHost(Vst3PluginView view, double scale)
@@ -17,6 +18,12 @@ internal sealed class VstEditorHost : HwndHost
         this.view = view ?? throw new ArgumentNullException(nameof(view));
         this.scale = scale;
         view.Resized += OnResized;
+    }
+
+    public VstEditorHost(Vst3MultiOutRenderer.MultiOutSession session, double scale)
+    {
+        this.multiOutSession = session ?? throw new ArgumentNullException(nameof(session));
+        this.scale = scale;
     }
 
     protected override HandleRef BuildWindowCore(HandleRef hwndParent)
@@ -40,6 +47,14 @@ internal sealed class VstEditorHost : HwndHost
                 SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE);
             view.AttachTo(handle, (float)scale);
         }
+        else if (multiOutSession != null && multiOutSession.HasView)
+        {
+            var size = multiOutSession.GetViewSize();
+            SetWindowPos(handle, IntPtr.Zero, 0, 0,
+                (int)Math.Max(1, size.Width * scale), (int)Math.Max(1, size.Height * scale),
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE);
+            multiOutSession.AttachView(handle);
+        }
 
         return new HandleRef(this, handle);
     }
@@ -52,6 +67,11 @@ internal sealed class VstEditorHost : HwndHost
         {
             view.Resized -= OnResized;
             view = null;
+        }
+        if (multiOutSession != null)
+        {
+            multiOutSession.DetachView();
+            multiOutSession = null;
         }
         if (hwnd.Handle != IntPtr.Zero)
             DestroyWindow(hwnd.Handle);

@@ -56,7 +56,7 @@ internal sealed class VstPluginDialog : Window
     private readonly bool isEditingTrack;
     private readonly InstrumentPattern? initialPattern;
     private readonly string? initialCustomNotes;
-    private readonly Vst3MultiOutRenderer.MultiOutInfo? multiOutInfo;
+    private readonly Vst3MultiOutRenderer.MultiOutSession? multiOutSession;
 
     public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100, double projectBpm = 120.0,
         byte[]? existingState = null, InstrumentPattern? initialPattern = null, string? initialCustomNotes = null, double? initialBpm = null, bool isEditingTrack = false)
@@ -106,7 +106,7 @@ internal sealed class VstPluginDialog : Window
         {
             if (descriptor is Vst3InstrumentDescriptor && Vst3MultiOutRenderer.IsMultiOutBusError(ex))
             {
-                try { multiOutInfo = Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId); }
+                try { multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId); }
                 catch { LoadErrorText = BuildErrorText(ex, descriptor); }
             }
             else
@@ -237,7 +237,13 @@ internal sealed class VstPluginDialog : Window
 
         var screenW = SystemParameters.WorkArea.Width;
         var screenH = SystemParameters.WorkArea.Height;
-        if (multiOutInfo != null)
+        if (multiOutSession != null && multiOutSession.HasView)
+        {
+            var vSize = multiOutSession.GetViewSize();
+            Width = Math.Min(screenW * 0.95, Math.Max(840, vSize.Width * scale + 40));
+            Height = Math.Min(screenH * 0.95, Math.Max(600, vSize.Height * scale + 150));
+        }
+        else if (multiOutSession != null)
         {
             Width = Math.Min(screenW * 0.85, 960);
             Height = Math.Min(screenH * 0.85, 340);
@@ -306,7 +312,27 @@ internal sealed class VstPluginDialog : Window
             Grid.SetColumn(hostScroll, 0);
             mainGrid.Children.Add(hostScroll);
         }
-        else if (multiOutInfo != null)
+        else if (multiOutSession != null && multiOutSession.HasView)
+        {
+            mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            editorHost = new VstEditorHost(multiOutSession, scale);
+            var host = editorHost;
+            var viewSize = multiOutSession.GetViewSize();
+            host.Width = viewSize.Width * scale;
+            host.Height = viewSize.Height * scale;
+            host.MinWidth = viewSize.Width * scale;
+            host.MinHeight = viewSize.Height * scale;
+
+            var hostScroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = host
+            };
+            Grid.SetColumn(hostScroll, 0);
+            mainGrid.Children.Add(hostScroll);
+        }
+        else if (multiOutSession != null)
         {
             mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var infoCard = new Border
@@ -319,8 +345,8 @@ internal sealed class VstPluginDialog : Window
                 CornerRadius = new CornerRadius(6),
                 Child = new TextBlock
                 {
-                    Text = $"Multi-Output-Bus VST3-Instrument erkannt ({multiOutInfo.AudioOutputBuses} Ausgangsbusse: {string.Join(", ", multiOutInfo.BusNames.Take(6))}{(multiOutInfo.BusNames.Count > 6 ? ", …" : "")}).\n\n" +
-                           "Live-GUI & Live-Vorhören werden für Multi-Out-Plugins im Standard-Host noch nicht eingebettet, aber Offline-Rendering & Multitrack-Einfügen über die obere Toolbar sind aktiv.",
+                    Text = $"Multi-Output-Bus VST3-Instrument erkannt ({multiOutSession.OutBusCount} Ausgangsbusse: {string.Join(", ", multiOutSession.BusNames.Take(6))}{(multiOutSession.BusNames.Count > 6 ? ", …" : "")}).\n\n" +
+                           "Das Plugin stellt keine separate Editor-View bereit, aber Offline-Rendering & Multitrack-Einfügen über die obere Toolbar sind aktiv.",
                     Foreground = Brushes.White,
                     FontSize = 13,
                     TextWrapping = TextWrapping.Wrap
@@ -376,7 +402,7 @@ internal sealed class VstPluginDialog : Window
         }
 
         // Toolbar-Steuerelemente
-        if (isInstrument && (plugin != null || multiOutInfo != null))
+        if (isInstrument && (plugin != null || multiOutSession != null))
         {
             var patternLabel = new TextBlock
             {
@@ -701,7 +727,7 @@ internal sealed class VstPluginDialog : Window
                 var targetNotes = pat == InstrumentPattern.CustomNotes
                     ? Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var dur)
                     : Vst3OfflineRenderer.GetPatternNotes(pat, currentBpm, out dur);
-                return Vst3MultiOutRenderer.RenderNotes(descriptor.Path, descriptor.ClassInfo.ClassId, sampleRate, currentBpm, targetNotes, dur + 1.0f);
+                return multiOutSession!.Render(sampleRate, currentBpm, targetNotes, dur + 1.0f);
             }
 
             multitrackBtn.Click += (_, _) =>
@@ -843,6 +869,7 @@ internal sealed class VstPluginDialog : Window
         Grid.SetRow(mainGrid, 1);
         outerGrid.Children.Add(topBorder);
         outerGrid.Children.Add(mainGrid);
+        Closed += (_, _) => { try { multiOutSession?.Dispose(); } catch { } };
 
         Content = outerGrid;
     }

@@ -30,9 +30,12 @@ public static unsafe partial class Vst3MultiOutRenderer
 
     public static MultiOutInfo Inspect(string vst3Path, string? classId)
     {
-        using var session = MultiOutSession.Open(vst3Path, classId);
+        using var session = OpenSession(vst3Path, classId);
         return new MultiOutInfo(session.OutBusCount, session.EventInBusCount, session.BusNames);
     }
+
+    public static MultiOutSession OpenSession(string vst3Path, string? classId)
+        => MultiOutSession.Open(vst3Path, classId);
 
     public static float[] RenderNotes(
         string vst3Path,
@@ -42,12 +45,19 @@ public static unsafe partial class Vst3MultiOutRenderer
         IReadOnlyList<MidiNoteEvent> notes,
         float totalDurationSeconds)
     {
-        var rate = sampleRate > 0 ? sampleRate : 44100;
-        var tempo = Math.Clamp(bpm > 0 ? bpm : 120.0, 30.0, 300.0);
-        int totalFrames = Math.Max(rate / 2, (int)(totalDurationSeconds * rate));
+        using var session = OpenSession(vst3Path, classId);
+        return session.Render(sampleRate, bpm, notes, totalDurationSeconds);
+    }
 
-        using var session = MultiOutSession.Open(vst3Path, classId);
-        return session.Render(rate, tempo, notes, totalFrames);
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ViewRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+        public int Width => Right - Left;
+        public int Height => Bottom - Top;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -243,7 +253,53 @@ public static unsafe partial class Vst3MultiOutRenderer
         public IntPtr AddParameterData(in uint id, out int index) { index = -1; return IntPtr.Zero; }
     }
 
-    private sealed class MultiOutSession : IDisposable
+    [GeneratedComInterface]
+    [Guid("DCD7BBE3-7742-448D-A874-AACC979C759E")]
+    internal partial interface IEditController : IPluginBase
+    {
+        [PreserveSig] int SetComponentState(IntPtr state);
+        [PreserveSig] int SetState(IntPtr state);
+        [PreserveSig] int GetState(IntPtr state);
+        [PreserveSig] int GetParameterCount();
+        [PreserveSig] int GetParameterInfo(int paramIndex, IntPtr info);
+        [PreserveSig] int GetParamStringByValue(uint id, double valueNormalized, IntPtr string128);
+        [PreserveSig] int GetParamValueByString(uint id, IntPtr stringPtr, out double valueNormalized);
+        [PreserveSig] double NormalizedParamToPlain(uint id, double valueNormalized);
+        [PreserveSig] double PlainParamToNormalized(uint id, double plainValue);
+        [PreserveSig] double GetParamNormalized(uint id);
+        [PreserveSig] int SetParamNormalized(uint id, double value);
+        [PreserveSig] int SetComponentHandler(IntPtr handler);
+        [PreserveSig] IntPtr CreateView(IntPtr name);
+    }
+
+    [GeneratedComInterface]
+    [Guid("5BC32507-D060-49EA-A615-1B522B755B29")]
+    internal partial interface IPlugView
+    {
+        [PreserveSig] int IsPlatformTypeSupported(IntPtr type);
+        [PreserveSig] int Attached(IntPtr parent, IntPtr type);
+        [PreserveSig] int Removed();
+        [PreserveSig] int OnWheel(float distance);
+        [PreserveSig] int OnKeyDown(ushort key, short keyCode, short modifiers);
+        [PreserveSig] int OnKeyUp(ushort key, short keyCode, short modifiers);
+        [PreserveSig] int GetSize(out ViewRect size);
+        [PreserveSig] int OnSize(ref ViewRect newSize);
+        [PreserveSig] int OnFocus(byte state);
+        [PreserveSig] int SetFrame(IntPtr frame);
+        [PreserveSig] int CanResize();
+        [PreserveSig] int CheckSizeConstraint(ref ViewRect rect);
+    }
+
+    [GeneratedComInterface]
+    [Guid("70A4156F-6E6E-4026-9891-48BFAA60D8D1")]
+    internal partial interface IConnectionPoint
+    {
+        [PreserveSig] int Connect(IntPtr other);
+        [PreserveSig] int Disconnect(IntPtr other);
+        [PreserveSig] int Notify(IntPtr message);
+    }
+
+    public sealed class MultiOutSession : IDisposable
     {
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         private static extern IntPtr LoadLibrary(string path);
@@ -258,23 +314,58 @@ public static unsafe partial class Vst3MultiOutRenderer
 
         private IntPtr _module;
         private readonly IComponent _comp;
-        private readonly IPluginBase? _ctrlBase;
+        private readonly IEditController? _ctrl;
+        private IPlugView? _view;
+        private bool _viewAttached;
         private readonly StrategyBasedComWrappers _cw = new();
         private readonly ulong[] _outArrs;
 
         public int OutBusCount { get; }
         public int EventInBusCount { get; }
         public IReadOnlyList<string> BusNames { get; }
+        public bool HasView => _view != null;
 
-        private MultiOutSession(IntPtr module, IComponent comp, IPluginBase? ctrlBase, int outBuses, int evInBuses, IReadOnlyList<string> busNames, ulong[] outArrs)
+        private MultiOutSession(IntPtr module, IComponent comp, IEditController? ctrl, IPlugView? view, int outBuses, int evInBuses, IReadOnlyList<string> busNames, ulong[] outArrs)
         {
             _module = module;
             _comp = comp;
-            _ctrlBase = ctrlBase;
+            _ctrl = ctrl;
+            _view = view;
             OutBusCount = outBuses;
             EventInBusCount = evInBuses;
             BusNames = busNames;
             _outArrs = outArrs;
+        }
+
+        public (int Width, int Height) GetViewSize()
+        {
+            if (_view != null && _view.GetSize(out var rect) == 0 && rect.Width > 0 && rect.Height > 0)
+                return (rect.Width, rect.Height);
+            return (800, 600);
+        }
+
+        public void AttachView(IntPtr hwnd)
+        {
+            if (_view == null || hwnd == IntPtr.Zero) return;
+            var typePtr = Marshal.StringToHGlobalAnsi("HWND");
+            try
+            {
+                if (_view.Attached(hwnd, typePtr) == 0)
+                    _viewAttached = true;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(typePtr);
+            }
+        }
+
+        public void DetachView()
+        {
+            if (_view != null && _viewAttached)
+            {
+                try { _view.Removed(); } catch { }
+                _viewAttached = false;
+            }
         }
 
         public static MultiOutSession Open(string vst3Path, string? classId)
@@ -323,16 +414,47 @@ public static unsafe partial class Vst3MultiOutRenderer
             Marshal.QueryInterface(hostUnk, in iidHost, out var hostPtr);
             comp.Initialize(hostPtr);
 
-            IPluginBase? ctrlBase = null;
+            IEditController? ctrl = null;
             comp.GetControllerClassId(out var ctrlCid);
             if (ctrlCid != Guid.Empty && ctrlCid != cid)
             {
                 var iidCtrl = new Guid("DCD7BBE3-7742-448D-A874-AACC979C759E");
                 if (factory.CreateInstance(in ctrlCid, in iidCtrl, out var ctrlRaw) == 0 && ctrlRaw != IntPtr.Zero)
                 {
-                    ctrlBase = (IPluginBase)cw.GetOrCreateObjectForComInstance(ctrlRaw, CreateObjectFlags.None);
-                    ctrlBase.Initialize(hostPtr);
+                    ctrl = (IEditController)cw.GetOrCreateObjectForComInstance(ctrlRaw, CreateObjectFlags.None);
+                    ctrl.Initialize(hostPtr);
                 }
+            }
+            else if (comp is IEditController singleCtrl)
+            {
+                ctrl = singleCtrl;
+            }
+
+            if (ctrl != null && comp is IConnectionPoint compCp && ctrl is IConnectionPoint ctrlCp)
+            {
+                var iidCp = new Guid("70A4156F-6E6E-4026-9891-48BFAA60D8D1");
+                var compUnk = cw.GetOrCreateComInterfaceForObject(compCp, CreateComInterfaceFlags.None);
+                var ctrlUnk = cw.GetOrCreateComInterfaceForObject(ctrlCp, CreateComInterfaceFlags.None);
+                if (Marshal.QueryInterface(compUnk, in iidCp, out var compCpPtr) == 0 &&
+                    Marshal.QueryInterface(ctrlUnk, in iidCp, out var ctrlCpPtr) == 0)
+                {
+                    compCp.Connect(ctrlCpPtr);
+                    ctrlCp.Connect(compCpPtr);
+                }
+            }
+
+            IPlugView? plugView = null;
+            if (ctrl != null)
+            {
+                var editorStr = Marshal.StringToHGlobalAnsi("editor");
+                try
+                {
+                    var viewRaw = ctrl.CreateView(editorStr);
+                    if (viewRaw != IntPtr.Zero)
+                        plugView = (IPlugView)cw.GetOrCreateObjectForComInstance(viewRaw, CreateObjectFlags.None);
+                }
+                catch { }
+                finally { Marshal.FreeHGlobal(editorStr); }
             }
 
             int outBuses = Math.Max(1, comp.GetBusCount(0, 1));
@@ -346,7 +468,15 @@ public static unsafe partial class Vst3MultiOutRenderer
                 names.Add(Marshal.PtrToStringUni((IntPtr)bi.name) ?? $"Bus {b + 1}");
             }
 
-            return new MultiOutSession(mod, comp, ctrlBase, outBuses, evInBuses, names, outArrs);
+            return new MultiOutSession(mod, comp, ctrl, plugView, outBuses, evInBuses, names, outArrs);
+        }
+
+        public float[] Render(int sampleRate, double bpm, IReadOnlyList<MidiNoteEvent> notes, float totalDurationSeconds)
+        {
+            var rate = sampleRate > 0 ? sampleRate : 44100;
+            var tempo = Math.Clamp(bpm > 0 ? bpm : 120.0, 30.0, 300.0);
+            int totalFrames = Math.Max(rate / 2, (int)(totalDurationSeconds * rate));
+            return Render(rate, tempo, notes, totalFrames);
         }
 
         public float[] Render(int sampleRate, double bpm, IReadOnlyList<MidiNoteEvent> notes, int totalFrames)
@@ -498,7 +628,12 @@ public static unsafe partial class Vst3MultiOutRenderer
 
         public void Dispose()
         {
-            try { _ctrlBase?.Terminate(); } catch { }
+            DetachView();
+            _view = null;
+            if (_ctrl != null && !ReferenceEquals(_ctrl, _comp))
+            {
+                try { _ctrl.Terminate(); } catch { }
+            }
             try { _comp.Terminate(); } catch { }
             if (_module != IntPtr.Zero) { FreeLibrary(_module); _module = IntPtr.Zero; }
         }
