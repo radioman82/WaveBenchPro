@@ -317,6 +317,9 @@ public static unsafe partial class Vst3MultiOutRenderer
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate byte InitDllDelegate();
 
+        private static readonly Dictionary<string, IntPtr> LoadedModules = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly object ModuleLock = new();
+
         private IntPtr _module;
         private readonly IComponent _comp;
         private readonly IEditController? _ctrl;
@@ -375,11 +378,18 @@ public static unsafe partial class Vst3MultiOutRenderer
 
         public static MultiOutSession Open(string vst3Path, string? classId)
         {
-            var mod = LoadLibrary(vst3Path);
-            if (mod == IntPtr.Zero) throw new DllNotFoundException($"VST3 konnte nicht geladen werden: {vst3Path}");
-
-            var initPtr = GetProcAddress(mod, "InitDll");
-            if (initPtr != IntPtr.Zero) Marshal.GetDelegateForFunctionPointer<InitDllDelegate>(initPtr)();
+            IntPtr mod;
+            lock (ModuleLock)
+            {
+                if (!LoadedModules.TryGetValue(vst3Path, out mod) || mod == IntPtr.Zero)
+                {
+                    mod = LoadLibrary(vst3Path);
+                    if (mod == IntPtr.Zero) throw new DllNotFoundException($"VST3 konnte nicht geladen werden: {vst3Path}");
+                    var initPtr = GetProcAddress(mod, "InitDll");
+                    if (initPtr != IntPtr.Zero) Marshal.GetDelegateForFunctionPointer<InitDllDelegate>(initPtr)();
+                    LoadedModules[vst3Path] = mod;
+                }
+            }
 
             var facPtr = GetProcAddress(mod, "GetPluginFactory");
             if (facPtr == IntPtr.Zero) throw new EntryPointNotFoundException("GetPluginFactory nicht gefunden.");
@@ -640,7 +650,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                 try { _ctrl.Terminate(); } catch { }
             }
             try { _comp.Terminate(); } catch { }
-            if (_module != IntPtr.Zero) { FreeLibrary(_module); _module = IntPtr.Zero; }
+            _module = IntPtr.Zero;
         }
     }
 }
