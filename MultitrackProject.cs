@@ -233,6 +233,19 @@ public sealed class MultitrackTrack
         if (name.StartsWith("Spur ", StringComparison.Ordinal)) name = source.DisplayName;
     }
 
+    internal void ReplaceClipsSource(AudioDocument source)
+    {
+        Source = source;
+        if (Clips.Count == 0)
+        {
+            Clips.Add(new MultitrackClip(source, 0));
+            return;
+        }
+        var updated = Clips.Select(c => new MultitrackClip(source, c.StartFrame) { Id = c.Id, DurationScale = c.DurationScale }).ToList();
+        Clips.Clear();
+        Clips.AddRange(updated);
+    }
+
     internal void SetTimelineLayout(double framesPerBeat, double pixelsPerBeat)
     {
         if (Source is null) { ClipLeft = 0; ClipWidth = 760; return; }

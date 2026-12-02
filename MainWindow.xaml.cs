@@ -2248,7 +2248,7 @@ public partial class MainWindow : Window
 
                 if (dialog.UpdateExistingTrack || track.Clips.Count == 0)
                 {
-                    track.ReplaceClip(dialog.RenderedAudio, track.Clips.Count > 0 ? track.StartFrame : 0);
+                    track.ReplaceClipsSource(dialog.RenderedAudio);
                     RefreshMultitrack();
                     multitrackDirty = true;
                     HintText.Content = $"Spur '{track.Name}' erfolgreich aktualisiert.";

@@ -476,6 +476,10 @@ internal sealed class VstPluginDialog : Window
                     }
                 }
             }
+            else if (patternCombo.Items.Count > 0)
+            {
+                patternCombo.SelectedIndex = 0;
+            }
 
             InstrumentPattern GetSelectedPattern()
             {
