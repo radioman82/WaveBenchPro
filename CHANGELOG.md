@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 — 2026-12-02 — Organizer Projekte-Tab, Clip-Duplikation & Multi-Out-VST3-Stabilität
+
+- **Organizer-Erweiterung:** Neuer Tab **Projekte** an 2. Stelle (`Dateien | Projekte | Effekte | Instrumente`) mit `Öffnen`, `Neu`, `↻`, automatischer Erkennung von `.wbproj`-Dateien und direktem Öffnen per Doppelklick; `−`-Button zum Entfernen von Einträgen im `Instrumente`-Tab.
+- **Sequencer & Clip-Workflow:** Verdeckter Hintergrundtext in der Taktleiste entfernt; neues `8×8`-Viereck an der rechten Clip-Kante (inkl. gestrichelter `×N`-Vorschau) sowie Rechtsklick-Einträge zum schnellen Vervielfältigen von Clips.
+- **VST3 / VSTi-Verbesserungen:** Multi-Output-Bus-Hosting (`Vst3MultiOutRenderer`) auf deterministische COM-Vtable-Aufrufe umgestellt (behebt `ComObject.Finalize()`-/`FreeLibrary`-Crashes), `IComponentHandler`/`IPlugFrame` und native `IConnectionPoint`-Verbindung ergänzt, JSON-MIDI-Noten in `ParseCustomNotes` unterstützt, Live-Preset-Dropdown (`Klang:`) im Dialog ergänzt und beim Klangwechsel alle Clip-Positionen der Spur per `ReplaceClipsSource` beibehalten.
+- **Schließen & Projekt-Dateinamen:** `Datei -> Schließen` schließt in der Multitrack-Ansicht sauber das Projekt; Fenster-Kreuz schließt ohne Doppelklick über `Dispatcher.BeginInvoke`; `ProjectFileFormat.Source` speichert lesbare `DisplayName`s (mit Fallback auf den Spurnamen statt `wbp-<sha256>.wav`).
+- **Testabdeckung:** 386 automatisierte Unit-Tests bestanden (375 in `WellenEditor.Tests` + 11 in `WaveBench.Mcp.Tests`).
+
 ## 0.5.0 — 2026-12-01 — Complete P1–P4 Roadmap, 22 MCP Tools & External Music Skills
 
 - **22 MCP Tools (`docs/McpTools.md`):** Added iterative composition & editing tools (`open_project`, `update_track`, `edit_clip`, `checkpoint_project`), Standard MIDI File import/export (`import_midi`, `export_midi`), technical audio analysis (`analyze_audio`), smart audio editing (`smart_edit_audio`), batch sample generation (`sample_factory_batch`), external music skill loading (`get_music_skill`), and mix quality evaluation (`evaluate_mix_quality`).

@@ -49,10 +49,14 @@ Das öffentliche Portable-ZIP auf GitHub wird bewusst mit **`-p:BetaProfile=true
 - Verstärkung, Normalisierung, Fades, EQ, Hoch-/Tiefpass, Kompressor und Peak-Clipper.
 - Installierte VST3-Effekte scannen, bearbeiten, live abhören und offline anwenden.
 - Dateien in Mehrspur ziehen: Spuren entstehen automatisch. Beat-/Taktraster, BPM, Clippositionen, Lautstärke, Panorama, Stumm und Solo.
+- Clips vervielfältigen über das Viereck an der rechten Clip-Kante (mit gestrichelter `×N`-Vorschau) oder per Rechtsklick; lesbare Quell-/Spurnamen in der linken `Dateien`-Liste.
+- Organizer-Tabs (`Dateien | Projekte | Effekte | Instrumente`) mit direktem Projekt-Doppelklick, VSTi-Klang-/Preset-Dropdown und Multi-Out-Bus-VST3-Unterstützung.
 - Spur-Inserts, verschiebbare Auswahl-Schleifen und blockweiser WAV-Mixdown.
 - Mehrspurprojekte speichern/öffnen: unveränderte Quellen bleiben Referenzen,
   bearbeitete und aufgenommene Quellen werden projektsicher als Assets abgelegt.
   Details: [Projektformat](docs/ProjectFormat.md).
+
+![96-Takt Italo-Disco Mehrspurprojekt](docs/images/italo-multitrack.png)
 
 ![Mehrspuransicht](docs/images/multitrack.png)
 

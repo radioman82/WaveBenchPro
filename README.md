@@ -53,7 +53,11 @@ The public GitHub portable ZIP is intentionally built with **`-p:BetaProfile=tru
 - Gain, normalization, fades, EQ, high/low-pass, compressor and **peak clipper**.
 - Installed VST3 effects: scanning, plugin editors, state, live audition and offline processing.
 - Multitrack drag-and-drop, automatic tracks, beat/bar grid, tempo, clip placement, volume, pan, mute and solo.
+- Clip duplication via the right-edge square handle (with live `×N` ghost preview) or clip context menu, plus readable track/source names in the left `Dateien` list.
+- Organizer sidebar tabs (`Dateien | Projekte | Effekte | Instrumente`) with one-click/double-click project loading, VSTi preset dropdowns, and multi-output-bus VST3 instrument support.
 - Track native/VST3 inserts, movable selection loops and block-based WAV mixdown.
+
+![96-Bar Italo-Disco Multitrack Project](docs/images/italo-multitrack.png)
 
 ![Multitrack workspace](docs/images/multitrack.png)
 
