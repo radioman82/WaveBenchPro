@@ -72,7 +72,10 @@ internal static class ProjectStorage
                 var identity = await IdentityAsync(sourcePath, cancellationToken).ConfigureAwait(false);
                 var storedPath = Path.IsPathFullyQualified(sourcePath) && !IsDescendant(directory, sourcePath)
                     ? sourcePath : Path.GetRelativePath(directory, sourcePath);
-                sources.Add(new(sourceIds[document], storedPath, identity.Length, identity.Hash, useAsset));
+                var displayName = string.IsNullOrWhiteSpace(document.DisplayName) || IsCrypticAssetName(document.DisplayName)
+                    ? null
+                    : (document.DisplayName.Trim().Length > 256 ? document.DisplayName.Trim()[..256] : document.DisplayName.Trim());
+                sources.Add(new(sourceIds[document], storedPath, identity.Length, identity.Hash, useAsset, displayName));
             }
             var tracks = snapshot.Tracks.Select(track => new ProjectFileFormat.Track(track.Id, track.Name, track.Gain, track.Pan, track.Muted, track.Solo,
                 track.Clips.Select(clip => new ProjectFileFormat.Clip(clip.Id, sourceIds[clip.Source], clip.StartFrame, clip.DurationScale)).ToArray(),
@@ -162,7 +165,16 @@ internal static class ProjectStorage
                 var identity = await IdentityAsync(sourcePath, cancellationToken).ConfigureAwait(false);
                 if (identity.Length != source.LengthBytes || !string.Equals(identity.Hash, source.Sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException($"Projektquelle wurde verändert: {Path.GetFileName(sourcePath)}");
-                documents.Add(source.Id, AudioDocument.Load(sourcePath));
+                var loadedDoc = AudioDocument.Load(sourcePath);
+                if (!string.IsNullOrWhiteSpace(source.DisplayName) && !IsCrypticAssetName(source.DisplayName))
+                    loadedDoc.DisplayName = source.DisplayName;
+                else if (IsCrypticAssetName(loadedDoc.DisplayName))
+                {
+                    var trackName = manifest.Tracks.FirstOrDefault(t => t.Clips.Any(c => c.SourceId == source.Id))?.Name;
+                    if (!string.IsNullOrWhiteSpace(trackName))
+                        loadedDoc.DisplayName = trackName;
+                }
+                documents.Add(source.Id, loadedDoc);
             }
             var project = MultitrackProject.Restore(manifest.SampleRate, manifest.Bpm, manifest.Name, manifest.ProjectId);
             foreach (var source in manifest.Sources) project.RegisterSource(documents[source.Id], source.Id);
@@ -297,5 +309,11 @@ internal static class ProjectStorage
         }
         track.Instrument = resolved;
     }
+    private static bool IsCrypticAssetName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) &&
+        name.StartsWith("wbp-", StringComparison.OrdinalIgnoreCase) &&
+        name.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) &&
+        name.Length >= 68;
+
     private static string EnsureProjectExtension(string path) => string.Equals(Path.GetExtension(path), ".wbproj", StringComparison.OrdinalIgnoreCase) ? path : path + ".wbproj";
 }

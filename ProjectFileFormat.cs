@@ -28,7 +28,7 @@ internal static class ProjectFileFormat
         long? SelectionStart = null, long? SelectionEnd = null, long? CursorFrame = null,
         double? VerticalZoom = null, long? ViewportStart = null, long? ViewportFrames = null,
         bool LoopPlaybackEnabled = false, long LoopStartFrame = 0, long LoopFrameCount = 0, double? HorizontalZoom = null);
-    internal sealed record Source(Guid Id, string Path, long LengthBytes, string Sha256, bool IsAsset = false);
+    internal sealed record Source(Guid Id, string Path, long LengthBytes, string Sha256, bool IsAsset = false, string? DisplayName = null);
     internal sealed record Track(Guid Id, string Name, double Gain, double Pan, bool Muted, bool Solo,
         Clip[] Clips, Effect[]? Effects = null,
         Vst? Instrument = null, string? InstrumentStateBase64 = null, string? InstrumentPattern = null,
@@ -91,7 +91,8 @@ internal static class ProjectFileFormat
         {
             if (source is null || source.Id == Guid.Empty || !ids.Add(source.Id) || string.IsNullOrWhiteSpace(source.Path) ||
                 source.Path.Length > 32767 || source.LengthBytes < 0 || source.Sha256 is null || source.Sha256.Length != 64 ||
-                !source.Sha256.All(Uri.IsHexDigit) || Uri.TryCreate(source.Path, UriKind.Absolute, out var uri) && !uri.IsFile)
+                !source.Sha256.All(Uri.IsHexDigit) || Uri.TryCreate(source.Path, UriKind.Absolute, out var uri) && !uri.IsFile ||
+                source.DisplayName is { Length: > 256 })
                 throw new InvalidDataException("Ungültige Projektquelle.");
             sourceIds.Add(source.Id);
         }

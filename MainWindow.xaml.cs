@@ -222,7 +222,11 @@ public partial class MainWindow : Window
         {
             if (closeAfterRecording) return;
             e.Cancel = true;
-            if (projectWorkspace.IsBusy || recoverySaving) return;
+            if (projectWorkspace.IsBusy || recoverySaving)
+            {
+                HintText.Content = "Projekt wird noch gespeichert — bitte einen Moment warten.";
+                return;
+            }
             if (hardwareLifetime.HasPending)
             {
                 e.Cancel = true;
@@ -232,6 +236,7 @@ public partial class MainWindow : Window
             if (recordingStopPending || preparingMultitrack)
             {
                 e.Cancel = true;
+                HintText.Content = "Bitte laufenden Vorgang kurz abwarten.";
                 return;
             }
             if (recorder.IsFinalizationPending)
@@ -263,11 +268,22 @@ public partial class MainWindow : Window
                 }
                 finally { recordingStopPending = false; }
                 if (!DisposeRecorderForClose()) return;
+                projectRecoveryTimer.Stop();
+                playbackTimer.Stop();
                 closeAfterRecording = true;
                 Close();
                 return;
             }
-            if (DisposeRecorderForClose() && !hardwareLifetime.HasPending) { closeAfterRecording = true; Close(); }
+            if (!DisposeRecorderForClose()) return;
+            if (hardwareLifetime.HasPending)
+            {
+                MessageBox.Show(this, "Ein Audiogerät wird noch freigegeben. Bitte kurz warten und erneut schließen.", "Audio-Hardware", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            projectRecoveryTimer.Stop();
+            playbackTimer.Stop();
+            closeAfterRecording = true;
+            Close();
         };
         playbackTimer.Tick += PlaybackTimer_Tick;
         projectRecoveryTimer.Tick += async (_, _) =>
@@ -1186,6 +1202,7 @@ public partial class MainWindow : Window
     {
         foreach (var candidate in openDocuments.ToList())
         {
+            if (!candidate.IsModified) continue;
             var prompt = ShowSavePrompt(candidate.DisplayName);
             if (prompt == SavePromptResult.Cancel) return false;
             if (prompt == SavePromptResult.Save)
@@ -1204,12 +1221,15 @@ public partial class MainWindow : Window
             HintText.Content = "Das Aufnahme-Zieldokument kann erst nach dem Stoppen der Aufnahme geschlossen werden.";
             return false;
         }
-        var prompt = ShowSavePrompt(documentToClose.DisplayName);
-        if (prompt == SavePromptResult.Cancel) return false;
-        if (prompt == SavePromptResult.Save)
+        if (documentToClose.IsModified)
         {
-            ActivateDocument(documentToClose);
-            if (!SaveCurrent()) return false;
+            var prompt = ShowSavePrompt(documentToClose.DisplayName);
+            if (prompt == SavePromptResult.Cancel) return false;
+            if (prompt == SavePromptResult.Save)
+            {
+                ActivateDocument(documentToClose);
+                if (!SaveCurrent()) return false;
+            }
         }
         var index = openDocuments.IndexOf(documentToClose);
         if (index < 0) return true;
@@ -1924,6 +1944,29 @@ public partial class MainWindow : Window
             OpenVstInstrument(descriptor);
         else
             MessageBox.Show(this, "Bitte zuerst ein Instrument aus der Liste auswählen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void RemoveVsti_Click(object sender, RoutedEventArgs e)
+    {
+        if (VstInstrumentsList.SelectedItem is not Vst3InstrumentDescriptor descriptor)
+        {
+            MessageBox.Show(this, "Bitte zuerst ein Instrument aus der Liste auswählen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var removedIndex = VstInstrumentsList.SelectedIndex;
+        var updated = vstInstruments.Where(item => !ReferenceEquals(item, descriptor)).ToList();
+        vstInstruments = updated;
+        Vst3InstrumentCatalog.SaveCache(updated);
+        if (updated.Count > 0)
+        {
+            ReplaceItemsSource(VstInstrumentsList, updated);
+            VstInstrumentsList.SelectedIndex = Math.Clamp(removedIndex, 0, updated.Count - 1);
+        }
+        else
+        {
+            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = "Noch nicht gescannt", Foreground = (Brush)FindResource("Muted") } });
+        }
+        HintText.Content = $"'{descriptor.DisplayName}' aus der Instrumentenliste entfernt.";
     }
 
     private void VstInstrumentsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

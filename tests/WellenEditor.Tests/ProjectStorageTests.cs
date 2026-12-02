@@ -57,7 +57,39 @@ public sealed class ProjectStorageTests
             await ProjectStorage.SaveAsync(projectPath, project, ProjectSaveMode.Portable, CancellationToken.None);
             File.Delete(sourcePath);
             var loaded = await ProjectStorage.LoadReferenceAsync(projectPath, CancellationToken.None);
-            try { Assert.Single(loaded.Documents); Assert.True(loaded.Project.Tracks[0].Clips[0].Source.IsModified == false); }
+            try
+            {
+                Assert.Single(loaded.Documents);
+                Assert.True(loaded.Project.Tracks[0].Clips[0].Source.IsModified == false);
+                Assert.Equal("source.wav", loaded.Documents[0].DisplayName);
+            }
+            finally { foreach (var document in loaded.Documents) document.Dispose(); }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task PortableLoadFallsBackToTrackNameWhenAssetFilenameIsCryptic()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "wavebench-portable-name-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var sourcePath = Path.Combine(directory, "wbp-" + new string('a', 64) + ".wav");
+        var projectPath = Path.Combine(directory, "named.wbproj");
+        try
+        {
+            using (var writer = new WaveFileWriter(sourcePath, WaveFormat.CreateIeeeFloatWaveFormat(44100, 1))) writer.WriteSamples(new float[200], 0, 200);
+            using var source = AudioDocument.Load(sourcePath);
+            var project = new MultitrackProject();
+            var track = project.AddEmptyTrack();
+            track.Name = "Lead Synth";
+            track.SetClip(source, 0);
+            await ProjectStorage.SaveAsync(projectPath, project, ProjectSaveMode.Portable, CancellationToken.None);
+            var loaded = await ProjectStorage.LoadReferenceAsync(projectPath, CancellationToken.None);
+            try
+            {
+                Assert.Single(loaded.Documents);
+                Assert.Equal("Lead Synth", loaded.Documents[0].DisplayName);
+            }
             finally { foreach (var document in loaded.Documents) document.Dispose(); }
         }
         finally { Directory.Delete(directory, true); }
