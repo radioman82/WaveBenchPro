@@ -162,6 +162,26 @@ public sealed class TrackEffectsTests
     }
 
     [Fact]
+    public void SixteenTrackRepeatedClipsDeduplicateSharedBuffersWithinBudget()
+    {
+        // 16 tracks x 20 repeated clips of 200,000 mono frames (48 kHz -> converted to stereo)
+        // Without deduplication this would allocate ~640 MiB (> 512 MiB); with deduplication it stays small.
+        var samples = new float[400_000];
+        samples[0] = 0.25f;
+        using var sound = AudioDocument.FromSamples(samples, 1, 44100);
+        var project = new MultitrackProject();
+        for (var t = 0; t < 16; t++)
+        {
+            var track = project.AddEmptyTrack();
+            for (var c = 0; c < 20; c++)
+                track.SetClip(sound, c * 400_000L);
+        }
+
+        var provider = new MultitrackWaveProvider(project);
+        Assert.True(provider.FrameCount >= 20 * 400_000L);
+    }
+
+    [Fact]
     public void SixtySecondVstMixdownBenchmarkStaysWithinPreparedMemoryBudget()
     {
         const int sampleRate = 48000;

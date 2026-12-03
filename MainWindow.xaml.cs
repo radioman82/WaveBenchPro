@@ -894,6 +894,14 @@ public partial class MainWindow : Window
                 ? status
                 : $"{status} Hinweis: {string.Join(" | ", provider.PreparationWarnings)}";
         }
+        catch (NotSupportedException)
+        {
+            preparingMultitrack = false;
+            Sequencer.IsEnabled = true; FileList.IsEnabled = true; BpmText.IsEnabled = true;
+            if (Content is UIElement ws) ws.IsEnabled = true;
+            await PlayBlockMultitrackAsync();
+            return;
+        }
         catch (Exception exception)
         {
             MessageBox.Show(this, $"Mehrspur-Wiedergabe konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);

@@ -125,11 +125,12 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         this.failOnVstPreparationError = failOnVstPreparationError;
         tracks = project.Tracks.ToArray();
         var estimatedProjectBytes = 0L;
+        var seenSources = new HashSet<(AudioDocument Source, long ScaleKey)>();
         foreach (var track in tracks)
         {
             var effects = track.Effects;
             var clips = SnapshotClips(track);
-            var estimate = EstimateTrackMemory(track, effects, clips, WaveFormat.SampleRate);
+            var estimate = EstimateTrackMemory(track, effects, clips, WaveFormat.SampleRate, seenSources);
             if (estimate.DryBytes > MaxPreparedTrackBytes)
                 throw new NotSupportedException($"Die vorbereiteten Clips in Spur '{track.Name}' überschreiten das Speicherlimit von 256 MiB.");
             var hasVst = effects.Any(effect => effect.Enabled && effect.Vst is not null);
@@ -140,7 +141,8 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         }
         if (estimatedProjectBytes > MaxPreparedProjectBytes)
             throw new NotSupportedException("Die Mehrspurvorbereitung überschreitet das Projekt-Speicherlimit von 512 MiB.");
-        trackMixes = tracks.Select(track => new TrackMix { Track = track, State = PrepareTrack(track, track.Effects, SnapshotClips(track), CancellationToken.None, preparationWarnings.Enqueue) }).ToArray();
+        var preparedClipCache = new Dictionary<(AudioDocument Source, long ScaleKey), float[]>();
+        trackMixes = tracks.Select(track => new TrackMix { Track = track, State = PrepareTrack(track, track.Effects, SnapshotClips(track), CancellationToken.None, preparationWarnings.Enqueue, preparedClipCache) }).ToArray();
         if (trackMixes.All(mix => mix.State.Voices.Length == 0)) throw new InvalidOperationException("Bitte zuerst ein Sample in die Mehrspuransicht ziehen.");
         FrameCount = trackMixes.SelectMany(mix => mix.State.Voices).Max(v => v.Start + v.Samples.Length / 2);
         rangeEnd = FrameCount;
@@ -161,9 +163,12 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         .Select(clip => new MultitrackClip(clip.Source, clip.StartFrame) { DurationScale = clip.DurationScale })
         .ToArray();
 
-    private static TrackMemoryEstimate EstimateTrackMemory(MultitrackTrack track, IReadOnlyList<TrackEffectSlot> effects, IReadOnlyList<MultitrackClip> clips, int rate)
+    private static long ClipScaleKey(double durationScale) => (long)Math.Round(durationScale * 100_000.0);
+
+    private static TrackMemoryEstimate EstimateTrackMemory(MultitrackTrack track, IReadOnlyList<TrackEffectSlot> effects, IReadOnlyList<MultitrackClip> clips, int rate, HashSet<(AudioDocument Source, long ScaleKey)>? seenSources = null)
     {
         long dryBytes = 0;
+        var trackSeen = seenSources ?? new HashSet<(AudioDocument Source, long ScaleKey)>();
         foreach (var clip in clips)
         {
             var source = clip.Source;
@@ -171,6 +176,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
             var outputFrames = checked((long)Math.Max(1, Math.Round(convertedFrames * clip.DurationScale)));
             if (outputFrames <= 0 || outputFrames > Array.MaxLength / 2)
                 throw new NotSupportedException($"Ein Clip in Spur '{track.Name}' ist zu lang für die Speicher-Vorbereitung.");
+            if (!trackSeen.Add((source, ClipScaleKey(clip.DurationScale)))) continue;
             var sourceBytes = checked(source.FrameCount * source.Channels * sizeof(float));
             if (source.IsStreaming) dryBytes = checked(dryBytes + sourceBytes);
             if (source.SampleRate != rate)
@@ -192,7 +198,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         return new TrackMemoryEstimate(dryBytes, endFrame, withVstBytes);
     }
 
-    private TrackRenderState PrepareTrack(MultitrackTrack track, IReadOnlyList<TrackEffectSlot> effects, IReadOnlyList<MultitrackClip> clips, CancellationToken cancellationToken, Action<string> reportWarning)
+    private TrackRenderState PrepareTrack(MultitrackTrack track, IReadOnlyList<TrackEffectSlot> effects, IReadOnlyList<MultitrackClip> clips, CancellationToken cancellationToken, Action<string> reportWarning, Dictionary<(AudioDocument Source, long ScaleKey), float[]>? clipCache = null)
     {
         if (clips.Count == 0)
             return new TrackRenderState(Array.Empty<Voice>(), new TrackEffectProcessor(effects, WaveFormat.SampleRate), false);
@@ -212,7 +218,12 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         var dryVoices = clips.Select(clip =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return new Voice(track, clip.StartFrame, PrepareClip(clip, WaveFormat.SampleRate));
+            var key = (clip.Source, ClipScaleKey(clip.DurationScale));
+            if (clipCache is not null && clipCache.TryGetValue(key, out var cachedSamples))
+                return new Voice(track, clip.StartFrame, cachedSamples);
+            var prepared = PrepareClip(clip, WaveFormat.SampleRate);
+            if (clipCache is not null) clipCache[key] = prepared;
+            return new Voice(track, clip.StartFrame, prepared);
         }).ToArray();
         if (!hasVst || skipVstForPlayback)
         {
