@@ -1116,7 +1116,7 @@ namespace WaveBench.Mcp
                 OutputWavPath = outPath
             };
 
-            var jobResult = await VstJobRunner.RunAsync(jobRequest);
+            var jobResult = await VstJobRunner.RunAsync(jobRequest, timeoutMs: 120000);
             if (!jobResult.Success)
                 throw new InvalidOperationException(jobResult.Error ?? $"VST3-Rendering für '{descriptor.Name}' fehlgeschlagen.");
 

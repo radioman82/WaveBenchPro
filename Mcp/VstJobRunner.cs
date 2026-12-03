@@ -186,8 +186,14 @@ internal static class VstJobRunner
         var maxEndSeconds = customNotes is { Count: > 0 } ? customNotes.Max(n => n.StartSeconds + n.DurationSeconds) : 0;
         var pattern = ParsePattern(req.Pattern);
 
-        var busInfo = Vst3MultiOutRenderer.Inspect(req.PluginPath, req.ClassId);
-        if (busInfo.AudioOutputBuses > 1)
+        var module = Vst3ModulePool.GetOrLoad(req.PluginPath);
+        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, req.ClassId);
+        Vst3Plugin? plugin = null;
+        try
+        {
+            plugin = module.CreatePlugin(classInfo, req.SampleRate, 512);
+        }
+        catch (Exception ex) when (Vst3MultiOutRenderer.IsMultiOutBusError(ex))
         {
             float[] multiSamples;
             string patName;
@@ -208,10 +214,7 @@ internal static class VstJobRunner
             doc.SaveAsWave(req.OutputWavPath);
             return new VstJobResult { Success = true, PatternName = patName, FrameCount = doc.FrameCount };
         }
-
-        var module = Vst3ModulePool.GetOrLoad(req.PluginPath);
-        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, req.ClassId);
-        using var plugin = module.CreatePlugin(classInfo, req.SampleRate, 512);
+        using var ownedPlugin = plugin;
 
         if (!string.IsNullOrWhiteSpace(req.PresetPath))
         {
