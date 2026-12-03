@@ -2357,7 +2357,7 @@ public partial class MainWindow : Window
             StopPlayback();
             StopPreview();
 
-            activeInstrumentPreviewProvider = new Vst3PatternSequencerProvider(livePlugin, sampleRate, notes, duration);
+            activeInstrumentPreviewProvider = new Vst3PatternSequencerProvider(livePlugin, sampleRate, notes, duration, Dispatcher);
             previewPlayer = CreatePlayer();
             previewPlayer.Init(activeInstrumentPreviewProvider);
             previewPlayer.Play();

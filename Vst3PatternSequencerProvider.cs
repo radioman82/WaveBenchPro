@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Threading;
 using NAudio.Vst3;
 using NAudio.Wave;
 
@@ -18,6 +19,13 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     private readonly Vst3MidiInstrument midiInst;
     private readonly int sampleRate;
     private readonly object syncLock = new();
+    private readonly object ringLock = new();
+    private readonly DispatcherTimer? pumpTimer;
+    private readonly float[]? ringBuffer;
+    private readonly float[]? pumpChunk;
+    private int ringReadPos;
+    private int ringWritePos;
+    private int ringCount;
 
     private List<MidiNoteEvent> notes;
     private long loopFrames;
@@ -37,7 +45,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         set => volume = Math.Clamp(value, 0.0f, 3.0f);
     }
 
-    public Vst3PatternSequencerProvider(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float durationSeconds)
+    public Vst3PatternSequencerProvider(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float durationSeconds, Dispatcher? uiDispatcher = null)
     {
         this.plugin = plugin ?? throw new ArgumentNullException(nameof(plugin));
         this.midiInst = new Vst3MidiInstrument(plugin);
@@ -46,6 +54,15 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         this.loopFrames = Math.Max(this.sampleRate / 2, (long)(this.sampleRate * Math.Max(0.5f, durationSeconds)));
         this.loopPositionFrames = 0;
         this.nextNoteIndex = 0;
+
+        if (uiDispatcher is not null)
+        {
+            ringBuffer = new float[8192 * 2];
+            pumpChunk = new float[256 * 2];
+            PumpRingBuffer(targetSamples: 4096 * 2);
+            pumpTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(10), DispatcherPriority.Normal, (_, _) => PumpRingBuffer(), uiDispatcher);
+            pumpTimer.Start();
+        }
     }
 
     /// <summary>
@@ -63,9 +80,58 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
             nextNoteIndex = 0;
             smoothPeak = 0.5f;
         }
+        if (ringBuffer is not null)
+        {
+            lock (ringLock) { ringReadPos = 0; ringWritePos = 0; ringCount = 0; }
+            PumpRingBuffer(targetSamples: 4096 * 2);
+        }
+    }
+
+    private void PumpRingBuffer(int targetSamples = 6144 * 2)
+    {
+        if (stopped || ringBuffer is null || pumpChunk is null) return;
+        while (!stopped)
+        {
+            int available;
+            lock (ringLock) available = ringCount;
+            if (available >= targetSamples || ringBuffer.Length - available < pumpChunk.Length) break;
+
+            var rendered = RenderInternal(pumpChunk);
+            if (rendered <= 0) break;
+
+            lock (ringLock)
+            {
+                for (var i = 0; i < rendered; i++)
+                {
+                    if (ringCount >= ringBuffer.Length) break;
+                    ringBuffer[ringWritePos] = pumpChunk[i];
+                    ringWritePos = (ringWritePos + 1) % ringBuffer.Length;
+                    ringCount++;
+                }
+            }
+        }
     }
 
     public int Read(Span<float> buffer)
+    {
+        if (stopped) return 0;
+        if (ringBuffer is null) return RenderInternal(buffer);
+
+        lock (ringLock)
+        {
+            var toCopy = Math.Min(buffer.Length, ringCount);
+            for (var i = 0; i < toCopy; i++)
+            {
+                buffer[i] = ringBuffer[ringReadPos];
+                ringReadPos = (ringReadPos + 1) % ringBuffer.Length;
+            }
+            ringCount -= toCopy;
+            if (toCopy < buffer.Length) buffer.Slice(toCopy).Clear();
+        }
+        return buffer.Length;
+    }
+
+    private int RenderInternal(Span<float> buffer)
     {
         if (stopped) return 0;
         var framesNeeded = buffer.Length / 2;
@@ -198,6 +264,11 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     public void Stop()
     {
         stopped = true;
+        try { pumpTimer?.Stop(); } catch { }
+        if (ringBuffer is not null)
+        {
+            lock (ringLock) { ringReadPos = 0; ringWritePos = 0; ringCount = 0; }
+        }
         lock (plugin)
         {
             try { plugin.AllNotesOff(); } catch { }
