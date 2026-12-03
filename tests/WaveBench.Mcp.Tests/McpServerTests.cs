@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using NAudio.Wave;
 using WaveBench.Mcp;
+using WellenEditor.Mcp;
 using Xunit;
 
 namespace WaveBench.Mcp.Tests
@@ -99,7 +100,8 @@ namespace WaveBench.Mcp.Tests
                 "list_instruments", "get_instrument_details", "render_instrument_clip",
                 "open_project", "update_track", "edit_clip", "checkpoint_project",
                 "analyze_audio", "import_midi", "export_midi",
-                "smart_edit_audio", "sample_factory_batch", "get_music_skill", "evaluate_mix_quality"
+                "smart_edit_audio", "sample_factory_batch", "get_music_skill", "evaluate_mix_quality",
+                "audition_instrument_presets", "list_vst_effects", "audition_effect"
             }, names);
             foreach (var tool in tools.EnumerateArray())
             {
@@ -266,7 +268,7 @@ namespace WaveBench.Mcp.Tests
             using var server = new McpServer();
             using var listDoc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
             var tools = listDoc.RootElement.GetProperty("result").GetProperty("tools");
-            Assert.Equal(23, tools.GetArrayLength());
+            Assert.Equal(26, tools.GetArrayLength());
 
             var sample = Sample("loop.wav");
             await ToolAsync(server, "create_project", new { name = "P1To4", bpm = 122.0 });
@@ -312,6 +314,73 @@ namespace WaveBench.Mcp.Tests
                 var name = tool.GetProperty("name").GetString()!;
                 Assert.Contains($"`{name}`", doc, StringComparison.Ordinal);
             }
+        }
+
+        [Fact]
+        public async Task InitializeIncludesInstructionsForSkillsAndProbing()
+        {
+            using var server = new McpServer();
+            using var initDoc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":\"init-1\",\"method\":\"initialize\"}");
+            var instructions = initDoc.RootElement.GetProperty("result").GetProperty("instructions").GetString()!;
+            Assert.Contains("get_music_skill", instructions);
+            Assert.Contains("audition_instrument_presets", instructions);
+            Assert.Contains("audition_effect", instructions);
+        }
+
+        [Fact]
+        public void VstAudioProbeClassifiesInstrumentsEffectsAndPresets()
+        {
+            const int sr = 48000;
+            var silent = new float[sr];
+            Assert.True(VstAudioProbe.ClassifyInstrumentAudio(silent, sr).IsSilent);
+
+            var bass = new float[sr];
+            for (var i = 0; i < sr / 2; i++)
+            {
+                var s = 0.6f * MathF.Sin(2f * MathF.PI * 80f * i / sr);
+                bass[i * 2] = s; bass[i * 2 + 1] = s;
+            }
+            var bassProfile = VstAudioProbe.ClassifyInstrumentAudio(bass, sr);
+            Assert.False(bassProfile.IsSilent);
+            Assert.Contains("bass", bassProfile.SuggestedRole, StringComparison.OrdinalIgnoreCase);
+
+            var dry = VstAudioProbe.CreateEffectProbeInput(sr);
+            var wetReverb = (float[])dry.Clone();
+            for (var i = (int)(sr * 0.85); i < wetReverb.Length / 2; i++)
+            {
+                var tailSample = 0.08f * MathF.Sin(2f * MathF.PI * 300f * i / sr);
+                wetReverb[i * 2] = tailSample;
+                wetReverb[i * 2 + 1] = tailSample;
+            }
+            var fxProfile = VstAudioProbe.ClassifyEffectAudio(dry, wetReverb, sr);
+            Assert.Equal("reverb-or-delay", fxProfile.DetectedCategory);
+
+            var presetRoot = Path.Combine(_directory, "VST3 Presets", "Arturia", "Analog Lab 4", "Brass");
+            Directory.CreateDirectory(presetRoot);
+            File.WriteAllText(Path.Combine(presetRoot, "ItaloBrass.vstpreset"), "dummy");
+            var discovered = VstAudioProbe.DiscoverPresets("Analog Lab 4", "Arturia", new[] { Path.Combine(_directory, "VST3 Presets") });
+            Assert.Single(discovered);
+            Assert.Equal("ItaloBrass", discovered[0].Name);
+            Assert.Equal("Brass", discovered[0].Category);
+        }
+
+        [Fact]
+        public void McpClientInstallerWritesClientConfigsWithoutClobbering()
+        {
+            var profile = Path.Combine(_directory, "profile");
+            var appData = Path.Combine(_directory, "appdata");
+            var agyConfig = Path.Combine(profile, ".gemini", "antigravity", "mcp_config.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(agyConfig)!);
+            File.WriteAllText(agyConfig, "{\"mcpServers\":{\"other\":{\"command\":\"foo\"}}}");
+
+            var agyRes = McpClientInstaller.Install(McpClientTarget.Antigravity, profile, appData);
+            var agyText = File.ReadAllText(agyRes.ConfigPath);
+            Assert.Contains("\"other\"", agyText);
+            Assert.Contains("\"wavebench\"", agyText);
+
+            var codexRes = McpClientInstaller.Install(McpClientTarget.Codex, profile, appData);
+            var codexText = File.ReadAllText(codexRes.ConfigPath);
+            Assert.Contains("[mcp_servers.wavebench]", codexText);
         }
     }
 }

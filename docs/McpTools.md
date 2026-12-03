@@ -32,3 +32,6 @@ WaveBench Pro exposes **23** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe 
 - `play_project` — Starts or stops playback in GUI foreground mode.
 - `get_music_skill` — Loads external genre or production Markdown skills from `skills/music/` (e.g. `italo-disco`, `schlager-discofox`, `synthwave`, `pop`, `house`, `techno`, `hip-hop`, `sound-design-drums`, `arrangement-mixing`).
 - `evaluate_mix_quality` — Evaluates a rendered mixdown against technical thresholds and generates a structured quality-control report.
+- `audition_instrument_presets` — Offline sound probe across VST3 instrument `ProgramChange` indices and `.vstpreset` files with objective audio role classification (bass, lead/brass, pad, pluck, drums, silent) and ProgramChange effectiveness detection.
+- `list_vst_effects` — Lists scanned VST3 effects with `SubCategories` role hints and discovered `.vstpreset` files.
+- `audition_effect` — Sends a short dry probe signal offline through a VST3 effect (and optional `.vstpreset`) and classifies its audible impact (reverb/delay tail, dynamics, EQ/filter, modulation/widener, saturation).

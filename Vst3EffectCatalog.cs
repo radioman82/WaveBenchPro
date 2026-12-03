@@ -192,12 +192,20 @@ public static class Vst3EffectCatalog
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                      "WaveBenchPro", "vst3-cache.json");
 
+    private static string PortableCacheFilePath =>
+        Path.Combine(AppContext.BaseDirectory, "vst3-cache.json");
+
     /// <summary>Lädt den gespeicherten Plugin-Katalog (nur noch vorhandene Dateien).</summary>
     public static IReadOnlyList<Vst3EffectDescriptor> LoadCache()
     {
+        var primary = LoadCacheFrom(CacheFilePath);
+        return primary.Count > 0 ? primary : LoadCacheFrom(PortableCacheFilePath);
+    }
+
+    internal static IReadOnlyList<Vst3EffectDescriptor> LoadCacheFrom(string path)
+    {
         try
         {
-            var path = CacheFilePath;
             if (!File.Exists(path)) return Array.Empty<Vst3EffectDescriptor>();
             var entries = JsonSerializer.Deserialize<List<CacheEntry>>(File.ReadAllText(path)) ?? new();
             var result = new List<Vst3EffectDescriptor>();

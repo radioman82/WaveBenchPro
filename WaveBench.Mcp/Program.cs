@@ -25,6 +25,13 @@ namespace WaveBench.Mcp
 
         static async Task Main(string[] args)
         {
+            var vstJobIndex = Array.FindIndex(args, a => a.Equals("--vst-job", StringComparison.OrdinalIgnoreCase));
+            if (vstJobIndex >= 0 && vstJobIndex + 1 < args.Length)
+            {
+                Environment.ExitCode = WellenEditor.Mcp.VstJobRunner.ExecuteJobFile(args[vstJobIndex + 1]);
+                return;
+            }
+
             // Native VST3 plugins (e.g. Arturia Analog Lab) can printf directly to C stdout (FD 1),
             // which would corrupt the JSON-RPC stdio stream. Duplicate FD 1 for MCP and redirect FD 1 -> stderr (FD 2).
             Stream? protocolOut = null;

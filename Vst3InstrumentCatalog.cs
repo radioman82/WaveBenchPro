@@ -176,8 +176,15 @@ public static class Vst3InstrumentCatalog
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                      "WaveBenchPro", "vst3-instruments-cache.json");
 
+    private static string PortableCacheFilePath =>
+        Path.Combine(AppContext.BaseDirectory, "vst3-instruments-cache.json");
+
     /// <summary>Lädt den gespeicherten Plugin-Katalog (nur noch vorhandene Dateien).</summary>
-    public static IReadOnlyList<Vst3InstrumentDescriptor> LoadCache() => LoadCacheFrom(CacheFilePath);
+    public static IReadOnlyList<Vst3InstrumentDescriptor> LoadCache()
+    {
+        var primary = LoadCacheFrom(CacheFilePath);
+        return primary.Count > 0 ? primary : LoadCacheFrom(PortableCacheFilePath);
+    }
 
     /// <summary>Lädt den Plugin-Katalog aus einer bestimmten Datei (testbar).</summary>
     internal static IReadOnlyList<Vst3InstrumentDescriptor> LoadCacheFrom(string path)

@@ -25,6 +25,14 @@ public partial class App : Application
             args.Handled = true; // verhindert sofortigen Absturz, damit der Dialog lesbar bleibt
         };
 
+        var vstJobIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-job", StringComparison.OrdinalIgnoreCase));
+        if (vstJobIndex >= 0 && vstJobIndex + 1 < e.Args.Length)
+        {
+            var exitCode = WellenEditor.Mcp.VstJobRunner.ExecuteJobFile(e.Args[vstJobIndex + 1]);
+            Shutdown(exitCode);
+            return;
+        }
+
         bool isMcp = e.Args.Any(a =>
             a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("mcp", StringComparison.OrdinalIgnoreCase));

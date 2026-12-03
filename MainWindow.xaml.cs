@@ -2806,6 +2806,24 @@ public partial class MainWindow : Window
         });
     }
 
+    private void InstallMcpClient_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem item || item.Tag is not string tag || !Enum.TryParse<WellenEditor.Mcp.McpClientTarget>(tag, out var target))
+            return;
+        try
+        {
+            var result = WellenEditor.Mcp.McpClientInstaller.Install(target);
+            HintText.Content = $"MCP-Server für {result.ClientName} eingerichtet ({result.ConfigPath}).";
+            MessageBox.Show(this,
+                $"WaveBench Pro MCP-Server wurde für {result.ClientName} eingerichtet.\n\nKonfiguration:\n{result.ConfigPath}\n\nStartbefehl:\n{result.CommandLine}",
+                "KI / MCP-Server", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"MCP-Einrichtung fehlgeschlagen:\n\n{ex.Message}", "KI / MCP-Server", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void McpServerDialog_Click(object sender, RoutedEventArgs e)
     {
         var window = new McpServerWindow { Owner = this };
