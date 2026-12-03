@@ -163,6 +163,7 @@ public partial class MainWindow : Window
             UpdateMultitrackPlaybackRange();
             UpdateSelectionText();
         };
+        Waveform.PlaybackCursorSeekRequested += SeekWaveformPlayback;
         Sequencer.SeekRequested += async frame =>
         {
             multitrackDirty = true;
@@ -884,7 +885,13 @@ public partial class MainWindow : Window
             var start = range?.Start ?? (cursorFrame < provider.FrameCount ? cursorFrame : 0);
             if (range.HasValue && start >= provider.FrameCount) throw new InvalidOperationException("Die Auswahl liegt hinter dem letzten Sample. Bitte einen Bereich mit Audio markieren.");
             var count = Math.Min(range?.Count ?? (provider.FrameCount - start), provider.FrameCount - start);
-            provider.ConfigurePlayback(start, count, loopPlaybackEnabled);
+            if (range.HasValue)
+                provider.ConfigurePlayback(start, count, loopPlaybackEnabled);
+            else
+            {
+                provider.ConfigurePlayback(0, provider.FrameCount, loopPlaybackEnabled);
+                if (start > 0) provider.Seek(start);
+            }
             multitrackMixer = provider;
             multitrackPlaybackDocument = AudioDocument.FromSamples(new float[2], 2, multitrack.SampleRate);
             loopSelection = false; // Multitrack mixer wraps internally and accepts live range updates.
@@ -982,7 +989,9 @@ public partial class MainWindow : Window
             var range = Sequencer.GetPlaybackRange();
             var start = range?.Start ?? Math.Clamp(cursor ?? (long)(Sequencer.PositionSeconds * multitrack.SampleRate), 0, prepared.FrameCount - 1);
             var count = Math.Min(range?.Count ?? prepared.FrameCount - start, prepared.FrameCount - start);
-            var configuring = prepared.ConfigurePlaybackAsync(start, count, loopPlaybackEnabled, cancellation.Token);
+            var configuring = range.HasValue
+                ? prepared.ConfigurePlaybackAsync(start, count, loopPlaybackEnabled, cancellation.Token)
+                : prepared.ConfigurePlaybackAsync(0, prepared.FrameCount, loopPlaybackEnabled, start, cancellation.Token);
             try { await configuring.WaitAsync(cancellation.Token); }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
@@ -1657,6 +1666,7 @@ public partial class MainWindow : Window
             _ = ObservePlaybackCleanupAsync(blockStopPending);
         }
         blockPlayback = null;
+        Sequencer.IsPlaybackRunning = false;
         Sequencer.PositionSeconds = 0;
         Waveform.SetPlaybackCursor(null);
         if (!recorder.IsRecording) ResetLevel();
@@ -1792,6 +1802,7 @@ public partial class MainWindow : Window
         playbackClock.Restart();
         player.Play();
         isPlaying = true;
+        Sequencer.IsPlaybackRunning = ReferenceEquals(targetDocument, multitrackPlaybackDocument);
         playbackTimer.Start();
     }
 
@@ -1830,6 +1841,34 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SeekWaveformPlayback(int targetFrame)
+    {
+        if (!isPlaying || document is null || !ReferenceEquals(playbackDocument, document)) return;
+        var clamped = Math.Clamp(targetFrame, 0, Math.Max(0, document.FrameCount - 1));
+        if (playbackMeter is { } meter &&
+            clamped >= playbackStartFrame &&
+            clamped < playbackStartFrame + playbackFrameCount &&
+            meter.TrySeek(clamped - playbackStartFrame))
+        {
+            lastMeterFrame = clamped;
+            Waveform.SetPlaybackCursor(clamped);
+            return;
+        }
+
+        var remaining = document.FrameCount - clamped;
+        if (remaining <= 0) return;
+        try
+        {
+            StartPlayback(clamped, remaining);
+            Waveform.SetPlaybackCursor(clamped);
+        }
+        catch (Exception exception)
+        {
+            StopPlayback();
+            HintText.Content = $"Wiedergabefehler: {exception.Message}";
+        }
+    }
+
     private void PlaybackTimer_Tick(object? sender, EventArgs e)
     {
         if (playbackDocument is null || !isPlaying) return;
@@ -1863,8 +1902,8 @@ public partial class MainWindow : Window
             : loopSelection && playbackFrameCount > 0
             ? playbackStartFrame + playedFrames % playbackFrameCount
             : Math.Min(playbackStartFrame + playedFrames, playbackStartFrame + playbackFrameCount);
-        if (ReferenceEquals(playbackDocument, multitrackPlaybackDocument)) Sequencer.PositionSeconds = frame / (double)playbackDocument.SampleRate;
-        if (ReferenceEquals(playbackDocument, document))
+        if (ReferenceEquals(playbackDocument, multitrackPlaybackDocument) && !Sequencer.IsDraggingPlayhead) Sequencer.PositionSeconds = frame / (double)playbackDocument.SampleRate;
+        if (ReferenceEquals(playbackDocument, document) && !Waveform.IsDraggingPlaybackCursor)
             Waveform.SetPlaybackCursor(frame);
 
         // Diese Werte entstehen im WASAPI-Read, nicht aus der UI-Uhr.

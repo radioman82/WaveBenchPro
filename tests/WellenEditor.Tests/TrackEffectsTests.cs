@@ -274,4 +274,46 @@ public sealed class TrackEffectsTests
         for (var offset = 0; offset < actual.Length; offset += 128) processor.Process(actual.AsSpan(offset, 128));
         for (var i = 0; i < actual.Length; i++) Assert.InRange(Math.Abs(actual[i] - expected[i]), 0, .00001f);
     }
+
+    [Fact]
+    public void MeteringWaveProviderTrySeekMovesArrayPlaybackCursorForwardAndBackward()
+    {
+        var samples = Enumerable.Range(0, 64).Select(i => (float)i).ToArray();
+        using var document = AudioDocument.FromSamples(samples, 1, 48000);
+        using var metering = new MeteringWaveProvider(document.CreateWaveProvider(10, 40));
+
+        var bytes = new byte[4];
+        Assert.Equal(4, metering.Read(bytes, 0, 4));
+        Assert.Equal(10f, System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(bytes)[0]);
+
+        Assert.True(metering.TrySeek(25));
+        Assert.Equal(25, metering.TotalFramesRead);
+        Assert.Equal(4, metering.Read(bytes, 0, 4));
+        Assert.Equal(35f, System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(bytes)[0]);
+
+        Assert.True(metering.TrySeek(5));
+        Assert.Equal(5, metering.TotalFramesRead);
+        Assert.Equal(4, metering.Read(bytes, 0, 4));
+        Assert.Equal(15f, System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(bytes)[0]);
+    }
+
+    [Fact]
+    public void MultitrackWaveProviderFullWindowAllowsBackwardAndForwardSeeking()
+    {
+        var samples = Enumerable.Range(0, 64).Select(i => (float)i / 100f).ToArray();
+        using var document = AudioDocument.FromSamples(samples, 1, 48000);
+        var project = new MultitrackProject();
+        project.Add(document);
+        var provider = new MultitrackWaveProvider(project);
+        provider.ConfigurePlayback(0, provider.FrameCount, loop: false);
+        provider.Seek(30);
+
+        var bytes = new byte[8];
+        Assert.Equal(8, provider.Read(bytes, 0, 8));
+        Assert.Equal(0.30f, System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(bytes)[0], 5);
+
+        provider.Seek(5);
+        Assert.Equal(8, provider.Read(bytes, 0, 8));
+        Assert.Equal(0.05f, System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(bytes)[0], 5);
+    }
 }

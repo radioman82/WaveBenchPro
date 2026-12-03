@@ -22,6 +22,8 @@ public sealed class SequencerView : UserControl
     public event Action? ViewChanged;
     public event Action? PlaybackRangeChanged;
     public event Action<long>? SeekRequested;
+    public bool IsPlaybackRunning { get; set; }
+    public bool IsDraggingPlayhead => timeline.IsDraggingPlayhead;
     public (long Start, long Count)? GetPlaybackRange()
     {
         if (project is null || rangeAnchor is null || rangeEdge is null || rangeAnchor == rangeEdge) return null;
@@ -297,7 +299,9 @@ public sealed class SequencerView : UserControl
         private double mouseOffset;
         private DrawingGroup? background;
         private bool selectingRange;
+        private bool draggingPlayhead;
         private bool rangeMoved;
+        public bool IsDraggingPlayhead => draggingPlayhead;
         private double pointerDownX;
         private double? priorAnchor, priorEdge;
         private enum RangeDrag { Create, Left, Right, Move }
@@ -340,6 +344,17 @@ public sealed class SequencerView : UserControl
                         owner.rangeAnchor = owner.rangeEdge = null;
                         RefreshDrawing(); owner.PlaybackRangeChanged?.Invoke(); e.Handled = true; return;
                     }
+                    var cursorX = position * PixelsPerSecond;
+                    if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && Math.Abs(p.X - cursorX) <= 8)
+                    {
+                        draggingPlayhead = true;
+                        CaptureMouse();
+                        owner.PositionSeconds = Math.Max(0, p.X / PixelsPerSecond);
+                        Cursor = Cursors.SizeWE;
+                        RefreshDrawing();
+                        e.Handled = true;
+                        return;
+                    }
                     dragBeat = owner.scale.XToBeat(p.X);
                     pointerDownX = p.X; rangeMoved = false;
                     priorAnchor = owner.rangeAnchor; priorEdge = owner.rangeEdge;
@@ -368,6 +383,17 @@ public sealed class SequencerView : UserControl
                     }
 
                     var track = project.Tracks[row]; owner.TrackSelected?.Invoke(track);
+                    var cursorX = position * PixelsPerSecond;
+                    if (owner.IsPlaybackRunning && Math.Abs(p.X - cursorX) <= 8)
+                    {
+                        draggingPlayhead = true;
+                        CaptureMouse();
+                        owner.PositionSeconds = Math.Max(0, p.X / PixelsPerSecond);
+                        Cursor = Cursors.SizeWE;
+                        RefreshDrawing();
+                        e.Handled = true;
+                        return;
+                    }
                     var rowTop = 28d;
                     for (var r = 0; r < row; r++) rowTop += owner.TrackHeight(project.Tracks[r]);
                     var rowHeight = owner.TrackHeight(track);
@@ -396,10 +422,12 @@ public sealed class SequencerView : UserControl
                     if (moving is not null) { mouseOffset = p.X - X(moving.StartFrame); CaptureMouse(); }
                     else
                     {
-                        var frame = (long)Math.Max(0, Math.Round(p.X / PixelsPerSecond * project.SampleRate));
-                        owner.PositionSeconds = frame / (double)project.SampleRate;
-                        owner.SeekRequested?.Invoke(frame);
+                        draggingPlayhead = true;
+                        CaptureMouse();
+                        owner.PositionSeconds = Math.Max(0, p.X / PixelsPerSecond);
+                        Cursor = Cursors.SizeWE;
                         RefreshDrawing();
+                        e.Handled = true;
                     }
                 }
                 else if (p.Y >= 28)
@@ -414,14 +442,24 @@ public sealed class SequencerView : UserControl
                         selectingRange = true; CaptureMouse(); RefreshDrawing(); e.Handled = true; return;
                     }
 
-                    var frame = (long)Math.Max(0, Math.Round(p.X / PixelsPerSecond * project.SampleRate));
-                    owner.PositionSeconds = frame / (double)project.SampleRate;
-                    owner.SeekRequested?.Invoke(frame);
+                    draggingPlayhead = true;
+                    CaptureMouse();
+                    owner.PositionSeconds = Math.Max(0, p.X / PixelsPerSecond);
+                    Cursor = Cursors.SizeWE;
                     RefreshDrawing();
+                    e.Handled = true;
                 }
             };
             MouseMove += (_, e) =>
             {
+                if (draggingPlayhead && e.LeftButton == MouseButtonState.Pressed)
+                {
+                    owner.PositionSeconds = Math.Max(0, e.GetPosition(this).X / PixelsPerSecond);
+                    Cursor = Cursors.SizeWE;
+                    RefreshDrawing();
+                    e.Handled = true;
+                    return;
+                }
                 if (selectingRange && e.LeftButton == MouseButtonState.Pressed)
                 {
                     if (!rangeMoved && Math.Abs(e.GetPosition(this).X - pointerDownX) < 3) return;
@@ -442,7 +480,13 @@ public sealed class SequencerView : UserControl
                         owner.PlaybackRangeChanged?.Invoke();
                     e.Handled = true; return;
                 }
-                if (e.GetPosition(this) is var hover && hover.Y < 28 && owner.rangeAnchor is { } ra && owner.rangeEdge is { } re && ra != re)
+                var hoverPos = e.GetPosition(this);
+                var hoverCursorX = position * PixelsPerSecond;
+                if ((hoverPos.Y < 28 || owner.IsPlaybackRunning) && Math.Abs(hoverPos.X - hoverCursorX) <= 8)
+                {
+                    Cursor = Cursors.SizeWE;
+                }
+                else if (hoverPos is var hover && hover.Y < 28 && owner.rangeAnchor is { } ra && owner.rangeEdge is { } re && ra != re)
                 {
                     var left = owner.scale.BeatToX(Math.Min(ra, re)); var right = owner.scale.BeatToX(Math.Max(ra, re));
                     Cursor = Math.Abs(hover.X - left) <= 9 || Math.Abs(hover.X - right) <= 9 ? Cursors.SizeWE : hover.X > left && hover.X < right ? Cursors.SizeAll : Cursors.Cross;
@@ -469,6 +513,20 @@ public sealed class SequencerView : UserControl
             };
             MouseLeftButtonUp += (_, e) =>
             {
+                if (draggingPlayhead)
+                {
+                    draggingPlayhead = false;
+                    ReleaseMouseCapture();
+                    if (owner.project is { } pProj)
+                    {
+                        var frame = (long)Math.Max(0, Math.Round(e.GetPosition(this).X / PixelsPerSecond * pProj.SampleRate));
+                        owner.PositionSeconds = frame / (double)pProj.SampleRate;
+                        owner.SeekRequested?.Invoke(frame);
+                    }
+                    RefreshDrawing();
+                    e.Handled = true;
+                    return;
+                }
                 if (selectingRange)
                 {
                     selectingRange = false;
@@ -635,6 +693,17 @@ public sealed class SequencerView : UserControl
             }
             var cursor = position * PixelsPerSecond;
             dc.DrawLine(new Pen(Brushes.Orange, 1.5), new Point(cursor, 22), new Point(cursor, ActualHeight));
+            var handle = new StreamGeometry();
+            using (var geo = handle.Open())
+            {
+                geo.BeginFigure(new Point(cursor - 6, 13), true, true);
+                geo.LineTo(new Point(cursor + 6, 13), true, false);
+                geo.LineTo(new Point(cursor + 6, 20), true, false);
+                geo.LineTo(new Point(cursor, 27), true, false);
+                geo.LineTo(new Point(cursor - 6, 20), true, false);
+            }
+            handle.Freeze();
+            dc.DrawGeometry(Brushes.Orange, null, handle);
         }
 
         private void DrawBackground(DrawingContext dc)

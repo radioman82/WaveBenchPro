@@ -24,6 +24,7 @@ public sealed class WaveformView : FrameworkElement
     private SpectrogramCache? spectrogram;
     private bool spectrogramMode;
     private double? playbackCursorFrame;
+    private bool draggingPlaybackCursor;
 
     private static readonly Pen cursorPen = new(new SolidColorBrush(Color.FromRgb(255, 192, 92)), 1.5);
     private static readonly Pen playbackCursorPen = new(new SolidColorBrush(Color.FromRgb(255, 230, 100)), 2.0);
@@ -39,7 +40,9 @@ public sealed class WaveformView : FrameworkElement
     public event EventHandler? SelectionChanged;
     public event EventHandler? ViewportChanged;
     public event Action<Vst3InstrumentDescriptor>? InstrumentDropped;
+    public event Action<int>? PlaybackCursorSeekRequested;
 
+    public bool IsDraggingPlaybackCursor => draggingPlaybackCursor;
     public int CursorSample => selectionEnd ?? selectionStart ?? viewportStart;
     internal (int Start, int Count) Viewport => (viewportStart, viewportFrames);
 
@@ -70,6 +73,8 @@ public sealed class WaveformView : FrameworkElement
     /// <summary>Aktualisiert den flüssigen Abspielcursor (subpixelgenau), ohne die bestehende Auswahl zu zerstören.</summary>
     public void SetPlaybackCursor(double? frame)
     {
+        if (!frame.HasValue) draggingPlaybackCursor = false;
+        else if (draggingPlaybackCursor) return;
         if (playbackCursorFrame == frame) return;
         playbackCursorFrame = frame;
         if (frame.HasValue)
@@ -329,11 +334,32 @@ public sealed class WaveformView : FrameworkElement
         return drawing;
     }
 
+    private bool ShouldDragPlaybackCursor(Point position)
+    {
+        if (!playbackCursorFrame.HasValue || FrameCount == 0) return false;
+        var plot = GetPlotBounds();
+        if (position.Y < plot.Top && position.X >= plot.Left && position.X <= plot.Right) return true;
+        var playFrame = playbackCursorFrame.Value;
+        if (playFrame < viewportStart || playFrame > (long)viewportStart + viewportFrames) return false;
+        return Math.Abs(position.X - XAt(playFrame, plot)) <= 8;
+    }
+
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
+        var pos = e.GetPosition(this);
+        if (ShouldDragPlaybackCursor(pos))
+        {
+            Focus();
+            CaptureMouse();
+            draggingPlaybackCursor = true;
+            playbackCursorFrame = FrameAt(pos.X);
+            InvalidateVisual();
+            e.Handled = true;
+            return;
+        }
         Focus();
         CaptureMouse();
-        dragStart = FrameAt(e.GetPosition(this).X);
+        dragStart = FrameAt(pos.X);
         selectionStart = dragStart;
         selectionEnd = dragStart;
         InvalidateVisual();
@@ -343,7 +369,16 @@ public sealed class WaveformView : FrameworkElement
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        hoverFrame = FrameAt(e.GetPosition(this).X);
+        var pos = e.GetPosition(this);
+        if (draggingPlaybackCursor)
+        {
+            playbackCursorFrame = FrameAt(pos.X);
+            Cursor = Cursors.SizeWE;
+            InvalidateVisual();
+            return;
+        }
+        hoverFrame = FrameAt(pos.X);
+        Cursor = ShouldDragPlaybackCursor(pos) ? Cursors.SizeWE : Cursors.Cross;
         if (dragStart.HasValue && IsMouseCaptured) selectionEnd = hoverFrame;
         InvalidateVisual();
         if (dragStart.HasValue) SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -351,6 +386,18 @@ public sealed class WaveformView : FrameworkElement
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
+        if (draggingPlaybackCursor)
+        {
+            draggingPlaybackCursor = false;
+            var targetFrame = FrameAt(e.GetPosition(this).X);
+            playbackCursorFrame = targetFrame;
+            ReleaseMouseCapture();
+            Cursor = ShouldDragPlaybackCursor(e.GetPosition(this)) ? Cursors.SizeWE : Cursors.Cross;
+            InvalidateVisual();
+            PlaybackCursorSeekRequested?.Invoke(targetFrame);
+            e.Handled = true;
+            return;
+        }
         if (!dragStart.HasValue) return;
         selectionEnd = FrameAt(e.GetPosition(this).X);
         if (selectionEnd == dragStart)
@@ -565,6 +612,15 @@ public sealed class WaveformView : FrameworkElement
             {
                 var x = XAt(playFrame, bounds);
                 context.DrawLine(playbackCursorPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
+                var handle = new StreamGeometry();
+                using (var geo = handle.Open())
+                {
+                    geo.BeginFigure(new Point(x - 5, bounds.Top - 7), true, true);
+                    geo.LineTo(new Point(x + 5, bounds.Top - 7), true, false);
+                    geo.LineTo(new Point(x, bounds.Top), true, false);
+                }
+                handle.Freeze();
+                context.DrawGeometry(playbackCursorPen.Brush, null, handle);
             }
         }
         else

@@ -42,6 +42,9 @@ internal sealed class PreparedMultitrackPlayback : IWaveProvider, IDisposable
     public Task ConfigurePlaybackAsync(long start, long count, bool loop, CancellationToken cancellationToken = default)
         => ConfigureAsync(start, count, loop, start, cancellationToken);
 
+    public Task ConfigurePlaybackAsync(long start, long count, bool loop, long initialFrame, CancellationToken cancellationToken = default)
+        => ConfigureAsync(start, count, loop, initialFrame, cancellationToken);
+
     public Task SeekAsync(long frame)
     {
         var selected = Volatile.Read(ref region) ?? new PlaybackRegion(0, FrameCount, false);

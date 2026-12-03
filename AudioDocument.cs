@@ -1,4 +1,4 @@
-﻿using NAudio.Lame;
+using NAudio.Lame;
 using NAudio.SoundFile;
 using NAudio.Wave;
 using System.IO;
@@ -1149,6 +1149,7 @@ internal sealed class ArrayWaveProvider : IRewindableWaveProvider
     private readonly int startBytePosition;
     private readonly int endBytePosition;
     private int bytePosition;
+    private int pendingBytePosition = -1;
 
     public ArrayWaveProvider(float[] data, int sampleOffset, int sampleCount, WaveFormat waveFormat)
     {
@@ -1163,6 +1164,7 @@ internal sealed class ArrayWaveProvider : IRewindableWaveProvider
 
     public int Read(byte[] buffer, int offset, int count)
     {
+        ApplyPendingSeek();
         var available = Math.Min(count, endBytePosition - bytePosition);
         Buffer.BlockCopy(data, bytePosition, buffer, offset, available);
         bytePosition += available;
@@ -1171,11 +1173,25 @@ internal sealed class ArrayWaveProvider : IRewindableWaveProvider
 
     public int Read(Span<byte> buffer)
     {
+        ApplyPendingSeek();
         var available = Math.Min(buffer.Length, endBytePosition - bytePosition);
         MemoryMarshal.AsBytes(data.AsSpan()).Slice(bytePosition, available).CopyTo(buffer);
         bytePosition += available;
         return available;
     }
 
-    public void Rewind() => bytePosition = startBytePosition;
+    public void Rewind() => Volatile.Write(ref pendingBytePosition, startBytePosition);
+
+    public void Seek(long frameOffset)
+    {
+        var byteOffset = Math.Max(0L, frameOffset) * WaveFormat.BlockAlign;
+        var target = (int)Math.Clamp((long)startBytePosition + byteOffset, startBytePosition, endBytePosition);
+        Volatile.Write(ref pendingBytePosition, target);
+    }
+
+    private void ApplyPendingSeek()
+    {
+        var seekTarget = Interlocked.Exchange(ref pendingBytePosition, -1);
+        if (seekTarget >= 0) bytePosition = seekTarget;
+    }
 }

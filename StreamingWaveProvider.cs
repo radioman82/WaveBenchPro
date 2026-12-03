@@ -11,6 +11,7 @@ namespace WellenEditor;
 internal interface IRewindableWaveProvider : IWaveProvider
 {
     void Rewind();
+    void Seek(long frameOffset);
 }
 
 internal sealed class StreamingWaveProvider : IRewindableWaveProvider, IDisposable
@@ -23,6 +24,7 @@ internal sealed class StreamingWaveProvider : IRewindableWaveProvider, IDisposab
     private readonly float[] rms;
     private bool clipped;
     private long positionFrame;
+    private long pendingSeekFrame = -1;
     private bool disposed;
 
     public StreamingWaveProvider(IAudioSource source, long startFrame, long frameCount, int bufferFrames = 4096)
@@ -55,6 +57,8 @@ internal sealed class StreamingWaveProvider : IRewindableWaveProvider, IDisposab
     public int Read(Span<byte> buffer)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
+        var seekTarget = Interlocked.Exchange(ref pendingSeekFrame, -1);
+        if (seekTarget >= 0) positionFrame = seekTarget;
         var bytesPerFrame = WaveFormat.BlockAlign;
         var requestedFrames = Math.Min(buffer.Length / bytesPerFrame, sampleBuffer.Length / WaveFormat.Channels);
         if (requestedFrames <= 0 || positionFrame >= endFrame) return 0;
@@ -85,7 +89,14 @@ internal sealed class StreamingWaveProvider : IRewindableWaveProvider, IDisposab
     public void Rewind()
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        positionFrame = startFrame;
+        Volatile.Write(ref pendingSeekFrame, startFrame);
+    }
+
+    public void Seek(long frameOffset)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        var target = Math.Clamp(startFrame + Math.Max(0, frameOffset), startFrame, endFrame);
+        Volatile.Write(ref pendingSeekFrame, target);
     }
 
     public void Dispose()
@@ -140,6 +151,8 @@ internal sealed class LoopingWaveProvider : IWaveProvider, IDisposable, IHardwar
         return written;
     }
 
+    public void Seek(long frameOffset) => source.Seek(frameOffset);
+
     public void Dispose()
     {
         if (source is IDisposable disposable) disposable.Dispose();
@@ -173,6 +186,15 @@ internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwa
     public bool Clipped => Volatile.Read(ref clipped) != 0;
     public long TotalFramesRead => Volatile.Read(ref totalFramesRead);
     public long AudibleFrame(int latencyFrames) => Math.Max(0, Volatile.Read(ref totalFramesRead) - latencyFrames);
+
+    public bool TrySeek(long frameOffset)
+    {
+        if (source is LoopingWaveProvider looping) looping.Seek(frameOffset);
+        else if (source is IRewindableWaveProvider rewindable) rewindable.Seek(frameOffset);
+        else return false;
+        Interlocked.Exchange(ref totalFramesRead, Math.Max(0, frameOffset));
+        return true;
+    }
 
     public int Read(byte[] buffer, int offset, int count)
     {
