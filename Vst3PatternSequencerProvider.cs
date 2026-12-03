@@ -25,6 +25,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     private int nextNoteIndex;
     private readonly List<(long OffFrame, int Pitch)> activeNoteOffs = new();
     private float smoothPeak = 0.5f;
+    private volatile bool stopped;
 
     public WaveFormat WaveFormat => midiInst.WaveFormat;
     public bool HardwareReady => true;
@@ -66,11 +67,13 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
 
     public int Read(Span<float> buffer)
     {
+        if (stopped) return 0;
         var framesNeeded = buffer.Length / 2;
         var framesGenerated = 0;
 
         lock (plugin)
         {
+            if (stopped) return 0;
             while (framesGenerated < framesNeeded)
             {
                 // Schleifen-Ende erreicht? Zurück zum Anfang
@@ -194,6 +197,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
 
     public void Stop()
     {
+        stopped = true;
         lock (plugin)
         {
             try { plugin.AllNotesOff(); } catch { }

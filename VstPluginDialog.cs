@@ -851,7 +851,15 @@ internal sealed class VstPluginDialog : Window
                 {
                     if (presetCombo.SelectedItem is ComboBoxItem ci && ci.Tag is int progIdx)
                     {
-                        try { plugin.SendProgramChange(progIdx, 0); } catch { }
+                        try
+                        {
+                            lock (plugin)
+                            {
+                                try { plugin.AllNotesOff(); } catch { }
+                                plugin.SendProgramChange(progIdx, 0);
+                            }
+                        }
+                        catch { }
                     }
                 };
                 toolbar.Children.Add(presetLabel);
