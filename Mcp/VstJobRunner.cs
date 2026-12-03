@@ -75,6 +75,9 @@ internal static class VstJobRunner
             return await ExecuteInProcessAsync(request);
         }
 
+        var mcpWorker = Path.Combine(AppContext.BaseDirectory, "WaveBench.Mcp.exe");
+        var workerExe = File.Exists(mcpWorker) ? mcpWorker : procPath!;
+
         var jobId = Guid.NewGuid().ToString("N");
         var jobPath = Path.Combine(Path.GetTempPath(), $"wavebench_vst_job_{jobId}.json");
         var resPath = jobPath + ".result.json";
@@ -83,7 +86,7 @@ internal static class VstJobRunner
             File.WriteAllText(jobPath, JsonSerializer.Serialize(request));
             var psi = new ProcessStartInfo
             {
-                FileName = procPath!,
+                FileName = workerExe,
                 Arguments = $"--vst-job \"{jobPath}\"",
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -91,10 +94,17 @@ internal static class VstJobRunner
                 RedirectStandardError = true
             };
             using var proc = Process.Start(psi) ?? throw new InvalidOperationException("VST-Worker-Prozess konnte nicht gestartet werden.");
+            // Drain stdout/stderr so chatty VST3 plugins cannot deadlock on full OS pipe buffers.
+            _ = proc.StandardOutput.ReadToEndAsync();
+            _ = proc.StandardError.ReadToEndAsync();
             using var cts = new CancellationTokenSource(timeoutMs);
             try
             {
-                await proc.WaitForExitAsync(cts.Token);
+                var waitTask = proc.WaitForExitAsync(cts.Token);
+                var completed = await Task.WhenAny(waitTask, Task.Delay(timeoutMs + 1500));
+                if (!ReferenceEquals(completed, waitTask))
+                    throw new OperationCanceledException();
+                await waitTask;
             }
             catch (OperationCanceledException)
             {
