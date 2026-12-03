@@ -21,13 +21,15 @@ namespace WaveBench.Mcp
         };
 
         private readonly MainWindow? _mainWindow;
+        private readonly Stream? _protocolOutputStream;
         private MultitrackProject? _currentProject;
         private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<(string Label, DateTime TimestampUtc, MultitrackProject Snapshot)> _checkpoints = new();
 
-        public McpServer(MainWindow? mainWindow = null)
+        public McpServer(MainWindow? mainWindow = null, Stream? protocolOutputStream = null)
         {
             _mainWindow = mainWindow;
+            _protocolOutputStream = protocolOutputStream;
         }
 
         public void Dispose()
@@ -39,9 +41,9 @@ namespace WaveBench.Mcp
         public async Task RunAsync()
         {
             var utf8NoBom = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-            Console.OutputEncoding = utf8NoBom;
+            if (_protocolOutputStream == null) Console.OutputEncoding = utf8NoBom;
             Console.InputEncoding = utf8NoBom;
-            using var writer = new StreamWriter(Console.OpenStandardOutput(), utf8NoBom) { AutoFlush = true };
+            using var writer = new StreamWriter(_protocolOutputStream ?? Console.OpenStandardOutput(), utf8NoBom, leaveOpen: _protocolOutputStream != null) { AutoFlush = true };
             using var reader = new StreamReader(Console.OpenStandardInput(), utf8NoBom);
 
             while (true)
@@ -903,7 +905,7 @@ namespace WaveBench.Mcp
 
             try
             {
-                using var module = Vst3Module.Load(descriptor.Path);
+                var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
                 var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
                 using var plugin = module.CreatePlugin(classInfo, 44100, 512);
 
@@ -1027,6 +1029,7 @@ namespace WaveBench.Mcp
                 }
             }
 
+            string? programWarning = null;
             var tcs = new TaskCompletionSource<(float[] Samples, string PatternName)>();
             var staThread = new Thread(() =>
             {
@@ -1059,7 +1062,7 @@ namespace WaveBench.Mcp
                         return;
                     }
 
-                    using var module = Vst3Module.Load(descriptor.Path);
+                    var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
                     var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
                     using var plugin = module.CreatePlugin(classInfo, sampleRate, 512);
 
@@ -1075,22 +1078,45 @@ namespace WaveBench.Mcp
                     }
                     else if (!string.IsNullOrWhiteSpace(programName))
                     {
+                        var allPrograms = new List<(int Index, string Name)>();
                         int? matchedIndex = null;
                         foreach (var pl in plugin.ProgramLists)
                         {
                             for (int idx = 0; idx < pl.Programs.Count; idx++)
                             {
-                                if (pl.Programs[idx].Contains(programName, StringComparison.OrdinalIgnoreCase))
-                                {
+                                var pname = pl.Programs[idx] ?? string.Empty;
+                                allPrograms.Add((idx, pname));
+                                if (!matchedIndex.HasValue && pname.Contains(programName, StringComparison.OrdinalIgnoreCase))
                                     matchedIndex = idx;
-                                    break;
-                                }
                             }
                             if (matchedIndex.HasValue) break;
                         }
                         if (!matchedIndex.HasValue)
-                            throw new KeyNotFoundException($"Kein Programm/Preset '{programName}' in {descriptor.Name} gefunden.");
-                        plugin.SendProgramChange(matchedIndex.Value, 0);
+                        {
+                            var words = programName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                            if (words.Length > 1)
+                            {
+                                var wordMatch = allPrograms.FirstOrDefault(p => words.All(w => p.Name.Contains(w, StringComparison.OrdinalIgnoreCase)));
+                                if (!string.IsNullOrEmpty(wordMatch.Name)) matchedIndex = wordMatch.Index;
+                            }
+                        }
+                        bool onlyGenericPrograms = allPrograms.Count <= 1 || allPrograms.All(p =>
+                            string.IsNullOrWhiteSpace(p.Name) ||
+                            p.Name.StartsWith("ProgramChange", StringComparison.OrdinalIgnoreCase) ||
+                            p.Name.StartsWith("MIDI Channel", StringComparison.OrdinalIgnoreCase));
+                        if (matchedIndex.HasValue)
+                        {
+                            plugin.SendProgramChange(matchedIndex.Value, 0);
+                        }
+                        else if (onlyGenericPrograms)
+                        {
+                            programWarning = $"Plugin '{descriptor.Name}' stellt über VST3-ProgramLists keine benannten Presets bereit (nur generische Einträge); es wurde mit dem aktuellen/Standard-Preset gerendert.";
+                        }
+                        else
+                        {
+                            var sampleNames = string.Join(", ", allPrograms.Where(p => !string.IsNullOrWhiteSpace(p.Name)).Take(25).Select(p => $"'{p.Name}'"));
+                            throw new KeyNotFoundException($"Kein Programm/Preset '{programName}' in {descriptor.Name} gefunden. Verfügbare Presets (Auswahl): {sampleNames}");
+                        }
                     }
 
                     foreach (var ps in paramSettings)
@@ -1183,7 +1209,8 @@ namespace WaveBench.Mcp
                 duration_seconds = Math.Round((renderedSamples.Length / 2.0) / sampleRate, 2),
                 inserted_into_project = insert,
                 track_id = trackId,
-                clip_id = clipId
+                clip_id = clipId,
+                program_warning = programWarning
             });
         }
 
@@ -1412,7 +1439,7 @@ namespace WaveBench.Mcp
 
             var renderedSamples = await Task.Run(() =>
             {
-                using var module = Vst3Module.Load(descriptor.Path);
+                var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
                 var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
                 using var plugin = module.CreatePlugin(classInfo, _currentProject!.SampleRate, 512);
                 var totalSec = (float)(notes.Count > 0 ? notes.Max(n => n.StartSeconds + n.DurationSeconds) + 1.0 : 2.0);
