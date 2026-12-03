@@ -128,10 +128,22 @@ public sealed class SequencerView : UserControl
         timeline = new SequencerTimeline(this) { VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
         horizontal = new ScrollViewer { Content = timeline, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Left, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(185) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220), MinWidth = 150, MaxWidth = 520 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.Children.Add(heads);
-        Grid.SetColumn(horizontal, 1); grid.Children.Add(horizontal);
+        var splitter = new GridSplitter
+        {
+            ResizeDirection = GridResizeDirection.Columns,
+            ResizeBehavior = GridResizeBehavior.PreviousAndNext,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            Background = new SolidColorBrush(Color.FromRgb(45, 60, 72)),
+            Cursor = Cursors.SizeWE,
+            ToolTip = "Spurkopf-Breite anpassen"
+        };
+        Grid.SetColumn(splitter, 1); grid.Children.Add(splitter);
+        Grid.SetColumn(horizontal, 2); grid.Children.Add(horizontal);
         vertical = new ScrollViewer { Content = grid, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         Content = vertical;
         horizontal.SizeChanged += (_, _) => UpdateExtent();
