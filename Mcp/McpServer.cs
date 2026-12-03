@@ -751,18 +751,15 @@ namespace WaveBench.Mcp
 
             var startTime = DateTime.UtcNow;
 
-            var frames = await Task.Run(() => _currentProject!.RenderMixdown());
-            var renderSeconds = (DateTime.UtcNow - startTime).TotalSeconds;
-
             var sampleRate = _currentProject!.SampleRate;
-            await Task.Run(() =>
-            {
-                using var writer = new NAudio.Wave.WaveFileWriter(outputPath, NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 2));
-                writer.WriteSamples(frames, 0, frames.Length);
-            });
+            var snapshot = _currentProject.Snapshot();
+            var audioSeconds = snapshot.Tracks.Count == 0
+                ? 0.0
+                : snapshot.Tracks.Max(t => t.Clips.Count == 0 ? 0.0 : t.Clips.Max(c => (c.StartFrame + c.Source.FrameCount * c.DurationScale * sampleRate / c.Source.SampleRate) / (double)sampleRate));
 
+            await Task.Run(() => BlockMixdownRenderer.WriteWave(snapshot, outputPath, CancellationToken.None));
+            var renderSeconds = (DateTime.UtcNow - startTime).TotalSeconds;
             var fileSize = new FileInfo(outputPath).Length;
-            var audioSeconds = frames.Length / 2.0 / sampleRate;
 
             return McpContent(new {
                 file_path = Path.GetFullPath(outputPath),
