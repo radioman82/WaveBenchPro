@@ -29,6 +29,11 @@ internal sealed class VstJobRequest
     public int StartIndex { get; set; }
     public int MaxPrograms { get; set; } = 16;
     public bool IncludePresets { get; set; } = true;
+    public string? ParameterFilter { get; set; }
+    public int MaxParameters { get; set; } = 64;
+    public string[]? RoleHints { get; set; }
+    public bool HasDrums { get; set; }
+    public string? SubCategories { get; set; }
 }
 
 internal sealed class VstJobNote
@@ -147,6 +152,7 @@ internal static class VstJobRunner
                     "render_instrument_clip" => ExecuteRenderInstrumentClip(request),
                     "audition_instrument" => ExecuteAuditionInstrument(request),
                     "audition_effect" => ExecuteAuditionEffect(request),
+                    "inspect_instrument" => ExecuteInspectInstrument(request),
                     _ => new VstJobResult { Success = false, Error = $"Unbekannter VST-Job-Typ: {request.Kind}" }
                 };
                 tcs.SetResult(result);
@@ -405,6 +411,89 @@ internal static class VstJobRunner
         };
 
         return new VstJobResult { Success = true, ResultJson = JsonSerializer.Serialize(payload) };
+    }
+
+    private static VstJobResult ExecuteInspectInstrument(VstJobRequest req)
+    {
+        try
+        {
+            var module = Vst3ModulePool.GetOrLoad(req.PluginPath);
+            var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, req.ClassId);
+            using var plugin = module.CreatePlugin(classInfo, 44100, 512);
+
+            var programLists = plugin.ProgramLists.Select(pl => new
+            {
+                id = pl.Id,
+                name = pl.Name,
+                program_count = pl.Programs.Count,
+                programs = pl.Programs.Select((pname, idx) => new { index = idx, name = pname }).Take(128).ToArray(),
+                drum_programs = pl.Programs
+                    .Select((pname, idx) => new { index = idx, name = pname })
+                    .Where(x => x.name.Contains("drum", StringComparison.OrdinalIgnoreCase) ||
+                                x.name.Contains("kit", StringComparison.OrdinalIgnoreCase) ||
+                                x.name.Contains("perc", StringComparison.OrdinalIgnoreCase) ||
+                                x.name.Contains("808", StringComparison.OrdinalIgnoreCase) ||
+                                x.name.Contains("909", StringComparison.OrdinalIgnoreCase))
+                    .Take(32).ToArray()
+            }).ToArray();
+
+            var parameters = plugin.Parameters
+                .Where(p => !p.IsHidden && !p.IsReadOnly)
+                .Where(p => string.IsNullOrWhiteSpace(req.ParameterFilter) || p.Title.Contains(req.ParameterFilter, StringComparison.OrdinalIgnoreCase))
+                .Take(Math.Clamp(req.MaxParameters, 1, 256))
+                .Select(p => new
+                {
+                    id = p.Id,
+                    title = p.Title,
+                    units = p.Units,
+                    normalized_value = Math.Round(p.NormalizedValue, 4),
+                    display_value = p.DisplayValue
+                }).ToArray();
+
+            var discoveredPresets = VstAudioProbe.DiscoverPresets(req.PluginName, req.Vendor);
+            var hasNamedPrograms = programLists.Any(pl => pl.programs.Any(p =>
+                !string.IsNullOrWhiteSpace(p.name) &&
+                !p.name.StartsWith("ProgramChange", StringComparison.OrdinalIgnoreCase) &&
+                !p.name.StartsWith("MIDI Channel", StringComparison.OrdinalIgnoreCase)));
+
+            var payload = new
+            {
+                name = req.PluginName,
+                vendor = req.Vendor,
+                subCategories = req.SubCategories ?? "",
+                role_hints = req.RoleHints ?? Array.Empty<string>(),
+                supports_drums_or_percussion = req.HasDrums || programLists.Any(pl => pl.drum_programs.Length > 0),
+                is_instrument = plugin.IsInstrument,
+                input_channels = plugin.InputChannelCount,
+                output_channels = plugin.OutputChannelCount,
+                supports_program_change = plugin.SupportsProgramChange,
+                has_named_vst3_programs = hasNamedPrograms,
+                current_program = plugin.CurrentProgram,
+                program_lists = programLists,
+                vstpresets = discoveredPresets.Select(p => new { p.Name, p.Category, p.Path }).ToArray(),
+                total_parameters = plugin.Parameters.Count,
+                parameters = parameters
+            };
+
+            return new VstJobResult { Success = true, ResultJson = JsonSerializer.Serialize(payload) };
+        }
+        catch (Exception ex) when (Vst3MultiOutRenderer.IsMultiOutBusError(ex))
+        {
+            var info = Vst3MultiOutRenderer.Inspect(req.PluginPath, req.ClassId);
+            var payload = new
+            {
+                name = req.PluginName,
+                vendor = req.Vendor,
+                subCategories = req.SubCategories ?? "",
+                role_hints = req.RoleHints ?? Array.Empty<string>(),
+                supports_drums_or_percussion = true,
+                multi_bus_fallback = true,
+                audio_output_buses = info.AudioOutputBuses,
+                event_input_buses = info.EventInputBuses,
+                bus_names = info.BusNames
+            };
+            return new VstJobResult { Success = true, ResultJson = JsonSerializer.Serialize(payload) };
+        }
     }
 
     private static InstrumentPattern ParsePattern(string? patternStr) => patternStr?.ToLowerInvariant() switch

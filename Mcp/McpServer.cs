@@ -558,7 +558,7 @@ namespace WaveBench.Mcp
                     "play_project" => ToolPlayProject(call.Arguments),
                     "get_project_summary" => ToolGetProjectSummary(),
                     "list_instruments" => ToolListInstruments(call.Arguments),
-                    "get_instrument_details" => ToolGetInstrumentDetails(call.Arguments),
+                    "get_instrument_details" => await ToolGetInstrumentDetails(call.Arguments),
                     "render_instrument_clip" => await ToolRenderInstrumentClip(call.Arguments),
                     "open_project" => await ToolOpenProject(call.Arguments),
                     "update_track" => ToolUpdateTrack(call.Arguments),
@@ -981,7 +981,7 @@ namespace WaveBench.Mcp
             });
         }
 
-        private object ToolGetInstrumentDetails(JsonElement args)
+        private async Task<object> ToolGetInstrumentDetails(JsonElement args)
         {
             var instName = args.GetProperty("instrument_name").GetString() ?? throw new ArgumentException("instrument_name fehlt");
             var paramFilter = args.TryGetProperty("parameter_filter", out var pf) ? pf.GetString() : null;
@@ -993,83 +993,25 @@ namespace WaveBench.Mcp
                 ?? throw new FileNotFoundException($"Kein VST3-Instrument gefunden, das zu '{instName}' passt.");
 
             var (roles, hasDrums) = ClassifyInstrumentRoles(descriptor);
-
-            try
+            var jobResult = await VstJobRunner.RunAsync(new VstJobRequest
             {
-                var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
-                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-                using var plugin = module.CreatePlugin(classInfo, 44100, 512);
+                Kind = "inspect_instrument",
+                PluginPath = descriptor.Path,
+                ClassId = descriptor.ClassInfo.ClassId,
+                PluginName = descriptor.Name,
+                Vendor = descriptor.Vendor,
+                SubCategories = descriptor.SubCategories,
+                RoleHints = roles,
+                HasDrums = hasDrums,
+                ParameterFilter = paramFilter,
+                MaxParameters = maxParams
+            }, timeoutMs: 15000);
 
-                var programLists = plugin.ProgramLists.Select(pl => new
-                {
-                    id = pl.Id,
-                    name = pl.Name,
-                    program_count = pl.Programs.Count,
-                    programs = pl.Programs.Select((pname, idx) => new { index = idx, name = pname }).Take(128).ToArray(),
-                    drum_programs = pl.Programs
-                        .Select((pname, idx) => new { index = idx, name = pname })
-                        .Where(x => x.name.Contains("drum", StringComparison.OrdinalIgnoreCase) ||
-                                    x.name.Contains("kit", StringComparison.OrdinalIgnoreCase) ||
-                                    x.name.Contains("perc", StringComparison.OrdinalIgnoreCase) ||
-                                    x.name.Contains("808", StringComparison.OrdinalIgnoreCase) ||
-                                    x.name.Contains("909", StringComparison.OrdinalIgnoreCase))
-                        .Take(32).ToArray()
-                }).ToArray();
+            if (!jobResult.Success)
+                throw new InvalidOperationException(jobResult.Error ?? $"Inspektion von '{descriptor.Name}' fehlgeschlagen.");
 
-                var parameters = plugin.Parameters
-                    .Where(p => !p.IsHidden && !p.IsReadOnly)
-                    .Where(p => string.IsNullOrWhiteSpace(paramFilter) || p.Title.Contains(paramFilter, StringComparison.OrdinalIgnoreCase))
-                    .Take(maxParams)
-                    .Select(p => new
-                    {
-                        id = p.Id,
-                        title = p.Title,
-                        units = p.Units,
-                        normalized_value = Math.Round(p.NormalizedValue, 4),
-                        display_value = p.DisplayValue
-                    }).ToArray();
-
-                var discoveredPresets = VstAudioProbe.DiscoverPresets(descriptor.Name, descriptor.Vendor);
-                var hasNamedPrograms = programLists.Any(pl => pl.programs.Any(p =>
-                    !string.IsNullOrWhiteSpace(p.name) &&
-                    !p.name.StartsWith("ProgramChange", StringComparison.OrdinalIgnoreCase) &&
-                    !p.name.StartsWith("MIDI Channel", StringComparison.OrdinalIgnoreCase)));
-
-                return McpContent(new
-                {
-                    name = descriptor.Name,
-                    vendor = descriptor.Vendor,
-                    subCategories = descriptor.SubCategories,
-                    role_hints = roles,
-                    supports_drums_or_percussion = hasDrums || programLists.Any(pl => pl.drum_programs.Length > 0),
-                    is_instrument = plugin.IsInstrument,
-                    input_channels = plugin.InputChannelCount,
-                    output_channels = plugin.OutputChannelCount,
-                    supports_program_change = plugin.SupportsProgramChange,
-                    has_named_vst3_programs = hasNamedPrograms,
-                    current_program = plugin.CurrentProgram,
-                    program_lists = programLists,
-                    vstpresets = discoveredPresets.Select(p => new { p.Name, p.Category, p.Path }).ToArray(),
-                    total_parameters = plugin.Parameters.Count,
-                    parameters = parameters
-                });
-            }
-            catch (Exception ex) when (Vst3MultiOutRenderer.IsMultiOutBusError(ex))
-            {
-                var info = Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId);
-                return McpContent(new
-                {
-                    name = descriptor.Name,
-                    vendor = descriptor.Vendor,
-                    subCategories = descriptor.SubCategories,
-                    role_hints = roles,
-                    supports_drums_or_percussion = true,
-                    multi_bus_fallback = true,
-                    audio_output_buses = info.AudioOutputBuses,
-                    event_input_buses = info.EventInputBuses,
-                    bus_names = info.BusNames
-                });
-            }
+            var parsed = JsonSerializer.Deserialize<JsonElement>(jobResult.ResultJson ?? "{}");
+            return McpContent(parsed);
         }
 
         private async Task<object> ToolRenderInstrumentClip(JsonElement args)
