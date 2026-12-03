@@ -382,5 +382,23 @@ namespace WaveBench.Mcp.Tests
             var codexText = File.ReadAllText(codexRes.ConfigPath);
             Assert.Contains("[mcp_servers.wavebench]", codexText);
         }
+
+        [Fact]
+        public async Task ListInstrumentsAndTrackAudioAnalysisDoNotOverflowOrHitMemoryLimit()
+        {
+            using var server = new McpServer();
+            using var listInst = await ToolAsync(server, "list_instruments", new { });
+            Assert.False(IsError(listInst.RootElement));
+
+            var sample = Sample("loop.wav");
+            await ToolAsync(server, "create_project", new { name = "AnalyzeTrackTest", bpm = 120.0 });
+            using var trackDoc = await ToolAsync(server, "add_track", new { name = "Analogbass" });
+            using var trackPayload = Payload(trackDoc.RootElement);
+            var trackId = trackPayload.RootElement.GetProperty("track_id").GetString()!;
+            await ToolAsync(server, "add_clip", new { track_id = trackId, audio_path = sample, start_bar = 1.0 });
+
+            using var analyzeTrack = await ToolAsync(server, "analyze_audio", new { target = "track", track_index = 0 });
+            Assert.False(IsError(analyzeTrack.RootElement));
+        }
     }
 }

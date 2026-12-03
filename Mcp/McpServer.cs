@@ -909,7 +909,7 @@ namespace WaveBench.Mcp
         {
             if (!forceScan)
             {
-                var cached = LoadOrScanInstruments();
+                var cached = Vst3InstrumentCatalog.LoadCache();
                 if (cached.Count > 0) return cached;
             }
             var scanned = Vst3InstrumentCatalog.Scan();
@@ -1405,12 +1405,25 @@ namespace WaveBench.Mcp
                 if (idx < 0 || idx >= _currentProject!.Tracks.Count)
                     throw new ArgumentOutOfRangeException(nameof(idx), "track_index ausserhalb des Bereichs");
                 var isolated = _currentProject.IsolateTrack(_currentProject.Tracks[idx]);
-                var trackSamples = isolated.RenderMixdown();
-                return AudioAnalysis.Analyze(trackSamples, 2, isolated.SampleRate);
+                return AnalyzeProjectStreaming(isolated);
             }
 
-            var mix = _currentProject!.RenderMixdown();
-            return AudioAnalysis.Analyze(mix, 2, _currentProject.SampleRate);
+            return AnalyzeProjectStreaming(_currentProject!);
+        }
+
+        private static AudioAnalysisResult AnalyzeProjectStreaming(MultitrackProject project)
+        {
+            var tempWav = Path.Combine(Path.GetTempPath(), $"wavebench_analyze_{Guid.NewGuid():N}.wav");
+            try
+            {
+                BlockMixdownRenderer.WriteWave(project.Snapshot(), tempWav, CancellationToken.None);
+                using var doc = AudioDocument.Load(tempWav);
+                return AudioAnalysis.Analyze(doc);
+            }
+            finally
+            {
+                try { if (File.Exists(tempWav)) File.Delete(tempWav); } catch { }
+            }
         }
 
         private object ToolAnalyzeAudio(JsonElement args) => McpContent(AnalyzeTarget(args));
