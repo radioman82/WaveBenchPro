@@ -1008,7 +1008,20 @@ namespace WaveBench.Mcp
             }, timeoutMs: 15000);
 
             if (!jobResult.Success)
-                throw new InvalidOperationException(jobResult.Error ?? $"Inspektion von '{descriptor.Name}' fehlgeschlagen.");
+            {
+                var discoveredPresets = VstAudioProbe.DiscoverPresets(descriptor.Name, descriptor.Vendor);
+                return McpContent(new
+                {
+                    name = descriptor.Name,
+                    vendor = descriptor.Vendor,
+                    subCategories = descriptor.SubCategories,
+                    role_hints = roles,
+                    supports_drums_or_percussion = hasDrums,
+                    loadable = false,
+                    probe_warning = jobResult.Error ?? $"Inspektion von '{descriptor.Name}' fehlgeschlagen. Bitte ein anderes Instrument aus list_instruments wählen.",
+                    vstpresets = discoveredPresets.Select(p => new { p.Name, p.Category, p.Path }).ToArray()
+                });
+            }
 
             var parsed = JsonSerializer.Deserialize<JsonElement>(jobResult.ResultJson ?? "{}");
             return McpContent(parsed);
@@ -1653,7 +1666,16 @@ namespace WaveBench.Mcp
             });
 
             if (!jobResult.Success)
-                throw new InvalidOperationException(jobResult.Error ?? $"Auditioning für '{descriptor.Name}' fehlgeschlagen.");
+            {
+                return McpContent(new
+                {
+                    instrument = descriptor.Name,
+                    loadable = false,
+                    probe_warning = jobResult.Error ?? $"Auditioning für '{descriptor.Name}' fehlgeschlagen. Bitte ein anderes Instrument wählen.",
+                    probed_programs = Array.Empty<object>(),
+                    probed_vstpresets = Array.Empty<object>()
+                });
+            }
 
             var parsed = JsonSerializer.Deserialize<JsonElement>(jobResult.ResultJson ?? "{}");
             return McpContent(parsed);
@@ -1720,7 +1742,14 @@ namespace WaveBench.Mcp
             });
 
             if (!jobResult.Success)
-                throw new InvalidOperationException(jobResult.Error ?? $"Effekt-Auditioning für '{descriptor.Name}' fehlgeschlagen.");
+            {
+                return McpContent(new
+                {
+                    effect = descriptor.Name,
+                    loadable = false,
+                    probe_warning = jobResult.Error ?? $"Effekt-Auditioning für '{descriptor.Name}' fehlgeschlagen. Bitte einen anderen Effekt wählen."
+                });
+            }
 
             var parsed = JsonSerializer.Deserialize<JsonElement>(jobResult.ResultJson ?? "{}");
             return McpContent(parsed);
