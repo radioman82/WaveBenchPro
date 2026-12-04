@@ -175,4 +175,52 @@ public sealed class ProjectStorageTests
         }
         finally { Directory.Delete(directory, true); }
     }
+
+    [Fact]
+    public async Task ProjectMetadataBatchConverterAndExtendedAnalysisWork()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"wb-phase4-{Guid.NewGuid():N}");
+        var outDir = Path.Combine(directory, "out");
+        Directory.CreateDirectory(directory);
+        var wavPath = Path.Combine(directory, "biased.wav");
+        var projectPath = Path.Combine(directory, "meta.wbproj");
+        try
+        {
+            var samples = Enumerable.Range(0, 4410).Select(i => 0.25f + 0.2f * MathF.Sin(i * 0.1f)).ToArray();
+            using (var doc = AudioDocument.FromSamples(samples, 1, 44100))
+            {
+                doc.SaveAsWave(wavPath);
+                var analysis = AudioAnalysis.Analyze(doc);
+                Assert.NotNull(analysis.LufsIntegrated);
+                Assert.NotNull(analysis.TruePeakDbtp);
+                Assert.True(analysis.TruePeakDbtp >= analysis.PeakDbfs - 0.1);
+            }
+
+            // Batch conversion with resample, DC offset removal, and normalize
+            var batchRes = await BatchAudioConverter.ConvertFilesAsync(
+                new[] { wavPath },
+                new BatchConvertOptions(outDir, ".wav", TargetSampleRate: 48000, Normalize: true, RemoveDcOffset: true));
+            Assert.Equal(1, batchRes.Succeeded);
+            Assert.Equal(0, batchRes.Failed);
+            using var converted = AudioDocument.Load(batchRes.OutputFiles[0]);
+            Assert.Equal(48000, converted.SampleRate);
+            var convAnalysis = AudioAnalysis.Analyze(converted);
+            Assert.InRange(Math.Abs(convAnalysis.DcOffset), 0, 0.01);
+
+            // Metadata persistence in .wbproj
+            var project = new MultitrackProject();
+            project.Add(converted);
+            project.Metadata = new ProjectMetadata("Neon Skyline", "WaveBench", "Studio 04", "Italo-Disco", "Phase 4 Test");
+            await ProjectStorage.SaveAsync(projectPath, project, ProjectSaveMode.Portable, CancellationToken.None);
+            var loaded = await ProjectStorage.LoadReferenceAsync(projectPath, CancellationToken.None);
+            try
+            {
+                Assert.Equal("Neon Skyline", loaded.Project.Metadata.Title);
+                Assert.Equal("WaveBench", loaded.Project.Metadata.Artist);
+                Assert.Equal("Italo-Disco", loaded.Project.Metadata.Genre);
+            }
+            finally { foreach (var d in loaded.Documents) d.Dispose(); }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
 }

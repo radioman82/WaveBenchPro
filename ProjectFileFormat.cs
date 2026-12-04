@@ -23,7 +23,9 @@ internal static class ProjectFileFormat
         Source[] Sources, Track[] Tracks, int BeatsPerBar = 4, int BeatUnit = 4, View? View = null,
         Guid? ProjectId = null, bool Portable = false,
         Effect[]? MasterEffects = null, bool MasterEffectsBypassed = false,
-        Marker[]? Markers = null);
+        Marker[]? Markers = null, Metadata? Metadata = null);
+
+    internal sealed record Metadata(string Title = "", string Artist = "", string Album = "", string Genre = "", string Comment = "");
 
     internal sealed record Marker(Guid Id, string Name, long Frame);
 
@@ -179,5 +181,13 @@ internal static class ProjectFileFormat
             if (marker is null || marker.Id == Guid.Empty || string.IsNullOrWhiteSpace(marker.Name) || marker.Name.Length > 256 || marker.Frame < 0)
                 throw new InvalidDataException("Ungültiger Projekt-Marker.");
         }
+    }
+
+    internal static void ValidateMetadata(Metadata? metadata)
+    {
+        if (metadata is null) return;
+        if (metadata.Title.Length > 256 || metadata.Artist.Length > 256 || metadata.Album.Length > 256 ||
+            metadata.Genre.Length > 128 || metadata.Comment.Length > 2048)
+            throw new InvalidDataException("Projekt-Metadaten überschreiten die zulässige Länge.");
     }
 }

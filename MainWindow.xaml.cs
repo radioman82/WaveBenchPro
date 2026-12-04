@@ -2186,6 +2186,265 @@ public partial class MainWindow : Window
     private string? PromptMarkerName(string defaultName) =>
         PromptTextInput("Marker setzen", "Marker-Bezeichnung:", defaultName);
 
+    private void AudioAnalysis_Click(object sender, RoutedEventArgs e)
+    {
+        AudioAnalysisResult result;
+        string title;
+        try
+        {
+            if (MultitrackPanel.Visibility == Visibility.Visible)
+            {
+                var mix = multitrack.RenderMixdown();
+                result = AudioAnalysis.Analyze(mix, 2, multitrack.SampleRate);
+                title = $"Audioanalyse – {multitrack.Name} (Mixdown)";
+            }
+            else if (document is not null)
+            {
+                var sel = Waveform.GetSelection();
+                if (sel is { Length: > 0 } s)
+                {
+                    var ex = document.Extract(s);
+                    result = AudioAnalysis.Analyze(ex.Samples, ex.Channels, ex.SampleRate);
+                    title = $"Audioanalyse – {document.DisplayName} (Auswahl)";
+                }
+                else
+                {
+                    result = AudioAnalysis.Analyze(document);
+                    title = $"Audioanalyse – {document.DisplayName}";
+                }
+            }
+            else
+            {
+                MessageBox.Show(this, "Bitte zuerst eine Audiodatei oder ein Projekt öffnen.", "Audioanalyse", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Audioanalyse fehlgeschlagen: {ex.Message}", "Audioanalyse", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        var report =
+            $"Samplerate / Kanäle:   {result.SampleRate} Hz · {ChannelText(result.Channels)} · {result.DurationSeconds:0.###} s\n" +
+            $"Peak / True Peak:      {result.PeakDbfs:0.00} dBFS · {result.TruePeakDbtp:0.00} dBTP\n" +
+            $"RMS / Int. Loudness:   {result.RmsDbfs:0.00} dBFS · {result.LufsIntegrated:0.00} LUFS\n" +
+            $"Crest-Faktor / Clip:   {result.CrestFactorDb:0.00} dB · {result.ClippingSamples} geclippte Samples\n" +
+            $"DC-Offset:             {result.DcOffset:0.000000}\n" +
+            (result.StereoCorrelation.HasValue
+                ? $"Stereo (Bal/M-S/Korr): {result.StereoBalance:0.000} · {result.MidSideRatio:0.000} · {result.StereoCorrelation:0.000}\n"
+                : "") +
+            $"Spektrum (L / M / H):  {result.LowEnergyRatio:P1} / {result.MidEnergyRatio:P1} / {result.HighEnergyRatio:P1} · Centroid {result.SpectralCentroidHz:0} Hz\n" +
+            $"Tempo / Tonart:        {(result.EstimatedBpm.HasValue ? $"{result.EstimatedBpm:0.0} BPM ({result.BpmConfidence:P0})" : "—")} · {result.EstimatedKey ?? "—"} ({result.KeyConfidence:P0})";
+
+        var win = new Window
+        {
+            Title = title,
+            Width = 540,
+            Height = 295,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+            Foreground = Brushes.White
+        };
+        var panel = new DockPanel { Margin = new Thickness(14) };
+        var ok = new Button { Content = "Schließen", Width = 95, HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true, IsCancel = true, Margin = new Thickness(0, 10, 0, 0) };
+        DockPanel.SetDock(ok, Dock.Bottom);
+        panel.Children.Add(ok);
+        panel.Children.Add(new TextBox
+        {
+            Text = report,
+            IsReadOnly = true,
+            FontFamily = new FontFamily("Consolas"),
+            FontSize = 12,
+            Background = new SolidColorBrush(Color.FromRgb(14, 20, 24)),
+            Foreground = Brushes.White,
+            BorderThickness = new Thickness(1),
+            TextWrapping = TextWrapping.NoWrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        });
+        win.Content = panel;
+        win.ShowDialog();
+    }
+
+    private void ProjectMetadata_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new Window
+        {
+            Title = "Projekt-Metadaten",
+            Width = 400,
+            Height = 285,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+            Foreground = Brushes.White
+        };
+        var grid = new Grid { Margin = new Thickness(12) };
+        for (var i = 0; i < 6; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(95) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+
+        TextBox AddField(int r, string label, string val)
+        {
+            var tb = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 8, 4) };
+            var box = new TextBox { Text = val, Margin = new Thickness(0, 4, 0, 4) };
+            Grid.SetRow(tb, r); Grid.SetColumn(tb, 0);
+            Grid.SetRow(box, r); Grid.SetColumn(box, 1);
+            grid.Children.Add(tb); grid.Children.Add(box);
+            return box;
+        }
+
+        var md = multitrack.Metadata;
+        var titleBox = AddField(0, "Titel:", md.Title);
+        var artistBox = AddField(1, "Künstler:", md.Artist);
+        var albumBox = AddField(2, "Album:", md.Album);
+        var genreBox = AddField(3, "Genre:", md.Genre);
+        var commentBox = AddField(4, "Kommentar:", md.Comment);
+
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        var ok = new Button { Content = "Speichern", Width = 85, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
+        btns.Children.Add(ok); btns.Children.Add(cancel);
+        Grid.SetRow(btns, 5); Grid.SetColumnSpan(btns, 2);
+        grid.Children.Add(btns);
+        win.Content = grid;
+        if (win.ShowDialog() != true) return;
+
+        multitrack.Metadata = new ProjectMetadata(
+            titleBox.Text.Trim(), artistBox.Text.Trim(), albumBox.Text.Trim(),
+            genreBox.Text.Trim(), commentBox.Text.Trim());
+        multitrackDirty = true;
+        HintText.Content = "Projekt-Metadaten aktualisiert.";
+    }
+
+    private async void BatchConvert_Click(object sender, RoutedEventArgs e)
+    {
+        var openDlg = new OpenFileDialog
+        {
+            Title = "Audiodateien für Stapelkonvertierung wählen",
+            Multiselect = true,
+            Filter = "Audiodateien|*.wav;*.flac;*.ogg;*.opus;*.mp3|Alle Dateien|*.*"
+        };
+        if (openDlg.ShowDialog(this) != true || openDlg.FileNames.Length == 0) return;
+
+        var outDlg = new OpenFolderDialog { Title = "Zielordner für konvertierte Dateien wählen" };
+        if (outDlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(outDlg.FolderName)) return;
+
+        var cfgWin = new Window
+        {
+            Title = $"Stapelkonvertierung ({openDlg.FileNames.Length} Dateien)",
+            Width = 360,
+            Height = 235,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+            Foreground = Brushes.White
+        };
+        var panel = new StackPanel { Margin = new Thickness(12) };
+        panel.Children.Add(new TextBlock { Text = "Zielformat:", Margin = new Thickness(0, 0, 0, 4) });
+        var fmtBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
+        fmtBox.Items.Add(".wav");
+#if !BETA_PROFILE
+        fmtBox.Items.Add(".flac");
+        fmtBox.Items.Add(".ogg");
+        fmtBox.Items.Add(".opus");
+        fmtBox.Items.Add(".mp3");
+#endif
+        fmtBox.SelectedIndex = 0;
+        panel.Children.Add(fmtBox);
+
+        panel.Children.Add(new TextBlock { Text = "Samplerate:", Margin = new Thickness(0, 0, 0, 4) });
+        var srBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
+        srBox.Items.Add("Original beibehalten");
+        srBox.Items.Add("44100");
+        srBox.Items.Add("48000");
+        srBox.SelectedIndex = 0;
+        panel.Children.Add(srBox);
+
+        var normCb = new CheckBox { Content = "Normalisieren (0.98 Peak)", Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 4) };
+        var dcCb = new CheckBox { Content = "DC-Offset entfernen", Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 10) };
+        panel.Children.Add(normCb);
+        panel.Children.Add(dcCb);
+
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var startBtn = new Button { Content = "Konvertieren", Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancelBtn = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        startBtn.Click += (_, _) => { cfgWin.DialogResult = true; cfgWin.Close(); };
+        btns.Children.Add(startBtn); btns.Children.Add(cancelBtn);
+        panel.Children.Add(btns);
+        cfgWin.Content = panel;
+        if (cfgWin.ShowDialog() != true) return;
+
+        int? targetSr = srBox.SelectedItem is string s && int.TryParse(s, out var parsedSr) ? parsedSr : null;
+        var opts = new BatchConvertOptions(outDlg.FolderName, fmtBox.SelectedItem?.ToString() ?? ".wav", targetSr, 32, normCb.IsChecked == true, dcCb.IsChecked == true);
+        HintText.Content = "Stapelkonvertierung läuft...";
+        var res = await BatchAudioConverter.ConvertFilesAsync(openDlg.FileNames, opts,
+            new Progress<(int Done, int Total, string File)>(p => HintText.Content = $"Konvertiere ({p.Done}/{p.Total}): {p.File}"));
+        HintText.Content = $"Stapelkonvertierung abgeschlossen: {res.Succeeded} ok, {res.Failed} Fehler.";
+        if (res.Errors.Count > 0)
+            MessageBox.Show(this, string.Join("\n", res.Errors.Take(10)), "Stapelkonvertierung – Hinweise", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private async void SampleFactory_Click(object sender, RoutedEventArgs e)
+    {
+        var instruments = Vst3InstrumentCatalog.LoadCache();
+        if (instruments.Count == 0)
+        {
+            MessageBox.Show(this, "Keine VST3-Instrumente im Katalog gefunden. Bitte zuerst unter Effekte → VST3-Instrumente neu scannen.", "Sample Factory", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var outDlg = new OpenFolderDialog { Title = "Zielordner für Sample Factory wählen" };
+        if (outDlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(outDlg.FolderName)) return;
+
+        var win = new Window
+        {
+            Title = "Sample Factory (Batch-Generator)",
+            Width = 380,
+            Height = 230,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+            Foreground = Brushes.White
+        };
+        var panel = new StackPanel { Margin = new Thickness(12) };
+        panel.Children.Add(new TextBlock { Text = "VST3-Instrument:", Margin = new Thickness(0, 0, 0, 4) });
+        var instBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
+        foreach (var inst in instruments) instBox.Items.Add(inst.Name);
+        instBox.SelectedIndex = 0;
+        panel.Children.Add(instBox);
+
+        panel.Children.Add(new TextBlock { Text = "BPM:", Margin = new Thickness(0, 0, 0, 4) });
+        var bpmBox = new TextBox { Text = multitrack.Bpm.ToString("0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 12) };
+        panel.Children.Add(bpmBox);
+
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var ok = new Button { Content = "Generieren", Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
+        btns.Children.Add(ok); btns.Children.Add(cancel);
+        panel.Children.Add(btns);
+        win.Content = panel;
+        if (win.ShowDialog() != true) return;
+
+        var selectedInst = instruments[Math.Max(0, instBox.SelectedIndex)];
+        var bpm = double.TryParse(bpmBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b) ? Math.Clamp(b, 30, 300) : 120;
+        var jobs = new[]
+        {
+            new SampleFactoryJob("bass", selectedInst.Name, $"{selectedInst.Name}_Bassline.wav", "Bass", "Electronic", bpm, "Am", InstrumentPattern.Bassline120Bpm),
+            new SampleFactoryJob("chords", selectedInst.Name, $"{selectedInst.Name}_Chords.wav", "Chords", "Pop", bpm, "C", InstrumentPattern.ChordProgressionPop),
+            new SampleFactoryJob("chord_c", selectedInst.Name, $"{selectedInst.Name}_ChordC.wav", "Pad", "Studio", bpm, "C", InstrumentPattern.ChordCMajor)
+        };
+        HintText.Content = "Sample Factory rendert...";
+        var entries = await SampleFactory.ExecuteBatchAsync(outDlg.FolderName, jobs, overwrite: false, sampleRate: multitrack.SampleRate,
+            progress: new Progress<SampleFactoryProgress>(p => HintText.Content = $"Sample Factory ({p.Completed}/{p.Total}): {p.CurrentFile}"));
+        HintText.Content = $"Sample Factory abgeschlossen: {entries.Count} Datei(en) + Manifest erstellt.";
+    }
+
     private void Normalize_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Normalize, "Normalisierung abgeschlossen."); }
     private void FadeIn_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.FadeIn, "Einblenden angewendet."); }
     private void FadeOut_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.FadeOut, "Ausblenden angewendet."); }

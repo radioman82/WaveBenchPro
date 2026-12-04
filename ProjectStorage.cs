@@ -129,7 +129,8 @@ internal static class ProjectStorage
                 sources.ToArray(), tracks, View: ToManifestView(snapshot), ProjectId: snapshot.Id, Portable: mode == ProjectSaveMode.Portable,
                 MasterEffects: snapshot.MasterEffects.Select(ToManifestEffect).ToArray(),
                 MasterEffectsBypassed: snapshot.MasterEffectsBypassed,
-                Markers: snapshot.Markers.Select(m => new ProjectFileFormat.Marker(m.Id, m.Name, m.Frame)).ToArray());
+                Markers: snapshot.Markers.Select(m => new ProjectFileFormat.Marker(m.Id, m.Name, m.Frame)).ToArray(),
+                Metadata: new ProjectFileFormat.Metadata(snapshot.Metadata.Title, snapshot.Metadata.Artist, snapshot.Metadata.Album, snapshot.Metadata.Genre, snapshot.Metadata.Comment));
             var bytes = ProjectFileFormat.Serialize(manifest);
             temporary = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
             await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough))
@@ -254,6 +255,9 @@ internal static class ProjectStorage
             if (manifest.Markers is not null)
                 foreach (var m in manifest.Markers.OrderBy(x => x.Frame))
                     project.AddMarker(m.Name, m.Frame);
+            ProjectFileFormat.ValidateMetadata(manifest.Metadata);
+            if (manifest.Metadata is { } md)
+                project.Metadata = new ProjectMetadata(md.Title, md.Artist, md.Album, md.Genre, md.Comment);
             return new(project, documents.Values.ToArray(), warnings, relinked, manifest.Portable, manifest.ProjectId is null);
         }
         catch { foreach (var document in documents.Values) document.Dispose(); throw; }

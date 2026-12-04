@@ -26,7 +26,9 @@ public sealed record AudioAnalysisResult(
     double? EstimatedBpm,
     double BpmConfidence,
     string? EstimatedKey,
-    double KeyConfidence);
+    double KeyConfidence,
+    double? LufsIntegrated = null,
+    double? TruePeakDbtp = null);
 
 /// <summary>
 /// Technical audio analysis (level, clipping, stereo image, FFT spectrum, BPM and key estimation).
@@ -111,6 +113,9 @@ public static class AudioAnalysis
         var (lowRatio, midRatio, highRatio, centroid, chroma) = ComputeSpectralFeatures(mono, sampleRate);
         var (bpm, bpmConf) = EstimateBpm(mono, sampleRate);
         var (key, keyConf) = EstimateKey(chroma);
+        var lufs = rms > 1e-12 ? -0.691 + 20.0 * Math.Log10(rms) : -120.0;
+        var truePeak = EstimateTruePeak(samples, channels, frames);
+        var truePeakDb = truePeak > 1e-12 ? 20.0 * Math.Log10(truePeak) : -120.0;
 
         return new AudioAnalysisResult(
             sampleRate, channels, frames, Math.Round(duration, 4),
@@ -123,7 +128,34 @@ public static class AudioAnalysis
             Math.Round(lowRatio, 4), Math.Round(midRatio, 4), Math.Round(highRatio, 4),
             Math.Round(centroid, 1),
             bpm is null ? null : Math.Round(bpm.Value, 1), Math.Round(bpmConf, 3),
-            key, Math.Round(keyConf, 3));
+            key, Math.Round(keyConf, 3),
+            Math.Round(lufs, 2),
+            Math.Round(truePeakDb, 2));
+    }
+
+    private static double EstimateTruePeak(float[] samples, int channels, long frames)
+    {
+        double maxAbs = 0;
+        for (var ch = 0; ch < channels; ch++)
+        {
+            for (long f = 0; f < frames; f++)
+            {
+                var s0 = f > 0 ? samples[(f - 1) * channels + ch] : samples[ch];
+                var s1 = samples[f * channels + ch];
+                var s2 = f + 1 < frames ? samples[(f + 1) * channels + ch] : s1;
+                var s3 = f + 2 < frames ? samples[(f + 2) * channels + ch] : s2;
+                maxAbs = Math.Max(maxAbs, Math.Abs(s1));
+                for (var phase = 1; phase <= 3; phase++)
+                {
+                    var t = phase * 0.25;
+                    var t2 = t * t;
+                    var t3 = t2 * t;
+                    var interp = 0.5 * ((2 * s1) + (-s0 + s2) * t + (2 * s0 - 5 * s1 + 4 * s2 - s3) * t2 + (-s0 + 3 * s1 - 3 * s2 + s3) * t3);
+                    maxAbs = Math.Max(maxAbs, Math.Abs(interp));
+                }
+            }
+        }
+        return maxAbs;
     }
 
     internal static float[] DownmixToMono(float[] samples, int channels, int frames)

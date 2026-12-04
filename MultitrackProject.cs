@@ -19,6 +19,7 @@ public sealed class MultitrackProject
     public string Name { get; internal set; } = "Unbenanntes Projekt";
 
     public IReadOnlyList<MultitrackTrack> Tracks => tracks;
+    public ProjectMetadata Metadata { get; set; } = new();
     public IReadOnlyList<ProjectMarker> Markers => markers;
     public ProjectMarker AddMarker(string name, long frame)
     {
@@ -139,7 +140,7 @@ public sealed class MultitrackProject
     // closing documents stop playback before changing their backing sources.
     internal MultitrackProject Snapshot()
     {
-        var copy = new MultitrackProject { Id = Id, Name = Name, SampleRate = SampleRate, Bpm = Bpm, explicitTempo = explicitTempo };
+        var copy = new MultitrackProject { Id = Id, Name = Name, SampleRate = SampleRate, Bpm = Bpm, explicitTempo = explicitTempo, Metadata = Metadata with { } };
         copy.SelectionStart = SelectionStart; copy.SelectionEnd = SelectionEnd; copy.CursorPosition = CursorPosition;
         copy.VerticalZoom = VerticalZoom; copy.ViewportStart = ViewportStart; copy.ViewportFrames = ViewportFrames;
         copy.HorizontalZoom = HorizontalZoom;
@@ -200,6 +201,8 @@ public sealed class MultitrackProject
 }
 
 public sealed record ProjectMarker(Guid Id, string Name, long Frame);
+
+public sealed record ProjectMetadata(string Title = "", string Artist = "", string Album = "", string Genre = "", string Comment = "");
 
 public sealed class MultitrackTrack
 {
