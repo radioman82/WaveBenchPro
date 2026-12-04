@@ -22,6 +22,11 @@ public sealed class StereoLevelMeter : Control
     private readonly Brush scaleBrush = new SolidColorBrush(Color.FromRgb(0x8A, 0x99, 0xA6));
     private readonly Brush frameBrush = new SolidColorBrush(Color.FromRgb(0x35, 0x3D, 0x47));
 
+    private readonly Brush bgBrush = CreateFrozenBrush(Color.FromRgb(0x12, 0x16, 0x1C));
+    private readonly Pen framePen = CreateFrozenPen(Color.FromRgb(0x35, 0x3D, 0x47), 1);
+    private readonly Typeface uiTypeface = new("Segoe UI");
+    private DrawingGroup? staticLayer;
+    private Size staticLayerSize;
     private LinearGradientBrush? gradient;
     private double gradientWidth = -1;
     private double left;
@@ -176,30 +181,82 @@ public sealed class StereoLevelMeter : Control
         var height = ActualHeight;
         if (width <= 2 || height <= 2) return;
 
-        drawingContext.DrawRoundedRectangle(
-            new SolidColorBrush(Color.FromRgb(0x12, 0x16, 0x1C)), null,
-            new Rect(0, 0, width, height), 5, 5);
-        drawingContext.DrawRoundedRectangle(
-            null, new Pen(frameBrush, 1),
-            new Rect(0.5, 0.5, Math.Max(0, width - 1), Math.Max(0, height - 1)), 5, 5);
-
         const double labelWidth = 28d;
         const double rowHeight = 16d;
         const double rightPadding = 82d;
         var trackX = labelWidth;
         var trackWidth = Math.Max(20, width - labelWidth - rightPadding);
-        var brush = GetGradient(trackX, trackWidth);
 
-        DrawRow(drawingContext, "L", trackX, 4, trackWidth, rowHeight, LeftLevel, LeftPeak, leftRms, brush);
-        DrawRow(drawingContext, "R", trackX, 24, trackWidth, rowHeight, RightLevel, RightPeak, rightRms, brush);
+        if (staticLayer is null || staticLayerSize != RenderSize)
+        {
+            staticLayer = BuildStaticLayer(width, height, trackX, trackWidth, rowHeight);
+            staticLayerSize = RenderSize;
+        }
+        drawingContext.DrawDrawing(staticLayer);
+
+        var brush = GetGradient(trackX, trackWidth);
+        DrawRowDynamic(drawingContext, trackX, 4, trackWidth, rowHeight, LeftLevel, LeftPeak, leftRms, brush);
+        DrawRowDynamic(drawingContext, trackX, 24, trackWidth, rowHeight, RightLevel, RightPeak, rightRms, brush);
         DrawPeakValue(drawingContext, LeftPeak, trackX + trackWidth + 8, 5);
         DrawPeakValue(drawingContext, RightPeak, trackX + trackWidth + 8, 25);
         if (clipped)
         {
-            var text = new FormattedText("CLIP", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, Brushes.OrangeRed, 1);
+            var text = new FormattedText("CLIP", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, uiTypeface, 10, Brushes.OrangeRed, 1);
             drawingContext.DrawText(text, new Point(Math.Max(0, width - text.Width - 8), 47));
         }
-        DrawScale(drawingContext, trackX, trackWidth, 48);
+    }
+
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var b = new SolidColorBrush(color);
+        b.Freeze();
+        return b;
+    }
+
+    private static Pen CreateFrozenPen(Color color, double thickness)
+    {
+        var p = new Pen(CreateFrozenBrush(color), thickness);
+        p.Freeze();
+        return p;
+    }
+
+    private DrawingGroup BuildStaticLayer(double width, double height, double trackX, double trackWidth, double rowHeight)
+    {
+        var group = new DrawingGroup();
+        using var dc = group.Open();
+        dc.DrawRoundedRectangle(bgBrush, null, new Rect(0, 0, width, height), 5, 5);
+        dc.DrawRoundedRectangle(null, framePen, new Rect(0.5, 0.5, Math.Max(0, width - 1), Math.Max(0, height - 1)), 5, 5);
+        dc.DrawRoundedRectangle(trackBrush, null, new Rect(trackX, 4, trackWidth, rowHeight), 3, 3);
+        dc.DrawRoundedRectangle(trackBrush, null, new Rect(trackX, 24, trackWidth, rowHeight), 3, 3);
+
+        var lText = new FormattedText("L", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, uiTypeface, 10, labelBrush, 1);
+        dc.DrawText(lText, new Point(9, 4 + (rowHeight - lText.Height) / 2d));
+        var rText = new FormattedText("R", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, uiTypeface, 10, labelBrush, 1);
+        dc.DrawText(rText, new Point(9, 24 + (rowHeight - rText.Height) / 2d));
+
+        DrawScale(dc, trackX, trackWidth, 48);
+        group.Freeze();
+        return group;
+    }
+
+    private void DrawRowDynamic(DrawingContext context, double x, double y,
+        double width, double height, double level, double peak, double rms, Brush gradient)
+    {
+        var track = new Rect(x, y, width, height);
+        context.PushClip(new RectangleGeometry(new Rect(x, y, width * level, height)));
+        context.DrawRoundedRectangle(gradient, null, track, 3, 3);
+        context.Pop();
+
+        // Segment-Raster (alle 1 dB) + RMS + Peak
+        for (var segment = 1; segment < -MinimumDb; segment++)
+        {
+            var segmentX = x + width * segment / -MinimumDb;
+            context.DrawRectangle(segmentBrush, null, new Rect(segmentX, y, 1, height));
+        }
+        context.DrawRectangle(labelBrush, null, new Rect(x, y + height - 3, width * rms, 3));
+
+        var peakX = Math.Min(x + width * peak, x + width - 3);
+        context.DrawRectangle(peakBrush, null, new Rect(peakX, y - 2, 3, height + 4));
     }
 
     private void DrawPeakValue(DrawingContext context, double peak, double x, double y)

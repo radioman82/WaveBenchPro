@@ -19,6 +19,7 @@ public sealed class WaveformView : FrameworkElement
     private int? selectionEnd;
     private int? hoverFrame;
     private DrawingGroup? cachedBaseDrawing;
+    private System.Windows.Media.Imaging.RenderTargetBitmap? cachedBaseBitmap;
     private Size cachedBaseSize;
     private bool baseDrawingInvalid = true;
     private SpectrogramCache? spectrogram;
@@ -76,11 +77,18 @@ public sealed class WaveformView : FrameworkElement
         if (!frame.HasValue) draggingPlaybackCursor = false;
         else if (draggingPlaybackCursor) return;
         if (playbackCursorFrame == frame) return;
+        var prevFrame = playbackCursorFrame;
         playbackCursorFrame = frame;
         if (frame.HasValue)
         {
             var cursor = (int)Math.Clamp(Math.Round(frame.Value), 0, FrameCount);
             if (EnsureCursorVisible(cursor)) baseDrawingInvalid = true;
+            if (!baseDrawingInvalid && prevFrame.HasValue && FrameCount > 0)
+            {
+                var plot = GetPlotBounds();
+                if (plot.Width > 1 && Math.Abs(XAt(frame.Value, plot) - XAt(prevFrame.Value, plot)) < 0.45)
+                    return;
+            }
         }
         InvalidateVisual();
     }
@@ -294,9 +302,13 @@ public sealed class WaveformView : FrameworkElement
         {
             cachedBaseDrawing = BuildBaseDrawing();
             cachedBaseSize = RenderSize;
+            cachedBaseBitmap = RenderDrawingToBitmap(cachedBaseDrawing, RenderSize);
             baseDrawingInvalid = false;
         }
-        context.DrawDrawing(cachedBaseDrawing);
+        if (cachedBaseBitmap is not null)
+            context.DrawImage(cachedBaseBitmap, new Rect(new Point(), RenderSize));
+        else
+            context.DrawDrawing(cachedBaseDrawing);
         var effectiveWidth = ActualWidth > 0 ? ActualWidth : RenderSize.Width;
         var effectiveHeight = ActualHeight > 0 ? ActualHeight : RenderSize.Height;
         if (FrameCount == 0 || effectiveWidth < 2 || effectiveHeight < 2) return;
@@ -304,6 +316,21 @@ public sealed class WaveformView : FrameworkElement
         DrawSelection(context, plot);
         DrawHover(context, plot);
         DrawCursor(context, plot);
+    }
+
+    private System.Windows.Media.Imaging.RenderTargetBitmap? RenderDrawingToBitmap(DrawingGroup drawing, Size size)
+    {
+        if (size.Width < 2 || size.Height < 2) return null;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var pixelWidth = Math.Max(1, (int)Math.Ceiling(size.Width * dpi.DpiScaleX));
+        var pixelHeight = Math.Max(1, (int)Math.Ceiling(size.Height * dpi.DpiScaleY));
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+            dc.DrawDrawing(drawing);
+        var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(pixelWidth, pixelHeight, dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        rtb.Render(visual);
+        rtb.Freeze();
+        return rtb;
     }
 
     private DrawingGroup BuildBaseDrawing()
