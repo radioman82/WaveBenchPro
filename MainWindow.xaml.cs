@@ -532,10 +532,18 @@ public partial class MainWindow : Window
         var path = multitrackProjectPath; var mode = selectedMode ?? projectWorkspace.Mode;
         if (saveAs || string.IsNullOrWhiteSpace(multitrackProjectPath))
         {
-            var dialog = new SaveFileDialog { Filter = "WaveBench-Projekt|*.wbproj", DefaultExt = ".wbproj", AddExtension = true, FileName = multitrack.Name + ".wbproj" };
-            if (Directory.Exists(appSettings.ProjectsDirectory)) dialog.InitialDirectory = appSettings.ProjectsDirectory;
-            if (dialog.ShowDialog(this) != true) return false;
-            path = dialog.FileName;
+            if (!saveAs && !string.IsNullOrWhiteSpace(appSettings.ProjectsDirectory))
+            {
+                Directory.CreateDirectory(appSettings.ProjectsDirectory);
+                path = Path.Combine(appSettings.ProjectsDirectory, SanitizeFileName(multitrack.Name) + ".wbproj");
+            }
+            else
+            {
+                var dialog = new SaveFileDialog { Filter = "WaveBench-Projekt|*.wbproj", DefaultExt = ".wbproj", AddExtension = true, FileName = multitrack.Name + ".wbproj" };
+                if (Directory.Exists(appSettings.ProjectsDirectory)) dialog.InitialDirectory = appSettings.ProjectsDirectory;
+                if (dialog.ShowDialog(this) != true) return false;
+                path = dialog.FileName;
+            }
         }
         try
         {
@@ -1544,6 +1552,25 @@ public partial class MainWindow : Window
                 return false;
             }
         }
+        if (string.IsNullOrWhiteSpace(document.SourcePath) && !string.IsNullOrWhiteSpace(appSettings.WavesDirectory))
+        {
+            try
+            {
+                Directory.CreateDirectory(appSettings.WavesDirectory);
+                var target = Path.Combine(appSettings.WavesDirectory, SanitizeFileName(Path.GetFileNameWithoutExtension(document.DisplayName)) + ".wav");
+                document.SaveAsWave(target, 24);
+                document.MarkSaved();
+                RecordRecentAudio(target);
+                RefreshFileList();
+                HintText.Content = $"Datei gespeichert: {target}";
+                return true;
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show(this, $"Speichern fehlgeschlagen: {exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+        }
         return SaveAsCurrent();
     }
 
@@ -1561,6 +1588,7 @@ public partial class MainWindow : Window
 #else
         var dialog = new SaveFileDialog { Filter = "WAV 16-Bit PCM|*.wav|WAV 24-Bit PCM|*.wav|WAV 32-Bit Float|*.wav|MP3 192 kBit/s|*.mp3|MP3 320 kBit/s|*.mp3|FLAC|*.flac|OGG Vorbis|*.ogg|Opus|*.opus", FilterIndex = 2, FileName = $"{Path.GetFileNameWithoutExtension(document.DisplayName)}_bearbeitet.wav" };
 #endif
+        if (Directory.Exists(appSettings.WavesDirectory)) dialog.InitialDirectory = appSettings.WavesDirectory;
         if (dialog.ShowDialog(this) != true) return false;
         try
         {
@@ -2350,14 +2378,15 @@ public partial class MainWindow : Window
 
         if (exportCb.IsChecked == true)
         {
-            var outDlg = new OpenFolderDialog { Title = "Zielordner für geschnittene Samples wählen" };
-            if (outDlg.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(outDlg.FolderName))
+            var preferredDir = !string.IsNullOrWhiteSpace(appSettings.WavesDirectory) ? appSettings.WavesDirectory : appSettings.SamplesDirectory;
+            var targetDir = ResolveOrPromptFolder(preferredDir, "Zielordner für geschnittene Samples wählen");
+            if (!string.IsNullOrWhiteSpace(targetDir))
             {
                 var baseName = Path.GetFileNameWithoutExtension(document.DisplayName);
                 foreach (var slice in slices)
                 {
                     using var sliceDoc = AudioDocument.FromSamples(slice.Samples, document.Channels, document.SampleRate);
-                    var outPath = Path.Combine(outDlg.FolderName, $"{baseName}_{bpm:0}bpm_{bars}Takte_S{slice.Index + 1:00}.wav");
+                    var outPath = Path.Combine(targetDir, $"{baseName}_{bpm:0}bpm_{bars}Takte_S{slice.Index + 1:00}.wav");
                     sliceDoc.SaveAsWave(outPath, 24);
                 }
             }
@@ -2427,8 +2456,8 @@ public partial class MainWindow : Window
         };
         if (openDlg.ShowDialog(this) != true || openDlg.FileNames.Length == 0) return;
 
-        var outDlg = new OpenFolderDialog { Title = "Zielordner für konvertierte Dateien wählen" };
-        if (outDlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(outDlg.FolderName)) return;
+        var targetDir = ResolveOrPromptFolder(appSettings.WavesDirectory, "Zielordner für konvertierte Dateien wählen");
+        if (string.IsNullOrWhiteSpace(targetDir)) return;
 
         var cfgWin = new Window
         {
@@ -2477,7 +2506,7 @@ public partial class MainWindow : Window
         if (cfgWin.ShowDialog() != true) return;
 
         int? targetSr = srBox.SelectedItem is string s && int.TryParse(s, out var parsedSr) ? parsedSr : null;
-        var opts = new BatchConvertOptions(outDlg.FolderName, fmtBox.SelectedItem?.ToString() ?? ".wav", targetSr, 32, normCb.IsChecked == true, dcCb.IsChecked == true);
+        var opts = new BatchConvertOptions(targetDir, fmtBox.SelectedItem?.ToString() ?? ".wav", targetSr, 32, normCb.IsChecked == true, dcCb.IsChecked == true);
         HintText.Content = "Stapelkonvertierung läuft...";
         var res = await BatchAudioConverter.ConvertFilesAsync(openDlg.FileNames, opts,
             new Progress<(int Done, int Total, string File)>(p => HintText.Content = $"Konvertiere ({p.Done}/{p.Total}): {p.File}"));
@@ -2494,8 +2523,9 @@ public partial class MainWindow : Window
             MessageBox.Show(this, "Keine VST3-Instrumente im Katalog gefunden. Bitte zuerst unter Effekte → VST3-Instrumente neu scannen.", "Sample Factory", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        var outDlg = new OpenFolderDialog { Title = "Zielordner für Sample Factory wählen" };
-        if (outDlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(outDlg.FolderName)) return;
+        var preferredDir = !string.IsNullOrWhiteSpace(appSettings.SamplesDirectory) ? appSettings.SamplesDirectory : appSettings.WavesDirectory;
+        var targetDir = ResolveOrPromptFolder(preferredDir, "Zielordner für Sample Factory wählen");
+        if (string.IsNullOrWhiteSpace(targetDir)) return;
 
         var win = new Window
         {
@@ -2537,9 +2567,27 @@ public partial class MainWindow : Window
             new SampleFactoryJob("chord_c", selectedInst.Name, $"{selectedInst.Name}_ChordC.wav", "Pad", "Studio", bpm, "C", InstrumentPattern.ChordCMajor)
         };
         HintText.Content = "Sample Factory rendert...";
-        var entries = await SampleFactory.ExecuteBatchAsync(outDlg.FolderName, jobs, overwrite: false, sampleRate: multitrack.SampleRate,
+        var entries = await SampleFactory.ExecuteBatchAsync(targetDir, jobs, overwrite: false, sampleRate: multitrack.SampleRate,
             progress: new Progress<SampleFactoryProgress>(p => HintText.Content = $"Sample Factory ({p.Completed}/{p.Total}): {p.CurrentFile}"));
         HintText.Content = $"Sample Factory abgeschlossen: {entries.Count} Datei(en) + Manifest erstellt.";
+    }
+
+    private string? ResolveOrPromptFolder(string? configuredDir, string promptTitle)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredDir))
+        {
+            Directory.CreateDirectory(configuredDir);
+            return configuredDir;
+        }
+        var dlg = new OpenFolderDialog { Title = promptTitle };
+        return dlg.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dlg.FolderName) ? dlg.FolderName : null;
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var clean = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
+        return string.IsNullOrWhiteSpace(clean) ? "Unbenannt" : clean;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
