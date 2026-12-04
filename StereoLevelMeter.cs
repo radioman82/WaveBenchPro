@@ -223,18 +223,20 @@ public sealed class StereoLevelMeter : Control
     private DrawingGroup BuildStaticLayer(double width, double height, double trackX, double trackWidth, double rowHeight)
     {
         var group = new DrawingGroup();
-        using var dc = group.Open();
-        dc.DrawRoundedRectangle(bgBrush, null, new Rect(0, 0, width, height), 5, 5);
-        dc.DrawRoundedRectangle(null, framePen, new Rect(0.5, 0.5, Math.Max(0, width - 1), Math.Max(0, height - 1)), 5, 5);
-        dc.DrawRoundedRectangle(trackBrush, null, new Rect(trackX, 4, trackWidth, rowHeight), 3, 3);
-        dc.DrawRoundedRectangle(trackBrush, null, new Rect(trackX, 24, trackWidth, rowHeight), 3, 3);
+        using (var dc = group.Open())
+        {
+            dc.DrawRoundedRectangle(bgBrush, null, new Rect(0, 0, width, height), 5, 5);
+            dc.DrawRoundedRectangle(null, framePen, new Rect(0.5, 0.5, Math.Max(0, width - 1), Math.Max(0, height - 1)), 5, 5);
+            dc.DrawRoundedRectangle(trackBrush, null, new Rect(trackX, 4, trackWidth, rowHeight), 3, 3);
+            dc.DrawRoundedRectangle(trackBrush, null, new Rect(trackX, 24, trackWidth, rowHeight), 3, 3);
 
-        var lText = new FormattedText("L", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, uiTypeface, 10, labelBrush, 1);
-        dc.DrawText(lText, new Point(9, 4 + (rowHeight - lText.Height) / 2d));
-        var rText = new FormattedText("R", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, uiTypeface, 10, labelBrush, 1);
-        dc.DrawText(rText, new Point(9, 24 + (rowHeight - rText.Height) / 2d));
+            var lText = new FormattedText("L", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, uiTypeface, 10, labelBrush, 1);
+            dc.DrawText(lText, new Point(9, 4 + (rowHeight - lText.Height) / 2d));
+            var rText = new FormattedText("R", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, uiTypeface, 10, labelBrush, 1);
+            dc.DrawText(rText, new Point(9, 24 + (rowHeight - rText.Height) / 2d));
 
-        DrawScale(dc, trackX, trackWidth, 48);
+            DrawScale(dc, trackX, trackWidth, 48);
+        }
         group.Freeze();
         return group;
     }
