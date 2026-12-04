@@ -25,6 +25,7 @@ public sealed class WaveformView : FrameworkElement
     private SpectrogramCache? spectrogram;
     private bool spectrogramMode;
     private double? playbackCursorFrame;
+    private double lastDrawnCursorX = double.NaN;
     private bool draggingPlaybackCursor;
 
     private static readonly Pen cursorPen = new(new SolidColorBrush(Color.FromRgb(255, 192, 92)), 1.5);
@@ -77,18 +78,21 @@ public sealed class WaveformView : FrameworkElement
         if (!frame.HasValue) draggingPlaybackCursor = false;
         else if (draggingPlaybackCursor) return;
         if (playbackCursorFrame == frame) return;
-        var prevFrame = playbackCursorFrame;
         playbackCursorFrame = frame;
         if (frame.HasValue)
         {
             var cursor = (int)Math.Clamp(Math.Round(frame.Value), 0, FrameCount);
             if (EnsureCursorVisible(cursor)) baseDrawingInvalid = true;
-            if (!baseDrawingInvalid && prevFrame.HasValue && FrameCount > 0)
+            if (!baseDrawingInvalid && !double.IsNaN(lastDrawnCursorX) && FrameCount > 0)
             {
                 var plot = GetPlotBounds();
-                if (plot.Width > 1 && Math.Abs(XAt(frame.Value, plot) - XAt(prevFrame.Value, plot)) < 0.45)
+                if (plot.Width > 1 && Math.Abs(XAt(frame.Value, plot) - lastDrawnCursorX) < 0.25)
                     return;
             }
+        }
+        else
+        {
+            lastDrawnCursorX = double.NaN;
         }
         InvalidateVisual();
     }
@@ -510,6 +514,7 @@ public sealed class WaveformView : FrameworkElement
     private void InvalidateBaseDrawing()
     {
         baseDrawingInvalid = true;
+        lastDrawnCursorX = double.NaN;
         InvalidateVisual();
     }
 
@@ -638,6 +643,7 @@ public sealed class WaveformView : FrameworkElement
             if (playFrame >= viewportStart && playFrame <= (long)viewportStart + viewportFrames)
             {
                 var x = XAt(playFrame, bounds);
+                lastDrawnCursorX = x;
                 context.DrawLine(playbackCursorPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
                 var handle = new StreamGeometry();
                 using (var geo = handle.Open())
