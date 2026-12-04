@@ -42,8 +42,7 @@ public partial class MainWindow : Window
     private long playbackStartFrame;
     private long playbackFrameCount;
     private long lastMeterFrame;
-    private long playbackHardwareAnchorFrames;
-    private long playbackOffsetAnchorFrames;
+    private long playbackSeekBaseOffset;
     private float[]? meterPeaksScratch;
     private float[]? meterRmsScratch;
     // Puffergröße des WasapiOut: Anzeige und Cursor werden um diese Latenz
@@ -1790,8 +1789,7 @@ public partial class MainWindow : Window
         playbackStartFrame = start;
         playbackFrameCount = count;
         lastMeterFrame = start;
-        playbackHardwareAnchorFrames = 0;
-        playbackOffsetAnchorFrames = 0;
+        playbackSeekBaseOffset = 0;
         if (ReferenceEquals(targetDocument, document))
             Waveform.SetCursor((int)Math.Clamp(start, 0, targetDocument.FrameCount), notifySelectionChanged: false);
         player = CreatePlayer();
@@ -1857,8 +1855,8 @@ public partial class MainWindow : Window
             meter.TrySeek(clamped - playbackStartFrame))
         {
             lastMeterFrame = clamped;
-            playbackHardwareAnchorFrames = (player as IAudioPlayback)?.PositionFrames ?? 0;
-            playbackOffsetAnchorFrames = clamped - playbackStartFrame;
+            playbackSeekBaseOffset = clamped - playbackStartFrame;
+            playbackClock.Restart();
             Waveform.SetPlaybackCursor(clamped);
             return;
         }
@@ -1899,13 +1897,7 @@ public partial class MainWindow : Window
         }
         if (blockPlayback is { WorkerError: { } workerError } failed)
         { BlockPlaybackFailed(failed, workerError); return; }
-        long audibleOffset;
-        if (player is IAudioPlayback hwClock && hwClock.PositionFrames > playbackHardwareAnchorFrames)
-            audibleOffset = playbackOffsetAnchorFrames + (hwClock.PositionFrames - playbackHardwareAnchorFrames);
-        else if (playbackMeter is { } mp && mp.TotalFramesRead > 0)
-            audibleOffset = mp.AudibleFrame((int)(playbackDocument.SampleRate * hardwareLatency / 1000));
-        else
-            audibleOffset = playedFrames;
+        var audibleOffset = playbackSeekBaseOffset + playedFrames;
 
         var frame = blockPlayback is { } block
             ? block.AudibleFrame((int)(block.WaveFormat.SampleRate * hardwareLatency / 1000))
