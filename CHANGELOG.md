@@ -11,11 +11,20 @@
   - Globaler Ketten-Bypass (`Kette stumm (Bypass)`) erhält individuelle `slot.Enabled`-Zustände.
 - **Medienintegrität & Export-Absicherung:**
   - `ProjectStorage.ValidateProjectMedia` prüft vor jedem Mixdown/Export (GUI & MCP `render_mixdown`) auf fehlende oder unlesbare Clip-Quelldateien.
-- **Phase 3 Paket 1 (Bedienung, Zoom & Marker):**
+- **Phase 3 Paket 1–3 (Bedienung, Audio-Grundoperationen, Clip-Gain/Fades & MRU):**
   - *Am Cursor teilen* (EditView & Multitrack-Clip-Kontextmenü), *Auf Auswahl kürzen* (`AudioDocument.Keep`), *Letzte Auswahl wiederherstellen*.
-  - *Auf Auswahl zoomen* und *Vorheriger Zoom* (Zoom-Verlauf).
+  - *Auf Auswahl zoomen*, *Vorheriger Zoom* (Zoom-Verlauf) und sichtbarer horizontaler Scrollbalken mit proportionalem Thumb.
   - Benannte `ProjectMarker` (`F2` / `Umschalt+F2`), sichtbar in EditView und Sequencer-Zeitleiste, persistent in `.wbproj`.
-- **Testabdeckung & Akzeptanz:** 401 automatisierte Unit-Tests bestanden (385 in `WellenEditor.Tests` + 16 in `WaveBench.Mcp.Tests`) sowie 3 MCP-Akzeptanzproduktionen (reines VSTi, reine WAV-Samples, Hybrid) mit 0 Clipping verifiziert.
+  - Audio-Grundoperationen: *Stille einfügen...*, *Auswahl durch Stille ersetzen*, *Polarität umkehren*, *Audio rückwärts*, *DC-Offset entfernen* (inkl. Undo/Redo).
+  - Clip-Lautstärke (`GainDb`) und Clip-Ein-/Ausblendungen (`FadeInMs`, `FadeOutMs`) in Wiedergabe, Export und `.wbproj`.
+  - *Datei → Zuletzt verwendet* (MRU für Projekte und Audiodateien), Mehrfachauswahl beim Öffnen (`Multiselect`), sowie *Bearbeiten → Einstellungen...* (`AppSettings` für Standardordner & zuletzt geöffnete Ordner).
+- **Phase 4 (Analyse, Stapelkonvertierung, Metadaten, Sample Factory & Wellenform):**
+  - *Analyse → Audioanalyse...* (inkl. `LufsIntegrated` und 4×-oversampled `TruePeakDbtp`) sowie verbesserte BPM-Erkennung (Log-Flux + 1-Takt-Comb).
+  - *Analyse → Samples automatisch erkennen (1/2/4 Takte)...* mit Downbeat-/Nulldurchgangs-Snap, Marker-Setzung und Direkt-Export.
+  - `WaveformPeakCache` auf 128 Frames verfeinert + zweischichtige Peak-/RMS-Wellenform in `WaveformView`.
+  - `BatchAudioConverter` (*Datei → Stapelkonvertierung...*), `ProjectMetadata` (*Datei → Projekt-Metadaten...*) und *Datei → Sample Factory...*.
+  - 4 GM-Drum-Beat-Muster (House, Italo-Disco, Techno, Hip-Hop) und Multi-Out-Live-Vorschau / Audio-Eingangsbus-Support in `Vst3MultiOutRenderer`.
+- **Testabdeckung & Akzeptanz:** 407 automatisierte Unit-Tests bestanden (391 in `WellenEditor.Tests` + 16 in `WaveBench.Mcp.Tests`) sowie 3 MCP-Akzeptanzproduktionen (reines VSTi, reine WAV-Samples, Hybrid) mit 0 Clipping verifiziert.
 
 ## 0.5.1 — 2026-12-02 — Organizer Projekte-Tab, Clip-Duplikation & Multi-Out-VST3-Stabilität
 
