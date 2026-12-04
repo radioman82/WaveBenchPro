@@ -1698,7 +1698,8 @@ public partial class MainWindow : Window
                 if (ReferenceEquals(playbackDocument, document))
                 {
                     Waveform.SetPlaybackCursor(null);
-                    Waveform.SetCursor((int)Math.Clamp(finalFrame, 0, document?.FrameCount ?? 0), notifySelectionChanged: false);
+                    if (!Waveform.GetSelection().HasValue)
+                        Waveform.SetCursor((int)Math.Clamp(finalFrame, 0, document?.FrameCount ?? 0), notifySelectionChanged: false);
                 }
                 StopPlayback();
                 HintText.Content = "Wiedergabe beendet.";
@@ -1890,7 +1891,7 @@ public partial class MainWindow : Window
         lastMeterFrame = start;
         playbackSeekBaseOffset = 0;
         if (ReferenceEquals(targetDocument, document))
-            Waveform.SetCursor((int)Math.Clamp(start, 0, targetDocument.FrameCount), notifySelectionChanged: false);
+            Waveform.SetPlaybackCursor(Math.Clamp(start, 0, targetDocument.FrameCount));
         player = CreatePlayer();
         var sourceProvider = preparedProvider ?? targetDocument.CreateWaveProvider((int)Math.Clamp(start, 0, targetDocument.FrameCount), (int)Math.Clamp(count, 0, targetDocument.FrameCount - Math.Clamp(start, 0, targetDocument.FrameCount)));
         var provider = loopSelection && sourceProvider is IRewindableWaveProvider rewindable
