@@ -1,6 +1,6 @@
 # WaveBench Pro
 
-WaveBench Pro (`main`) umfasst **VST3-Instrumente (VSTi)** mit Offline-Rendering und Echtzeit-Pattern-Vorhören, den **WaveBench MCP-Server** (22 Produktions-Tools) für KI-gestützte Musik- und Audioproduktion, Sample Factory Batch-Rendering, smarte Audio-Analyse/-Bearbeitung, externe Genre-Skills (Pilot: Italo-Disco), UNC-Netzwerkpfade (NAS/Shares) und verfeinerte Editing-Workflows. Format 3 erhält Ansichts-/Loop-Zustand sowie VSTi-/MIDI-Metadaten und liest Format 2. Speichern ist transaktional und abbrechbar. Details: [Projektformat](docs/ProjectFormat.md). (Eigene Builds aus dem Quellcode unterstützen zusätzlich MP3, OGG, FLAC, Opus und ASIO; das öffentliche Portable-ZIP nutzt das WAV/WASAPI-Profil.)
+WaveBench Pro (`main`) umfasst **VST3-Instrumente (VSTi)** mit Offline-Rendering und Echtzeit-Pattern-Vorhören, den **WaveBench MCP-Server** (27 Produktions-Tools) für KI-gestützte Musik- und Audioproduktion, eine Master-Effektkette (nativ & VST3) mit globalem Ketten-Bypass, Sample Factory Batch-Rendering, smarte Audio-Analyse/-Bearbeitung, externe Genre-Skills (`italo-disco`, `house`, `synthwave`, `techno` u. a.), UNC-Netzwerkpfade (NAS/Shares) sowie schnelle Schnitt-, Zoom- und Marker-Workflows. Format 3 erhält Ansichts-/Loop-Zustand, Master-Effekte, Ketten-Bypass, benannte Marker sowie VSTi-/MIDI-Metadaten und liest Format 2. Speichern ist transaktional und abbrechbar. Details: [Projektformat](docs/ProjectFormat.md). (Eigene Builds aus dem Quellcode unterstützen zusätzlich MP3, OGG, FLAC, Opus und ASIO; das öffentliche Portable-ZIP nutzt das WAV/WASAPI-Profil.)
 
 [English](README.md) · [Bedienung](docs/UserGuide.md) · [Architektur](docs/Architecture.md)
 
@@ -10,7 +10,7 @@ Windows-Audioeditor und Mehrspur-Sequenzer mit integrierter KI-MCP-Schnittstelle
 
 ## Download und Start
 
-Das Release **v0.5.0** steht als portables Paket bereit. Siehe [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) und die [MCP-Tool-Referenz (22 Tools)](docs/McpTools.md).
+Das Release **v0.5.0** steht als portables Paket bereit. Siehe [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) und die [MCP-Tool-Referenz (27 Tools)](docs/McpTools.md).
 
 Das portable ZIP vollständig in einen beschreibbaren Ordner entpacken und **WaveBenchPro.exe** (GUI) oder **`WaveBenchPro.exe --mcp`** (MCP-Server über `stdio`) starten. Die .NET-Laufzeit ist enthalten; zum Start wird kein SDK benötigt. Die Builds sind derzeit nicht signiert.
 
@@ -33,7 +33,11 @@ Das öffentliche Portable-ZIP auf GitHub wird bewusst mit **`-p:BetaProfile=true
 
 ## Funktionen
 
-- **WaveBench MCP-Server (22 Tools):** Integrierter Model Context Protocol Server über `stdio` (JSON-RPC 2.0) inkl. Projekt-Öffnen, gezielter Spur-/Clip-Bearbeitung, Checkpoints/Undo, MIDI-Import/-Export, Audio-Analyse, Smart-Editor, Sample Factory, Skill-Loader und Qualitätsbewertung.
+- **WaveBench MCP-Server (27 Tools):** Integrierter Model Context Protocol Server über `stdio` (JSON-RPC 2.0) inkl. Projekt-Öffnen, gezielter Spur-/Clip-Bearbeitung, Master-Effektkette (`set_master_effects`), Preset-/Effekt-Audition (`audition_instrument_presets`, `list_vst_effects`, `audition_effect`), Checkpoints/Undo, MIDI-Import/-Export, Audio-Analyse, Smart-Editor, Sample Factory, Skill-Loader und Qualitätsbewertung.
+- **Master-Effektkette & Globaler Ketten-Bypass:** Native und VST3-Effekte auf dem Master-Bus (GUI, Wiedergabe, Mixdown, `.wbproj` und MCP) sowie vorübergehender Ketten-Bypass (`bypass_chain`), bei dem individuelle Slot-Bypass-Zustände erhalten bleiben.
+- **Medienintegrität & Export-Absicherung:** Prüft alle Clip-Quelldateien vor dem Mixdown/Export und meldet fehlende oder unlesbare Dateien eindeutig mit Spur- und Clip-Bezug.
+- **Flüssige Darstellung auch im Vollbild (16+ Spuren):** `RenderTargetBitmap`-Wellenform-Cache, entkoppeltes `SequencerPlayheadOverlay` ohne Neu-Rasterung der Spuren sowie hardware-/256-Frame-synchronisierte `StereoLevelMeter`.
+- **Schnitt, Auswahl-Zoom & Benannte Marker:** Am Cursor teilen (EditView & Multitrack-Clips), Auf Auswahl kürzen, Letzte Auswahl wiederherstellen, Auf Auswahl zoomen, Vorheriger Zoom und projektgespeicherte Marker (`F2` / `Umschalt+F2`).
 - **Sample Factory & Smarter Audioeditor:** Batch-Sample-Generierung mit JSON-Manifest und Bibliotheksfilter, Stille-/Transientenerkennung, Auto-Slicing, Crossfade-Loops, Normalisierung sowie signalbasierter BPM-/Tonart-/Spektrumanalyse mit Konfidenzwerten.
 - **Externe Musik-Skills & Qualitätskontrolle:** Versionierte Markdown-Genre-Skills außerhalb der `.exe` (`skills/music/italo-disco.md`) und strukturierte Qualitätsbewertung.
 - **VST3-Instrumente (VSTi) & Offline-Rendering:** Installierte VST3-Instrumente scannen, Pattern/Noten live vorhören und MIDI/Pattern offline als Audioclip oder Mehrspur-Track rendern.

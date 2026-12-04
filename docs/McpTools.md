@@ -1,6 +1,6 @@
-# WaveBench MCP Server – Tool Reference (23 Tools)
+# WaveBench MCP Server – Tool Reference (27 Tools)
 
-WaveBench Pro exposes **23** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe --mcp` or `WaveBench.Mcp.exe`).
+WaveBench Pro exposes **27** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe --mcp` or `WaveBench.Mcp.exe`).
 
 ## Project & Track Management
 - `create_project` — Creates a new multitrack project (`name`, `bpm`, `sample_rate`).
@@ -10,7 +10,7 @@ WaveBench Pro exposes **23** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe 
 - `checkpoint_project` — Creates, lists, or restores transactional in-memory project checkpoints (`create`, `list`, `restore`, `undo`).
 - `add_track` — Adds a new audio track (`name`, `gain`, `pan`).
 - `update_track` — Updates track properties (`gain`, `pan`, `muted`, `solo`, `name`) or removes a track.
-- `set_track_effects` — Configures native track effect chain (`Gain`, `Equalizer`, `Compressor`, `HighPass`, `LowPass`, `Limiter`).
+- `set_track_effects` — Configures native and/or VST3 track effect chain (`Gain`, `Equalizer`, `Compressor`, `HighPass`, `LowPass`, `Limiter`, VST3 plugins) and optional `bypass_chain`.
 
 ## Clip & Audio Editing
 - `add_clip` — Places an audio clip bar-aligned onto a track with optional `auto_bpm_sync`.

@@ -1,6 +1,6 @@
 # WaveBench Pro
 
-WaveBench Pro (`main`) includes **VST3 Instruments (VSTi)** with offline rendering and real-time pattern preview, the **WaveBench MCP Server** (22 production tools) for AI-driven music and audio production, Sample Factory batch rendering, smart audio editing/analysis, external genre skills (pilot: Italo-Disco), UNC network storage support, and refined editing workflows. Project format 3 preserves view/loop state, VSTi/MIDI metadata, and reads format 2. Saves are transactional and cancellable. See [Project format](docs/ProjectFormat.md). (Source builds additionally support MP3, OGG, FLAC, Opus and ASIO; the public portable ZIP uses the WAV/WASAPI release profile.)
+WaveBench Pro (`main`) includes **VST3 Instruments (VSTi)** with offline rendering and real-time pattern preview, the **WaveBench MCP Server** (27 production tools) for AI-driven music and audio production, Master Bus Effect Chains (native & VST3) with global chain bypass, Sample Factory batch rendering, smart audio editing/analysis, external genre skills (`italo-disco`, `house`, `synthwave`, `techno`, etc.), UNC network storage support, and fast editing/navigation workflows (split/trim, selection history, zoom-to-selection/history, and named markers). Project format 3 preserves view/loop state, master effects, chain bypasses, named markers, VSTi/MIDI metadata, and reads format 2. Saves are transactional and cancellable. See [Project format](docs/ProjectFormat.md). (Source builds additionally support MP3, OGG, FLAC, Opus and ASIO; the public portable ZIP uses the WAV/WASAPI release profile.)
 
 [Deutsch](README.de.md) · [User guide](docs/UserGuide.md) · [Architecture](docs/Architecture.md)
 
@@ -10,7 +10,7 @@ A Windows audio editor and multitrack sequencer with AI MCP integration. Built w
 
 ## Download and start
 
-The **v0.5.0** release is available as a self-contained portable package. See [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) and the [MCP Tool Reference (22 Tools)](docs/McpTools.md).
+The **v0.5.0** release is available as a self-contained portable package. See [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) and the [MCP Tool Reference (27 Tools)](docs/McpTools.md).
 
 Extract the entire portable ZIP into a writable folder and run **WaveBenchPro.exe** (GUI) or **`WaveBenchPro.exe --mcp`** (MCP Server over `stdio`). The self-contained package includes the .NET runtime; users do not need the .NET SDK. Builds are currently unsigned.
 
@@ -33,7 +33,11 @@ The public GitHub portable ZIP is intentionally built with **`-p:BetaProfile=tru
 
 ## Features
 
-- **WaveBench MCP Server (22 Tools):** Integrated Model Context Protocol server over `stdio` JSON-RPC 2.0 (`scan_samples`, `create_project`, `open_project`, `add_track`, `update_track`, `add_clip`, `edit_clip`, `checkpoint_project`, `set_track_effects`, `save_project`, `render_mixdown`, `play_project`, `get_project_summary`, `list_instruments`, `render_instrument_clip`, `analyze_audio`, `import_midi`, `export_midi`, `smart_edit_audio`, `sample_factory_batch`, `get_music_skill`, `evaluate_mix_quality`).
+- **WaveBench MCP Server (27 Tools):** Integrated Model Context Protocol server over `stdio` JSON-RPC 2.0 (`scan_samples`, `create_project`, `open_project`, `add_track`, `update_track`, `add_clip`, `edit_clip`, `checkpoint_project`, `set_track_effects`, `set_master_effects`, `save_project`, `render_mixdown`, `play_project`, `get_project_summary`, `list_instruments`, `get_instrument_details`, `render_instrument_clip`, `audition_instrument_presets`, `list_vst_effects`, `audition_effect`, `analyze_audio`, `import_midi`, `export_midi`, `smart_edit_audio`, `sample_factory_batch`, `get_music_skill`, `evaluate_mix_quality`).
+- **Master Effect Chain & Global Chain Bypass:** Configure native and VST3 effect chains on the multitrack master bus (GUI, playback, block mixdown, `.wbproj`, and MCP `set_master_effects`) and toggle global chain bypass (`bypass_chain`) while preserving individual slot `Enabled` states.
+- **Media Integrity & Export Validation:** Validates all clip source files before mixdown/export and reports missing, unreadable, or externally modified files with track/clip details.
+- **High-FPS EditView & 16-Track Fullscreen Sequencer:** `RenderTargetBitmap` waveform caching, `SequencerPlayheadOverlay` decoupling cursor updates from track vector redraws, and hardware/256-frame `StereoLevelMeter` synchronization.
+- **Editing, Zoom & Named Markers:** Split at cursor (EditView & Multitrack clips), trim to selection, restore last selection independent of audio undo, zoom to selection, zoom history (`Vorheriger Zoom`), and persistent named `ProjectMarker`s (`F2` / `Shift+F2`).
 - **Sample Factory & Smart Audio Editor:** Batch sample generation with JSON manifests and library filtering, silence/transient detection, auto-slicing, zero-crossing crossfade loops, normalization, and signal-based BPM/key/spectral analysis with confidence scores.
 - **External Music Skills & Quality Control:** Versioned Markdown genre skills outside the executable (`skills/music/italo-disco.md`) and structured technical/creative quality scorecards.
 - **VST3 Instruments (VSTi) & Offline Rendering:** Scan installed VST3 instruments, audition patterns/notes in real time, and render MIDI/patterns offline into audio clips or multitrack tracks.

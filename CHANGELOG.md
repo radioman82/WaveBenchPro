@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0 — 2026-12-04 — Master-Effekte, Vollbild-Performance, Medienintegrität & Bedienpaket
+
+- **EditView & 16-Spur-Vollbild-Performance:**
+  - `WaveformView`: `RenderTargetBitmap`-Wellenform-Caching und subpixelgenauer Abspielcursor (`playbackClock`).
+  - `SequencerView`: Eigenes `SequencerPlayheadOverlay` entkoppelt Cursor-Updates von der 16-Spur-Vektor-Zeitleiste (kein Vollbild-Stocken von Cursor und Meter mehr) plus `RenderTargetBitmap`-Pufferung.
+  - `StereoLevelMeter` / `AudioHardwareBackend` / `MeteringWaveProvider`: Hardware-/256-Frame-synchronisierte Aussteuerungsanzeige mit feingranularem Skalenverlauf.
+- **Master-Effektkette & Globaler Ketten-Bypass:**
+  - `MasterEffects` und `MasterEffectsBypassed` im Projektmodell, `.wbproj`-Format, Multitrack-Playback, `BlockMixdownRenderer` (inkl. VST3-Master-Pass), GUI (*Effekte → Master-Effekte (Mehrspur)...*) und MCP (`set_master_effects`, `bypass_chain` bei `set_track_effects`).
+  - Globaler Ketten-Bypass (`Kette stumm (Bypass)`) erhält individuelle `slot.Enabled`-Zustände.
+- **Medienintegrität & Export-Absicherung:**
+  - `ProjectStorage.ValidateProjectMedia` prüft vor jedem Mixdown/Export (GUI & MCP `render_mixdown`) auf fehlende oder unlesbare Clip-Quelldateien.
+- **Phase 3 Paket 1 (Bedienung, Zoom & Marker):**
+  - *Am Cursor teilen* (EditView & Multitrack-Clip-Kontextmenü), *Auf Auswahl kürzen* (`AudioDocument.Keep`), *Letzte Auswahl wiederherstellen*.
+  - *Auf Auswahl zoomen* und *Vorheriger Zoom* (Zoom-Verlauf).
+  - Benannte `ProjectMarker` (`F2` / `Umschalt+F2`), sichtbar in EditView und Sequencer-Zeitleiste, persistent in `.wbproj`.
+- **Testabdeckung & Akzeptanz:** 401 automatisierte Unit-Tests bestanden (385 in `WellenEditor.Tests` + 16 in `WaveBench.Mcp.Tests`) sowie 3 MCP-Akzeptanzproduktionen (reines VSTi, reine WAV-Samples, Hybrid) mit 0 Clipping verifiziert.
+
 ## 0.5.1 — 2026-12-02 — Organizer Projekte-Tab, Clip-Duplikation & Multi-Out-VST3-Stabilität
 
 - **Organizer-Erweiterung:** Neuer Tab **Projekte** an 2. Stelle (`Dateien | Projekte | Effekte | Instrumente`) mit `Öffnen`, `Neu`, `↻`, automatischer Erkennung von `.wbproj`-Dateien und direktem Öffnen per Doppelklick; `−`-Button zum Entfernen von Einträgen im `Instrumente`-Tab.

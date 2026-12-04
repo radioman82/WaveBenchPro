@@ -1,22 +1,17 @@
 # WaveBench-Projektformat (`.wbproj`)
 
-WaveBench Pro 0.4 speichert Mehrspurprojekte als UTF-8-JSON. Das Format ist
-Version **3**. Version 2 wird weiterhin gelesen und beim nächsten Speichern migriert. Unbekannte Felder und
-neuere Versionen werden absichtlich abgelehnt, damit Daten nicht unbemerkt
-beim nächsten Speichern verloren gehen.
+WaveBench Pro speichert Mehrspurprojekte als UTF-8-JSON. Das Format ist Version **3**. Version 2 wird weiterhin gelesen und beim nächsten Speichern migriert. Unbekannte Felder und neuere Versionen werden absichtlich abgelehnt, damit Daten nicht unbemerkt beim nächsten Speichern verloren gehen.
 
 ## Garantierte Felder
 
 - `name`, `sampleRate`, `bpm`, `beatsPerBar`, `beatUnit` beschreiben das
   Projekt. Clippositionen sind ganzzahlige `startFrame`-Werte, niemals BPM-
   gerundete Sekunden.
-- Version 3 ergänzt `projectId`, `portable` und `view`: Auswahl, Cursor und Viewport in 64-Bit-Frames, horizontale/vertikale Skalierung und Loop-Zustand. Quell- und Projekt-IDs bleiben über Speichervorgänge erhalten. Nicht implementierte Clip-Quelloffsets/-längen werden ausdrücklich abgelehnt statt ignoriert. Doppelte JSON-Felder werden abgelehnt.
+- Version 3 ergänzt `projectId`, `portable`, `masterEffects`, `masterEffectsBypassed`, `markers` und `view`: Auswahl, Cursor und Viewport in 64-Bit-Frames, horizontale/vertikale Skalierung, Loop-Zustand sowie benannte Projekt-Marker. Quell- und Projekt-IDs bleiben über Speichervorgänge erhalten. Nicht implementierte Clip-Quelloffsets/-längen werden ausdrücklich abgelehnt statt ignoriert. Doppelte JSON-Felder werden abgelehnt.
 - `sources` enthält stabile IDs, Pfad, Bytegröße und SHA-256. Relative Pfade
   bleiben innerhalb des Projektordners; externe Referenzen werden absolut
   gespeichert. URLs, `..`-Traversal und geänderte Quellen werden abgelehnt.
-- `tracks` behält Reihenfolge, ID, Namen, Gain, Panorama, Stumm/Solo und Clips
-  (Quell-ID, Startframe, Stretch-Faktor). Mixer- und Clipbearbeitungen werden
-  damit nichtdestruktiv wiederhergestellt.
+- `tracks` behält Reihenfolge, ID, Namen, Gain, Panorama, Stumm/Solo, `effectsBypassed` und Clips (Quell-ID, Startframe, Stretch-Faktor). Mixer- und Clipbearbeitungen werden damit nichtdestruktiv wiederhergestellt.
 - Jede Effektkette enthält die nativen Einstellungen sowie, bei VST3, nur
   Klassen-ID, Hersteller/Name und höchstens 1 MiB Base64-State. Ein VST wird
   ausschließlich gegen den lokal gescannten Katalog aufgelöst; ein Projekt kann
