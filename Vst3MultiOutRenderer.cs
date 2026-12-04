@@ -765,6 +765,28 @@ public static unsafe partial class Vst3MultiOutRenderer
                 int noteIdSeq = 1;
                 fixed (AudioBusBuffers* pBuses = busStructs)
                 {
+                    // Kurze Warmup-Blöcke nach CompSetActive(1)/ProcSetProcessing(1), damit Sample-Streamer (z. B. Groove Agent) vor Note 0 bereit sind.
+                    for (int w = 0; w < 4; w++)
+                    {
+                        evList.Events.Clear();
+                        var wpd = new ProcessData
+                        {
+                            processMode = 2,
+                            symbolicSampleSize = 0,
+                            numSamples = BlockSize,
+                            numInputs = 0,
+                            numOutputs = OutBusCount,
+                            inputs = null,
+                            outputs = pBuses,
+                            inputParameterChanges = pcPtr,
+                            outputParameterChanges = IntPtr.Zero,
+                            inputEvents = evPtr,
+                            outputEvents = IntPtr.Zero,
+                            processContext = (IntPtr)(&pctx)
+                        };
+                        Vst3Com.ProcProcess(_procRaw, ref wpd);
+                    }
+
                     while (currentFrame < totalFrames)
                     {
                         int nSamples = Math.Min(BlockSize, totalFrames - currentFrame);

@@ -600,7 +600,12 @@ internal sealed class VstPluginDialog : Window
                     var previewNotes = pat == InstrumentPattern.CustomNotes
                         ? Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var dur)
                         : Vst3OfflineRenderer.GetPatternNotes(pat, currentBpm, out dur);
-                    var previewSamples = multiOutSession.Render(sampleRate, currentBpm, previewNotes, dur);
+                    var previewSamples = multiOutSession.Render(sampleRate, currentBpm, previewNotes, dur + 0.5f);
+                    if (previewSamples.Length > 0 && previewSamples.Max(Math.Abs) < 1e-6f)
+                    {
+                        System.Threading.Thread.Sleep(150);
+                        previewSamples = multiOutSession.Render(sampleRate, currentBpm, previewNotes, dur + 0.5f);
+                    }
                     if (previewSamples.Length > 0 && previewSamples.Max(Math.Abs) < 1e-6f)
                     {
                         setLiveBtnState?.Invoke(false);
