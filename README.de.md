@@ -1,64 +1,43 @@
 # WaveBench Pro
 
-WaveBench Pro (`main`) umfasst **VST3-Instrumente (VSTi)** mit Offline-Rendering und Echtzeit-Pattern-Vorhören, den **WaveBench MCP-Server** (27 Produktions-Tools) für KI-gestützte Musik- und Audioproduktion, eine Master-Effektkette (nativ & VST3) mit globalem Ketten-Bypass, Sample Factory Batch-Rendering, smarte Audio-Analyse/-Bearbeitung, externe Genre-Skills (`italo-disco`, `house`, `synthwave`, `techno` u. a.), UNC-Netzwerkpfade (NAS/Shares) sowie schnelle Schnitt-, Zoom- und Marker-Workflows. Format 3 erhält Ansichts-/Loop-Zustand, Master-Effekte, Ketten-Bypass, benannte Marker sowie VSTi-/MIDI-Metadaten und liest Format 2. Speichern ist transaktional und abbrechbar. Details: [Projektformat](docs/ProjectFormat.md). (Eigene Builds aus dem Quellcode unterstützen zusätzlich MP3, OGG, FLAC, Opus und ASIO; das öffentliche Portable-ZIP nutzt das WAV/WASAPI-Profil.)
+**Ein schlanker, schneller Windows-Audioeditor & Mehrspur-Sequenzer — für präzisen Schnitt, VST3-Mixing und KI-gestützte Songproduktion.**
 
-[English](README.md) · [Bedienung](docs/UserGuide.md) · [Architektur](docs/Architecture.md)
-
-Windows-Audioeditor und Mehrspur-Sequenzer mit integrierter KI-MCP-Schnittstelle. Entwickelt mit C#, WPF, .NET 9 und NAudio.
+[English](README.md) · [Bedienungsanleitung](docs/UserGuide.md) · [MCP-Tool-Referenz](docs/McpTools.md) · [Architektur](docs/Architecture.md)
 
 ![Wellenformansicht](docs/images/editor.png)
 
-## Download und Start
+---
 
-Das Release **v0.5.0** steht als portables Paket bereit. Siehe [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) und die [MCP-Tool-Referenz (27 Tools)](docs/McpTools.md).
+## Was ist WaveBench Pro — und für wen ist es gedacht?
 
-Das portable ZIP vollständig in einen beschreibbaren Ordner entpacken und **WaveBenchPro.exe** (GUI) oder **`WaveBenchPro.exe --mcp`** (MCP-Server über `stdio`) starten. Die .NET-Laufzeit ist enthalten; zum Start wird kein SDK benötigt. Die Builds sind derzeit nicht signiert.
+Viele moderne DAWs sind mit hunderten Menüs, winzigen Reglern und gigabytegroßen Zusatzpaketen überladen. **WaveBench Pro** geht bewusst den anderen Weg: Es ist ein **schmal gehaltener, auf das Wesentliche konzentrierter Audioeditor mit Mehrspur-Sequenzer** für Windows in einer ruhigen, dunklen Studio-Oberfläche.
 
-**Plattform:** Windows 11 x64 mit funktionierendem WASAPI-Audiogerät. Speicher- und Platzbedarf hängen vom Material und den Effekten ab.
+**Ziel und Absicht:** Alles bereitstellen, was man im Alltag für saubere Audiobearbeitung, mehrspuriges Arrangieren, VST3-Mixing und moderne KI-Musikproduktion wirklich braucht — direkt, übersichtlich und ohne Ballast.
 
-### Portable-Release-Profil vs. eigener Build (wichtig für Nutzer)
+**Für wen ist WaveBench Pro gemacht?**
+- **Podcaster, Creator & Sounddesigner**, die Audiodateien schnell öffnen, samplegenau schneiden, teilen, kürzen, normalisieren, mit Fades oder VST3-Effekten veredeln und sauber exportieren möchten.
+- **Musiker & Hobby-Produzenten**, die WAV-Loops arrangieren, Audio aufnehmen, ihre installierten **VST3-Instrumente (VSTi)** und **VST3-Effekte** einbinden und Spuren über eine klare Effekt- und Master-Kette abmischen wollen.
+- **Nutzer mit KI-Assistent (Antigravity, Claude, Codex u. a.)**, die komplette Songs direkt in einem echten Mehrspurprojekt entstehen lassen möchten — auf Basis **eigener VST3-Plugins, eigener WAV-Samples und editierbarer Stildefinitionen**.
 
-Das öffentliche Portable-ZIP auf GitHub wird bewusst mit **`-p:BetaProfile=true`** gebaut, um keine fremden LGPL-Codec-Binaries (`libsndfile`, `LAME`, `mpg123`) mitzuliefern und ungetestete ASIO-Treiberpfade auszuklammern:
+---
 
-- **Was im Portable-ZIP direkt funktioniert:**
-  - Vollständiger **WAV**-Import, Schnitt, Effekte, Mehrspur-Sequenzer, `.wbproj`-Projekte speichern/öffnen/wiederherstellen und WAV-Mixdown-Export
-  - **VST3-Effekte & VST3-Instrumente (VSTi)** (separat vom Nutzer installiert)
-  - **WASAPI** Shared & Exclusive Wiedergabe, Aufnahme (Shared/Loopback) sowie der **MCP-Server** (`WaveBenchPro.exe --mcp`)
-- **Was im Portable-ZIP deaktiviert ist:**
-  - **Kein MP3-, FLAC-, OGG-Vorbis- oder Opus**-Import/-Export (nur WAV)
-  - **Kein ASIO**-Support (nur WASAPI)
-  - **Nicht durch Kopieren von DLLs nachrüstbar:** Da `#if BETA_PROFILE` diese Formate und ASIO bereits beim Kompilieren aus `WaveBenchPro.exe` entfernt, schaltet das nachträgliche Hineinkopieren von Codec-DLLs sie **nicht** frei.
-- **So erhältst du MP3/FLAC/OGG/Opus & ASIO:**
-  - Kompiliere das Projekt selbst aus dem Quellcode (siehe [engl. README: Build and test](README.md#build-and-test)). Dafür wird das zu [global.json](global.json) passende **Windows .NET 9 SDK** benötigt; `dotnet build -c Release` lädt die nativen Codec-Pakete (`org.sndfile.runtime.win-x64`, `NAudio.Lame`) automatisch über NuGet herunter und aktiviert ASIO.
+## Ganze Songs mit KI & Stildefinitionen erstellen (VSTi & Samples)
 
-## Funktionen
+WaveBench Pro lässt sich über **Optionen → KI / MCP-Server** mit einem Klick an deinen KI-Assistenten anbinden. Statt unzählige Spuren manuell zusammenzuklicken, beschreibst du einfach deine musikalische Idee:
 
-- **WaveBench MCP-Server (27 Tools):** Integrierter Model Context Protocol Server über `stdio` (JSON-RPC 2.0) inkl. Projekt-Öffnen, gezielter Spur-/Clip-Bearbeitung, Master-Effektkette (`set_master_effects`), Preset-/Effekt-Audition (`audition_instrument_presets`, `list_vst_effects`, `audition_effect`), Checkpoints/Undo, MIDI-Import/-Export, Audio-Analyse, Smart-Editor, Sample Factory, Skill-Loader und Qualitätsbewertung.
-- **Master-Effektkette & Globaler Ketten-Bypass:** Native und VST3-Effekte auf dem Master-Bus (GUI, Wiedergabe, Mixdown, `.wbproj` und MCP) sowie vorübergehender Ketten-Bypass (`bypass_chain`), bei dem individuelle Slot-Bypass-Zustände erhalten bleiben.
-- **Medienintegrität & Export-Absicherung:** Prüft alle Clip-Quelldateien vor dem Mixdown/Export und meldet fehlende oder unlesbare Dateien eindeutig mit Spur- und Clip-Bezug.
-- **Flüssige Darstellung auch im Vollbild (16+ Spuren):** `RenderTargetBitmap`-Wellenform-Cache, entkoppeltes `SequencerPlayheadOverlay` ohne Neu-Rasterung der Spuren sowie hardware-/256-Frame-synchronisierte `StereoLevelMeter`.
-- **Schnitt, Auswahl-Zoom & Benannte Marker:** Am Cursor teilen (EditView & Multitrack-Clips), Auf Auswahl kürzen, Letzte Auswahl wiederherstellen, Auf Auswahl zoomen, Vorheriger Zoom und projektgespeicherte Marker (`F2` / `Umschalt+F2`).
-- **Sample Factory & Smarter Audioeditor:** Batch-Sample-Generierung mit JSON-Manifest und Bibliotheksfilter, Stille-/Transientenerkennung, Auto-Slicing, Crossfade-Loops, Normalisierung sowie signalbasierter BPM-/Tonart-/Spektrumanalyse mit Konfidenzwerten.
-- **Externe Musik-Skills & Qualitätskontrolle:** Versionierte Markdown-Genre-Skills außerhalb der `.exe` (`skills/music/italo-disco.md`) und strukturierte Qualitätsbewertung.
-- **VST3-Instrumente (VSTi) & Offline-Rendering:** Installierte VST3-Instrumente scannen, Pattern/Noten live vorhören und MIDI/Pattern offline als Audioclip oder Mehrspur-Track rendern.
-- **Audioformate & Codecs:** WAV-Import/Export im Portable-Release (`BetaProfile`); eigene Builds aus dem Quellcode unterstützen zusätzlich MP3 (LAME), Ogg Vorbis, FLAC, Opus und `libsndfile` über NuGet.
-- **UNC-Pfad-Unterstützung:** Projekte und Samples direkt von SMB/NAS-Freigaben (`\\server\share\...`) laden und speichern.
-- Auswahl, Ausschneiden, Kopieren, Einfügen, Löschen, Undo/Redo und Auswahl-Schleifen.
-- Datei -> Neue Audiodatei (`Strg+N`) für leere Audio-Puffer, schnelle EditView-Umschaltung und Doppelklick auf Samples.
-- Lineare Drehregler mit `Shift`-Präzisionsmodus, zoom-zentrierte Selektion und optimiertes Polyline-Rendering.
-- WAV-Zugriff in Blöcken mit Wellenformanalyse im Hintergrund und WAV-Export.
-- Wellenform/Spektrogramm und getrennte horizontale/vertikale Zoomtasten mit Reset.
-- Stereo-Pegelanzeige mit Peak, RMS, Peak-Hold und Clipping.
-- WASAPI Shared als Standard, optional Exclusive-Wiedergabe und getrennte Ein-/Ausgabe: [Audio-Hardware](docs/AudioHardware.md).
-- Verstärkung, Normalisierung, Fades, EQ, Hoch-/Tiefpass, Kompressor und Peak-Clipper.
-- Installierte VST3-Effekte scannen, bearbeiten, live abhören und offline anwenden.
-- Dateien in Mehrspur ziehen: Spuren entstehen automatisch. Beat-/Taktraster, BPM, Clippositionen, Lautstärke, Panorama, Stumm und Solo.
-- Clips vervielfältigen über das Viereck an der rechten Clip-Kante (mit gestrichelter `×N`-Vorschau) oder per Rechtsklick; lesbare Quell-/Spurnamen in der linken `Dateien`-Liste.
-- Organizer-Tabs (`Dateien | Projekte | Effekte | Instrumente`) mit direktem Projekt-Doppelklick, VSTi-Klang-/Preset-Dropdown und Multi-Out-Bus-VST3-Unterstützung.
-- Spur-Inserts, verschiebbare Auswahl-Schleifen und blockweiser WAV-Mixdown.
-- Mehrspurprojekte speichern/öffnen: unveränderte Quellen bleiben Referenzen,
-  bearbeitete und aufgenommene Quellen werden projektsicher als Assets abgelegt.
-  Details: [Projektformat](docs/ProjectFormat.md).
+> *„Produziere mir einen treibenden 80er-Italo-Disco-Song mit 120 BPM mit meinen Arturia-VSTi-Synths, setze eine saubere Master-Effektkette und erstelle den Mixdown.“*  
+> *„Baue aus meinem WAV-Sample-Ordner einen 126-BPM-House-Track, stimme die Pegel ab und prüfe auf Clipping.“*
+
+**So entsteht Schritt für Schritt dein fertiger Song:**
+1. **Stildefinition als Leitplanke:** WaveBench Pro bringt anpassbare **Stil-Skills** mit (`skills/music/` — z. B. *Italo-Disco*, *Synthwave*, *House*, *Techno*, *Pop*, *Schlager/Discofox*, *Hip-Hop* sowie Guides für Arrangement und Drum-Design). Dadurch kennt die KI das passende Tempo, die Harmonik, den Groove und die richtige Mix-Balance.
+2. **Deine VSTi-Instrumente oder deine WAV-Samples:** Die KI scannt auf Wunsch deinen lokalen Sample-Ordner und deine installierten VST3-Instrumente/Effekte, hört Presets automatisch vor, rendert MIDI-Basslines, Pads und Leads über deine VSTis oder arrangiert deine WAV-Loops taktsynchron im Sequenzer.
+3. **Volle Kontrolle im Editor:** Jede KI-Produktion landet als ganz normales, editierbares **`.wbproj`-Mehrspurprojekt** mit einzelnen Spuren, Clips, Spur-Effekten und Master-Effekten. Du kannst das Projekt sofort in WaveBench Pro öffnen, anhören, einzelne Spuren stummschalten, Sounds tauschen, Clips schneiden und jederzeit neu exportieren.
+
+*(Alle technischen Details und die Übersicht der 27 MCP-Tools stehen in der [MCP-Tool-Referenz](docs/McpTools.md).)*
+
+---
+
+## Einblicke in die Oberfläche
 
 ![96-Takt Italo-Disco Mehrspurprojekt](docs/images/italo-multitrack.png)
 
@@ -70,24 +49,46 @@ Das öffentliche Portable-ZIP auf GitHub wird bewusst mit **`-p:BetaProfile=true
 
 ![Spektrogramm](docs/images/spectrogram.png)
 
-## Experimentelle Wiedergabe
+---
 
-Unter **Optionen → Mehrspur: neue Wiedergabe (experimentell)** aktivieren. Private Spurdateien einschließlich Effekten werden vorbereitet; Sprünge/Loops lesen danach diesen kontinuierlichen Render.
+## Was WaveBench Pro im Alltag bietet
 
-Die Mixerregler benötigen keine neue Effektvorbereitung. Bereits gepufferte Daten verzögern die Reaktion: 4/8/16 Blöcke à 1024 Frames entsprechen bei 48 kHz etwa 85/171/341 ms, zuzüglich Ausgangspuffer. Die bisherige Engine bleibt Standard und manuell wählbarer Rückfall. Fehler werden gemeldet; Inserts werden nicht still umgangen.
+- **Schneller, präziser Audioschnitt:** Ausschneiden, Kopieren, Einfügen, Löschen, **Am Cursor teilen** (in der Wellenform-Ansicht und direkt am Multitrack-Clip), **Auf Auswahl kürzen**, **Neue Datei aus Auswahl** sowie **Letzte Auswahl wiederherstellen** (unabhängig vom Audio-Undo).
+- **Klare Orientierung:** Auf Auswahl zoomen, über den **Zoom-Verlauf (*Vorheriger Zoom*)** zurückspringen, zwischen Wellenform und **Spektrogramm** umschalten und **benannte Marker** setzen (`F2` / `Umschalt+F2`), die direkt im Projekt gespeichert werden.
+- **Eigene Studio-Effekte & deine VST3-Plugins:** Verstärken, Normalisieren, Ein-/Ausblenden, EQ, Hoch-/Tiefpass, Kompressor und Peak-Clipper — ergänzt durch deine installierten **VST3-Effekte** und **VST3-Instrumente (VSTi)** samt originaler Plugin-Oberfläche.
+- **Übersichtliches Mehrspur-Mixing:** WAVs oder VST3-Instrumente per Drag-and-drop auf Spuren ziehen, Clips über das Griff-Viereck vervielfältigen (`×N`-Vorschau), Lautstärke, Panorama, Mute, Solo, **Spur- und Master-Effektketten** einstellen und mit dem **globalen Ketten-Bypass** direkt A/B-vergleichen, ohne einzelne Effekt-Schalter zu verlieren.
+- **Sichere Projekte & saubere Exporte:** Transaktionales Speichern als `.wbproj` (als Referenz oder portabel mit `.assets`-Ordner), automatische Wiederherstellungs-Generationen und eine Medienprüfung vor dem Export, die fehlende Dateien sofort meldet.
+- **Ruhige, flüssige Darstellung auch im Vollbild:** Hardware-synchronisierte horizontale Stereo-Pegelanzeige und ruckelfreier Abspielcursor selbst bei komplexen 16-Spur-Projekten im Vollbild.
+
+---
+
+## Download und Start
+
+Lade das fertige **Windows-x64-Paket** unter [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) herunter (es wird keine separate .NET-Installation benötigt).
+
+1. ZIP vollständig in einen beschreibbaren Ordner entpacken.
+2. **`WaveBenchPro.exe`** für die Studio-Oberfläche starten — oder **`WaveBenchPro.exe --mcp`** für die KI-Kopplung.
+
+### Portable-Release vs. eigener Build aus dem Quellcode
+
+Das öffentliche Portable-ZIP auf GitHub wird bewusst mit **`-p:BetaProfile=true`** gebaut, um keine fremden LGPL-Codec-Binaries mitzuliefern und nur verifizierte Audiopfade zu aktivieren:
+- **Im Portable-ZIP enthalten:** Vollständiger **WAV**-Import/-Export, Schnitt, Effekte, Mehrspur-Sequenzer, `.wbproj`-Projekte, **VST3-Effekte & VSTi-Instrumente**, **WASAPI**-Wiedergabe/Aufnahme sowie der **MCP-Server**.
+- **Im Portable-ZIP deaktiviert:** MP3, FLAC, OGG Vorbis, Opus und ASIO (lassen sich nicht durch nachträgliches Kopieren von DLLs freischalten).
+- **MP3, FLAC, OGG, Opus & ASIO aktivieren:** Projekt einfach selbst ohne `BetaProfile=true` aus dem Quellcode kompilieren (siehe [Build and Test](README.md#build-and-test)) — NuGet lädt die Codec-Pakete automatisch herunter.
+
+---
 
 ## Bekannte Grenzen
 
-- Eine vollständige Hardware-Langzeitabnahme steht aus; Kurztests belegen keine Dauerbetriebs-Stabilität über alle Audio-Interfaces hinweg.
-- Im experimentellen Modus für vorbereitete Mehrspur-Wiedergabe werden bei Clip- oder Effektänderungen alle belegten Spuren neu in temporäre WAV-Dateien gerendert; große Projekte können Minuten und viel Speicherplatz benötigen.
-- Es gelten die Standard-RIFF/WAV-Größenlimits (~4 GB); RF64 und WASAPI-Exclusive-Aufnahme werden nicht unterstützt.
-- **Umfang des Portable-Releases (`-p:BetaProfile=true`):** Das öffentliche GitHub-ZIP unterstützt ausschließlich WAV und WASAPI (kein MP3/FLAC/OGG/Opus und kein ASIO; auch nicht durch nachträgliches Kopieren von DLLs aktivierbar). Für komprimierte Formate und ASIO ist ein eigener Build ohne `BetaProfile=true` nötig.
-- Live-VST3-Plugin-Editoren und Echtzeit-Wiedergabe laufen im Programmprozess und können die Anwendung bei fehlerhaften Plugins aufhängen oder zum Absturz bringen; VST3-Scanning, Preset-/Effekt-Auditioning und das Offline-MCP-Instrumenten-Rendering laufen hingegen in absturzisolierten Worker-Prozessen. Nicht jedes VST3-Plugin ist kompatibel oder deterministisch.
-- Der integrierte Peak-Clipper arbeitet frameweise ohne Lookahead-Limiter. `scan_samples` liest BPM-Hinweise aus Dateinamen; `analyze_audio` liefert eine signalbasierte BPM- und Tonart-Schätzung samt Konfidenzwert.
-- Startzeit, RAM-Bedarf, akustische Latenz und dauerhaft störungsfreie Wiedergabe sind nicht pauschal zugesichert.
+- **Experimentelle vorbereitete Mehrspur-Wiedergabe:** Unter *Optionen → Mehrspur: neue Wiedergabe (experimentell)* werden belegte Spuren bei Clip- oder Effektänderungen in temporäre WAV-Dateien vorgerendert (bei großen Projekten dauert das länger und braucht zusätzlichen Speicherplatz; die Standard-Engine bleibt als Rückfall wählbar).
+- **Audio-Limits & Hardware:** Es gelten die Standard-RIFF/WAV-Größenlimits (~4 GB); RF64 und WASAPI-Exclusive-Aufnahme werden nicht unterstützt. Eine vollständige Langzeit-Abnahme über alle Audio-Interfaces steht noch aus; Startzeit, RAM-Bedarf, Latenz und durchgehend störungsfreie Wiedergabe sind daher nicht pauschal zugesichert.
+- **VST3-Stabilität:** Live-VST3-Plugin-Editoren und Echtzeit-Wiedergabe laufen im Programmprozess und können die Anwendung bei fehlerhaften Plugins aufhängen oder zum Absturz bringen; VST3-Scanning, Preset-/Effekt-Auditioning und das Offline-MCP-Instrumenten-Rendering laufen hingegen in absturzisolierten Worker-Prozessen. Nicht jedes VST3-Plugin ist deterministisch.
+- **Integrierter Clipper & Analyse:** Der eingebaute Peak-Clipper arbeitet frameweise ohne Lookahead-Limiter. `scan_samples` liest BPM-Hinweise aus Dateinamen; `analyze_audio` schätzt BPM und Tonart signalbasiert samt Konfidenzwert.
 
-Build-Befehle stehen im [englischen README](README.md#build-and-test) und in der [Architektur](docs/Architecture.md#build-and-packaging). Windows und das zu [global.json](global.json) passende .NET-9-SDK sind nötig.
+---
 
-Probleme nachvollziehbar über [Issues](https://github.com/radioman82/WaveBenchPro/issues) melden; private Pfade/Audiodateien weglassen. Es gibt keine zugesagte Reaktionszeit.
+## Support & Lizenz
 
-Der eigene Projektcode steht unter der [MIT-Lizenz](LICENSE). Für enthaltene Drittanbieterkomponenten gelten ihre jeweiligen Lizenzbedingungen. Siehe [Lizenzstatus](docs/LicenseStatus.md) und [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md).
+Reproduzierbare Probleme bitte über [GitHub Issues](https://github.com/radioman82/WaveBenchPro/issues) melden (mit Version, Windows-/Audiogerät, Schritten und möglichst einem synthetischen Beispiel; private Pfade/Aufnahmen weglassen).
+
+Der eigene Projektcode steht unter der [MIT-Lizenz](LICENSE). Für Drittanbieterkomponenten gelten deren jeweilige Lizenzen; Details unter [Lizenzstatus](docs/LicenseStatus.md) und [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md).
