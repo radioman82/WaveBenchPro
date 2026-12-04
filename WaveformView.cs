@@ -645,9 +645,12 @@ public sealed class WaveformView : FrameworkElement
             var halfHeight = Math.Max(1, (bounds.Height / channels / 2 - 3) * verticalZoom);
             var middle = top + bounds.Height / channels / 2;
             var geometry = new StreamGeometry();
+            var rmsGeometry = new StreamGeometry();
             var width = (int)bounds.Width;
+            if (width <= 0) continue;
             var mins = new float[width];
             var maxs = new float[width];
+            var rmss = new float[width];
             using (var drawing = geometry.Open())
             {
                 for (var x = 0; x < width; x++)
@@ -655,6 +658,8 @@ public sealed class WaveformView : FrameworkElement
                     var first = viewportStart + (int)(x * framesPerPixel);
                     var last = Math.Min(visibleEnd, viewportStart + (int)((x + 1) * framesPerPixel) + 1);
                     float min = 0, max = 0;
+                    double rmsSq = 0;
+                    var rmsCount = 0;
                     if (peakCache is { } cache && cache.Channels == channels)
                     {
                         var level = cache.SelectLevel(framesPerPixel);
@@ -666,6 +671,12 @@ public sealed class WaveformView : FrameworkElement
                             var index = bucket * channels + channel;
                             min = Math.Min(min, level.Minimums[index]);
                             max = Math.Max(max, level.Maximums[index]);
+                            if (level.Rms is not null)
+                            {
+                                var r = level.Rms[index];
+                                rmsSq += (double)r * r;
+                                rmsCount++;
+                            }
                         }
                     }
                     else
@@ -678,22 +689,36 @@ public sealed class WaveformView : FrameworkElement
                             var value = samples[frame * channels + channel];
                             min = Math.Min(min, value);
                             max = Math.Max(max, value);
+                            rmsSq += (double)value * value;
+                            rmsCount++;
                         }
                     }
                     mins[x] = min;
                     maxs[x] = max;
+                    rmss[x] = rmsCount > 0 ? (float)Math.Sqrt(rmsSq / rmsCount) : 0f;
                 }
                 var screenX = bounds.Left;
-                // Kontinuierlicher, fein gezeichneter Wellenkörper (smooth envelope) statt grober isolierter Rechteck-Balken:
+                // Äußere Peak-Hüllkurve:
                 drawing.BeginFigure(new Point(screenX, middle - Math.Max(maxs[0] * halfHeight, 0.5)), true, true);
                 for (var x = 1; x < width; x++)
                     drawing.LineTo(new Point(bounds.Left + x, middle - Math.Max(maxs[x] * halfHeight, 0.5)), true, false);
                 for (var x = width - 1; x >= 0; x--)
                     drawing.LineTo(new Point(bounds.Left + x, middle - Math.Min(mins[x] * halfHeight, -0.5)), true, false);
             }
+            using (var rmsDrawing = rmsGeometry.Open())
+            {
+                // Innere RMS-Energiekern-Hüllkurve (zeigt Transienten/Kicks/Dynamik auch bei gemasterten Songs):
+                rmsDrawing.BeginFigure(new Point(bounds.Left, middle - Math.Max(rmss[0] * halfHeight, 0.4)), true, true);
+                for (var x = 1; x < width; x++)
+                    rmsDrawing.LineTo(new Point(bounds.Left + x, middle - Math.Max(rmss[x] * halfHeight, 0.4)), true, false);
+                for (var x = width - 1; x >= 0; x--)
+                    rmsDrawing.LineTo(new Point(bounds.Left + x, middle + Math.Max(rmss[x] * halfHeight, 0.4)), true, false);
+            }
             geometry.Freeze();
+            rmsGeometry.Freeze();
             context.PushClip(new RectangleGeometry(new Rect(bounds.Left, top, bounds.Width, bounds.Height / channels)));
-            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(120, 73, 214, 191)), pen, geometry);
+            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(80, 73, 214, 191)), pen, geometry);
+            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(195, 94, 234, 212)), null, rmsGeometry);
             // Bei extremem Zoom zusätzlich die tatsächlichen Abtastpunkte hervorheben.
             if (framesPerPixel <= 2)
             {
