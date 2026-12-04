@@ -1920,7 +1920,12 @@ public partial class MainWindow : Window
             var meterFrame = (blockPlayback is not null || multitrackMixer is not null)
                 ? meter.AudibleFrame((int)(playbackDocument.SampleRate * hardwareLatency / 1000))
                 : audibleOffset;
-            if (meter.TryGetLevelsAtFrame(meterFrame, meterPeaksScratch, meterRmsScratch, out var bucketClipped))
+            var hasBucket = meter.TryGetLevelsAtFrame(meterFrame, meterPeaksScratch, meterRmsScratch, out var bucketClipped);
+            if (player is IAudioPlayback hwMeter && hwMeter.TryGetOutputPeakLevels(meterPeaksScratch))
+            {
+                SetLevels(meterPeaksScratch, hasBucket ? meterRmsScratch : null, hasBucket ? bucketClipped : meter.Clipped);
+            }
+            else if (hasBucket)
                 SetLevels(meterPeaksScratch, meterRmsScratch, bucketClipped);
             else
                 SetLevels(meter.Peaks, meter.Rms, meter.Clipped);

@@ -21,6 +21,7 @@ internal interface IAudioPlayback : IWavePlayer
     long ReadAheadUnderruns { get; }
     Exception? SourceError { get; }
     TimeSpan AverageLatency { get; }
+    bool TryGetOutputPeakLevels(float[] peaksOut) => false;
 }
 
 internal delegate void CapturePacketHandler(ReadOnlySpan<byte> data, bool discontinuity, long devicePosition);
@@ -151,6 +152,31 @@ internal sealed class WasapiPlayback : IAudioPlayback
     public WaveFormat OutputWaveFormat => player.OutputWaveFormat;
     public TimeSpan AverageLatency => player.AverageLatency;
     public TimeSpan CurrentLatency => player.CurrentLatency;
+
+    public bool TryGetOutputPeakLevels(float[] peaksOut)
+    {
+        if (!initialized || configuration.Backend != AudioBackendKind.WasapiShared || PlaybackState != PlaybackState.Playing || peaksOut.Length == 0)
+            return false;
+        try
+        {
+            var meter = device.AudioMeterInformation;
+            var values = meter.PeakValues;
+            var count = values.Count;
+            if (count <= 0) return false;
+            if (peaksOut.Length == 1)
+            {
+                peaksOut[0] = values[0];
+                return true;
+            }
+            peaksOut[0] = values[0];
+            peaksOut[1] = count > 1 ? values[1] : values[0];
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
     public AudioStreamStatus Status => new(deviceId, deviceName, configuration.Backend,
         initialized ? player.OutputWaveFormat : player.DeviceMixFormat, configuration.BufferMilliseconds,
         initialized ? player.AverageLatency.TotalMilliseconds : 0, NativeSampleFormat: configuration.Backend == AudioBackendKind.WasapiShared ? mixDescription : null);
