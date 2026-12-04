@@ -125,6 +125,86 @@ public static class SmartAudioEditor
         return slices;
     }
 
+    /// <summary>Erkennt taktsynchrone Sample-Abschnitte (z. B. 1, 2 oder 4 Takte) anhand von BPM und erstem Beat-Transienten.</summary>
+    public static IReadOnlyList<AudioSlice> DetectBarAlignedSlices(
+        float[] samples,
+        int channels,
+        int sampleRate,
+        int barsPerSlice = 4,
+        double? bpmOverride = null,
+        int beatsPerBar = 4,
+        bool snapToZeroCrossing = true,
+        bool skipSilentSlices = true)
+    {
+        ArgumentNullException.ThrowIfNull(samples);
+        if (channels <= 0 || sampleRate <= 0 || barsPerSlice <= 0 || beatsPerBar <= 0)
+            return Array.Empty<AudioSlice>();
+
+        var totalFrames = samples.Length / channels;
+        if (totalFrames < sampleRate / 4) return Array.Empty<AudioSlice>();
+
+        var bpm = bpmOverride is > 20 and <= 300
+            ? bpmOverride.Value
+            : (AudioAnalysis.Analyze(samples, channels, sampleRate).EstimatedBpm ?? 120.0);
+
+        var framesPerBeat = 60.0 / bpm * sampleRate;
+        var sliceFrames = barsPerSlice * beatsPerBar * framesPerBeat;
+        if (sliceFrames < 16) return Array.Empty<AudioSlice>();
+
+        // Ersten hörbaren Einsatz / Downbeat finden, damit Vorlaufstille nicht das Raster verschiebt.
+        long firstAudible = 0;
+        for (long f = 0; f < totalFrames; f++)
+        {
+            var baseIdx = f * channels;
+            float peak = 0;
+            for (var c = 0; c < channels; c++) peak = Math.Max(peak, Math.Abs(samples[baseIdx + c]));
+            if (peak >= 0.018f) { firstAudible = f; break; }
+        }
+        var anchor = firstAudible;
+        var transients = DetectTransients(samples, channels, sampleRate, sensitivity: 0.35, minIntervalMs: 120.0);
+        var firstTransient = transients.FirstOrDefault(t => t >= Math.Max(0, firstAudible - sampleRate / 20));
+        if (firstTransient > 0 && Math.Abs(firstTransient - firstAudible) <= framesPerBeat * 0.25)
+            anchor = firstTransient;
+
+        var zeroRadius = Math.Max(16, sampleRate / 200); // max ±5 ms
+        var slices = new List<AudioSlice>();
+        for (var k = 0; ; k++)
+        {
+            var rawStart = anchor + (long)Math.Round(k * sliceFrames);
+            var rawEnd = anchor + (long)Math.Round((k + 1) * sliceFrames);
+            if (rawStart >= totalFrames) break;
+            if (rawEnd > totalFrames)
+            {
+                if ((totalFrames - rawStart) < sliceFrames * 0.75) break;
+                rawEnd = totalFrames;
+            }
+
+            var start = snapToZeroCrossing ? FindZeroCrossing(samples, channels, rawStart, zeroRadius) : rawStart;
+            var end = snapToZeroCrossing ? FindZeroCrossing(samples, channels, rawEnd, zeroRadius) : rawEnd;
+            start = Math.Clamp(start, 0, totalFrames - 1);
+            end = Math.Clamp(end, start + 1, totalFrames);
+
+            var frameCount = end - start;
+            if (skipSilentSlices)
+            {
+                double sumSq = 0;
+                for (var f = start; f < end; f++)
+                {
+                    var s = samples[f * channels];
+                    sumSq += s * s;
+                }
+                var rms = Math.Sqrt(sumSq / frameCount);
+                if (rms < 0.0018) continue; // < -55 dBFS
+            }
+
+            var sliceLen = checked((int)(frameCount * channels));
+            var sliceSamples = new float[sliceLen];
+            Array.Copy(samples, start * channels, sliceSamples, 0, sliceLen);
+            slices.Add(new AudioSlice(slices.Count, start, end, frameCount / (double)sampleRate, sliceSamples));
+        }
+        return slices;
+    }
+
     public static long FindZeroCrossing(float[] samples, int channels, long targetFrame, int searchRadiusFrames = 512)
     {
         var frames = samples.Length / channels;

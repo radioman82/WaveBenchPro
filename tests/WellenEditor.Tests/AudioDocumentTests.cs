@@ -664,4 +664,23 @@ public sealed class AudioDocumentTests
         biased.Undo();
         biased.Samples[0].Should().BeApproximately(0.5f, 1e-5f);
     }
+
+    [Fact]
+    public void DetectBarAlignedSlicesFindsExactBarBoundariesWithLeadInSilence()
+    {
+        // 120 BPM => 1 beat = 0.5 s = 4000 frames @ 8000 Hz, 1 bar = 16000 frames
+        // Lead-in silence of 1000 frames, then 2 bars of 100 Hz sine wave
+        const int sr = 8000;
+        const int leadIn = 1000;
+        const int twoBars = 32000;
+        var samples = new float[leadIn + twoBars];
+        for (var i = 0; i < twoBars; i++)
+            samples[leadIn + i] = 0.5f * MathF.Sin(2f * MathF.PI * 100f * i / sr);
+
+        var slices = SmartAudioEditor.DetectBarAlignedSlices(samples, 1, sr, barsPerSlice: 1, bpmOverride: 120.0);
+        slices.Count.Should().Be(2);
+        Math.Abs(slices[0].StartFrame - leadIn).Should().BeLessThanOrEqualTo(100);
+        Math.Abs(slices[0].EndFrame - (leadIn + 16000)).Should().BeLessThanOrEqualTo(100);
+        Math.Abs(slices[1].EndFrame - (leadIn + 32000)).Should().BeLessThanOrEqualTo(100);
+    }
 }

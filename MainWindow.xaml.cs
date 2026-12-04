@@ -2269,6 +2269,92 @@ public partial class MainWindow : Window
         win.ShowDialog();
     }
 
+    private void AutoDetectSamples_Click(object sender, RoutedEventArgs e)
+    {
+        if (document is null || document.FrameCount == 0)
+        {
+            MessageBox.Show(this, "Bitte zuerst eine Audiodatei in der Wellenform-Ansicht öffnen.", "Sample-Erkennung", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+            EditView_Click(this, new RoutedEventArgs());
+
+        var detectedBpm = AudioAnalysis.Analyze(document).EstimatedBpm ?? 120.0;
+        var win = new Window
+        {
+            Title = "Samples automatisch erkennen (1 / 2 / 4 Takte)",
+            Width = 390,
+            Height = 250,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+            Foreground = Brushes.White
+        };
+        var panel = new StackPanel { Margin = new Thickness(12) };
+        panel.Children.Add(new TextBlock { Text = "Taktlänge pro Sample:", Margin = new Thickness(0, 0, 0, 4) });
+        var barsBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
+        barsBox.Items.Add("1 Takt");
+        barsBox.Items.Add("2 Takte");
+        barsBox.Items.Add("4 Takte");
+        barsBox.SelectedIndex = 2;
+        panel.Children.Add(barsBox);
+
+        panel.Children.Add(new TextBlock { Text = $"Tempo (BPM, erkannt: {detectedBpm:0.0}):", Margin = new Thickness(0, 0, 0, 4) });
+        var bpmBox = new TextBox { Text = detectedBpm.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
+        panel.Children.Add(bpmBox);
+
+        var exportCb = new CheckBox { Content = "Erkannte Samples zusätzlich als WAV-Dateien exportieren", Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
+        panel.Children.Add(exportCb);
+
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var ok = new Button { Content = "Erkennen & Markieren", Width = 145, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
+        btns.Children.Add(ok); btns.Children.Add(cancel);
+        panel.Children.Add(btns);
+        win.Content = panel;
+        if (win.ShowDialog() != true) return;
+
+        var bars = barsBox.SelectedIndex switch { 0 => 1, 1 => 2, _ => 4 };
+        var bpm = double.TryParse(bpmBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsedBpm) && parsedBpm is >= 20 and <= 300
+            ? parsedBpm
+            : detectedBpm;
+
+        var slices = SmartAudioEditor.DetectBarAlignedSlices(document.Samples, document.Channels, document.SampleRate, bars, bpm);
+        if (slices.Count == 0)
+        {
+            MessageBox.Show(this, "Keine passenden Takt-Samples erkannt (Datei ggf. zu kurz oder zu leise).", "Sample-Erkennung", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        document.Markers.Clear();
+        foreach (var slice in slices)
+        {
+            var barNum = slice.Index * bars + 1;
+            document.Markers.Add(new ProjectMarker(Guid.NewGuid(), $"S{slice.Index + 1} (T{barNum})", slice.StartFrame));
+        }
+        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), "Ende", slices[^1].EndFrame));
+        Waveform.SetMarkers(document.Markers);
+        Waveform.SetSelection((int)slices[0].StartFrame, (int)slices[0].EndFrame);
+
+        if (exportCb.IsChecked == true)
+        {
+            var outDlg = new OpenFolderDialog { Title = "Zielordner für geschnittene Samples wählen" };
+            if (outDlg.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(outDlg.FolderName))
+            {
+                var baseName = Path.GetFileNameWithoutExtension(document.DisplayName);
+                foreach (var slice in slices)
+                {
+                    using var sliceDoc = AudioDocument.FromSamples(slice.Samples, document.Channels, document.SampleRate);
+                    var outPath = Path.Combine(outDlg.FolderName, $"{baseName}_{bpm:0}bpm_{bars}Takte_S{slice.Index + 1:00}.wav");
+                    sliceDoc.SaveAsWave(outPath, 24);
+                }
+            }
+        }
+        HintText.Content = $"{slices.Count} Sample-Abschnitt(e) ({bars} Takte @ {bpm:0.#} BPM) erkannt und markiert (F2 = nächster Marker).";
+    }
+
     private void ProjectMetadata_Click(object sender, RoutedEventArgs e)
     {
         var win = new Window
