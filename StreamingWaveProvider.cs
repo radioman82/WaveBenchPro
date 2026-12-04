@@ -165,8 +165,8 @@ internal sealed class LoopingWaveProvider : IWaveProvider, IDisposable, IHardwar
 /// </summary>
 internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwareReadyWaveProvider
 {
-    private const int BucketFrames = 512;
-    private const int BucketCapacity = 512;
+    private const int BucketFrames = 256;
+    private const int BucketCapacity = 1024;
 
     private readonly IWaveProvider source;
     private readonly float[] peaks;

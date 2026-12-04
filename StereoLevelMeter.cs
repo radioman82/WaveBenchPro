@@ -14,7 +14,7 @@ public sealed class StereoLevelMeter : Control
 {
     private const double MinimumDb = -36d;
 
-    private readonly DispatcherTimer decayTimer = new() { Interval = TimeSpan.FromMilliseconds(25) };
+    private readonly DispatcherTimer decayTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly Brush trackBrush = new SolidColorBrush(Color.FromRgb(0x0B, 0x10, 0x16));
     private readonly Brush segmentBrush = new SolidColorBrush(Color.FromArgb(95, 0x10, 0x15, 0x1B));
     private readonly Brush peakBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xF3, 0xC4));
@@ -150,16 +150,16 @@ public sealed class StereoLevelMeter : Control
 
     private void DecayTimer_Tick(object? sender, EventArgs e)
     {
-        left = Decay(left, 0.92);
-        right = Decay(right, 0.92);
+        left = Decay(left, 0.84);
+        right = Decay(right, 0.84);
         var now = DateTime.UtcNow;
-        if (now - leftPeakTime > TimeSpan.FromMilliseconds(800)) leftPeak = Decay(leftPeak, 0.96);
-        if (now - rightPeakTime > TimeSpan.FromMilliseconds(800)) rightPeak = Decay(rightPeak, 0.96);
+        if (now - leftPeakTime > TimeSpan.FromMilliseconds(450)) leftPeak = Decay(leftPeak, 0.92);
+        if (now - rightPeakTime > TimeSpan.FromMilliseconds(450)) rightPeak = Decay(rightPeak, 0.92);
         Publish();
     }
 
     private static double Decay(double value, double factor) =>
-        value <= 0.001 ? 0 : Math.Max(0, value * factor - 0.001);
+        value <= 0.001 ? 0 : Math.Max(0, value * factor - 0.002);
 
     private void Publish()
     {
@@ -183,23 +183,23 @@ public sealed class StereoLevelMeter : Control
             null, new Pen(frameBrush, 1),
             new Rect(0.5, 0.5, Math.Max(0, width - 1), Math.Max(0, height - 1)), 5, 5);
 
-        const double labelWidth = 30d;
-        const double rowHeight = 21d;
+        const double labelWidth = 28d;
+        const double rowHeight = 16d;
         const double rightPadding = 82d;
         var trackX = labelWidth;
         var trackWidth = Math.Max(20, width - labelWidth - rightPadding);
         var brush = GetGradient(trackX, trackWidth);
 
         DrawRow(drawingContext, "L", trackX, 4, trackWidth, rowHeight, LeftLevel, LeftPeak, leftRms, brush);
-        DrawRow(drawingContext, "R", trackX, 30, trackWidth, rowHeight, RightLevel, RightPeak, rightRms, brush);
-        DrawPeakValue(drawingContext, LeftPeak, trackX + trackWidth + 8, 7);
-        DrawPeakValue(drawingContext, RightPeak, trackX + trackWidth + 8, 33);
+        DrawRow(drawingContext, "R", trackX, 24, trackWidth, rowHeight, RightLevel, RightPeak, rightRms, brush);
+        DrawPeakValue(drawingContext, LeftPeak, trackX + trackWidth + 8, 5);
+        DrawPeakValue(drawingContext, RightPeak, trackX + trackWidth + 8, 25);
         if (clipped)
         {
             var text = new FormattedText("CLIP", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, Brushes.OrangeRed, 1);
-            drawingContext.DrawText(text, new Point(Math.Max(0, width - text.Width - 8), 61));
+            drawingContext.DrawText(text, new Point(Math.Max(0, width - text.Width - 8), 47));
         }
-        DrawScale(drawingContext, trackX, trackWidth, 62);
+        DrawScale(drawingContext, trackX, trackWidth, 48);
     }
 
     private void DrawPeakValue(DrawingContext context, double peak, double x, double y)

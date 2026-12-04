@@ -1879,7 +1879,9 @@ public partial class MainWindow : Window
     {
         if (playbackDocument is null || !isPlaying) return;
         // Die hörbare Position liegt um die Ausgangspuffer-Latenz hinter der Wanduhr.
-        var hardwareLatency = player is IAudioPlayback hardware ? hardware.AverageLatency.TotalMilliseconds : OutputLatencyMs;
+        var hardwareLatency = player is IAudioPlayback hardware && hardware.AverageLatency.TotalMilliseconds > 0
+            ? hardware.AverageLatency.TotalMilliseconds
+            : OutputLatencyMs;
         var elapsed = Math.Max(0d, playbackClock.Elapsed.TotalSeconds - hardwareLatency / 1000d);
         var playedFrames = (long)(elapsed * playbackDocument.SampleRate);
         if (player is IAudioPlayback positioned)
