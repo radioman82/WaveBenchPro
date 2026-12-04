@@ -42,6 +42,10 @@ public partial class MainWindow : Window
     private long playbackStartFrame;
     private long playbackFrameCount;
     private long lastMeterFrame;
+    private long playbackHardwareAnchorFrames;
+    private long playbackOffsetAnchorFrames;
+    private float[]? meterPeaksScratch;
+    private float[]? meterRmsScratch;
     // Puffergröße des WasapiOut: Anzeige und Cursor werden um diese Latenz
     // gegen das tatsächlich hörbare Signal zurückgerechnet.
     private const int OutputLatencyMs = 50;
@@ -132,7 +136,7 @@ public partial class MainWindow : Window
             var restartCursor = Sequencer.PositionSeconds;
             if (restartBlock) StopPlayback();
             var dialog = new TrackEffectsWindow(this, track,
-                () => { multitrackDirty = true; multitrackMixer?.UpdateTrackEffects(track); Sequencer.SetProject(multitrack); },
+                () => { multitrackDirty = true; multitrackMixer?.UpdateTrackEffects(track); RestartBlockPlayback(); Sequencer.SetProject(multitrack); },
                 () => { if (!isPlaying) PlayMultitrack_Click(this, new RoutedEventArgs()); },
                 StopPlayback, vstEffects,
                 livePlugin =>
@@ -1786,6 +1790,8 @@ public partial class MainWindow : Window
         playbackStartFrame = start;
         playbackFrameCount = count;
         lastMeterFrame = start;
+        playbackHardwareAnchorFrames = 0;
+        playbackOffsetAnchorFrames = 0;
         if (ReferenceEquals(targetDocument, document))
             Waveform.SetCursor((int)Math.Clamp(start, 0, targetDocument.FrameCount), notifySelectionChanged: false);
         player = CreatePlayer();
@@ -1851,6 +1857,8 @@ public partial class MainWindow : Window
             meter.TrySeek(clamped - playbackStartFrame))
         {
             lastMeterFrame = clamped;
+            playbackHardwareAnchorFrames = (player as IAudioPlayback)?.PositionFrames ?? 0;
+            playbackOffsetAnchorFrames = clamped - playbackStartFrame;
             Waveform.SetPlaybackCursor(clamped);
             return;
         }
@@ -1891,23 +1899,42 @@ public partial class MainWindow : Window
         }
         if (blockPlayback is { WorkerError: { } workerError } failed)
         { BlockPlaybackFailed(failed, workerError); return; }
+        long audibleOffset;
+        if (player is IAudioPlayback hwClock && hwClock.PositionFrames > playbackHardwareAnchorFrames)
+            audibleOffset = playbackOffsetAnchorFrames + (hwClock.PositionFrames - playbackHardwareAnchorFrames);
+        else if (playbackMeter is { } mp && mp.TotalFramesRead > 0)
+            audibleOffset = mp.AudibleFrame((int)(playbackDocument.SampleRate * hardwareLatency / 1000));
+        else
+            audibleOffset = playedFrames;
+
         var frame = blockPlayback is { } block
             ? block.AudibleFrame((int)(block.WaveFormat.SampleRate * hardwareLatency / 1000))
             : multitrackMixer is { } mixer
             ? mixer.AudibleFrame((int)(mixer.WaveFormat.SampleRate * hardwareLatency / 1000))
-            : playbackMeter is { } meterProvider && meterProvider.TotalFramesRead > 0
-            ? (loopSelection && playbackFrameCount > 0
-                ? playbackStartFrame + (meterProvider.AudibleFrame((int)(playbackDocument.SampleRate * hardwareLatency / 1000))) % playbackFrameCount
-                : Math.Min(playbackStartFrame + meterProvider.AudibleFrame((int)(playbackDocument.SampleRate * hardwareLatency / 1000)), playbackStartFrame + playbackFrameCount))
             : loopSelection && playbackFrameCount > 0
-            ? playbackStartFrame + playedFrames % playbackFrameCount
-            : Math.Min(playbackStartFrame + playedFrames, playbackStartFrame + playbackFrameCount);
+            ? playbackStartFrame + audibleOffset % playbackFrameCount
+            : Math.Min(playbackStartFrame + audibleOffset, playbackStartFrame + playbackFrameCount);
         if (ReferenceEquals(playbackDocument, multitrackPlaybackDocument) && !Sequencer.IsDraggingPlayhead) Sequencer.PositionSeconds = frame / (double)playbackDocument.SampleRate;
         if (ReferenceEquals(playbackDocument, document) && !Waveform.IsDraggingPlaybackCursor)
             Waveform.SetPlaybackCursor(frame);
 
-        // Diese Werte entstehen im WASAPI-Read, nicht aus der UI-Uhr.
-        SetLevels(playbackMeter?.Peaks ?? Array.Empty<float>(), playbackMeter?.Rms, playbackMeter?.Clipped == true);
+        if (playbackMeter is { } meter)
+        {
+            var ch = meter.WaveFormat.Channels;
+            if (meterPeaksScratch is null || meterPeaksScratch.Length != ch) meterPeaksScratch = new float[ch];
+            if (meterRmsScratch is null || meterRmsScratch.Length != ch) meterRmsScratch = new float[ch];
+            var meterFrame = (blockPlayback is not null || multitrackMixer is not null)
+                ? meter.AudibleFrame((int)(playbackDocument.SampleRate * hardwareLatency / 1000))
+                : audibleOffset;
+            if (meter.TryGetLevelsAtFrame(meterFrame, meterPeaksScratch, meterRmsScratch, out var bucketClipped))
+                SetLevels(meterPeaksScratch, meterRmsScratch, bucketClipped);
+            else
+                SetLevels(meter.Peaks, meter.Rms, meter.Clipped);
+        }
+        else
+        {
+            SetLevels(Array.Empty<float>());
+        }
         HintText.Content = $"▶ Wiedergabe: {FormatTime(TimeSpan.FromSeconds(frame / (double)playbackDocument.SampleRate))}"
             + (blockPlayback is { } buffered ? $" · Puffer {blockBufferBlocks} × 1024 · Unterläufe: {buffered.UnderrunCount}" : "");
     }

@@ -250,8 +250,31 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
                 }
             }
 
-            var processed = TrackEffectChainRenderer.Process(stereo, effects, WaveFormat.SampleRate,
-                warning => reportWarning($"Spur '{track.Name}': {warning}"), vstRenderer, failOnVstPreparationError, cancellationToken);
+            float[] processed;
+            if (vstRenderer is null && Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+            {
+                float[]? staResult = null;
+                Exception? staError = null;
+                var sta = new Thread(() =>
+                {
+                    try
+                    {
+                        staResult = TrackEffectChainRenderer.Process(stereo, effects, WaveFormat.SampleRate,
+                            warning => reportWarning($"Spur '{track.Name}': {warning}"), null, failOnVstPreparationError, cancellationToken);
+                    }
+                    catch (Exception ex) { staError = ex; }
+                });
+                sta.SetApartmentState(ApartmentState.STA);
+                sta.Start();
+                sta.Join();
+                if (staError is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(staError).Throw();
+                processed = staResult!;
+            }
+            else
+            {
+                processed = TrackEffectChainRenderer.Process(stereo, effects, WaveFormat.SampleRate,
+                    warning => reportWarning($"Spur '{track.Name}': {warning}"), vstRenderer, failOnVstPreparationError, cancellationToken);
+            }
             return new TrackRenderState(new[] { new Voice(track, 0, processed) }, new TrackEffectProcessor(Array.Empty<TrackEffectSlot>(), WaveFormat.SampleRate), true);
         }
         catch (Exception exception)

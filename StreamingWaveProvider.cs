@@ -165,9 +165,20 @@ internal sealed class LoopingWaveProvider : IWaveProvider, IDisposable, IHardwar
 /// </summary>
 internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwareReadyWaveProvider
 {
+    private const int BucketFrames = 512;
+    private const int BucketCapacity = 512;
+
     private readonly IWaveProvider source;
     private readonly float[] peaks;
     private readonly float[] rms;
+    private readonly float[][] bucketPeaks;
+    private readonly float[][] bucketRms;
+    private readonly long[] bucketStarts;
+    private readonly long[] bucketEnds;
+    private readonly bool[] bucketClipped;
+    private readonly object bucketLock = new();
+    private int bucketWriteIndex;
+    private int bucketCount;
     private int clipped;
     private long totalFramesRead;
 
@@ -177,6 +188,11 @@ internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwa
         WaveFormat = source.WaveFormat;
         peaks = new float[WaveFormat.Channels];
         rms = new float[WaveFormat.Channels];
+        bucketPeaks = Enumerable.Range(0, BucketCapacity).Select(_ => new float[WaveFormat.Channels]).ToArray();
+        bucketRms = Enumerable.Range(0, BucketCapacity).Select(_ => new float[WaveFormat.Channels]).ToArray();
+        bucketStarts = new long[BucketCapacity];
+        bucketEnds = new long[BucketCapacity];
+        bucketClipped = new bool[BucketCapacity];
     }
 
     public WaveFormat WaveFormat { get; }
@@ -192,8 +208,44 @@ internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwa
         if (source is LoopingWaveProvider looping) looping.Seek(frameOffset);
         else if (source is IRewindableWaveProvider rewindable) rewindable.Seek(frameOffset);
         else return false;
-        Interlocked.Exchange(ref totalFramesRead, Math.Max(0, frameOffset));
+        var target = Math.Max(0, frameOffset);
+        Interlocked.Exchange(ref totalFramesRead, target);
+        lock (bucketLock) { bucketWriteIndex = 0; bucketCount = 0; }
         return true;
+    }
+
+    public bool TryGetLevelsAtFrame(long frame, float[] peaksOut, float[] rmsOut, out bool clippedOut)
+    {
+        clippedOut = false;
+        lock (bucketLock)
+        {
+            if (bucketCount == 0) return false;
+            var bestIdx = -1;
+            var bestDist = long.MaxValue;
+            for (var i = 0; i < bucketCount; i++)
+            {
+                var idx = (bucketWriteIndex - 1 - i + BucketCapacity) % BucketCapacity;
+                var start = bucketStarts[idx];
+                var end = bucketEnds[idx];
+                if (frame >= start && frame < end)
+                {
+                    bestIdx = idx;
+                    break;
+                }
+                var dist = frame < start ? start - frame : frame - end;
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    bestIdx = idx;
+                }
+            }
+            if (bestIdx < 0) return false;
+            var ch = Math.Min(peaksOut.Length, WaveFormat.Channels);
+            Array.Copy(bucketPeaks[bestIdx], peaksOut, ch);
+            Array.Copy(bucketRms[bestIdx], rmsOut, Math.Min(rmsOut.Length, WaveFormat.Channels));
+            clippedOut = bucketClipped[bestIdx];
+            return true;
+        }
     }
 
     public int Read(byte[] buffer, int offset, int count)
@@ -211,17 +263,50 @@ internal sealed class MeteringWaveProvider : IWaveProvider, IDisposable, IHardwa
         Array.Clear(rms);
         Volatile.Write(ref clipped, 0);
         var samples = MemoryMarshal.Cast<byte, float>(buffer.Slice(0, bytesRead));
-        var frames = samples.Length / WaveFormat.Channels;
-        Interlocked.Add(ref totalFramesRead, frames);
+        var channels = WaveFormat.Channels;
+        var frames = samples.Length / channels;
+        var baseFrame = Interlocked.Add(ref totalFramesRead, frames) - frames;
         for (var index = 0; index < samples.Length; index++)
         {
-            var channel = index % WaveFormat.Channels;
+            var channel = index % channels;
             var value = samples[index];
             peaks[channel] = Math.Max(peaks[channel], Math.Abs(value));
             rms[channel] += value * value;
             if (Math.Abs(value) >= 1f) Volatile.Write(ref clipped, 1);
         }
         for (var channel = 0; channel < rms.Length; channel++) rms[channel] = MathF.Sqrt(rms[channel] / Math.Max(1, frames));
+
+        lock (bucketLock)
+        {
+            var frameOffset = 0;
+            while (frameOffset < frames)
+            {
+                var chunkFrames = Math.Min(BucketFrames, frames - frameOffset);
+                var bPeaks = bucketPeaks[bucketWriteIndex];
+                var bRms = bucketRms[bucketWriteIndex];
+                Array.Clear(bPeaks);
+                Array.Clear(bRms);
+                var bClip = false;
+                var startSample = frameOffset * channels;
+                var endSample = (frameOffset + chunkFrames) * channels;
+                for (var s = startSample; s < endSample; s++)
+                {
+                    var ch = s % channels;
+                    var v = samples[s];
+                    var abs = Math.Abs(v);
+                    if (abs > bPeaks[ch]) bPeaks[ch] = abs;
+                    bRms[ch] += v * v;
+                    if (abs >= 1f) bClip = true;
+                }
+                for (var ch = 0; ch < channels; ch++) bRms[ch] = MathF.Sqrt(bRms[ch] / Math.Max(1, chunkFrames));
+                bucketStarts[bucketWriteIndex] = baseFrame + frameOffset;
+                bucketEnds[bucketWriteIndex] = baseFrame + frameOffset + chunkFrames;
+                bucketClipped[bucketWriteIndex] = bClip;
+                bucketWriteIndex = (bucketWriteIndex + 1) % BucketCapacity;
+                if (bucketCount < BucketCapacity) bucketCount++;
+                frameOffset += chunkFrames;
+            }
+        }
         return bytesRead;
     }
 

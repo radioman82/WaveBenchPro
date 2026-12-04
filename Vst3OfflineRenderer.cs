@@ -34,7 +34,7 @@ public static class Vst3OfflineRenderer
 
         var stereo = ReadStereoInput(source, rate, sourceChannels, frames, cancellationToken);
 
-        using var module = Vst3Module.Load(descriptor.Path);
+        var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
         var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
         using var plugin = module.CreatePlugin(classInfo, rate, BlockSize);
         if (state != null && state.Length > 0)

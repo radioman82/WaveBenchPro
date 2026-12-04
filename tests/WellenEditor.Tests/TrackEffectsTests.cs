@@ -316,4 +316,62 @@ public sealed class TrackEffectsTests
         Assert.Equal(8, provider.Read(bytes, 0, 8));
         Assert.Equal(0.05f, System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(bytes)[0], 5);
     }
+
+    [Fact]
+    public void MeteringWaveProviderTracksFrameAccuratePeaksAcrossReadAheadLatency()
+    {
+        var samples = new float[4096 * 2];
+        for (var f = 0; f < 512; f++) { samples[f * 2] = 0.9f; samples[f * 2 + 1] = 0.9f; }
+        for (var f = 2048; f < 2560; f++) { samples[f * 2] = 0.6f; samples[f * 2 + 1] = 0.6f; }
+
+        using var doc = AudioDocument.FromSamples(samples, 2, 48000);
+        using var metering = new MeteringWaveProvider(doc.CreateWaveProvider(0, 4096));
+
+        // Simuliert großes Vorauslesen (z.B. HardwareReadAhead / WASAPI-Puffer)
+        var readAll = new byte[4096 * 2 * sizeof(float)];
+        Assert.Equal(readAll.Length, metering.Read(readAll, 0, readAll.Length));
+
+        var peaks = new float[2];
+        var rms = new float[2];
+
+        Assert.True(metering.TryGetLevelsAtFrame(100, peaks, rms, out _));
+        Assert.Equal(0.9f, peaks[0], 3);
+
+        Assert.True(metering.TryGetLevelsAtFrame(1000, peaks, rms, out _));
+        Assert.Equal(0.0f, peaks[0], 3);
+
+        Assert.True(metering.TryGetLevelsAtFrame(2200, peaks, rms, out _));
+        Assert.Equal(0.6f, peaks[0], 3);
+    }
+
+    [Fact]
+    public void MultitrackPlaybackAndMixdownAgreeOnEffectChangeAndBypass()
+    {
+        var samples = Enumerable.Range(0, 2048).Select(i => 0.4f * MathF.Sin(i * 0.1f)).ToArray();
+        using var doc = AudioDocument.FromSamples(samples, 1, 48000);
+        var project = new MultitrackProject();
+        project.Add(doc);
+        var track = project.Tracks[0];
+        var gainSlot = new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.Gain, new EffectSettings { GainDb = -6.0 });
+        track.SetEffects(new[] { gainSlot });
+
+        var playback = new MultitrackWaveProvider(project);
+        var pbBytes = new byte[samples.Length * 2 * sizeof(float)];
+        Assert.Equal(pbBytes.Length, playback.Read(pbBytes, 0, pbBytes.Length));
+        var pbFloats = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(pbBytes).ToArray();
+        var mixFloats = project.RenderMixdown();
+
+        Assert.Equal(mixFloats.Length, pbFloats.Length);
+        for (var i = 0; i < mixFloats.Length; i++)
+            Assert.InRange(Math.Abs(pbFloats[i] - mixFloats[i]), 0f, 1e-5f);
+
+        // Bypass umschalten und prüfen, dass Originalpegel wieder anliegt
+        track.SetEffects(new[] { gainSlot with { Enabled = false } });
+        playback.UpdateTrackEffects(track).GetAwaiter().GetResult();
+        playback.ConfigurePlayback(0, playback.FrameCount, false);
+        playback.Seek(0);
+        Assert.Equal(pbBytes.Length, playback.Read(pbBytes, 0, pbBytes.Length));
+        var bypassedFloats = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(pbBytes).ToArray();
+        Assert.True(bypassedFloats.Max(Math.Abs) > pbFloats.Max(Math.Abs) * 1.8f);
+    }
 }
