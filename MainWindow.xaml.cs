@@ -108,6 +108,7 @@ public partial class MainWindow : Window
         Closed += (_, _) => { hardwareMonitor?.Dispose(); projectWorkspace.Dispose(); projectRecoveryTimer.Stop(); };
         PreviewMouseMove += FileList_PreviewMouseMove;
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
+        RefreshRecentMenu();
         Sequencer.TrackSelected += track => selectedTrack = track;
         Sequencer.ClipOpenRequested += doc => { ActivateDocument(doc); EditView_Click(this, new RoutedEventArgs()); };
         Sequencer.InstrumentRequested += track => OpenOrEditTrackInstrument(track);
@@ -379,26 +380,68 @@ public partial class MainWindow : Window
     private static string RecentProjectsFilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "recent_projects.txt");
 
-    private void RecordRecentProject(string? path)
+    private static string RecentFilesPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "recent_files.txt");
+
+    private void RecordRecentAudio(string? path)
+    {
+        RecordRecentEntry(RecentFilesPath, path);
+        RefreshRecentMenu();
+    }
+
+    private static void RecordRecentEntry(string storePath, string? path)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
         try
         {
             var full = Path.GetFullPath(path);
             var list = new List<string> { full };
-            if (File.Exists(RecentProjectsFilePath))
+            if (File.Exists(storePath))
             {
-                foreach (var line in File.ReadAllLines(RecentProjectsFilePath))
+                foreach (var line in File.ReadAllLines(storePath))
                 {
                     if (!string.IsNullOrWhiteSpace(line) && !list.Contains(line, StringComparer.OrdinalIgnoreCase) && File.Exists(line))
                         list.Add(line);
                 }
             }
-            Directory.CreateDirectory(Path.GetDirectoryName(RecentProjectsFilePath)!);
-            File.WriteAllLines(RecentProjectsFilePath, list.Take(20));
+            Directory.CreateDirectory(Path.GetDirectoryName(storePath)!);
+            File.WriteAllLines(storePath, list.Take(10));
         }
         catch { }
+    }
+
+    private void RefreshRecentMenu()
+    {
+        if (RecentMenuItem is null) return;
+        RecentMenuItem.Items.Clear();
+        var projects = File.Exists(RecentProjectsFilePath)
+            ? File.ReadAllLines(RecentProjectsFilePath).Where(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p)).Take(5).ToArray()
+            : Array.Empty<string>();
+        var files = File.Exists(RecentFilesPath)
+            ? File.ReadAllLines(RecentFilesPath).Where(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p)).Take(5).ToArray()
+            : Array.Empty<string>();
+
+        foreach (var p in projects)
+        {
+            var item = new MenuItem { Header = $"📁 {Path.GetFileName(p)}", ToolTip = p };
+            item.Click += async (_, _) => await OpenProjectPathAsync(p);
+            RecentMenuItem.Items.Add(item);
+        }
+        if (projects.Length > 0 && files.Length > 0) RecentMenuItem.Items.Add(new Separator());
+        foreach (var f in files)
+        {
+            var item = new MenuItem { Header = $"🎵 {Path.GetFileName(f)}", ToolTip = f };
+            item.Click += (_, _) => OpenAudio(f);
+            RecentMenuItem.Items.Add(item);
+        }
+        RecentMenuItem.IsEnabled = RecentMenuItem.Items.Count > 0;
+    }
+
+    private void RecordRecentProject(string? path)
+    {
+        RecordRecentEntry(RecentProjectsFilePath, path);
         RefreshProjectsList();
+        RefreshRecentMenu();
     }
 
     private void RefreshProjectsList()
@@ -1128,6 +1171,7 @@ public partial class MainWindow : Window
             var loaded = AudioDocument.Load(fullPath);
             openDocuments.Add(loaded);
             ActivateDocument(loaded);
+            RecordRecentAudio(fullPath);
             EditView_Click(this, new RoutedEventArgs());
             HintText.Content = $"Audio geladen: {loaded.DisplayName}. Mit der Maus einen Bereich markieren.";
         }

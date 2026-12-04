@@ -117,7 +117,7 @@ internal static class ProjectStorage
                 sources.Add(new(sourceIds[document], storedPath, identity.Length, identity.Hash, useAsset, displayName));
             }
             var tracks = snapshot.Tracks.Select(track => new ProjectFileFormat.Track(track.Id, track.Name, track.Gain, track.Pan, track.Muted, track.Solo,
-                track.Clips.Select(clip => new ProjectFileFormat.Clip(clip.Id, sourceIds[clip.Source], clip.StartFrame, clip.DurationScale)).ToArray(),
+                track.Clips.Select(clip => new ProjectFileFormat.Clip(clip.Id, sourceIds[clip.Source], clip.StartFrame, clip.DurationScale, GainDb: clip.GainDb, FadeInMs: clip.FadeInMs, FadeOutMs: clip.FadeOutMs)).ToArray(),
                 track.Effects.Select(ToManifestEffect).ToArray(),
                 track.Instrument is { } inst ? new ProjectFileFormat.Vst(inst.ClassInfo.ClassId, inst.Name, inst.Vendor) : null,
                 track.InstrumentState is { Length: > 0 } state ? Convert.ToBase64String(state) : null,
@@ -236,7 +236,12 @@ internal static class ProjectStorage
                 track.Name = savedTrack.Name; track.Gain = savedTrack.Gain; track.Pan = savedTrack.Pan; track.Muted = savedTrack.Muted; track.Solo = savedTrack.Solo;
                 foreach (var savedClip in savedTrack.Clips)
                 {
-                    track.SetClip(documents[savedClip.SourceId], savedClip.StartFrame); track.Clips[^1].Id = savedClip.Id; track.Clips[^1].DurationScale = savedClip.DurationScale;
+                    track.SetClip(documents[savedClip.SourceId], savedClip.StartFrame);
+                    track.Clips[^1].Id = savedClip.Id;
+                    track.Clips[^1].DurationScale = savedClip.DurationScale;
+                    track.Clips[^1].GainDb = savedClip.GainDb;
+                    track.Clips[^1].FadeInMs = savedClip.FadeInMs;
+                    track.Clips[^1].FadeOutMs = savedClip.FadeOutMs;
                     _ = track.EndFrame;
                 }
                 track.EffectsBypassed = savedTrack.EffectsBypassed;

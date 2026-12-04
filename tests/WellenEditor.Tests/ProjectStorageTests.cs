@@ -128,4 +128,51 @@ public sealed class ProjectStorageTests
         }
         finally { Directory.Delete(directory, true); }
     }
+
+    [Fact]
+    public async Task ClipGainAndFadesPersistAndMatchPlaybackAndBlockMixdown()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"wb-clipfade-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var sourcePath = Path.Combine(directory, "tone.wav");
+        var projectPath = Path.Combine(directory, "clipfade.wbproj");
+        var mixPath = Path.Combine(directory, "mix.wav");
+        try
+        {
+            var samples = Enumerable.Range(0, 4800).Select(_ => 0.8f).ToArray();
+            using (var writer = new WaveFileWriter(sourcePath, WaveFormat.CreateIeeeFloatWaveFormat(48000, 1)))
+                writer.WriteSamples(samples, 0, samples.Length);
+            using var source = AudioDocument.Load(sourcePath);
+            var project = new MultitrackProject();
+            project.Add(source);
+            var clip = project.Tracks[0].Clips[0];
+            clip.GainDb = -6.0;
+            clip.FadeInMs = 20.0;
+            clip.FadeOutMs = 20.0;
+
+            await ProjectStorage.SaveAsync(projectPath, project, ProjectSaveMode.Portable, CancellationToken.None);
+            var loaded = await ProjectStorage.LoadReferenceAsync(projectPath, CancellationToken.None);
+            try
+            {
+                var loadedClip = loaded.Project.Tracks[0].Clips[0];
+                Assert.Equal(-6.0, loadedClip.GainDb, 3);
+                Assert.Equal(20.0, loadedClip.FadeInMs, 3);
+                Assert.Equal(20.0, loadedClip.FadeOutMs, 3);
+
+                var pb = loaded.Project.RenderMixdown();
+                // Start and end frames are faded to ~0, middle frame is attenuated by -6 dB (~0.40)
+                Assert.InRange(MathF.Abs(pb[0]), 0f, 0.01f);
+                Assert.InRange(MathF.Abs(pb[pb.Length / 2]), 0.38f, 0.42f);
+                Assert.InRange(MathF.Abs(pb[^1]), 0f, 0.01f);
+
+                BlockMixdownRenderer.WriteWave(loaded.Project, mixPath, CancellationToken.None);
+                using var mixDoc = AudioDocument.Load(mixPath);
+                Assert.InRange(MathF.Abs(mixDoc.Samples[0]), 0f, 0.01f);
+                Assert.InRange(MathF.Abs(mixDoc.Samples[mixDoc.Samples.Length / 2]), 0.38f, 0.42f);
+                Assert.InRange(MathF.Abs(mixDoc.Samples[^1]), 0f, 0.01f);
+            }
+            finally { foreach (var doc in loaded.Documents) doc.Dispose(); }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
 }

@@ -650,6 +650,17 @@ public sealed class SequencerView : UserControl
                         owner.ProjectChanged?.Invoke();
                     };
                     menu.Items.Add(itemSplitClip);
+
+                    var itemClipGain = new MenuItem { Header = "🎚️ Clip-Lautstärke & Fades..." };
+                    itemClipGain.Click += (_, _) =>
+                    {
+                        if (EditClipGainAndFades(clipForDup))
+                        {
+                            owner.SetProject(project);
+                            owner.ProjectChanged?.Invoke();
+                        }
+                    };
+                    menu.Items.Add(itemClipGain);
                     menu.Items.Add(new Separator());
                 }
 
@@ -852,7 +863,25 @@ public sealed class SequencerView : UserControl
                         outlinePen.Freeze();
                         dc.DrawGeometry(fillBrush, outlinePen, geometry);
                     }
-                    Text(dc, clip.Source.DisplayName, x + 5, top + height - 20, brush); dc.Pop();
+                    Text(dc, clip.Source.DisplayName, x + 5, top + height - 20, brush);
+                    if (clip.HasGainOrFade)
+                    {
+                        var fadePen = new Pen(new SolidColorBrush(Color.FromArgb(180, 255, 220, 120)), 1.2);
+                        fadePen.Freeze();
+                        if (clip.FadeInMs > 0)
+                        {
+                            var fiPx = Math.Min(width * 0.45, clip.FadeInMs / 1000.0 * PixelsPerSecond);
+                            dc.DrawLine(fadePen, new Point(x, top + height - 6), new Point(x + fiPx, top + 6));
+                        }
+                        if (clip.FadeOutMs > 0)
+                        {
+                            var foPx = Math.Min(width * 0.45, clip.FadeOutMs / 1000.0 * PixelsPerSecond);
+                            dc.DrawLine(fadePen, new Point(x + width - foPx, top + 6), new Point(x + width, top + height - 6));
+                        }
+                        if (clip.GainDb != 0)
+                            Text(dc, $"{clip.GainDb:+0.0;-0.0;0} dB", x + 5, top + 6, Brushes.LightGoldenrodYellow, 9);
+                    }
+                    dc.Pop();
                     var handleRect = new Rect(x + width - 4, top + height / 2.0 - 4, 8, 8);
                     dc.DrawRectangle(Brushes.White, new Pen(brush, 1.2), handleRect);
                 }
@@ -912,6 +941,54 @@ public sealed class SequencerView : UserControl
             var track = project.Tracks[row];
             var rowHeight = owner.TrackHeight(track);
             return track.Clips.Any(c => HitResizeHandle(c, rowTop, rowHeight, p));
+        }
+
+        private bool EditClipGainAndFades(MultitrackClip clip)
+        {
+            var win = new Window
+            {
+                Title = $"Clip: {clip.Source.DisplayName}",
+                Width = 320,
+                Height = 215,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = Window.GetWindow(owner),
+                ResizeMode = ResizeMode.NoResize,
+                Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+                Foreground = Brushes.White
+            };
+            var grid = new Grid { Margin = new Thickness(12) };
+            for (var i = 0; i < 4; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+
+            TextBox AddRow(int r, string label, string initial)
+            {
+                var tb = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 8, 4) };
+                var box = new TextBox { Text = initial, Margin = new Thickness(0, 4, 0, 4) };
+                Grid.SetRow(tb, r); Grid.SetColumn(tb, 0);
+                Grid.SetRow(box, r); Grid.SetColumn(box, 1);
+                grid.Children.Add(tb); grid.Children.Add(box);
+                return box;
+            }
+
+            var gainBox = AddRow(0, "Lautstärke (dB):", clip.GainDb.ToString("0.0", CultureInfo.InvariantCulture));
+            var fiBox = AddRow(1, "Fade-In (ms):", clip.FadeInMs.ToString("0", CultureInfo.InvariantCulture));
+            var foBox = AddRow(2, "Fade-Out (ms):", clip.FadeOutMs.ToString("0", CultureInfo.InvariantCulture));
+
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            var ok = new Button { Content = "OK", Width = 75, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+            var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+            ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
+            btns.Children.Add(ok); btns.Children.Add(cancel);
+            Grid.SetRow(btns, 3); Grid.SetColumnSpan(btns, 2);
+            grid.Children.Add(btns);
+            win.Content = grid;
+            if (win.ShowDialog() != true) return false;
+
+            if (double.TryParse(gainBox.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var g)) clip.GainDb = g;
+            if (double.TryParse(fiBox.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var fi)) clip.FadeInMs = fi;
+            if (double.TryParse(foBox.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var fo)) clip.FadeOutMs = fo;
+            return true;
         }
     }
 

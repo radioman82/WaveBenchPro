@@ -38,7 +38,8 @@ internal static class ProjectFileFormat
         Vst? Instrument = null, string? InstrumentStateBase64 = null, string? InstrumentPattern = null,
         string? InstrumentCustomNotes = null, double? InstrumentBpm = null, bool EffectsBypassed = false);
     internal sealed record Clip(Guid Id, Guid SourceId, long StartFrame, double DurationScale,
-        long SourceOffsetFrames = 0, long? SourceLengthFrames = null);
+        long SourceOffsetFrames = 0, long? SourceLengthFrames = null,
+        double GainDb = 0, double FadeInMs = 0, double FadeOutMs = 0);
     internal sealed record Effect(Guid Id, string Kind, bool Enabled, Settings Settings,
         Vst? Vst = null, string? StateBase64 = null);
     internal sealed record Settings(double GainDb, double Frequency, double Q, double ThresholdDb,
@@ -110,7 +111,10 @@ internal static class ProjectFileFormat
             clips = checked(clips + track.Clips.Length); if (clips > 100000) throw new InvalidDataException("Zu viele Clips.");
             foreach (var clip in track.Clips)
                 if (clip is null || clip.Id == Guid.Empty || !ids.Add(clip.Id) || !sourceIds.Contains(clip.SourceId) || clip.StartFrame < 0 ||
-                    clip.SourceOffsetFrames != 0 || clip.SourceLengthFrames is not null || !double.IsFinite(clip.DurationScale) || clip.DurationScale is <= 0 or > 100)
+                    clip.SourceOffsetFrames != 0 || clip.SourceLengthFrames is not null || !double.IsFinite(clip.DurationScale) || clip.DurationScale is <= 0 or > 100 ||
+                    !double.IsFinite(clip.GainDb) || clip.GainDb is < -60 or > 24 ||
+                    !double.IsFinite(clip.FadeInMs) || clip.FadeInMs is < 0 or > 600000 ||
+                    !double.IsFinite(clip.FadeOutMs) || clip.FadeOutMs is < 0 or > 600000)
                     throw new InvalidDataException("Ungültiger Projektclip.");
             foreach (var effect in track.Effects ?? Array.Empty<Effect>()) ValidateEffect(effect, ids);
             ValidateTrackInstrument(track);

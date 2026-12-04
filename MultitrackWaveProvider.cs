@@ -167,7 +167,14 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
     }
 
     private static MultitrackClip[] SnapshotClips(MultitrackTrack track) => track.Clips
-        .Select(clip => new MultitrackClip(clip.Source, clip.StartFrame) { DurationScale = clip.DurationScale })
+        .Select(clip => new MultitrackClip(clip.Source, clip.StartFrame)
+        {
+            Id = clip.Id,
+            DurationScale = clip.DurationScale,
+            GainDb = clip.GainDb,
+            FadeInMs = clip.FadeInMs,
+            FadeOutMs = clip.FadeOutMs
+        })
         .ToArray();
 
     private static long ClipScaleKey(double durationScale) => (long)Math.Round(durationScale * 100_000.0);
@@ -226,10 +233,10 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         {
             cancellationToken.ThrowIfCancellationRequested();
             var key = (clip.Source, ClipScaleKey(clip.DurationScale));
-            if (clipCache is not null && clipCache.TryGetValue(key, out var cachedSamples))
+            if (!clip.HasGainOrFade && clipCache is not null && clipCache.TryGetValue(key, out var cachedSamples))
                 return new Voice(track, clip.StartFrame, cachedSamples);
             var prepared = PrepareClip(clip, WaveFormat.SampleRate);
-            if (clipCache is not null) clipCache[key] = prepared;
+            if (!clip.HasGainOrFade && clipCache is not null) clipCache[key] = prepared;
             return new Voice(track, clip.StartFrame, prepared);
         }).ToArray();
         if (!hasVst || skipVstForPlayback)
@@ -297,7 +304,21 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         var source = clip.Source;
         var resampled = AudioFormatConverter.Resample(source.Samples, source.Channels, source.SampleRate, rate);
         var stereo = AudioFormatConverter.ConvertChannels(resampled, source.Channels, 2);
-        return AudioTimeStretch.Stretch(stereo, clip.DurationScale);
+        var stretched = AudioTimeStretch.Stretch(stereo, clip.DurationScale);
+        if (clip.HasGainOrFade && stretched.Length >= 2)
+        {
+            var totalFrames = stretched.Length / 2;
+            var linearGain = clip.LinearGain;
+            var fadeInFrames = (int)Math.Clamp(Math.Round(clip.FadeInMs * rate / 1000d), 0, totalFrames);
+            var fadeOutFrames = (int)Math.Clamp(Math.Round(clip.FadeOutMs * rate / 1000d), 0, totalFrames);
+            for (var f = 0; f < totalFrames; f++)
+            {
+                var env = MultitrackClip.ComputeEnvelope(f, totalFrames, linearGain, fadeInFrames, fadeOutFrames);
+                stretched[f * 2] *= env;
+                stretched[f * 2 + 1] *= env;
+            }
+        }
+        return stretched;
     }
 
     internal static float[] RenderTrackDry(MultitrackTrack track, int sampleRate)

@@ -76,6 +76,12 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                             if (source.Channels == 1) source = new StereoBlockSource(source);
                             source = new BlockStretchSource(source, clip.DurationScale);
                         }
+                        if (clip.HasGainOrFade)
+                        {
+                            var fadeInFrames = (int)Math.Clamp(Math.Round(clip.FadeInMs * SampleRate / 1000d), 0, source.FrameCount);
+                            var fadeOutFrames = (int)Math.Clamp(Math.Round(clip.FadeOutMs * SampleRate / 1000d), 0, source.FrameCount);
+                            source = new ClipGainFadeAudioSource(source, clip.LinearGain, fadeInFrames, fadeOutFrames);
+                        }
                     }
                     catch { source.Dispose(); throw; }
                     sources.Add(source);
@@ -292,4 +298,41 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle handle, out FileInformation information);
+
+    private sealed class ClipGainFadeAudioSource : IAudioSource
+    {
+        private readonly IAudioSource inner;
+        private readonly float linearGain;
+        private readonly int fadeInFrames;
+        private readonly int fadeOutFrames;
+
+        public ClipGainFadeAudioSource(IAudioSource inner, float linearGain, int fadeInFrames, int fadeOutFrames)
+        {
+            this.inner = inner;
+            this.linearGain = linearGain;
+            this.fadeInFrames = fadeInFrames;
+            this.fadeOutFrames = fadeOutFrames;
+        }
+
+        public int SampleRate => inner.SampleRate;
+        public int Channels => inner.Channels;
+        public int BitsPerSample => inner.BitsPerSample;
+        public long FrameCount => inner.FrameCount;
+
+        public int ReadFrames(long startFrame, float[] buffer, int offset, int frames)
+        {
+            var read = inner.ReadFrames(startFrame, buffer, offset, frames);
+            var ch = Channels;
+            for (var f = 0; f < read; f++)
+            {
+                var env = MultitrackClip.ComputeEnvelope(startFrame + f, FrameCount, linearGain, fadeInFrames, fadeOutFrames);
+                var baseIdx = offset + f * ch;
+                for (var c = 0; c < ch; c++)
+                    buffer[baseIdx + c] *= env;
+            }
+            return read;
+        }
+
+        public void Dispose() => inner.Dispose();
+    }
 }

@@ -165,6 +165,9 @@ public sealed class MultitrackProject
                 target.SetClip(clip.Source, clip.StartFrame);
                 target.Clips[^1].Id = clip.Id;
                 target.Clips[^1].DurationScale = clip.DurationScale;
+                target.Clips[^1].GainDb = clip.GainDb;
+                target.Clips[^1].FadeInMs = clip.FadeInMs;
+                target.Clips[^1].FadeOutMs = clip.FadeOutMs;
             }
         }
         copy.markers.AddRange(markers);
@@ -273,7 +276,7 @@ public sealed class MultitrackTrack
             Clips.Add(new MultitrackClip(source, 0));
             return;
         }
-        var updated = Clips.Select(c => new MultitrackClip(source, c.StartFrame) { Id = c.Id, DurationScale = c.DurationScale }).ToList();
+        var updated = Clips.Select(c => new MultitrackClip(source, c.StartFrame) { Id = c.Id, DurationScale = c.DurationScale, GainDb = c.GainDb, FadeInMs = c.FadeInMs, FadeOutMs = c.FadeOutMs }).ToList();
         Clips.Clear();
         Clips.AddRange(updated);
     }
@@ -288,9 +291,30 @@ public sealed class MultitrackTrack
 
 public sealed class MultitrackClip
 {
+    private double gainDb;
+    private double fadeInMs;
+    private double fadeOutMs;
+
     public MultitrackClip(AudioDocument source, long startFrame) { Source = source; StartFrame = startFrame; }
     public AudioDocument Source { get; }
     public Guid Id { get; internal set; } = Guid.NewGuid();
     public long StartFrame { get; set; }
     public double DurationScale { get; internal set; } = 1;
+    public double GainDb { get => gainDb; set => gainDb = double.IsFinite(value) ? Math.Clamp(value, -60, 24) : 0; }
+    public double FadeInMs { get => fadeInMs; set => fadeInMs = double.IsFinite(value) ? Math.Clamp(value, 0, 600000) : 0; }
+    public double FadeOutMs { get => fadeOutMs; set => fadeOutMs = double.IsFinite(value) ? Math.Clamp(value, 0, 600000) : 0; }
+
+    internal bool HasGainOrFade => GainDb != 0 || FadeInMs > 0 || FadeOutMs > 0;
+    internal float LinearGain => GainDb == 0 ? 1f : (float)Math.Pow(10d, GainDb / 20d);
+
+    internal static float ComputeEnvelope(long frameInClip, long totalFrames, float linearGain, int fadeInFrames, int fadeOutFrames)
+    {
+        var env = linearGain;
+        if (fadeInFrames > 0 && frameInClip < fadeInFrames)
+            env *= (float)(frameInClip / (double)fadeInFrames);
+        var remaining = totalFrames - 1 - frameInClip;
+        if (fadeOutFrames > 0 && remaining >= 0 && remaining < fadeOutFrames)
+            env *= (float)(remaining / (double)fadeOutFrames);
+        return env;
+    }
 }
