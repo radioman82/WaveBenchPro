@@ -11,6 +11,7 @@ public sealed class SequencerView : UserControl
 {
     private readonly StackPanel heads = new();
     private readonly SequencerTimeline timeline;
+    private readonly SequencerPlayheadOverlay playheadOverlay;
     private readonly ScrollViewer horizontal;
     private readonly ScrollViewer vertical;
     private MultitrackProject? project;
@@ -126,7 +127,11 @@ public sealed class SequencerView : UserControl
     public SequencerView()
     {
         timeline = new SequencerTimeline(this) { VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
-        horizontal = new ScrollViewer { Content = timeline, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Left, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        playheadOverlay = new SequencerPlayheadOverlay { IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var timelineHost = new Grid { VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
+        timelineHost.Children.Add(timeline);
+        timelineHost.Children.Add(playheadOverlay);
+        horizontal = new ScrollViewer { Content = timelineHost, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Left, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220), MinWidth = 150, MaxWidth = 520 });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
@@ -310,6 +315,8 @@ public sealed class SequencerView : UserControl
         private int duplicateCount = 1;
         private double mouseOffset;
         private DrawingGroup? background;
+        private System.Windows.Media.Imaging.RenderTargetBitmap? cachedBackgroundBitmap;
+        private Size cachedBackgroundSize;
         private bool selectingRange;
         private bool draggingPlayhead;
         private bool rangeMoved;
@@ -660,19 +667,37 @@ public sealed class SequencerView : UserControl
             };
         }
         private double X(long frame) => frame / (double)owner.project!.SampleRate * PixelsPerSecond;
-        public void SetPosition(double seconds) { position = seconds; InvalidateVisual(); }
-        public void RefreshDrawing() { background = null; InvalidateVisual(); }
+        public void SetPosition(double seconds)
+        {
+            position = seconds;
+            owner.playheadOverlay.SetCursorX(position * PixelsPerSecond);
+        }
+
+        public void RefreshDrawing()
+        {
+            background = null;
+            cachedBackgroundBitmap = null;
+            InvalidateVisual();
+            owner.playheadOverlay.ForceCursorX(position * PixelsPerSecond);
+        }
+
         protected override void OnRenderSizeChanged(SizeChangedInfo info) { base.OnRenderSizeChanged(info); RefreshDrawing(); }
         private void Text(DrawingContext dc, string text, double x, double y, Brush brush, double size = 10) => dc.DrawText(new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, y));
+
         protected override void OnRender(DrawingContext dc)
         {
-            if (background is null)
+            if (background is null || cachedBackgroundSize != RenderSize)
             {
                 background = new DrawingGroup();
                 using (var drawing = background.Open()) DrawBackground(drawing);
                 background.Freeze();
+                cachedBackgroundSize = RenderSize;
+                cachedBackgroundBitmap = RenderBackgroundToBitmap(background, RenderSize);
             }
-            dc.DrawDrawing(background);
+            if (cachedBackgroundBitmap is not null)
+                dc.DrawImage(cachedBackgroundBitmap, new Rect(new Point(), RenderSize));
+            else
+                dc.DrawDrawing(background);
             if (owner.rangeAnchor is { } anchor && owner.rangeEdge is { } edge && anchor != edge)
             {
                 var left = owner.scale.BeatToX(Math.Min(anchor, edge));
@@ -703,19 +728,22 @@ public sealed class SequencerView : UserControl
                 }
                 Text(dc, $"×{duplicateCount}", startX + duplicateCount * clipWidthPx + 6, resizingRowTop + resizingRowHeight / 2.0 - 7, Brushes.White, 11);
             }
-            var cursor = position * PixelsPerSecond;
-            dc.DrawLine(new Pen(Brushes.Orange, 1.5), new Point(cursor, 22), new Point(cursor, ActualHeight));
-            var handle = new StreamGeometry();
-            using (var geo = handle.Open())
-            {
-                geo.BeginFigure(new Point(cursor - 6, 13), true, true);
-                geo.LineTo(new Point(cursor + 6, 13), true, false);
-                geo.LineTo(new Point(cursor + 6, 20), true, false);
-                geo.LineTo(new Point(cursor, 27), true, false);
-                geo.LineTo(new Point(cursor - 6, 20), true, false);
-            }
-            handle.Freeze();
-            dc.DrawGeometry(Brushes.Orange, null, handle);
+        }
+
+        private System.Windows.Media.Imaging.RenderTargetBitmap? RenderBackgroundToBitmap(DrawingGroup drawing, Size size)
+        {
+            if (size.Width < 2 || size.Height < 2) return null;
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var pixelWidth = Math.Max(1, (int)Math.Ceiling(size.Width * dpi.DpiScaleX));
+            var pixelHeight = Math.Max(1, (int)Math.Ceiling(size.Height * dpi.DpiScaleY));
+            if (pixelWidth > 8192 || pixelHeight > 8192) return null;
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+                dc.DrawDrawing(drawing);
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(pixelWidth, pixelHeight, dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            rtb.Render(visual);
+            rtb.Freeze();
+            return rtb;
         }
 
         private void DrawBackground(DrawingContext dc)
@@ -845,6 +873,54 @@ public sealed class SequencerView : UserControl
             var track = project.Tracks[row];
             var rowHeight = owner.TrackHeight(track);
             return track.Clips.Any(c => HitResizeHandle(c, rowTop, rowHeight, p));
+        }
+    }
+
+    private sealed class SequencerPlayheadOverlay : FrameworkElement
+    {
+        private static readonly Pen PlayheadPen = CreatePlayheadPen();
+        private double cursorX;
+        private double lastDrawnX = double.NaN;
+
+        private static Pen CreatePlayheadPen()
+        {
+            var pen = new Pen(Brushes.Orange, 1.5);
+            pen.Freeze();
+            return pen;
+        }
+
+        public void SetCursorX(double x)
+        {
+            cursorX = x;
+            if (!double.IsNaN(lastDrawnX) && Math.Abs(x - lastDrawnX) < 0.25)
+                return;
+            InvalidateVisual();
+        }
+
+        public void ForceCursorX(double x)
+        {
+            cursorX = x;
+            lastDrawnX = double.NaN;
+            InvalidateVisual();
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            var cursor = cursorX;
+            lastDrawnX = cursor;
+            if (ActualHeight < 2) return;
+            dc.DrawLine(PlayheadPen, new Point(cursor, 22), new Point(cursor, ActualHeight));
+            var handle = new StreamGeometry();
+            using (var geo = handle.Open())
+            {
+                geo.BeginFigure(new Point(cursor - 6, 13), true, true);
+                geo.LineTo(new Point(cursor + 6, 13), true, false);
+                geo.LineTo(new Point(cursor + 6, 20), true, false);
+                geo.LineTo(new Point(cursor, 27), true, false);
+                geo.LineTo(new Point(cursor - 6, 20), true, false);
+            }
+            handle.Freeze();
+            dc.DrawGeometry(Brushes.Orange, null, handle);
         }
     }
 }
