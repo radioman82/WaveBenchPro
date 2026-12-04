@@ -356,14 +356,21 @@ public partial class MainWindow : Window
     private void Open_Click(object sender, RoutedEventArgs e)
     {
 #if BETA_PROFILE
-        var dialog = new OpenFileDialog { Filter = "WAV-Audiodateien|*.wav" };
+        var dialog = new OpenFileDialog { Filter = "WAV-Audiodateien|*.wav", Multiselect = true };
 #else
-        var dialog = new OpenFileDialog { Filter = "Audiodateien|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma|Alle Dateien|*.*" };
+        var dialog = new OpenFileDialog { Filter = "Audiodateien|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma|Alle Dateien|*.*", Multiselect = true };
 #endif
-        var initialAudioDir = Directory.Exists(appSettings.SamplesDirectory) ? appSettings.SamplesDirectory
-            : (Directory.Exists(appSettings.WavesDirectory) ? appSettings.WavesDirectory : null);
+        var initialAudioDir = Directory.Exists(appSettings.LastOpenedAudioDirectory) ? appSettings.LastOpenedAudioDirectory
+            : (Directory.Exists(appSettings.SamplesDirectory) ? appSettings.SamplesDirectory
+            : (Directory.Exists(appSettings.WavesDirectory) ? appSettings.WavesDirectory : null));
         if (initialAudioDir is not null) dialog.InitialDirectory = initialAudioDir;
-        if (dialog.ShowDialog(this) == true) OpenAudio(dialog.FileName);
+        if (dialog.ShowDialog(this) != true || dialog.FileNames.Length == 0) return;
+
+        var wasMultitrack = MultitrackPanel.Visibility == Visibility.Visible;
+        foreach (var file in dialog.FileNames)
+            OpenAudio(file, switchToEditView: !wasMultitrack);
+        if (wasMultitrack)
+            HintText.Content = $"{dialog.FileNames.Length} Datei(en) in die Dateiliste geladen.";
     }
 
     private async void NewProject_Click(object sender, RoutedEventArgs e)
@@ -518,7 +525,9 @@ public partial class MainWindow : Window
     {
         if (!await ConfirmProjectDiscardAsync()) return;
         var dialog = new OpenFileDialog { Filter = "WaveBench-Projekt|*.wbproj" };
-        if (Directory.Exists(appSettings.ProjectsDirectory)) dialog.InitialDirectory = appSettings.ProjectsDirectory;
+        var initialProjDir = Directory.Exists(appSettings.LastOpenedProjectDirectory) ? appSettings.LastOpenedProjectDirectory
+            : (Directory.Exists(appSettings.ProjectsDirectory) ? appSettings.ProjectsDirectory : null);
+        if (initialProjDir is not null) dialog.InitialDirectory = initialProjDir;
         if (dialog.ShowDialog(this) != true) return;
         await OpenProjectPathAsync(dialog.FileName);
     }
@@ -641,6 +650,12 @@ public partial class MainWindow : Window
             var loaded = await RunProjectIoAsync(token => projectWorkspace.OpenAsync(path, RelinkProjectSourcesAsync, token));
             ActivateLoadedProject(loaded);
             RecordRecentProject(path);
+            var projDir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrWhiteSpace(projDir) && !string.Equals(appSettings.LastOpenedProjectDirectory, projDir, StringComparison.OrdinalIgnoreCase))
+            {
+                appSettings.LastOpenedProjectDirectory = projDir;
+                appSettings.Save();
+            }
             HintText.Content = loaded.Relinked ? "Projekt geöffnet; neue Quellenzuordnung bitte speichern." : "Projekt geöffnet.";
             if (loaded.Warnings.Count > 0) HintText.Content += " " + string.Join(" · ", loaded.Warnings);
         }
@@ -1169,15 +1184,21 @@ public partial class MainWindow : Window
         return null;
     }
 
-    private void OpenAudio(string fileName)
+    private void OpenAudio(string fileName, bool switchToEditView = true)
     {
         var fullPath = Path.GetFullPath(fileName);
+        var audioDir = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrWhiteSpace(audioDir) && !string.Equals(appSettings.LastOpenedAudioDirectory, audioDir, StringComparison.OrdinalIgnoreCase))
+        {
+            appSettings.LastOpenedAudioDirectory = audioDir;
+            appSettings.Save();
+        }
         var existing = openDocuments.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.SourcePath) &&
             string.Equals(Path.GetFullPath(d.SourcePath), fullPath, StringComparison.OrdinalIgnoreCase));
         if (existing is not null)
         {
             ActivateDocument(existing);
-            EditView_Click(this, new RoutedEventArgs());
+            if (switchToEditView) EditView_Click(this, new RoutedEventArgs());
             HintText.Content = $"Dokument '{existing.DisplayName}' ist bereits geöffnet.";
             return;
         }
@@ -1188,7 +1209,7 @@ public partial class MainWindow : Window
             openDocuments.Add(loaded);
             ActivateDocument(loaded);
             RecordRecentAudio(fullPath);
-            EditView_Click(this, new RoutedEventArgs());
+            if (switchToEditView) EditView_Click(this, new RoutedEventArgs());
             HintText.Content = $"Audio geladen: {loaded.DisplayName}. Mit der Maus einen Bereich markieren.";
         }
         catch (Exception exception) { MessageBox.Show(this, $"Die Datei konnte nicht geöffnet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); }

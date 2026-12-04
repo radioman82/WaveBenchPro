@@ -11,6 +11,8 @@ public sealed class AppSettings
     public string ProjectsDirectory { get; set; } = "";
     public string SamplesDirectory { get; set; } = "";
     public string WavesDirectory { get; set; } = "";
+    public string LastOpenedAudioDirectory { get; set; } = "";
+    public string LastOpenedProjectDirectory { get; set; } = "";
 
     public static string DefaultFilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "settings.json");

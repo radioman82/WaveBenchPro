@@ -236,7 +236,9 @@ public sealed class ProjectStorageTests
             {
                 ProjectsDirectory = @"C:\Audio\Projekte",
                 SamplesDirectory = @"C:\Audio\Samples",
-                WavesDirectory = @"C:\Audio\Waves"
+                WavesDirectory = @"C:\Audio\Waves",
+                LastOpenedAudioDirectory = @"C:\Audio\LastAudio",
+                LastOpenedProjectDirectory = @"C:\Audio\LastProj"
             };
             settings.Save(file);
 
@@ -244,6 +246,8 @@ public sealed class ProjectStorageTests
             Assert.Equal(@"C:\Audio\Projekte", loaded.ProjectsDirectory);
             Assert.Equal(@"C:\Audio\Samples", loaded.SamplesDirectory);
             Assert.Equal(@"C:\Audio\Waves", loaded.WavesDirectory);
+            Assert.Equal(@"C:\Audio\LastAudio", loaded.LastOpenedAudioDirectory);
+            Assert.Equal(@"C:\Audio\LastProj", loaded.LastOpenedProjectDirectory);
         }
         finally { Directory.Delete(dir, true); }
     }
