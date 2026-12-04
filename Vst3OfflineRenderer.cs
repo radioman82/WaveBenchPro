@@ -259,6 +259,65 @@ public static class Vst3OfflineRenderer
     {
         switch (pattern)
         {
+            case InstrumentPattern.DrumHouse124Bpm:
+            case InstrumentPattern.DrumItalo120Bpm:
+            {
+                totalDurationSeconds = 4.0f; // 2 Takte @ 120 BPM (8 Beats = 4.0s)
+                var notes = new List<MidiNoteEvent>();
+                for (var bar = 0; bar < 2; bar++)
+                {
+                    var b = bar * 2.0;
+                    for (var beat = 0; beat < 4; beat++)
+                    {
+                        var t = b + beat * 0.5;
+                        notes.Add(new(36, 1.0f, t, 0.15));          // Kick on 1,2,3,4
+                        if (beat % 2 == 1)
+                        {
+                            notes.Add(new(38, 0.90f, t, 0.15));     // Snare on 2 & 4
+                            notes.Add(new(39, 0.85f, t, 0.15));     // Clap on 2 & 4
+                        }
+                        notes.Add(new(42, 0.65f, t, 0.08));         // Closed Hat on beat
+                        notes.Add(new(46, 0.80f, t + 0.25, 0.15));  // Open Hat on off-beat
+                    }
+                }
+                return notes;
+            }
+            case InstrumentPattern.DrumTechno130Bpm:
+            {
+                totalDurationSeconds = 4.0f; // 2 Takte driving Techno
+                var notes = new List<MidiNoteEvent>();
+                for (var bar = 0; bar < 2; bar++)
+                {
+                    var b = bar * 2.0;
+                    for (var beat = 0; beat < 4; beat++)
+                    {
+                        var t = b + beat * 0.5;
+                        notes.Add(new(36, 1.0f, t, 0.15));          // Punchy 4/4 Kick
+                        if (beat % 2 == 1) notes.Add(new(39, 0.88f, t, 0.12)); // Clap 2 & 4
+                        for (var sub = 0; sub < 4; sub++)
+                            notes.Add(new(sub == 2 ? 46 : 42, sub == 2 ? 0.78f : 0.55f, t + sub * 0.125, 0.08));
+                    }
+                }
+                return notes;
+            }
+            case InstrumentPattern.DrumHipHop90Bpm:
+            {
+                totalDurationSeconds = 4.0f; // 2 Takte Boom-Bap
+                var notes = new List<MidiNoteEvent>();
+                for (var bar = 0; bar < 2; bar++)
+                {
+                    var b = bar * 2.0;
+                    notes.Add(new(36, 1.0f, b + 0.00, 0.18));
+                    notes.Add(new(36, 0.85f, b + 0.375, 0.15));
+                    notes.Add(new(38, 0.95f, b + 0.50, 0.18));
+                    notes.Add(new(36, 0.92f, b + 1.00, 0.18));
+                    notes.Add(new(36, 0.82f, b + 1.25, 0.15));
+                    notes.Add(new(38, 0.95f, b + 1.50, 0.18));
+                    for (var eighth = 0; eighth < 8; eighth++)
+                        notes.Add(new(eighth == 7 ? 46 : 42, 0.70f, b + eighth * 0.25, 0.10));
+                }
+                return notes;
+            }
             case InstrumentPattern.Bassline120Bpm:
                 totalDurationSeconds = 8.0f; // 4 Takte bei 120 BPM (16 Beats = 8.0s)
                 return new List<MidiNoteEvent>
@@ -669,6 +728,10 @@ public enum InstrumentPattern
     NoteC3Mid,
     NoteC4High,
     NoteC5Lead,
+    DrumHouse124Bpm,
+    DrumItalo120Bpm,
+    DrumTechno130Bpm,
+    DrumHipHop90Bpm,
     CustomNotes
 }
 

@@ -439,6 +439,10 @@ internal sealed class VstPluginDialog : Window
             };
 
             // Notenmuster-Kategorien
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Drums: House / Disco (2 Takte)", Tag = InstrumentPattern.DrumHouse124Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Drums: Italo-Disco (2 Takte)", Tag = InstrumentPattern.DrumItalo120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Drums: Techno / 16tel-HiHat (2 Takte)", Tag = InstrumentPattern.DrumTechno130Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = "Drums: Hip-Hop / Boom-Bap (2 Takte)", Tag = InstrumentPattern.DrumHipHop90Bpm });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Basslauf Groove (4 Takte)", Tag = InstrumentPattern.Bassline120Bpm, IsSelected = true });
             patternCombo.Items.Add(new ComboBoxItem { Content = "House / EDM Bass (4 Takte)", Tag = InstrumentPattern.HouseBass124Bpm });
             patternCombo.Items.Add(new ComboBoxItem { Content = "Acid 303 Groove (2 Takte)", Tag = InstrumentPattern.AcidBass130Bpm });
