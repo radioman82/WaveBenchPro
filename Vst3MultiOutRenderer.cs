@@ -480,8 +480,10 @@ public static unsafe partial class Vst3MultiOutRenderer
         private bool _disposed;
         private readonly StrategyBasedComWrappers _cw = new();
         private readonly ulong[] _outArrs;
+        private readonly ulong[] _inArrs;
 
         public int OutBusCount { get; }
+        public int InBusCount { get; }
         public int EventInBusCount { get; }
         public IReadOnlyList<string> BusNames { get; }
         public bool HasView => _viewRaw != IntPtr.Zero;
@@ -489,7 +491,7 @@ public static unsafe partial class Vst3MultiOutRenderer
         private MultiOutSession(
             IntPtr module, IntPtr factoryRaw, IntPtr compRaw, IntPtr procRaw, IntPtr ctrlRaw, IntPtr viewRaw,
             IntPtr compCpRaw, IntPtr ctrlCpRaw, HostApp host, ComponentHandler? compHandler,
-            int outBuses, int evInBuses, IReadOnlyList<string> busNames, ulong[] outArrs)
+            int outBuses, int inBuses, int evInBuses, IReadOnlyList<string> busNames, ulong[] outArrs, ulong[] inArrs)
         {
             _module = module;
             _factoryRaw = factoryRaw;
@@ -502,9 +504,11 @@ public static unsafe partial class Vst3MultiOutRenderer
             _host = host;
             _compHandler = compHandler;
             OutBusCount = outBuses;
+            InBusCount = inBuses;
             EventInBusCount = evInBuses;
             BusNames = busNames;
             _outArrs = outArrs;
+            _inArrs = inArrs;
         }
 
         public (int Width, int Height) GetViewSize()
@@ -641,8 +645,15 @@ public static unsafe partial class Vst3MultiOutRenderer
                 }
             }
 
+            int inBuses = Math.Max(0, Vst3Com.CompGetBusCount(compRaw, 0, 0));
             int outBuses = Math.Max(1, Vst3Com.CompGetBusCount(compRaw, 0, 1));
             int evInBuses = Vst3Com.CompGetBusCount(compRaw, 1, 0);
+            var inArrs = new ulong[inBuses];
+            for (int b = 0; b < inBuses; b++)
+            {
+                Vst3Com.CompGetBusInfo(compRaw, 0, 0, b, out var bi);
+                inArrs[b] = bi.channelCount == 1 ? 1UL : 3UL;
+            }
             var outArrs = new ulong[outBuses];
             var names = new List<string>(outBuses);
             for (int b = 0; b < outBuses; b++)
@@ -656,12 +667,14 @@ public static unsafe partial class Vst3MultiOutRenderer
             var procRaw = Vst3Com.QueryInterface(compRaw, in iidProc);
             if (procRaw != IntPtr.Zero)
             {
+                fixed (ulong* pInInit = inArrs)
                 fixed (ulong* pOutInit = outArrs)
                 {
-                    Vst3Com.ProcSetBusArrangements(procRaw, null, 0, pOutInit, outBuses);
+                    Vst3Com.ProcSetBusArrangements(procRaw, inBuses > 0 ? pInInit : null, inBuses, pOutInit, outBuses);
                 }
+                for (int b = 0; b < inBuses; b++) Vst3Com.CompActivateBus(compRaw, 0, 0, b, 1);
                 for (int b = 0; b < outBuses; b++) Vst3Com.CompActivateBus(compRaw, 0, 1, b, 1);
-                if (evInBuses > 0) Vst3Com.CompActivateBus(compRaw, 1, 0, 0, 1);
+                for (int eb = 0; eb < evInBuses; eb++) Vst3Com.CompActivateBus(compRaw, 1, 0, eb, 1);
                 var setupInit = new ProcessSetup { processMode = 0, symbolicSampleSize = 0, maxSamplesPerBlock = 512, sampleRate = 44100 };
                 Vst3Com.ProcSetupProcessing(procRaw, ref setupInit);
                 Vst3Com.CompSetActive(compRaw, 1);
@@ -693,7 +706,7 @@ public static unsafe partial class Vst3MultiOutRenderer
 
             var cachedInfo = new MultiOutInfo(outBuses, evInBuses, names);
             InspectCache.TryAdd($"{vst3Path}|{classId ?? string.Empty}", cachedInfo);
-            return new MultiOutSession(mod, factoryRaw, compRaw, procRaw, ctrlRaw, viewRaw, compCpRaw, ctrlCpRaw, host, compHandler, outBuses, evInBuses, names, outArrs);
+            return new MultiOutSession(mod, factoryRaw, compRaw, procRaw, ctrlRaw, viewRaw, compCpRaw, ctrlCpRaw, host, compHandler, outBuses, inBuses, evInBuses, names, outArrs, inArrs);
         }
 
         public float[] Render(int sampleRate, double bpm, IReadOnlyList<MidiNoteEvent> notes, float totalDurationSeconds)
@@ -712,17 +725,30 @@ public static unsafe partial class Vst3MultiOutRenderer
             const int BlockSize = 512;
             if (_procRaw == IntPtr.Zero) throw new InvalidOperationException("IAudioProcessor nicht verfügbar.");
             Vst3Com.CompSetActive(_compRaw, 0);
+            fixed (ulong* pIn = _inArrs)
             fixed (ulong* pOut = _outArrs)
             {
-                Vst3Com.ProcSetBusArrangements(_procRaw, null, 0, pOut, OutBusCount);
+                Vst3Com.ProcSetBusArrangements(_procRaw, InBusCount > 0 ? pIn : null, InBusCount, pOut, OutBusCount);
             }
+            for (int b = 0; b < InBusCount; b++) Vst3Com.CompActivateBus(_compRaw, 0, 0, b, 1);
             for (int b = 0; b < OutBusCount; b++) Vst3Com.CompActivateBus(_compRaw, 0, 1, b, 1);
-            if (EventInBusCount > 0) Vst3Com.CompActivateBus(_compRaw, 1, 0, 0, 1);
+            for (int eb = 0; eb < EventInBusCount; eb++) Vst3Com.CompActivateBus(_compRaw, 1, 0, eb, 1);
 
             var setup = new ProcessSetup { processMode = 0, symbolicSampleSize = 0, maxSamplesPerBlock = BlockSize, sampleRate = sampleRate };
             Vst3Com.ProcSetupProcessing(_procRaw, ref setup);
             Vst3Com.CompSetActive(_compRaw, 1);
             Vst3Com.ProcSetProcessing(_procRaw, 1);
+
+            var inBusStructs = new AudioBusBuffers[InBusCount];
+            var inChPtrArrays = new float**[InBusCount];
+            for (int b = 0; b < InBusCount; b++)
+            {
+                int ch = _inArrs[b] == 1 ? 1 : 2;
+                inChPtrArrays[b] = (float**)NativeMemory.Alloc((nuint)ch, (nuint)sizeof(float*));
+                for (int c = 0; c < ch; c++)
+                    inChPtrArrays[b][c] = (float*)NativeMemory.AllocZeroed(BlockSize, sizeof(float));
+                inBusStructs[b] = new AudioBusBuffers { numChannels = ch, silenceFlags = ulong.MaxValue, channelBuffers32 = inChPtrArrays[b] };
+            }
 
             var busStructs = new AudioBusBuffers[OutBusCount];
             var chPtrArrays = new float**[OutBusCount];
@@ -763,6 +789,7 @@ public static unsafe partial class Vst3MultiOutRenderer
             {
                 int currentFrame = 0;
                 int noteIdSeq = 1;
+                fixed (AudioBusBuffers* pInBuses = inBusStructs)
                 fixed (AudioBusBuffers* pBuses = busStructs)
                 {
                     // Kurze Warmup-Blöcke nach CompSetActive(1)/ProcSetProcessing(1), damit Sample-Streamer (z. B. Groove Agent) vor Note 0 bereit sind.
@@ -774,9 +801,9 @@ public static unsafe partial class Vst3MultiOutRenderer
                             processMode = 0,
                             symbolicSampleSize = 0,
                             numSamples = BlockSize,
-                            numInputs = 0,
+                            numInputs = InBusCount,
                             numOutputs = OutBusCount,
-                            inputs = null,
+                            inputs = InBusCount > 0 ? pInBuses : null,
                             outputs = pBuses,
                             inputParameterChanges = pcPtr,
                             outputParameterChanges = IntPtr.Zero,
@@ -832,9 +859,9 @@ public static unsafe partial class Vst3MultiOutRenderer
                             processMode = 0,
                             symbolicSampleSize = 0,
                             numSamples = nSamples,
-                            numInputs = 0,
+                            numInputs = InBusCount,
                             numOutputs = OutBusCount,
-                            inputs = null,
+                            inputs = InBusCount > 0 ? pInBuses : null,
                             outputs = pBuses,
                             inputParameterChanges = pcPtr,
                             outputParameterChanges = IntPtr.Zero,
@@ -874,6 +901,12 @@ public static unsafe partial class Vst3MultiOutRenderer
                     int ch = busStructs[b].numChannels;
                     for (int c = 0; c < ch; c++) NativeMemory.Free(chPtrArrays[b][c]);
                     NativeMemory.Free(chPtrArrays[b]);
+                }
+                for (int b = 0; b < InBusCount; b++)
+                {
+                    int ch = inBusStructs[b].numChannels;
+                    for (int c = 0; c < ch; c++) NativeMemory.Free(inChPtrArrays[b][c]);
+                    NativeMemory.Free(inChPtrArrays[b]);
                 }
             }
 
