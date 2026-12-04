@@ -82,7 +82,7 @@ Die Mixerregler benötigen keine neue Effektvorbereitung. Bereits gepufferte Dat
 - Im experimentellen Modus für vorbereitete Mehrspur-Wiedergabe werden bei Clip- oder Effektänderungen alle belegten Spuren neu in temporäre WAV-Dateien gerendert; große Projekte können Minuten und viel Speicherplatz benötigen.
 - Es gelten die Standard-RIFF/WAV-Größenlimits (~4 GB); RF64 und WASAPI-Exclusive-Aufnahme werden nicht unterstützt.
 - **Umfang des Portable-Releases (`-p:BetaProfile=true`):** Das öffentliche GitHub-ZIP unterstützt ausschließlich WAV und WASAPI (kein MP3/FLAC/OGG/Opus und kein ASIO; auch nicht durch nachträgliches Kopieren von DLLs aktivierbar). Für komprimierte Formate und ASIO ist ein eigener Build ohne `BetaProfile=true` nötig.
-- VST3-Plugins laufen im Programmprozess und können die Anwendung aufhängen oder zum Absturz bringen; nicht jedes VST3-Plugin ist kompatibel oder deterministisch.
+- Live-VST3-Plugin-Editoren und Echtzeit-Wiedergabe laufen im Programmprozess und können die Anwendung bei fehlerhaften Plugins aufhängen oder zum Absturz bringen; VST3-Scanning, Preset-/Effekt-Auditioning und das Offline-MCP-Instrumenten-Rendering laufen hingegen in absturzisolierten Worker-Prozessen. Nicht jedes VST3-Plugin ist kompatibel oder deterministisch.
 - Der integrierte Peak-Clipper arbeitet frameweise ohne Lookahead-Limiter. `scan_samples` liest BPM-Hinweise aus Dateinamen; `analyze_audio` liefert eine signalbasierte BPM- und Tonart-Schätzung samt Konfidenzwert.
 - Startzeit, RAM-Bedarf, akustische Latenz und dauerhaft störungsfreie Wiedergabe sind nicht pauschal zugesichert.
 

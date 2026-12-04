@@ -85,7 +85,7 @@ The previous engine remains the default and a manual fallback. Failed inserts ar
 - In the experimental prepared multitrack playback mode, clip or effect changes rerender all occupied tracks into temporary WAV files; long projects can take minutes and substantial disk space.
 - Standard RIFF/WAV size limits (~4 GB) apply; RF64 and WASAPI Exclusive capture are not supported.
 - **Portable release scope (`-p:BetaProfile=true`):** The public GitHub ZIP supports WAV and WASAPI only (no MP3/FLAC/OGG/Opus and no ASIO, and these cannot be enabled by adding DLLs). Build from source without `BetaProfile=true` to enable compressed formats and ASIO.
-- VST3 plugins run in-process and can hang or crash the application; not every VST3 plugin is compatible or deterministic.
+- Live VST3 plugin editors and real-time playback run in-process and can hang or crash the application with faulty plugins; VST3 scanning, preset/effect auditioning, and offline MCP instrument rendering run in crash-isolated worker processes. Not every VST3 plugin is compatible or deterministic.
 - The built-in peak clipper is a frame-by-frame hard clipper, not a lookahead limiter. `scan_samples` reads BPM hints from filenames; `analyze_audio` provides signal-based BPM and key estimation with confidence scores.
 - Startup time, RAM usage, acoustic latency and glitch-free playback are not guaranteed.
 
