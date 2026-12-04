@@ -319,6 +319,7 @@ public sealed class WaveformView : FrameworkElement
         viewportStart = 0;
         viewportFrames = FrameCount;
         InvalidateBaseDrawing();
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
     }
     public void ResetVerticalZoom()
     {
@@ -541,6 +542,7 @@ public sealed class WaveformView : FrameworkElement
             e.Handled = true;
             return;
         }
+        PushZoomHistory();
         var anchor = FrameAt(e.GetPosition(this).X);
         var factor = e.Delta > 0 ? 0.75 : 1.33;
         var nextFrames = ScaledViewportFrames(viewportFrames, factor, FrameCount);
@@ -548,6 +550,7 @@ public sealed class WaveformView : FrameworkElement
         viewportStart = Math.Clamp(anchor - (int)(relative * nextFrames), 0, Math.Max(0, FrameCount - nextFrames));
         viewportFrames = nextFrames;
         InvalidateBaseDrawing();
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
         e.Handled = true;
     }
 
@@ -562,6 +565,7 @@ public sealed class WaveformView : FrameworkElement
         viewportStart = Math.Clamp(anchor - (int)((anchor - viewportStart) / (double)Math.Max(1, viewportFrames) * nextFrames), 0, Math.Max(0, FrameCount - nextFrames));
         viewportFrames = nextFrames;
         InvalidateBaseDrawing();
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void ZoomVertical(double factor)

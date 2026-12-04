@@ -3177,6 +3177,8 @@ public partial class MainWindow : Window
         RefreshDocumentTabs();
     }
 
+    private bool isUpdatingWaveformScrollBar;
+
     private void Waveform_SelectionChanged(object? sender, EventArgs e) => UpdateSelectionText();
     private void Waveform_ViewportChanged(object? sender, EventArgs e)
     {
@@ -3186,15 +3188,22 @@ public partial class MainWindow : Window
         var visible = viewportFrames < frameCount && frameCount > 0;
         WaveformScrollBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (!visible) return;
-        WaveformScrollBar.Minimum = 0;
-        WaveformScrollBar.Maximum = Math.Max(0, frameCount - viewportFrames);
-        WaveformScrollBar.LargeChange = Math.Max(1, viewportFrames);
-        WaveformScrollBar.Value = viewportStart;
+        isUpdatingWaveformScrollBar = true;
+        try
+        {
+            WaveformScrollBar.Minimum = 0;
+            WaveformScrollBar.Maximum = Math.Max(0, frameCount - viewportFrames);
+            WaveformScrollBar.ViewportSize = Math.Max(1, viewportFrames);
+            WaveformScrollBar.SmallChange = Math.Max(1, viewportFrames / 20);
+            WaveformScrollBar.LargeChange = Math.Max(1, viewportFrames);
+            WaveformScrollBar.Value = viewportStart;
+        }
+        finally { isUpdatingWaveformScrollBar = false; }
     }
 
     private void WaveformScrollBar_ValueChanged(object? sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (Waveform.FrameCount == 0) return;
+        if (isUpdatingWaveformScrollBar || Waveform.FrameCount == 0) return;
         Waveform.SetViewportStart((int)e.NewValue);
     }
     private void UpdateSelectionText()
