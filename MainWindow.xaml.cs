@@ -2928,6 +2928,7 @@ public partial class MainWindow : Window
             if (livePlugin is null) StopPreview();
             else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate, bpm);
         };
+        dialog.LiveSamplesPreviewRequested += (samples, sr) => StartLiveAudioBufferPreview(samples, sr);
 
         dialog.LiveVolumeChanged += vol =>
         {
@@ -3043,6 +3044,7 @@ public partial class MainWindow : Window
             if (livePlugin is null) StopPreview();
             else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate, bpm);
         };
+        dialog.LiveSamplesPreviewRequested += (samples, sr) => StartLiveAudioBufferPreview(samples, sr);
 
         dialog.LiveVolumeChanged += vol =>
         {
@@ -3130,6 +3132,27 @@ public partial class MainWindow : Window
             previewPlayer.Init(activeInstrumentPreviewProvider);
             previewPlayer.Play();
             HintText.Content = "Instrument-Vorschau aktiv: Notenmuster läuft in Schleife – Klänge und Regler im Plugin wirken sofort hörbar.";
+        }
+        catch (Exception exception)
+        {
+            StopPreview();
+            MessageBox.Show(this, $"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void StartLiveAudioBufferPreview(float[] stereoSamples, int sampleRate)
+    {
+        try
+        {
+            StopPlayback();
+            StopPreview();
+            if (stereoSamples.Length == 0) return;
+            var source = new ArrayWaveProvider(stereoSamples, 0, stereoSamples.Length / 2, WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 2));
+            var looping = new LoopingWaveProvider(source);
+            previewPlayer = CreatePlayer();
+            previewPlayer.Init(looping);
+            previewPlayer.Play();
+            HintText.Content = "Multi-Out-Instrument-Vorschau aktiv (Schleife).";
         }
         catch (Exception exception)
         {

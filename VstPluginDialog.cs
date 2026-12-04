@@ -181,6 +181,9 @@ internal sealed class VstPluginDialog : Window
     /// <summary>Live-Vorschau: MainWindow bekommt das laufende Plugin-Objekt, das Muster, optionale Custom-Noten und das Tempo.</summary>
     public event Action<Vst3Plugin?, InstrumentPattern, string?, double>? LivePreviewRequested;
 
+    /// <summary>Live-Vorschau für Multi-Out-Instrumente (z. B. Groove Agent), die über MultiOutSession gerendert werden.</summary>
+    public event Action<float[], int>? LiveSamplesPreviewRequested;
+
     /// <summary>Lautstärkeänderung für die Live-Vorschau.</summary>
     public event Action<float>? LiveVolumeChanged;
 
@@ -582,6 +585,31 @@ internal sealed class VstPluginDialog : Window
             };
 
             bool isLivePlaying = false;
+            Action<bool>? setLiveBtnState = null;
+
+            void TriggerLivePreview()
+            {
+                if (plugin != null)
+                {
+                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
+                    return;
+                }
+                if (multiOutSession != null)
+                {
+                    var pat = GetSelectedPattern();
+                    var previewNotes = pat == InstrumentPattern.CustomNotes
+                        ? Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var dur)
+                        : Vst3OfflineRenderer.GetPatternNotes(pat, currentBpm, out dur);
+                    var previewSamples = multiOutSession.Render(sampleRate, currentBpm, previewNotes, dur);
+                    if (previewSamples.Length > 0 && previewSamples.Max(Math.Abs) < 1e-6f)
+                    {
+                        setLiveBtnState?.Invoke(false);
+                        MessageBox.Show(this, "Das Instrument hat nur Stille geliefert. Bitte im Plugin-Fenster zuerst ein Kit oder Preset laden (z. B. in Groove Agent oder HALion).", "Vorschau", MessageBoxButton.OK, MessageBoxImage.Information);
+                        return;
+                    }
+                    LiveSamplesPreviewRequested?.Invoke(previewSamples, sampleRate);
+                }
+            }
 
             void SetBpm(double newBpm)
             {
@@ -590,7 +618,7 @@ internal sealed class VstPluginDialog : Window
                 bpmBox.Text = newBpm.ToString();
                 if (isLivePlaying)
                 {
-                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
+                    TriggerLivePreview();
                 }
             }
 
@@ -690,16 +718,16 @@ internal sealed class VstPluginDialog : Window
                     SelectedPattern = GetSelectedPattern();
                     SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
-                    LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
+                    TriggerLivePreview();
                 }
             }
 
             toggleLivePreviewAction = ToggleLivePreview;
-            if (plugin == null)
+            setLiveBtnState = UpdateLiveButton;
+            if (plugin == null && multiOutSession == null)
             {
                 liveBtn.IsEnabled = false;
                 liveBtn.Opacity = 0.45;
-                liveBtn.ToolTip = "Live-Vorhören ist für Multi-Out-Bus-Plugins deaktiviert; bitte direkt rendern oder als Multitrack-Spur einfügen.";
             }
             liveBtn.Click += (_, _) => ToggleLivePreview();
 
@@ -769,6 +797,11 @@ internal sealed class VstPluginDialog : Window
                     SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                     var samples = RenderInstrumentSelection(pat);
+                    if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
+                    {
+                        var res = MessageBox.Show(this, "Das Instrument hat nur Stille geliefert (z. B. noch kein Drum-Kit / Preset im Plugin geladen).\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                        if (res != MessageBoxResult.Yes) return;
+                    }
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = !isEditingTrack;
@@ -810,6 +843,11 @@ internal sealed class VstPluginDialog : Window
                     SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
                     var samples = RenderInstrumentSelection(pat);
+                    if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
+                    {
+                        var res = MessageBox.Show(this, "Das Instrument hat nur Stille geliefert (z. B. noch kein Drum-Kit / Preset im Plugin geladen).\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                        if (res != MessageBoxResult.Yes) return;
+                    }
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = false;

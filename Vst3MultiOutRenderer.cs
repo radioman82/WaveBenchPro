@@ -701,10 +701,13 @@ public static unsafe partial class Vst3MultiOutRenderer
             var rate = sampleRate > 0 ? sampleRate : 44100;
             var tempo = Math.Clamp(bpm > 0 ? bpm : 120.0, 30.0, 300.0);
             int totalFrames = Math.Max(rate / 2, (int)(totalDurationSeconds * rate));
-            return Render(rate, tempo, notes, totalFrames);
+            var result = Render(rate, tempo, notes, totalFrames, midiChannel: 0);
+            if (notes.Count > 0 && result.Max(Math.Abs) < 1e-6f)
+                result = Render(rate, tempo, notes, totalFrames, midiChannel: 9); // GM Drum Channel 10 Fallback (z. B. Groove Agent)
+            return result;
         }
 
-        public float[] Render(int sampleRate, double bpm, IReadOnlyList<MidiNoteEvent> notes, int totalFrames)
+        public float[] Render(int sampleRate, double bpm, IReadOnlyList<MidiNoteEvent> notes, int totalFrames, int midiChannel = 0)
         {
             const int BlockSize = 512;
             if (_procRaw == IntPtr.Zero) throw new InvalidOperationException("IAudioProcessor nicht verfügbar.");
@@ -777,7 +780,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                             evList.Events.Add(new VstMidiEvent
                             {
                                 busIndex = 0, sampleOffset = offset, ppqPosition = pctx.projectTimeMusic,
-                                type = 0, channel = 0, pitch = (short)Math.Clamp(n.Pitch, 0, 127),
+                                type = 0, channel = (short)midiChannel, pitch = (short)Math.Clamp(n.Pitch, 0, 127),
                                 velocity = Math.Clamp(n.Velocity, 0f, 1f), noteId = nid
                             });
                             activeOffs.Add(((long)Math.Round((n.StartSeconds + n.DurationSeconds) * sampleRate), n.Pitch));
@@ -792,7 +795,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                                 evList.Events.Add(new VstMidiEvent
                                 {
                                     busIndex = 0, sampleOffset = offset, ppqPosition = pctx.projectTimeMusic,
-                                    type = 1, channel = 0, pitch = (short)Math.Clamp(activeOffs[i].Pitch, 0, 127),
+                                    type = 1, channel = (short)midiChannel, pitch = (short)Math.Clamp(activeOffs[i].Pitch, 0, 127),
                                     velocity = 0f, noteId = -1
                                 });
                                 activeOffs.RemoveAt(i);
