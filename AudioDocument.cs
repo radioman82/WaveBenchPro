@@ -613,6 +613,87 @@ public sealed class AudioDocument : IDisposable
     public void FadeIn(Selection? selection) => ApplyFade(selection, false);
     public void FadeOut(Selection? selection) => ApplyFade(selection, true);
 
+    /// <summary>Fügt am angegebenen Frame Stille in der gewünschten Dauer ein.</summary>
+    public void InsertSilence(int frame, double durationSeconds)
+    {
+        if (!double.IsFinite(durationSeconds) || durationSeconds <= 0) return;
+        var silentFrames = (int)Math.Clamp(Math.Round(durationSeconds * SampleRate), 1, SampleRate * 600);
+        var silence = new float[checked(silentFrames * Channels)];
+        Insert(frame, new AudioSelectionData(silence, Channels, SampleRate));
+    }
+
+    /// <summary>Ersetzt die Auswahl oder die gesamte Datei durch Stille.</summary>
+    public void Silence(Selection? selection)
+    {
+        var (start, end) = GetRange(selection);
+        if (start >= end) return;
+        SaveUndo();
+        Array.Clear(Samples, start, end - start);
+    }
+
+    /// <summary>Kehrt die Polarität (Phase) der Auswahl oder gesamten Datei um.</summary>
+    public void InvertPolarity(Selection? selection)
+    {
+        var (start, end) = GetRange(selection);
+        if (start >= end) return;
+        SaveUndo();
+        for (var i = start; i < end; i++)
+            Samples[i] = -Samples[i];
+    }
+
+    /// <summary>Ordnet die Auswahl oder gesamte Datei zeitlich rückwärts an (pro Frame, Kanäle bleiben erhalten).</summary>
+    public void Reverse(Selection? selection)
+    {
+        var frames = selection ?? new Selection(0, FrameCount);
+        if (frames.Length <= 1) return;
+        SaveUndo();
+        var data = Samples;
+        var ch = Channels;
+        var left = frames.StartSample;
+        var right = frames.EndSample - 1;
+        while (left < right)
+        {
+            var lBase = left * ch;
+            var rBase = right * ch;
+            for (var c = 0; c < ch; c++)
+                (data[lBase + c], data[rBase + c]) = (data[rBase + c], data[lBase + c]);
+            left++;
+            right--;
+        }
+    }
+
+    /// <summary>Entfernt den Gleichspannungsanteil (DC-Offset) pro Kanal in der Auswahl oder gesamten Datei.</summary>
+    public void RemoveDcOffset(Selection? selection)
+    {
+        var frames = selection ?? new Selection(0, FrameCount);
+        if (frames.Length <= 0) return;
+        var ch = Channels;
+        var data = Samples;
+        var sums = new double[ch];
+        for (var f = frames.StartSample; f < frames.EndSample; f++)
+        {
+            var baseIdx = f * ch;
+            for (var c = 0; c < ch; c++)
+                sums[c] += data[baseIdx + c];
+        }
+        var means = new float[ch];
+        var anyOffset = false;
+        for (var c = 0; c < ch; c++)
+        {
+            means[c] = (float)(sums[c] / frames.Length);
+            if (MathF.Abs(means[c]) > 1e-7f) anyOffset = true;
+        }
+        if (!anyOffset) return;
+        SaveUndo();
+        data = Samples;
+        for (var f = frames.StartSample; f < frames.EndSample; f++)
+        {
+            var baseIdx = f * ch;
+            for (var c = 0; c < ch; c++)
+                data[baseIdx + c] -= means[c];
+        }
+    }
+
     /// <summary>Wendet einen nativen Effekt auf die Auswahl oder den gesamten Clip an.</summary>
     public void ApplyNativeEffect(Selection? selection, NativeEffectKind kind, EffectSettings settings)
     {

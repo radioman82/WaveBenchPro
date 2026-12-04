@@ -1,4 +1,4 @@
-﻿using NAudio.Wave;
+using NAudio.Wave;
 using System.IO;
 using System.Runtime.InteropServices;
 using WellenEditor;
@@ -620,5 +620,48 @@ public sealed class AudioDocumentTests
             loaded.FrameCount.Should().BeGreaterThan(0);
         }
         finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void BasicAudioOperationsWorkOnSelectionAndWholeFileWithUndo()
+    {
+        // Stereo 4 frames: (1, -1), (2, -2), (3, -3), (4, -4) scaled by 0.1
+        var original = new[] { 0.1f, -0.1f, 0.2f, -0.2f, 0.3f, -0.3f, 0.4f, -0.4f };
+        using var doc = AudioDocument.FromSamples(original.ToArray(), 2, 1000);
+
+        // 1. InvertPolarity on selection [1, 3)
+        doc.InvertPolarity(new Selection(1, 3));
+        doc.Samples.Should().Equal(0.1f, -0.1f, -0.2f, 0.2f, -0.3f, 0.3f, 0.4f, -0.4f);
+        doc.Undo();
+        doc.Samples.Should().Equal(original);
+
+        // 2. Reverse on whole document (frames reversed, L/R preserved per frame)
+        doc.Reverse(null);
+        doc.Samples.Should().Equal(0.4f, -0.4f, 0.3f, -0.3f, 0.2f, -0.2f, 0.1f, -0.1f);
+        doc.Undo();
+        doc.Samples.Should().Equal(original);
+
+        // 3. Silence on selection [1, 3)
+        doc.Silence(new Selection(1, 3));
+        doc.Samples.Should().Equal(0.1f, -0.1f, 0f, 0f, 0f, 0f, 0.4f, -0.4f);
+        doc.Undo();
+        doc.Samples.Should().Equal(original);
+
+        // 4. InsertSilence at frame 2 for 0.002s (= 2 frames at 1000 Hz)
+        doc.InsertSilence(2, 0.002);
+        doc.FrameCount.Should().Be(6);
+        doc.Samples.Should().Equal(0.1f, -0.1f, 0.2f, -0.2f, 0f, 0f, 0f, 0f, 0.3f, -0.3f, 0.4f, -0.4f);
+        doc.Undo();
+        doc.Samples.Should().Equal(original);
+
+        // 5. RemoveDcOffset on document with asymmetric DC bias
+        using var biased = AudioDocument.FromSamples(new[] { 0.5f, -0.1f, 0.7f, -0.3f }, 2, 1000);
+        biased.RemoveDcOffset(null);
+        biased.Samples[0].Should().BeApproximately(-0.1f, 1e-5f);
+        biased.Samples[2].Should().BeApproximately(0.1f, 1e-5f);
+        biased.Samples[1].Should().BeApproximately(0.1f, 1e-5f);
+        biased.Samples[3].Should().BeApproximately(-0.1f, 1e-5f);
+        biased.Undo();
+        biased.Samples[0].Should().BeApproximately(0.5f, 1e-5f);
     }
 }

@@ -2139,11 +2139,39 @@ public partial class MainWindow : Window
         HintText.Content = "Alle Marker gelöscht.";
     }
 
-    private string? PromptMarkerName(string defaultName)
+    private string? PromptMarkerName(string defaultName) =>
+        PromptTextInput("Marker setzen", "Marker-Bezeichnung:", defaultName);
+
+    private void Normalize_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Normalize, "Normalisierung abgeschlossen."); }
+    private void FadeIn_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.FadeIn, "Einblenden angewendet."); }
+    private void FadeOut_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.FadeOut, "Ausblenden angewendet."); }
+    private void SilenceSelection_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Silence, "Bereich durch Stille ersetzt."); }
+    private void InvertPolarity_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.InvertPolarity, "Polarität umgekehrt."); }
+    private void Reverse_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Reverse, "Audio rückwärts angeordnet."); }
+    private void RemoveDcOffset_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.RemoveDcOffset, "DC-Offset entfernt."); }
+
+    private void InsertSilence_Click(object sender, RoutedEventArgs e)
+    {
+        if (document is null) return;
+        var input = PromptTextInput("Stille einfügen", "Dauer in Sekunden (z. B. 1.5):", "1.0");
+        if (input is null) return;
+        if (!double.TryParse(input.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds <= 0 || seconds > 600)
+        {
+            MessageBox.Show(this, "Bitte eine gültige Dauer zwischen 0 und 600 Sekunden angeben.", "Stille einfügen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        StopPlayback();
+        var cursor = Waveform.CursorSample;
+        document.InsertSilence(cursor, seconds);
+        RefreshAfterEdit(cursor);
+        HintText.Content = $"{seconds:0.###} s Stille eingefügt.";
+    }
+
+    private string? PromptTextInput(string title, string label, string defaultText)
     {
         var dialog = new Window
         {
-            Title = "Marker setzen",
+            Title = title,
             Width = 340,
             Height = 145,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -2153,8 +2181,8 @@ public partial class MainWindow : Window
             Foreground = Brushes.White
         };
         var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(new TextBlock { Text = "Marker-Bezeichnung:", Margin = new Thickness(0, 0, 0, 6) });
-        var box = new TextBox { Text = defaultName, Margin = new Thickness(0, 0, 0, 10) };
+        panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 6) });
+        var box = new TextBox { Text = defaultText, Margin = new Thickness(0, 0, 0, 10) };
         box.SelectAll();
         panel.Children.Add(box);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -2168,10 +2196,6 @@ public partial class MainWindow : Window
         box.Focus();
         return dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(box.Text) ? box.Text.Trim() : null;
     }
-
-    private void Normalize_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Normalize, "Normalisierung abgeschlossen."); }
-    private void FadeIn_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.FadeIn, "Einblenden angewendet."); }
-    private void FadeOut_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.FadeOut, "Ausblenden angewendet."); }
     private void ApplyEffect(Action<Selection?>? effect, string message)
     {
         if (document is null || effect is null) return;
