@@ -683,4 +683,24 @@ public sealed class AudioDocumentTests
         Math.Abs(slices[0].EndFrame - (leadIn + 16000)).Should().BeLessThanOrEqualTo(100);
         Math.Abs(slices[1].EndFrame - (leadIn + 32000)).Should().BeLessThanOrEqualTo(100);
     }
+
+    [Fact]
+    public void EstimateBpmAvoidsHalfTimeOctaveErrorOn126BpmBeatWithBackbeatAccent()
+    {
+        // 126 BPM @ 44100 Hz, 16 beats (7.619 s), alternating strong kick and softer snare/hihat
+        const int sr = 44100;
+        var frames = (int)Math.Round(16.0 * 60.0 / 126.0 * sr);
+        var samples = new float[frames];
+        var beatFrames = 60.0 / 126.0 * sr;
+        for (var b = 0; b < 16; b++)
+        {
+            var start = (int)Math.Round(b * beatFrames);
+            var amp = (b % 2 == 0) ? 0.9f : 0.65f; // alternating beat emphasis (would fool naive ACF into 63 BPM)
+            for (var k = 0; k < 600 && start + k < frames; k++)
+                samples[start + k] = amp * MathF.Exp(-k / 150f) * MathF.Sin(2f * MathF.PI * 80f * k / sr);
+        }
+        var analysis = AudioAnalysis.Analyze(samples, 1, sr);
+        analysis.EstimatedBpm.Should().NotBeNull();
+        analysis.EstimatedBpm!.Value.Should().BeInRange(124.5, 127.5);
+    }
 }

@@ -226,10 +226,10 @@ public static class AudioAnalysis
     {
         if (mono.Length < sampleRate * 2) return (null, 0);
 
-        // Energy envelope in 10ms hops
-        var hop = Math.Max(1, sampleRate / 100);
+        // Energy envelope in 5ms hops (200 Hz) for sub-BPM lag precision
+        var hop = Math.Max(1, sampleRate / 200);
         var envLen = mono.Length / hop;
-        if (envLen < 120) return (null, 0);
+        if (envLen < 240) return (null, 0);
 
         var env = new double[envLen];
         for (var i = 0; i < envLen; i++)
@@ -252,6 +252,7 @@ public static class AudioAnalysis
         var maxLag = Math.Min(envLen / 2, (int)Math.Round(envRate * 60.0 / 60.0));
         if (maxLag <= minLag) return (null, 0);
 
+        var scores = new double[maxLag + 1];
         double bestScore = double.MinValue;
         double sumScore = 0;
         int bestLag = minLag;
@@ -262,6 +263,7 @@ public static class AudioAnalysis
             double corr = 0;
             for (var i = 0; i < envLen - lag; i++) corr += flux[i] * flux[i + lag];
             corr /= (envLen - lag);
+            scores[lag] = corr;
             sumScore += Math.Max(0, corr);
             count++;
             if (corr > bestScore)
@@ -272,9 +274,51 @@ public static class AudioAnalysis
         }
 
         if (bestScore <= 0 || count == 0) return (null, 0);
+
+        // Vermeide Half-Time-Oktavfehler (z. B. 63 statt 126 BPM):
+        // Wenn das erkannte Tempo < 90 BPM liegt und der halbe Lag (doppeltes Tempo) einen starken Beat-Peak zeigt,
+        // bevorzuge das musikalisch passende Haupttempo.
+        var rawBpm = 60.0 * envRate / bestLag;
+        if (rawBpm < 90.0)
+        {
+            var halfCenter = bestLag / 2;
+            var searchMin = Math.Max(minLag, halfCenter - 2);
+            var searchMax = Math.Min(maxLag, halfCenter + 2);
+            if (searchMax >= searchMin)
+            {
+                var bestHalfLag = searchMin;
+                var bestHalfScore = scores[searchMin];
+                for (var l = searchMin + 1; l <= searchMax; l++)
+                {
+                    if (scores[l] > bestHalfScore)
+                    {
+                        bestHalfScore = scores[l];
+                        bestHalfLag = l;
+                    }
+                }
+                if (bestHalfScore >= bestScore * 0.52)
+                {
+                    bestLag = bestHalfLag;
+                    bestScore = bestHalfScore;
+                }
+            }
+        }
+
+        // Parabolische Interpolation um bestLag für präzise BPM-Werte
+        double refinedLag = bestLag;
+        if (bestLag > minLag && bestLag < maxLag)
+        {
+            var sPrev = scores[bestLag - 1];
+            var sCurr = scores[bestLag];
+            var sNext = scores[bestLag + 1];
+            var denom = sPrev - 2.0 * sCurr + sNext;
+            if (Math.Abs(denom) > 1e-12)
+                refinedLag = Math.Clamp(bestLag + 0.5 * (sPrev - sNext) / denom, minLag, maxLag);
+        }
+
         var avg = sumScore / count;
         var conf = avg > 1e-12 ? Math.Clamp((bestScore / avg - 1.0) / 4.0, 0.0, 1.0) : 0.0;
-        var bpm = 60.0 * envRate / bestLag;
+        var bpm = 60.0 * envRate / refinedLag;
         if (conf < 0.15) return (null, conf);
         return (bpm, conf);
     }
