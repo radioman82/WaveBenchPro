@@ -719,7 +719,7 @@ public static unsafe partial class Vst3MultiOutRenderer
             for (int b = 0; b < OutBusCount; b++) Vst3Com.CompActivateBus(_compRaw, 0, 1, b, 1);
             if (EventInBusCount > 0) Vst3Com.CompActivateBus(_compRaw, 1, 0, 0, 1);
 
-            var setup = new ProcessSetup { processMode = 2, symbolicSampleSize = 0, maxSamplesPerBlock = BlockSize, sampleRate = sampleRate };
+            var setup = new ProcessSetup { processMode = 0, symbolicSampleSize = 0, maxSamplesPerBlock = BlockSize, sampleRate = sampleRate };
             Vst3Com.ProcSetupProcessing(_procRaw, ref setup);
             Vst3Com.CompSetActive(_compRaw, 1);
             Vst3Com.ProcSetProcessing(_procRaw, 1);
@@ -771,7 +771,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                         evList.Events.Clear();
                         var wpd = new ProcessData
                         {
-                            processMode = 2,
+                            processMode = 0,
                             symbolicSampleSize = 0,
                             numSamples = BlockSize,
                             numInputs = 0,
@@ -829,7 +829,7 @@ public static unsafe partial class Vst3MultiOutRenderer
 
                         var pd = new ProcessData
                         {
-                            processMode = 2,
+                            processMode = 0,
                             symbolicSampleSize = 0,
                             numSamples = nSamples,
                             numInputs = 0,
