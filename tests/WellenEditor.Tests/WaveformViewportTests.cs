@@ -100,4 +100,56 @@ public sealed class WaveformViewportTests
             Assert.Equal(0, view.CursorSample);
         });
     }
+
+    [Fact]
+    public void RestoreLastSelectionAndZoomToSelectionAndPreviousZoomWork()
+    {
+        using var control = new AudioControlThread();
+        control.Invoke(() =>
+        {
+            var view = new WaveformView();
+            view.SetAudio(new float[1000], 1, 100);
+            Assert.Equal((0, 1000), view.Viewport);
+
+            view.SetSelection(200, 500);
+            Assert.Equal(new Selection(200, 500), view.GetSelection());
+
+            // Clear selection by setting cursor, then restore last non-empty selection
+            view.SetCursor(100);
+            Assert.Null(view.GetSelection());
+            Assert.True(view.RestoreLastSelection());
+            Assert.Equal(new Selection(200, 500), view.GetSelection());
+
+            // Zoom to selection and restore previous zoom
+            Assert.True(view.ZoomToSelection());
+            Assert.Equal((200, 300), view.Viewport);
+            Assert.True(view.RestorePreviousZoom());
+            Assert.Equal((0, 1000), view.Viewport);
+        });
+    }
+
+    [Fact]
+    public void AudioDocumentSplitAtCreatesTwoIndependentPartsWithoutMutatingOriginal()
+    {
+        var samples = Enumerable.Range(0, 100).Select(i => (float)i).ToArray();
+        using var doc = AudioDocument.FromSamples(samples, 1, 48000, "MasterClip");
+        var (left, right) = doc.SplitAt(40);
+        try
+        {
+            Assert.Equal(100, doc.FrameCount);
+            Assert.Equal(40, left.FrameCount);
+            Assert.Equal(60, right.FrameCount);
+            Assert.Equal("MasterClip (Teil 1)", left.DisplayName);
+            Assert.Equal("MasterClip (Teil 2)", right.DisplayName);
+            Assert.Equal(0f, left.Samples[0]);
+            Assert.Equal(39f, left.Samples[39]);
+            Assert.Equal(40f, right.Samples[0]);
+            Assert.Equal(99f, right.Samples[59]);
+        }
+        finally
+        {
+            left.Dispose();
+            right.Dispose();
+        }
+    }
 }

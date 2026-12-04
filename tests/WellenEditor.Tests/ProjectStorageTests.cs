@@ -94,4 +94,38 @@ public sealed class ProjectStorageTests
         }
         finally { Directory.Delete(directory, true); }
     }
+
+    [Fact]
+    public async Task ProjectMarkersPersistAcrossSaveAndLoadAndSupportNavigation()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"wb-markers-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var sourcePath = Path.Combine(directory, "beat.wav");
+        var projectPath = Path.Combine(directory, "markers.wbproj");
+        try
+        {
+            using (var writer = new WaveFileWriter(sourcePath, WaveFormat.CreateIeeeFloatWaveFormat(44100, 1)))
+                writer.WriteSamples(new float[4410], 0, 4410);
+            using var source = AudioDocument.Load(sourcePath);
+            var project = new MultitrackProject();
+            project.Add(source);
+            project.AddMarker("Intro", 0);
+            project.AddMarker("Chorus", 2205);
+            project.AddMarker("Outro", 4000);
+
+            Assert.Equal("Chorus", project.NextMarker(100)?.Name);
+            Assert.Equal("Intro", project.PreviousMarker(1000)?.Name);
+
+            await ProjectStorage.SaveAsync(projectPath, project, ProjectSaveMode.Portable, CancellationToken.None);
+            var loaded = await ProjectStorage.LoadReferenceAsync(projectPath, CancellationToken.None);
+            try
+            {
+                Assert.Equal(3, loaded.Project.Markers.Count);
+                Assert.Equal(new[] { ("Intro", 0L), ("Chorus", 2205L), ("Outro", 4000L) },
+                    loaded.Project.Markers.Select(m => (m.Name, m.Frame)).ToArray());
+            }
+            finally { foreach (var doc in loaded.Documents) doc.Dispose(); }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
 }

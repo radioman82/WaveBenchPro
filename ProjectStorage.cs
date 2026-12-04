@@ -128,7 +128,8 @@ internal static class ProjectStorage
             var manifest = new ProjectFileFormat.Manifest(ProjectFileFormat.Version, Path.GetFileNameWithoutExtension(fullPath), snapshot.SampleRate, snapshot.Bpm,
                 sources.ToArray(), tracks, View: ToManifestView(snapshot), ProjectId: snapshot.Id, Portable: mode == ProjectSaveMode.Portable,
                 MasterEffects: snapshot.MasterEffects.Select(ToManifestEffect).ToArray(),
-                MasterEffectsBypassed: snapshot.MasterEffectsBypassed);
+                MasterEffectsBypassed: snapshot.MasterEffectsBypassed,
+                Markers: snapshot.Markers.Select(m => new ProjectFileFormat.Marker(m.Id, m.Name, m.Frame)).ToArray());
             var bytes = ProjectFileFormat.Serialize(manifest);
             temporary = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
             await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough))
@@ -244,6 +245,10 @@ internal static class ProjectStorage
             }
             project.MasterEffectsBypassed = manifest.MasterEffectsBypassed;
             project.SetMasterEffects((manifest.MasterEffects ?? Array.Empty<ProjectFileFormat.Effect>()).Select(effect => FromManifestEffect(effect, catalog, warnings)));
+            ProjectFileFormat.ValidateMarkers(manifest.Markers);
+            if (manifest.Markers is not null)
+                foreach (var m in manifest.Markers.OrderBy(x => x.Frame))
+                    project.AddMarker(m.Name, m.Frame);
             return new(project, documents.Values.ToArray(), warnings, relinked, manifest.Portable, manifest.ProjectId is null);
         }
         catch { foreach (var document in documents.Values) document.Dispose(); throw; }

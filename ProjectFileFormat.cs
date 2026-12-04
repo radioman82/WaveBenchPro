@@ -22,7 +22,10 @@ internal static class ProjectFileFormat
     internal sealed record Manifest(int FormatVersion, string Name, int SampleRate, double Bpm,
         Source[] Sources, Track[] Tracks, int BeatsPerBar = 4, int BeatUnit = 4, View? View = null,
         Guid? ProjectId = null, bool Portable = false,
-        Effect[]? MasterEffects = null, bool MasterEffectsBypassed = false);
+        Effect[]? MasterEffects = null, bool MasterEffectsBypassed = false,
+        Marker[]? Markers = null);
+
+    internal sealed record Marker(Guid Id, string Name, long Frame);
 
     /// <summary>Persistierte UI-Zustände des Produkts: Loop-Bereich, Auswahl, Cursor, Zoom und Viewport.</summary>
     internal sealed record View(
@@ -162,5 +165,15 @@ internal static class ProjectFileFormat
             throw new InvalidDataException("MIDI-Notendaten sind zu groß.");
         if (track.InstrumentBpm is { } bpm && (!double.IsFinite(bpm) || bpm is < 30 or > 300))
             throw new InvalidDataException("Ungültige Instrumenten-BPM.");
+    }
+
+    internal static void ValidateMarkers(Marker[]? markers)
+    {
+        if (markers is null) return;
+        foreach (var marker in markers)
+        {
+            if (marker is null || marker.Id == Guid.Empty || string.IsNullOrWhiteSpace(marker.Name) || marker.Name.Length > 256 || marker.Frame < 0)
+                throw new InvalidDataException("Ungültiger Projekt-Marker.");
+        }
     }
 }

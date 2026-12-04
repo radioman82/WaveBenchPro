@@ -455,6 +455,20 @@ public sealed class AudioDocument : IDisposable
         ClearSnapshots(redoHistory);
     }
 
+    public List<ProjectMarker> Markers { get; } = new();
+
+    public (AudioDocument Left, AudioDocument Right) SplitAt(int frame)
+    {
+        if (frame <= 0 || frame >= FrameCount)
+            throw new ArgumentOutOfRangeException(nameof(frame), "Teilungsposition muss innerhalb der Datei liegen.");
+        var leftData = Extract(new Selection(0, frame));
+        var rightData = Extract(new Selection(frame, FrameCount));
+        var baseName = DisplayName;
+        var left = FromSamples(leftData.Samples, leftData.Channels, leftData.SampleRate, $"{baseName} (Teil 1)");
+        var right = FromSamples(rightData.Samples, rightData.Channels, rightData.SampleRate, $"{baseName} (Teil 2)");
+        return (left, right);
+    }
+
     public AudioSelectionData Extract(Selection selection)
     {
         var length = selection.Length * Channels;

@@ -1172,6 +1172,7 @@ public partial class MainWindow : Window
             Waveform.SetAudio(documentToActivate.Samples, documentToActivate.Channels, documentToActivate.SampleRate);
         Waveform.SetPeakCache(documentToActivate.PeakCache);
         Waveform.SetSpectrogram(documentToActivate.Spectrogram);
+        Waveform.SetMarkers(documentToActivate.Markers);
         Waveform.ShowAll();
         if (SpectrogramMenuItem.IsChecked) documentToActivate.RequestSpectrogram();
         RefreshDocumentTabs();
@@ -1256,6 +1257,47 @@ public partial class MainWindow : Window
         LoopButton.IsChecked = true;
         HintText.Content = "Neue Datei aus Auswahl – Endlosschleife ist aktiv.";
         HintText.Content = $"{newDocument.DisplayName} aus Auswahl erstellt: {selection.Length:N0} Samples.";
+    }
+
+    private void SplitAtCursor_Click(object sender, RoutedEventArgs e)
+    {
+        if (document is null) return;
+        var frame = Waveform.CursorSample;
+        if (frame <= 0 || frame >= document.FrameCount)
+        {
+            MessageBox.Show(this, "Bitte den Cursor innerhalb der Audiodatei positionieren.", "Am Cursor teilen", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        StopPlayback();
+        var (left, right) = document.SplitAt(frame);
+        left.MarkModified();
+        right.MarkModified();
+        openDocuments.Add(left);
+        openDocuments.Add(right);
+        ActivateDocument(left);
+        HintText.Content = $"Datei an Sample {frame:N0} in '{left.DisplayName}' und '{right.DisplayName}' geteilt.";
+    }
+
+    private void KeepSelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (document is null || Waveform.GetSelection() is not Selection selection || selection.Length <= 0)
+        {
+            MessageBox.Show(this, "Bitte zuerst einen Bereich in der Wellenform markieren.", "Auf Auswahl kürzen", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        StopPlayback();
+        document.Keep(selection);
+        RefreshAfterEdit();
+        Waveform.ShowAll();
+        HintText.Content = $"Auf Auswahl gekürzt ({selection.Length:N0} Samples).";
+    }
+
+    private void RestoreLastSelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (Waveform.RestoreLastSelection())
+            HintText.Content = "Letzte Auswahl wiederhergestellt.";
+        else
+            HintText.Content = "Keine frühere Auswahl zum Wiederherstellen vorhanden.";
     }
 
     private async void CloseDocument_Click(object sender, RoutedEventArgs e)
@@ -1991,6 +2033,141 @@ public partial class MainWindow : Window
     private void ResetHorizontalZoom_Click(object sender, RoutedEventArgs e) { if (MultitrackPanel.Visibility == Visibility.Visible) Sequencer.ResetHorizontalZoom(); else Waveform.ResetHorizontalZoom(); }
     private void ResetVerticalZoom_Click(object sender, RoutedEventArgs e) { if (MultitrackPanel.Visibility == Visibility.Visible) Sequencer.ResetVerticalZoom(); else Waveform.ResetVerticalZoom(); }
     private void ShowAll_Click(object sender, RoutedEventArgs e) { if (MultitrackPanel.Visibility == Visibility.Visible) Sequencer.ZoomToFit(); else Waveform.ShowAll(); }
+    private void ZoomToSelection_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible) return;
+        if (Waveform.ZoomToSelection()) HintText.Content = "Auf Auswahl gezoomt.";
+        else HintText.Content = "Bitte zuerst einen Bereich markieren.";
+    }
+    private void RestorePreviousZoom_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible) return;
+        if (Waveform.RestorePreviousZoom()) HintText.Content = "Vorheriger Zoom wiederhergestellt.";
+        else HintText.Content = "Kein vorheriger Zoom im Verlauf.";
+    }
+
+    private void AddMarker_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            var frame = (long)Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate);
+            var name = PromptMarkerName($"Marker {multitrack.Markers.Count + 1}");
+            if (name is null) return;
+            multitrack.AddMarker(name, frame);
+            multitrackDirty = true;
+            Sequencer.SetProject(multitrack);
+            HintText.Content = $"Marker '{name}' bei {FormatTime(TimeSpan.FromSeconds(Sequencer.PositionSeconds))} gesetzt.";
+            return;
+        }
+        if (document is null) return;
+        var docFrame = Waveform.CursorSample;
+        var docName = PromptMarkerName($"Marker {document.Markers.Count + 1}");
+        if (docName is null) return;
+        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), docName, docFrame));
+        document.Markers.Sort((a, b) => a.Frame.CompareTo(b.Frame));
+        Waveform.SetMarkers(document.Markers);
+        HintText.Content = $"Marker '{docName}' bei Sample {docFrame:N0} gesetzt.";
+    }
+
+    private void NextMarker_Click(object sender, RoutedEventArgs e) => JumpToMarker(next: true);
+    private void PreviousMarker_Click(object sender, RoutedEventArgs e) => JumpToMarker(next: false);
+
+    private void JumpToMarker(bool next)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            var cur = (long)Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate);
+            var target = next ? multitrack.NextMarker(cur) : multitrack.PreviousMarker(cur);
+            if (target is null) { HintText.Content = next ? "Kein weiterer Marker." : "Kein vorheriger Marker."; return; }
+            Sequencer.PositionSeconds = target.Frame / (double)multitrack.SampleRate;
+            HintText.Content = $"Marker: {target.Name}";
+            return;
+        }
+        if (document is null) return;
+        var docCur = Waveform.CursorSample;
+        var docTarget = next
+            ? document.Markers.FirstOrDefault(m => m.Frame > docCur)
+            : document.Markers.LastOrDefault(m => m.Frame < docCur);
+        if (docTarget is null) { HintText.Content = next ? "Kein weiterer Marker." : "Kein vorheriger Marker."; return; }
+        Waveform.SetCursor((int)Math.Clamp(docTarget.Frame, 0, document.FrameCount));
+        HintText.Content = $"Marker: {docTarget.Name}";
+    }
+
+    private void RemoveMarkerAtCursor_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            var cur = (long)Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate);
+            var nearest = multitrack.Markers.OrderBy(m => Math.Abs(m.Frame - cur)).FirstOrDefault();
+            if (nearest is null || Math.Abs(nearest.Frame - cur) > multitrack.SampleRate / 2)
+            {
+                HintText.Content = "Kein Marker am Cursor gefunden.";
+                return;
+            }
+            multitrack.RemoveMarker(nearest.Id);
+            multitrackDirty = true;
+            Sequencer.SetProject(multitrack);
+            HintText.Content = $"Marker '{nearest.Name}' entfernt.";
+            return;
+        }
+        if (document is null) return;
+        var docCur = Waveform.CursorSample;
+        var docNearest = document.Markers.OrderBy(m => Math.Abs(m.Frame - docCur)).FirstOrDefault();
+        if (docNearest is null || Math.Abs(docNearest.Frame - docCur) > document.SampleRate / 2)
+        {
+            HintText.Content = "Kein Marker am Cursor gefunden.";
+            return;
+        }
+        document.Markers.Remove(docNearest);
+        Waveform.SetMarkers(document.Markers);
+        HintText.Content = $"Marker '{docNearest.Name}' entfernt.";
+    }
+
+    private void ClearMarkers_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            multitrack.ClearMarkers();
+            multitrackDirty = true;
+            Sequencer.SetProject(multitrack);
+            HintText.Content = "Alle Projekt-Marker gelöscht.";
+            return;
+        }
+        if (document is null) return;
+        document.Markers.Clear();
+        Waveform.SetMarkers(document.Markers);
+        HintText.Content = "Alle Marker gelöscht.";
+    }
+
+    private string? PromptMarkerName(string defaultName)
+    {
+        var dialog = new Window
+        {
+            Title = "Marker setzen",
+            Width = 340,
+            Height = 145,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+            Foreground = Brushes.White
+        };
+        var panel = new StackPanel { Margin = new Thickness(12) };
+        panel.Children.Add(new TextBlock { Text = "Marker-Bezeichnung:", Margin = new Thickness(0, 0, 0, 6) });
+        var box = new TextBox { Text = defaultName, Margin = new Thickness(0, 0, 0, 10) };
+        box.SelectAll();
+        panel.Children.Add(box);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var ok = new Button { Content = "OK", Width = 75, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        ok.Click += (_, _) => { dialog.DialogResult = true; dialog.Close(); };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        panel.Children.Add(buttons);
+        dialog.Content = panel;
+        box.Focus();
+        return dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(box.Text) ? box.Text.Trim() : null;
+    }
 
     private void Normalize_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Normalize, "Normalisierung abgeschlossen."); }
     private void FadeIn_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.FadeIn, "Einblenden angewendet."); }
@@ -2765,6 +2942,13 @@ public partial class MainWindow : Window
         if (key == System.Windows.Input.Key.Space || key == System.Windows.Input.Key.Tab)
         {
             Play_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
+        if (key == System.Windows.Input.Key.F2)
+        {
+            JumpToMarker(next: !modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift));
             e.Handled = true;
             return;
         }

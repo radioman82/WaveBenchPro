@@ -9,6 +9,7 @@ public sealed class MultitrackProject
     private const long MaxMixdownBytes = 256L * 1024 * 1024;
     private readonly List<MultitrackTrack> tracks = new();
     private readonly List<TrackEffectSlot> masterEffects = new();
+    private readonly List<ProjectMarker> markers = new();
     private readonly Dictionary<AudioDocument, Guid> sourceIds = new();
     private int nextTrackNumber = 1;
 
@@ -18,6 +19,19 @@ public sealed class MultitrackProject
     public string Name { get; internal set; } = "Unbenanntes Projekt";
 
     public IReadOnlyList<MultitrackTrack> Tracks => tracks;
+    public IReadOnlyList<ProjectMarker> Markers => markers;
+    public ProjectMarker AddMarker(string name, long frame)
+    {
+        var cleanName = string.IsNullOrWhiteSpace(name) ? $"Marker {markers.Count + 1}" : name.Trim();
+        var marker = new ProjectMarker(Guid.NewGuid(), cleanName, Math.Max(0, frame));
+        markers.Add(marker);
+        markers.Sort((a, b) => a.Frame.CompareTo(b.Frame));
+        return marker;
+    }
+    public bool RemoveMarker(Guid id) => markers.RemoveAll(m => m.Id == id) > 0;
+    public void ClearMarkers() => markers.Clear();
+    public ProjectMarker? NextMarker(long afterFrame) => markers.FirstOrDefault(m => m.Frame > afterFrame);
+    public ProjectMarker? PreviousMarker(long beforeFrame) => markers.LastOrDefault(m => m.Frame < beforeFrame);
     internal TrackEffectSlot[] MasterEffects => masterEffects.ToArray();
     public bool MasterEffectsBypassed { get; set; }
     internal void SetMasterEffects(IEnumerable<TrackEffectSlot> effects)
@@ -153,6 +167,7 @@ public sealed class MultitrackProject
                 target.Clips[^1].DurationScale = clip.DurationScale;
             }
         }
+        copy.markers.AddRange(markers);
         return copy;
     }
 
@@ -180,6 +195,8 @@ public sealed class MultitrackProject
         return result;
     }
 }
+
+public sealed record ProjectMarker(Guid Id, string Name, long Frame);
 
 public sealed class MultitrackTrack
 {

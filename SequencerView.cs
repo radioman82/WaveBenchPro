@@ -626,6 +626,30 @@ public sealed class SequencerView : UserControl
                         owner.ProjectChanged?.Invoke();
                     };
                     menu.Items.Add(itemDup4);
+
+                    var splitFrameProj = (long)Math.Round(owner.PositionSeconds * project.SampleRate);
+                    var clipStartProj = clipForDup.StartFrame;
+                    var clipLenProj = (long)Math.Round(clipForDup.Source.FrameCount * clipForDup.DurationScale * project.SampleRate / clipForDup.Source.SampleRate);
+                    var itemSplitClip = new MenuItem
+                    {
+                        Header = "✂️ Clip am Cursor teilen",
+                        IsEnabled = splitFrameProj > clipStartProj && splitFrameProj < clipStartProj + clipLenProj
+                    };
+                    itemSplitClip.Click += (_, _) =>
+                    {
+                        var relSec = (splitFrameProj - clipStartProj) / (double)project.SampleRate;
+                        var sourceSplit = (int)Math.Round(relSec / Math.Max(0.01, clipForDup.DurationScale) * clipForDup.Source.SampleRate);
+                        if (sourceSplit <= 0 || sourceSplit >= clipForDup.Source.FrameCount) return;
+                        var (leftDoc, rightDoc) = clipForDup.Source.SplitAt(sourceSplit);
+                        targetTrackForDup.Clips.Remove(clipForDup);
+                        targetTrackForDup.SetClip(leftDoc, clipStartProj);
+                        targetTrackForDup.Clips[^1].DurationScale = clipForDup.DurationScale;
+                        targetTrackForDup.SetClip(rightDoc, splitFrameProj);
+                        targetTrackForDup.Clips[^1].DurationScale = clipForDup.DurationScale;
+                        owner.SetProject(project);
+                        owner.ProjectChanged?.Invoke();
+                    };
+                    menu.Items.Add(itemSplitClip);
                     menu.Items.Add(new Separator());
                 }
 
@@ -836,6 +860,21 @@ public sealed class SequencerView : UserControl
             }
             for (var y = top + 62; y < ActualHeight; y += 62)
                 dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(47, 61, 71)), .8), new Point(0, y), new Point(ActualWidth, y));
+            if (project.Markers.Count > 0)
+            {
+                var markerPen = new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1.1) { DashStyle = DashStyles.Dash };
+                markerPen.Freeze();
+                var tagBrush = new SolidColorBrush(Color.FromRgb(15, 118, 110));
+                tagBrush.Freeze();
+                foreach (var marker in project.Markers)
+                {
+                    var mx = X(marker.Frame);
+                    if (mx < 0 || mx > ActualWidth) continue;
+                    dc.DrawLine(markerPen, new Point(mx, 27), new Point(mx, ActualHeight));
+                    dc.DrawRoundedRectangle(tagBrush, null, new Rect(mx + 1, 2, 76, 16), 2, 2);
+                    Text(dc, marker.Name, mx + 5, 3, Brushes.White, 9);
+                }
+            }
         }
 
         private static void DuplicateClip(MultitrackTrack track, MultitrackClip clip, int additionalCopies, int sampleRate)

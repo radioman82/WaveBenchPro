@@ -17,6 +17,9 @@ public sealed class WaveformView : FrameworkElement
     private int? dragStart;
     private int? selectionStart;
     private int? selectionEnd;
+    private Selection? lastNonEmptySelection;
+    private readonly Stack<(int ViewportStart, int ViewportFrames, double VerticalZoom)> zoomHistory = new();
+    private IReadOnlyList<ProjectMarker> markers = Array.Empty<ProjectMarker>();
     private int? hoverFrame;
     private DrawingGroup? cachedBaseDrawing;
     private System.Windows.Media.Imaging.RenderTargetBitmap? cachedBaseBitmap;
@@ -188,8 +191,31 @@ public sealed class WaveformView : FrameworkElement
         return end > start ? new Selection(start, end) : null;
     }
 
+    private void RememberSelection()
+    {
+        if (GetSelection() is { } sel)
+            lastNonEmptySelection = sel;
+    }
+
+    public bool RestoreLastSelection()
+    {
+        if (lastNonEmptySelection is not { } sel || FrameCount == 0) return false;
+        var start = Math.Clamp(sel.StartSample, 0, FrameCount);
+        var end = Math.Clamp(sel.EndSample, 0, FrameCount);
+        if (end <= start) return false;
+        SetSelection(start, end);
+        return true;
+    }
+
+    public void SetMarkers(IReadOnlyList<ProjectMarker> value)
+    {
+        markers = value ?? Array.Empty<ProjectMarker>();
+        InvalidateBaseDrawing();
+    }
+
     public void SetCursor(int frame, bool notifySelectionChanged = true)
     {
+        RememberSelection();
         var cursor = Math.Clamp(frame, 0, FrameCount);
         selectionStart = cursor;
         selectionEnd = cursor;
@@ -224,6 +250,7 @@ public sealed class WaveformView : FrameworkElement
         }
         else
         {
+            RememberSelection();
             var target = Math.Clamp(CursorSample + deltaFrames, 0, FrameCount);
             selectionStart = target;
             selectionEnd = target;
@@ -251,23 +278,57 @@ public sealed class WaveformView : FrameworkElement
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private void PushZoomHistory()
+    {
+        if (FrameCount <= 0) return;
+        var state = (viewportStart, Math.Max(1, viewportFrames), verticalZoom);
+        if (zoomHistory.Count == 0 || zoomHistory.Peek() != state)
+            zoomHistory.Push(state);
+    }
+
+    public bool ZoomToSelection()
+    {
+        if (FrameCount == 0 || GetSelection() is not { } sel) return false;
+        PushZoomHistory();
+        viewportStart = Math.Clamp(sel.StartSample, 0, Math.Max(0, FrameCount - 1));
+        viewportFrames = Math.Clamp(sel.Length, 1, FrameCount - viewportStart);
+        InvalidateBaseDrawing();
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    public bool RestorePreviousZoom()
+    {
+        if (zoomHistory.Count == 0 || FrameCount == 0) return false;
+        var (start, frames, vZoom) = zoomHistory.Pop();
+        viewportFrames = Math.Clamp(frames, 1, FrameCount);
+        viewportStart = Math.Clamp(start, 0, Math.Max(0, FrameCount - viewportFrames));
+        verticalZoom = Math.Clamp(vZoom, 0.25, 16);
+        InvalidateBaseDrawing();
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     public void ZoomIn() => Zoom(0.75);
     public void ZoomOut() => Zoom(1.33);
     public void ZoomVerticalIn() => ZoomVertical(1.45);
     public void ZoomVerticalOut() => ZoomVertical(1 / 1.45);
     public void ResetHorizontalZoom()
     {
+        PushZoomHistory();
         viewportStart = 0;
         viewportFrames = FrameCount;
         InvalidateBaseDrawing();
     }
     public void ResetVerticalZoom()
     {
+        PushZoomHistory();
         verticalZoom = 1;
         InvalidateBaseDrawing();
     }
     public void ShowAll()
     {
+        PushZoomHistory();
         viewportStart = 0;
         viewportFrames = FrameCount;
         verticalZoom = 1;
@@ -359,6 +420,7 @@ public sealed class WaveformView : FrameworkElement
                 else
                     DrawWaveform(context, plot);
                 DrawGrid(context, plot);
+                DrawMarkers(context, plot);
             }
         }
         drawing.Freeze();
@@ -390,6 +452,7 @@ public sealed class WaveformView : FrameworkElement
         }
         Focus();
         CaptureMouse();
+        RememberSelection();
         dragStart = FrameAt(pos.X);
         selectionStart = dragStart;
         selectionEnd = dragStart;
@@ -491,6 +554,7 @@ public sealed class WaveformView : FrameworkElement
     private void Zoom(double factor)
     {
         if (FrameCount == 0) return;
+        PushZoomHistory();
         var anchor = GetSelection() is { } sel
             ? (sel.StartSample + sel.EndSample) / 2
             : (selectionStart ?? (viewportStart + viewportFrames / 2));
@@ -516,6 +580,27 @@ public sealed class WaveformView : FrameworkElement
         baseDrawingInvalid = true;
         lastDrawnCursorX = double.NaN;
         InvalidateVisual();
+    }
+
+    private void DrawMarkers(DrawingContext context, Rect plot)
+    {
+        if (markers.Count == 0 || FrameCount == 0) return;
+        var markerPen = new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1.2) { DashStyle = DashStyles.Dash };
+        markerPen.Freeze();
+        var tagBrush = new SolidColorBrush(Color.FromRgb(15, 118, 110));
+        tagBrush.Freeze();
+        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var typeface = new Typeface("Segoe UI");
+        foreach (var marker in markers)
+        {
+            if (marker.Frame < viewportStart || marker.Frame > (long)viewportStart + viewportFrames) continue;
+            var x = XAt(marker.Frame, plot);
+            context.DrawLine(markerPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
+            var text = new FormattedText(marker.Name, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, Brushes.White, dpi);
+            var tagRect = new Rect(x + 2, plot.Top + 2, Math.Min(120, text.Width + 8), text.Height + 2);
+            context.DrawRoundedRectangle(tagBrush, null, tagRect, 2, 2);
+            context.DrawText(text, new Point(x + 6, plot.Top + 3));
+        }
     }
 
     private void DrawGrid(DrawingContext context, Rect bounds)
