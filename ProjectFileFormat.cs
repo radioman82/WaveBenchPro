@@ -21,7 +21,8 @@ internal static class ProjectFileFormat
 
     internal sealed record Manifest(int FormatVersion, string Name, int SampleRate, double Bpm,
         Source[] Sources, Track[] Tracks, int BeatsPerBar = 4, int BeatUnit = 4, View? View = null,
-        Guid? ProjectId = null, bool Portable = false);
+        Guid? ProjectId = null, bool Portable = false,
+        Effect[]? MasterEffects = null, bool MasterEffectsBypassed = false);
 
     /// <summary>Persistierte UI-Zustände des Produkts: Loop-Bereich, Auswahl, Cursor, Zoom und Viewport.</summary>
     internal sealed record View(
@@ -32,7 +33,7 @@ internal static class ProjectFileFormat
     internal sealed record Track(Guid Id, string Name, double Gain, double Pan, bool Muted, bool Solo,
         Clip[] Clips, Effect[]? Effects = null,
         Vst? Instrument = null, string? InstrumentStateBase64 = null, string? InstrumentPattern = null,
-        string? InstrumentCustomNotes = null, double? InstrumentBpm = null);
+        string? InstrumentCustomNotes = null, double? InstrumentBpm = null, bool EffectsBypassed = false);
     internal sealed record Clip(Guid Id, Guid SourceId, long StartFrame, double DurationScale,
         long SourceOffsetFrames = 0, long? SourceLengthFrames = null);
     internal sealed record Effect(Guid Id, string Kind, bool Enabled, Settings Settings,
@@ -111,6 +112,8 @@ internal static class ProjectFileFormat
             foreach (var effect in track.Effects ?? Array.Empty<Effect>()) ValidateEffect(effect, ids);
             ValidateTrackInstrument(track);
         }
+        if (value.MasterEffects is { Length: > 128 }) throw new InvalidDataException("Zu viele Master-Effekte.");
+        foreach (var effect in value.MasterEffects ?? Array.Empty<Effect>()) ValidateEffect(effect, ids);
         if (value.ProjectId == Guid.Empty) throw new InvalidDataException("Ungültige Projektidentität.");
         if (value.View is { } view) ValidateView(view);
     }

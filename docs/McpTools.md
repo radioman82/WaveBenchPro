@@ -35,3 +35,4 @@ WaveBench Pro exposes **23** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe 
 - `audition_instrument_presets` — Offline sound probe across VST3 instrument `ProgramChange` indices and `.vstpreset` files with objective audio role classification (bass, lead/brass, pad, pluck, drums, silent) and ProgramChange effectiveness detection.
 - `list_vst_effects` — Lists scanned VST3 effects with `SubCategories` role hints and discovered `.vstpreset` files.
 - `audition_effect` — Sends a short dry probe signal offline through a VST3 effect (and optional `.vstpreset`) and classifies its audible impact (reverb/delay tail, dynamics, EQ/filter, modulation/widener, saturation).
+- `set_master_effects` — Configures the project master bus effect chain (native and/or VST3 effects) and optional global chain bypass.

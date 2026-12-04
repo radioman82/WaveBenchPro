@@ -16,6 +16,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
     private VstCacheLease? cacheLease;
     private readonly float[] trackBuffer;
     private readonly float[] sourceBuffer;
+    private readonly TrackEffectProcessor masterEffects;
     private readonly long processingEnd;
     private long position;
     public long FrameCount { get; }
@@ -30,6 +31,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
         SampleRate = project.SampleRate;
         trackBuffer = new float[checked(blockFrames * 2)];
         sourceBuffer = new float[checked(blockFrames * 2)];
+        masterEffects = new TrackEffectProcessor(project.EffectiveMasterEffects.Where(e => e.Vst is null), SampleRate);
         var solo = project.Tracks.Any(t => t.Solo && t.HasClip);
         var audible = project.Tracks.Where(t => t.HasClip && !t.Muted && (!solo || t.Solo)).ToArray();
         if (audible.Length == 0) throw new InvalidOperationException("Keine hörbare Spur vorhanden.");
@@ -37,7 +39,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
             if (clip.StartFrame < 0 || !double.IsFinite(clip.DurationScale) || clip.DurationScale <= 0)
                 throw new NotSupportedException("Blockweiser Mixdown benötigt eine gültige Clipposition und Clipdauer.");
         FrameCount = audible.Max(t => t.EndFrame);
-        var vstTracks = audible.Where(t => t.Effects.Any(f => f.Enabled && f.Vst is not null)).ToArray();
+        var vstTracks = audible.Where(t => t.EffectiveEffects.Any(f => f.Enabled && f.Vst is not null)).ToArray();
         var vstFrames = vstTracks.Aggregate(0L, (total, track) => checked(total + track.EndFrame));
         if (vstFrames > 16L * 1024 * 1024 * 1024 / 8)
             throw new NotSupportedException("Die VST-Zwischendateien überschreiten das Limit von 16 GiB.");
@@ -45,7 +47,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
             throw new NotSupportedException("Eine VST-Spur überschreitet das RIFF-WAV-Limit.");
         long preparedVstFrames = 0;
         processingEnd = project.Tracks.Where(t => t.HasClip).Max(track =>
-            track.Effects.Any(effect => effect.Enabled && effect.Vst is not null)
+            track.EffectiveEffects.Any(effect => effect.Enabled && effect.Vst is not null)
                 ? track.EndFrame
                 : track.Clips.Max(clip =>
                 {
@@ -58,7 +60,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
             foreach (var track in audible)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var effects = track.Effects.Select(effect => effect with { VstState = effect.VstState?.ToArray() }).ToArray();
+                var effects = track.EffectiveEffects.Select(effect => effect with { VstState = effect.VstState?.ToArray() }).ToArray();
                 var clips = new List<Clip>();
                 foreach (var clip in track.Clips)
                 {
@@ -147,6 +149,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                 output[i + 1] += trackBuffer[i + 1] * track.Right;
             }
         }
+        masterEffects.Process(output.AsSpan(0, processCount * 2));
         position += count;
         return count;
     }
@@ -179,13 +182,16 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
         // RIFF 32-bit size, including the header written by WaveFileWriter.
         if (audible.Max(t => t.EndFrame) > (uint.MaxValue - 1024L) / 8)
             throw new NotSupportedException("Der Mixdown überschreitet das RIFF-WAV-Limit; RF64 wird noch nicht unterstützt.");
-        var hasVst = audible.Any(t => t.Effects.Any(f => f.Enabled && f.Vst is not null));
+        var hasVst = audible.Any(t => t.EffectiveEffects.Any(f => f.Enabled && f.Vst is not null));
+        var masterVst = project.EffectiveMasterEffects.Where(f => f.Enabled && f.Vst is not null).ToArray();
         var renderer = new BlockMixdownRenderer(project, cancellationToken: cancellationToken, vstFactory: vstFactory, progress: progress, cacheDirectory: cacheDirectory);
         var temp = Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.tmp");
+        var preMasterTemp = masterVst.Length > 0 ? Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.premaster.{Guid.NewGuid():N}.tmp") : null;
+        var writePath = preMasterTemp ?? temp;
         Exception? primaryError = null;
         try
         {
-            using (var stream = openOutput is null ? new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None) : openOutput(temp))
+            using (var stream = openOutput is null ? new FileStream(writePath, FileMode.CreateNew, FileAccess.Write, FileShare.None) : openOutput(writePath))
             using (var writer = new WaveFileWriter(stream, WaveFormat.CreateIeeeFloatWaveFormat(renderer.SampleRate, 2)))
             {
                 var block = new float[renderer.BlockFrames * 2];
@@ -205,6 +211,11 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                 }
             }
             cancellationToken.ThrowIfCancellationRequested();
+            if (preMasterTemp is not null)
+            {
+                using var preMasterSource = new WavFileAudioSource(preMasterTemp);
+                BlockVstTrackRenderer.Render(temp, new[] { new BlockVstTrackRenderer.Clip(preMasterSource, 0) }, masterVst, renderer.FrameCount, renderer.SampleRate, cancellationToken, vstFactory);
+            }
             PublishWave(temp, target, targetExisted, sourcePaths);
         }
         catch (Exception exception) { primaryError = exception; throw; }
@@ -224,6 +235,8 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                 (cleanupErrors ??= new()).Add(cleanupError);
                 details.Add($"Temporäre Datei blieb erhalten: {temp}; {cleanupError.Message}");
             }
+            try { if (preMasterTemp is not null && File.Exists(preMasterTemp)) (deleteTemp ?? File.Delete)(preMasterTemp); }
+            catch { }
             if (cleanupErrors is not null)
             {
                 if (primaryError is null) throw new IOException(string.Join(" ", details), new AggregateException(cleanupErrors));

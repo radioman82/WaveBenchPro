@@ -533,6 +533,17 @@ namespace WaveBench.Mcp
                                 },
                                 required = new[] { "effect_name" }
                             }
+                        },
+                        new {
+                            name = "set_master_effects",
+                            description = "Setzt oder aktualisiert die Master-Effektkette (native Effekte und/oder VST3-Effekte) fuer die Summe des Projekts inkl. optionalem Ketten-Bypass.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    effects = new { type = "array", description = "Liste der Effekt-Slots (kind/settings oder vst_effect, enabled)" },
+                                    bypass_chain = new { type = "boolean", description = "Optionaler gemeinsamer Ketten-Bypass (individuelle enabled-Zustaende bleiben erhalten)" }
+                                }
+                            }
                         }
                     }
                 }
@@ -574,6 +585,7 @@ namespace WaveBench.Mcp
                     "audition_instrument_presets" => await ToolAuditionInstrumentPresets(call.Arguments),
                     "list_vst_effects" => ToolListVstEffects(call.Arguments),
                     "audition_effect" => await ToolAuditionEffect(call.Arguments),
+                    "set_master_effects" => ToolSetMasterEffects(call.Arguments),
                     _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
                 };
 
@@ -740,6 +752,34 @@ namespace WaveBench.Mcp
             var track = _currentProject!.Tracks.FirstOrDefault(t => t.Id == trackGuid)
                 ?? throw new KeyNotFoundException($"Spur {trackIdStr} nicht gefunden.");
 
+            var slots = ParseEffectSlots(effectsJson);
+            if (args.TryGetProperty("bypass_chain", out var bc) && bc.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                track.EffectsBypassed = bc.GetBoolean();
+            track.SetEffects(slots);
+
+            return McpContent(new { track_id = track.Id.ToString(), effect_count = slots.Count, bypass_chain = track.EffectsBypassed });
+        }
+
+        private object ToolSetMasterEffects(JsonElement args)
+        {
+            EnsureProject();
+            if (args.TryGetProperty("effects", out var effectsJson) && effectsJson.ValueKind == JsonValueKind.Array)
+            {
+                var slots = ParseEffectSlots(effectsJson);
+                _currentProject!.SetMasterEffects(slots);
+            }
+            if (args.TryGetProperty("bypass_chain", out var bc) && bc.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                _currentProject!.MasterEffectsBypassed = bc.GetBoolean();
+
+            return McpContent(new
+            {
+                master_effect_count = _currentProject!.MasterEffects.Length,
+                bypass_chain = _currentProject.MasterEffectsBypassed
+            });
+        }
+
+        private static List<TrackEffectSlot> ParseEffectSlots(JsonElement effectsJson)
+        {
             var slots = new List<TrackEffectSlot>();
             foreach (var eff in effectsJson.EnumerateArray())
             {
@@ -777,10 +817,7 @@ namespace WaveBench.Mcp
 
                 slots.Add(new TrackEffectSlot(Guid.NewGuid(), kind, settings, enabled));
             }
-
-            track.SetEffects(slots);
-
-            return McpContent(new { track_id = track.Id.ToString(), effect_count = slots.Count });
+            return slots;
         }
 
         private async Task<object> ToolSaveProject(JsonElement args)
@@ -799,6 +836,12 @@ namespace WaveBench.Mcp
         private async Task<object> ToolRenderMixdown(JsonElement args)
         {
             EnsureProject();
+            var mediaIssues = ProjectStorage.ValidateProjectMedia(_currentProject!);
+            if (mediaIssues.Count > 0)
+            {
+                var details = string.Join("; ", mediaIssues.Take(5).Select(i => $"Spur '{i.TrackName}' Clip {i.ClipIndex} ({i.ClipName}): {i.Reason}"));
+                throw new InvalidOperationException($"Export wegen Medienfehlern gestoppt: {details}");
+            }
 
             var outputPath = args.GetProperty("output_path").GetString() ?? throw new ArgumentException("output_path fehlt");
             var dir = Path.GetDirectoryName(outputPath);

@@ -101,7 +101,7 @@ namespace WaveBench.Mcp.Tests
                 "open_project", "update_track", "edit_clip", "checkpoint_project",
                 "analyze_audio", "import_midi", "export_midi",
                 "smart_edit_audio", "sample_factory_batch", "get_music_skill", "evaluate_mix_quality",
-                "audition_instrument_presets", "list_vst_effects", "audition_effect"
+                "audition_instrument_presets", "list_vst_effects", "audition_effect", "set_master_effects"
             }, names);
             foreach (var tool in tools.EnumerateArray())
             {
@@ -268,7 +268,7 @@ namespace WaveBench.Mcp.Tests
             using var server = new McpServer();
             using var listDoc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
             var tools = listDoc.RootElement.GetProperty("result").GetProperty("tools");
-            Assert.Equal(26, tools.GetArrayLength());
+            Assert.Equal(27, tools.GetArrayLength());
 
             var sample = Sample("loop.wav");
             await ToolAsync(server, "create_project", new { name = "P1To4", bpm = 122.0 });
@@ -399,6 +399,50 @@ namespace WaveBench.Mcp.Tests
 
             using var analyzeTrack = await ToolAsync(server, "analyze_audio", new { target = "track", track_index = 0 });
             Assert.False(IsError(analyzeTrack.RootElement));
+        }
+
+        [Fact]
+        public async Task MasterEffectsAndBypassChainAndMediaIntegrity_WorkInMcp()
+        {
+            using var server = new McpServer();
+            var sample = Sample("loop.wav");
+            var missingSample = Path.Combine(_directory, "missing_sample.wav");
+            File.Copy(sample, missingSample);
+
+            await ToolAsync(server, "create_project", new { name = "MasterFxTest", bpm = 120.0 });
+            using var trackDoc = await ToolAsync(server, "add_track", new { name = "Lead" });
+            using var trackPayload = Payload(trackDoc.RootElement);
+            var trackId = trackPayload.RootElement.GetProperty("track_id").GetString()!;
+            await ToolAsync(server, "add_clip", new { track_id = trackId, audio_path = missingSample, start_bar = 1.0 });
+
+            using var trackFx = await ToolAsync(server, "set_track_effects", new
+            {
+                track_id = trackId,
+                bypass_chain = true,
+                effects = new[] { new { kind = "gain", enabled = true, gain_db = -6.0 } }
+            });
+            Assert.False(IsError(trackFx.RootElement));
+            using var trackFxPayload = Payload(trackFx.RootElement);
+            Assert.True(trackFxPayload.RootElement.GetProperty("bypass_chain").GetBoolean());
+
+            using var masterFx = await ToolAsync(server, "set_master_effects", new
+            {
+                bypass_chain = false,
+                effects = new[] { new { kind = "limiter", enabled = true, threshold_db = -1.0 } }
+            });
+            Assert.False(IsError(masterFx.RootElement));
+            using var masterFxPayload = Payload(masterFx.RootElement);
+            Assert.False(masterFxPayload.RootElement.GetProperty("bypass_chain").GetBoolean());
+            Assert.Equal(1, masterFxPayload.RootElement.GetProperty("master_effect_count").GetInt32());
+
+            var outWav = Path.Combine(_directory, "master_out.wav");
+            using var okMix = await ToolAsync(server, "render_mixdown", new { output_path = outWav });
+            Assert.False(IsError(okMix.RootElement));
+            Assert.True(File.Exists(outWav));
+
+            File.Delete(missingSample);
+            using var badMix = await ToolAsync(server, "render_mixdown", new { output_path = outWav });
+            Assert.True(IsError(badMix.RootElement));
         }
     }
 }

@@ -13,8 +13,47 @@ internal static class ProjectStorage
     internal sealed record LoadedProject(MultitrackProject Project, IReadOnlyList<AudioDocument> Documents, IReadOnlyList<string> Warnings,
         bool Relinked = false, bool Portable = false, bool LegacyIdentity = false);
     internal sealed record SourceIssue(Guid Id, string Path, string Reason, long LengthBytes, string Sha256);
+    internal sealed record MediaIssue(string TrackName, int ClipIndex, string ClipName, string SourcePath, string Reason, bool LoadedInMemory);
     internal delegate Task<IReadOnlyDictionary<Guid, string>?> RelinkSources(IReadOnlyList<SourceIssue> issues, CancellationToken token);
     internal sealed record IoHooks(Action? BeforeManifestCommit = null, Action? BeforeSourceLoad = null);
+
+    internal static IReadOnlyList<MediaIssue> ValidateProjectMedia(MultitrackProject project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        var issues = new List<MediaIssue>();
+        foreach (var track in project.Tracks)
+        {
+            for (var i = 0; i < track.Clips.Count; i++)
+            {
+                var clip = track.Clips[i];
+                var src = clip.Source;
+                var clipName = src.DisplayName ?? Path.GetFileName(src.SourcePath) ?? $"Clip {i + 1}";
+                var path = src.SourcePath ?? "";
+                var inMemory = string.IsNullOrWhiteSpace(path) || !src.IsStreaming;
+
+                if (clip.StartFrame < 0 || !double.IsFinite(clip.DurationScale) || clip.DurationScale <= 0 ||
+                    src.FrameCount <= 0 || src.Channels is < 1 or > 2)
+                {
+                    issues.Add(new MediaIssue(track.Name, i + 1, clipName, path, "Ungültige Clip-Quellgrenzen oder ungültiges Audioformat.", inMemory));
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(path))
+                {
+                    if (!File.Exists(path))
+                    {
+                        issues.Add(new MediaIssue(track.Name, i + 1, clipName, path,
+                            inMemory ? "Quelldatei fehlt auf Datenträger (Audiodaten noch im Speicher)." : "Quelldatei fehlt oder ist nicht lesbar.", inMemory));
+                    }
+                    else if (src.OriginalSourceChanged)
+                    {
+                        issues.Add(new MediaIssue(track.Name, i + 1, clipName, path, "Quelldatei wurde außerhalb des Editors verändert.", inMemory));
+                    }
+                }
+            }
+        }
+        return issues;
+    }
 
     internal static Task SaveReferenceAsync(string path, MultitrackProject project, CancellationToken cancellationToken) =>
         SaveAsync(path, project, ProjectSaveMode.Reference, cancellationToken);
@@ -84,9 +123,12 @@ internal static class ProjectStorage
                 track.InstrumentState is { Length: > 0 } state ? Convert.ToBase64String(state) : null,
                 track.InstrumentPattern?.ToString(),
                 track.InstrumentCustomNotes,
-                track.InstrumentBpm)).ToArray();
+                track.InstrumentBpm,
+                track.EffectsBypassed)).ToArray();
             var manifest = new ProjectFileFormat.Manifest(ProjectFileFormat.Version, Path.GetFileNameWithoutExtension(fullPath), snapshot.SampleRate, snapshot.Bpm,
-                sources.ToArray(), tracks, View: ToManifestView(snapshot), ProjectId: snapshot.Id, Portable: mode == ProjectSaveMode.Portable);
+                sources.ToArray(), tracks, View: ToManifestView(snapshot), ProjectId: snapshot.Id, Portable: mode == ProjectSaveMode.Portable,
+                MasterEffects: snapshot.MasterEffects.Select(ToManifestEffect).ToArray(),
+                MasterEffectsBypassed: snapshot.MasterEffectsBypassed);
             var bytes = ProjectFileFormat.Serialize(manifest);
             temporary = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
             await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough))
@@ -196,9 +238,12 @@ internal static class ProjectStorage
                     track.SetClip(documents[savedClip.SourceId], savedClip.StartFrame); track.Clips[^1].Id = savedClip.Id; track.Clips[^1].DurationScale = savedClip.DurationScale;
                     _ = track.EndFrame;
                 }
+                track.EffectsBypassed = savedTrack.EffectsBypassed;
                 track.SetEffects((savedTrack.Effects ?? Array.Empty<ProjectFileFormat.Effect>()).Select(effect => FromManifestEffect(effect, catalog, warnings)));
                 RestoreTrackInstrument(savedTrack, track, instrumentCatalog, warnings);
             }
+            project.MasterEffectsBypassed = manifest.MasterEffectsBypassed;
+            project.SetMasterEffects((manifest.MasterEffects ?? Array.Empty<ProjectFileFormat.Effect>()).Select(effect => FromManifestEffect(effect, catalog, warnings)));
             return new(project, documents.Values.ToArray(), warnings, relinked, manifest.Portable, manifest.ProjectId is null);
         }
         catch { foreach (var document in documents.Values) document.Dispose(); throw; }

@@ -26,7 +26,13 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
     private readonly ConcurrentQueue<string> preparationWarnings = new();
     private readonly TrackEffectChainRenderer.VstRenderer? vstRenderer;
     private readonly bool failOnVstPreparationError;
+    private TrackEffectProcessor masterEffects;
     public IReadOnlyList<string> PreparationWarnings => preparationWarnings.ToArray();
+    public void UpdateMasterEffects(MultitrackProject project)
+    {
+        var effective = project.EffectiveMasterEffects;
+        Volatile.Write(ref masterEffects, new TrackEffectProcessor(effective.Where(e => e.Vst is null), WaveFormat.SampleRate));
+    }
     public Task UpdateTrackEffects(MultitrackTrack track)
     {
         foreach (var mix in trackMixes)
@@ -39,7 +45,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
                 mix.PreparationCancellation?.Dispose();
                 mix.PreparationCancellation = null;
                 var currentState = Volatile.Read(ref mix.State);
-                var effects = track.Effects.Select(effect => effect with { VstState = effect.VstState?.ToArray() }).ToArray();
+                var effects = track.EffectiveEffects.Select(effect => effect with { VstState = effect.VstState?.ToArray() }).ToArray();
                 if (!currentState.OfflineVst && !effects.Any(effect => effect.Enabled && effect.Vst is not null))
                 {
                     Volatile.Write(ref mix.State, new TrackRenderState(currentState.Voices, new TrackEffectProcessor(effects, WaveFormat.SampleRate), false));
@@ -128,7 +134,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         var seenSources = new HashSet<(AudioDocument Source, long ScaleKey)>();
         foreach (var track in tracks)
         {
-            var effects = track.Effects;
+            var effects = track.EffectiveEffects;
             var clips = SnapshotClips(track);
             var estimate = EstimateTrackMemory(track, effects, clips, WaveFormat.SampleRate, seenSources);
             if (estimate.DryBytes > MaxPreparedTrackBytes)
@@ -142,8 +148,9 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         if (estimatedProjectBytes > MaxPreparedProjectBytes)
             throw new NotSupportedException("Die Mehrspurvorbereitung überschreitet das Projekt-Speicherlimit von 512 MiB.");
         var preparedClipCache = new Dictionary<(AudioDocument Source, long ScaleKey), float[]>();
-        trackMixes = tracks.Select(track => new TrackMix { Track = track, State = PrepareTrack(track, track.Effects, SnapshotClips(track), CancellationToken.None, preparationWarnings.Enqueue, preparedClipCache) }).ToArray();
+        trackMixes = tracks.Select(track => new TrackMix { Track = track, State = PrepareTrack(track, track.EffectiveEffects, SnapshotClips(track), CancellationToken.None, preparationWarnings.Enqueue, preparedClipCache) }).ToArray();
         if (trackMixes.All(mix => mix.State.Voices.Length == 0)) throw new InvalidOperationException("Bitte zuerst ein Sample in die Mehrspuransicht ziehen.");
+        masterEffects = new TrackEffectProcessor(project.EffectiveMasterEffects.Where(e => e.Vst is null), WaveFormat.SampleRate);
         FrameCount = trackMixes.SelectMany(mix => mix.State.Voices).Max(v => v.Start + v.Samples.Length / 2);
         rangeEnd = FrameCount;
         pendingWindow = activeWindow = new PlaybackWindow(0, FrameCount, false);
@@ -373,6 +380,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
                 output[i + 1] += trackBuffer[i + 1] * right;
             }
         }
+        Volatile.Read(ref masterEffects).Process(output);
         // Keep internal mix headroom. Hard clipping here would permanently distort
         // both playback and float mixdowns when several loud tracks are summed.
     }

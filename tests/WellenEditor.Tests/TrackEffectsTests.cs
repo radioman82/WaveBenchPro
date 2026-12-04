@@ -1,6 +1,7 @@
 using WellenEditor;
 using NAudio.Vst3;
 using System.Diagnostics;
+using System.IO;
 using Xunit;
 
 namespace WellenEditorTests;
@@ -373,5 +374,78 @@ public sealed class TrackEffectsTests
         Assert.Equal(pbBytes.Length, playback.Read(pbBytes, 0, pbBytes.Length));
         var bypassedFloats = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(pbBytes).ToArray();
         Assert.True(bypassedFloats.Max(Math.Abs) > pbFloats.Max(Math.Abs) * 1.8f);
+    }
+
+    [Fact]
+    public async Task MasterEffectsAndChainBypassPreserveSlotStatesAndMatchMixdown()
+    {
+        var samples = Enumerable.Range(0, 2048).Select(i => 0.4f * MathF.Sin(i * 0.1f)).ToArray();
+        using var doc = AudioDocument.FromSamples(samples, 1, 48000);
+        var project = new MultitrackProject();
+        project.Add(doc);
+        var track = project.Tracks[0];
+        var trackGain = new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.Gain, new EffectSettings { GainDb = -6.0 }, Enabled: true);
+        var trackDisabled = new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.Limiter, new EffectSettings(), Enabled: false);
+        track.SetEffects(new[] { trackGain, trackDisabled });
+
+        var masterGain = new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.Gain, new EffectSettings { GainDb = -6.0 }, Enabled: true);
+        project.SetMasterEffects(new[] { masterGain });
+
+        // Both track (-6 dB) and master (-6 dB) active -> playback matches mixdown
+        var playback = new MultitrackWaveProvider(project);
+        var pbBytes = new byte[samples.Length * 2 * sizeof(float)];
+        Assert.Equal(pbBytes.Length, playback.Read(pbBytes, 0, pbBytes.Length));
+        var pbFloats = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(pbBytes).ToArray();
+        var mixFloats = project.RenderMixdown();
+        Assert.Equal(mixFloats.Length, pbFloats.Length);
+        for (var i = 0; i < mixFloats.Length; i++)
+            Assert.InRange(Math.Abs(pbFloats[i] - mixFloats[i]), 0f, 1e-5f);
+
+        // ChainBypassed preserves individual Enabled flags while silencing chain
+        track.EffectsBypassed = true;
+        project.MasterEffectsBypassed = true;
+        Assert.True(track.Effects[0].Enabled);
+        Assert.False(track.Effects[1].Enabled);
+        Assert.Empty(track.EffectiveEffects);
+        Assert.Empty(project.EffectiveMasterEffects);
+
+        await playback.UpdateTrackEffects(track);
+        playback.UpdateMasterEffects(project);
+        playback.ConfigurePlayback(0, playback.FrameCount, false);
+        playback.Seek(0);
+        Assert.Equal(pbBytes.Length, playback.Read(pbBytes, 0, pbBytes.Length));
+        var bypassedFloats = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(pbBytes).ToArray();
+        Assert.True(bypassedFloats.Max(Math.Abs) > pbFloats.Max(Math.Abs) * 3.5f);
+    }
+
+    [Fact]
+    public void ValidateProjectMediaDetectsMissingSourceFile()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), $"wb-media-check-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmpDir);
+        try
+        {
+            var wavPath = Path.Combine(tmpDir, "source.wav");
+            var samples = Enumerable.Range(0, 1024).Select(i => 0.25f * MathF.Sin(i * 0.05f)).ToArray();
+            using (var doc = AudioDocument.FromSamples(samples, 1, 48000))
+            {
+                doc.SaveAsWave(wavPath);
+            }
+
+            using var loaded = AudioDocument.Load(wavPath);
+            var project = new MultitrackProject();
+            project.Add(loaded);
+            Assert.Empty(ProjectStorage.ValidateProjectMedia(project));
+
+            File.Delete(wavPath);
+            var issues = ProjectStorage.ValidateProjectMedia(project);
+            Assert.Single(issues);
+            Assert.Contains("fehlt", issues[0].Reason, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            if (Directory.Exists(tmpDir))
+                Directory.Delete(tmpDir, true);
+        }
     }
 }

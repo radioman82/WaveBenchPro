@@ -8,6 +8,7 @@ public sealed class MultitrackProject
 {
     private const long MaxMixdownBytes = 256L * 1024 * 1024;
     private readonly List<MultitrackTrack> tracks = new();
+    private readonly List<TrackEffectSlot> masterEffects = new();
     private readonly Dictionary<AudioDocument, Guid> sourceIds = new();
     private int nextTrackNumber = 1;
 
@@ -17,6 +18,15 @@ public sealed class MultitrackProject
     public string Name { get; internal set; } = "Unbenanntes Projekt";
 
     public IReadOnlyList<MultitrackTrack> Tracks => tracks;
+    internal TrackEffectSlot[] MasterEffects => masterEffects.ToArray();
+    public bool MasterEffectsBypassed { get; set; }
+    internal void SetMasterEffects(IEnumerable<TrackEffectSlot> effects)
+    {
+        ArgumentNullException.ThrowIfNull(effects);
+        masterEffects.Clear();
+        masterEffects.AddRange(effects);
+    }
+    internal TrackEffectSlot[] EffectiveMasterEffects => MasterEffectsBypassed ? Array.Empty<TrackEffectSlot>() : MasterEffects;
     public int SampleRate { get; private set; } = 44100;
     public double Bpm { get; private set; } = 120;
     private bool explicitTempo;
@@ -122,11 +132,14 @@ public sealed class MultitrackProject
         foreach (var source in tracks.SelectMany(track => track.Clips).Select(clip => clip.Source).Distinct())
             copy.RegisterSource(source, SourceId(source));
         copy.LoopPlaybackEnabled = LoopPlaybackEnabled; copy.LoopStartFrame = LoopStartFrame; copy.LoopFrameCount = LoopFrameCount;
+        copy.MasterEffectsBypassed = MasterEffectsBypassed;
+        copy.SetMasterEffects(masterEffects.Select(effect => effect with { VstState = effect.VstState?.ToArray() }));
         foreach (var track in tracks)
         {
             var target = copy.AddEmptyTrack();
             target.Id = track.Id; target.Name = track.Name; target.Gain = track.Gain; target.Pan = track.Pan;
             target.Muted = track.Muted; target.Solo = track.Solo;
+            target.EffectsBypassed = track.EffectsBypassed;
             target.Instrument = track.Instrument;
             target.InstrumentState = track.InstrumentState?.ToArray();
             target.InstrumentPattern = track.InstrumentPattern;
@@ -210,6 +223,8 @@ public sealed class MultitrackTrack
     public bool IsInstrumentTrack => Instrument is not null;
     private TrackEffectSlot[] effects = Array.Empty<TrackEffectSlot>();
     internal TrackEffectSlot[] Effects => Volatile.Read(ref effects);
+    public bool EffectsBypassed { get; set; }
+    internal TrackEffectSlot[] EffectiveEffects => EffectsBypassed ? Array.Empty<TrackEffectSlot>() : Effects;
     internal void SetEffects(IEnumerable<TrackEffectSlot> value) => Volatile.Write(ref effects, value.ToArray());
     public bool HasClip => Clips.Count > 0;
     public long EndFrame => Clips.Count == 0 ? 0 : Clips.Max(clip => checked(clip.StartFrame + (long)Math.Ceiling(clip.Source.FrameCount * clip.DurationScale * ProjectSampleRate / clip.Source.SampleRate)));

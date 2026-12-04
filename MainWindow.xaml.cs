@@ -796,9 +796,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool CheckProjectMediaBeforeExport()
+    {
+        var issues = ProjectStorage.ValidateProjectMedia(multitrack);
+        if (issues.Count == 0) return true;
+        var summary = string.Join("\n", issues.Take(8).Select(i => $"• Spur '{i.TrackName}', Clip {i.ClipIndex} ({i.ClipName}): {i.Reason}"));
+        var more = issues.Count > 8 ? $"\n… und {issues.Count - 8} weitere." : "";
+        MessageBox.Show(this, $"Export blockiert – Projektmedien sind unvollständig oder ungültig:\n\n{summary}{more}\n\nBitte fehlende/geänderte Quelldateien zuerst prüfen oder neu laden.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+        HintText.Content = "Export wegen fehlender/ungültiger Projektmedien gestoppt.";
+        return false;
+    }
+
     private async void Mixdown_Click(object sender, RoutedEventArgs e)
     {
         if (preparingMultitrack) return;
+        if (!CheckProjectMediaBeforeExport()) return;
         StopPlayback();
         var workspace = Content as UIElement;
         if (workspace is not null) workspace.IsEnabled = false;
@@ -823,6 +835,7 @@ public partial class MainWindow : Window
     private async void StreamingMixdown_Click(object sender, RoutedEventArgs e)
     {
         if (preparingMultitrack) return;
+        if (!CheckProjectMediaBeforeExport()) return;
         var dialog = new SaveFileDialog { Filter = "WAV-Audio (*.wav)|*.wav", FileName = "Mixdown.wav", AddExtension = true };
         if (dialog.ShowDialog(this) != true) return;
         StopPlayback();
@@ -2830,6 +2843,20 @@ public partial class MainWindow : Window
         {
             if (isPlaying) StopPlayback();
         });
+    }
+
+    private void MasterEffects_Click(object sender, RoutedEventArgs e)
+    {
+        var restartBlock = blockPlayback is not null;
+        var restartCursor = Sequencer.PositionSeconds;
+        if (restartBlock) StopPlayback();
+        var dialog = new TrackEffectsWindow(this, multitrack,
+            () => { multitrackDirty = true; multitrackMixer?.UpdateMasterEffects(multitrack); RestartBlockPlayback(); Sequencer.SetProject(multitrack); },
+            () => { if (!isPlaying) PlayMultitrack_Click(this, new RoutedEventArgs()); },
+            StopPlayback, vstEffects);
+        dialog.ShowDialog();
+        Sequencer.SetProject(multitrack);
+        if (restartBlock) _ = PlayBlockMultitrackAsync((long)(restartCursor * multitrack.SampleRate));
     }
 
     private void InstallMcpClient_Click(object sender, RoutedEventArgs e)
