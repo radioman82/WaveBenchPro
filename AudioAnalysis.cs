@@ -226,91 +226,91 @@ public static class AudioAnalysis
     {
         if (mono.Length < sampleRate * 2) return (null, 0);
 
-        // Energy envelope in 5ms hops (200 Hz) for sub-BPM lag precision
-        var hop = Math.Max(1, sampleRate / 200);
+        // Log-komprimierte Tiefton-/Breitband-Onset-Hüllkurve in 10ms Hops (100 Hz)
+        var hop = Math.Max(1, sampleRate / 100);
         var envLen = mono.Length / hop;
-        if (envLen < 240) return (null, 0);
+        if (envLen < 120) return (null, 0);
 
         var env = new double[envLen];
+        var lowEnv = new double[envLen];
+        var lpAlpha = 1.0 - Math.Exp(-2.0 * Math.PI * 180.0 / sampleRate);
+        double lp = 0;
         for (var i = 0; i < envLen; i++)
         {
             double s = 0;
+            double ls = 0;
             var start = i * hop;
-            for (var j = 0; j < hop; j++) s += Math.Abs(mono[start + j]);
-            env[i] = s / hop;
+            for (var j = 0; j < hop; j++)
+            {
+                var x = mono[start + j];
+                lp += lpAlpha * (x - lp);
+                s += x * x;
+                ls += lp * lp;
+            }
+            env[i] = Math.Log(1.0 + 100.0 * Math.Sqrt(s / hop));
+            lowEnv[i] = Math.Log(1.0 + 100.0 * Math.Sqrt(ls / hop));
         }
 
-        // Half-wave rectified flux
+        // Half-wave rectified log-flux (70% low-band kick/bass + 30% broadband)
         var flux = new double[envLen];
-        for (var i = 1; i < envLen; i++) flux[i] = Math.Max(0, env[i] - env[i - 1]);
+        for (var i = 1; i < envLen; i++)
+        {
+            var fullF = Math.Max(0, env[i] - env[i - 1]);
+            var lowF = Math.Max(0, lowEnv[i] - lowEnv[i - 1]);
+            flux[i] = 0.7 * lowF + 0.3 * fullF;
+        }
         var meanFlux = flux.Average();
         if (meanFlux < 1e-6) return (null, 0);
-        for (var i = 0; i < envLen; i++) flux[i] -= meanFlux;
 
         var envRate = sampleRate / (double)hop;
         var minLag = Math.Max(1, (int)Math.Round(envRate * 60.0 / 180.0));
         var maxLag = Math.Min(envLen / 2, (int)Math.Round(envRate * 60.0 / 60.0));
         if (maxLag <= minLag) return (null, 0);
 
-        var scores = new double[maxLag + 1];
-        double bestScore = double.MinValue;
-        double sumScore = 0;
-        int bestLag = minLag;
-        int count = 0;
-
-        for (var lag = minLag; lag <= maxLag; lag++)
+        // Unzentrierte, normierte Autokorrelation bis zum Takt-Multiplen (4*lag) verhindert Synkopen-Fehler
+        var maxCorrLag = Math.Min(envLen - 1, maxLag * 4);
+        var scores = new double[maxCorrLag + 1];
+        for (var lag = minLag; lag <= maxCorrLag; lag++)
         {
             double corr = 0;
             for (var i = 0; i < envLen - lag; i++) corr += flux[i] * flux[i + lag];
-            corr /= (envLen - lag);
-            scores[lag] = corr;
-            sumScore += Math.Max(0, corr);
+            scores[lag] = corr / (envLen - lag);
+        }
+
+        var weighted = new double[maxLag + 1];
+        double bestWeighted = 0;
+        double sumScore = 0;
+        int bestLag = minLag;
+        int count = 0;
+        for (var lag = minLag; lag <= maxLag; lag++)
+        {
+            var candBpm = 60.0 * envRate / lag;
+            var logDist = Math.Log2(candBpm / 122.0) / 0.38;
+            var prior = Math.Exp(-0.5 * logDist * logDist);
+            var comb = scores[lag]
+                + (lag * 2 <= maxCorrLag ? 0.6 * scores[lag * 2] : 0.0)
+                + (lag * 4 <= maxCorrLag ? 0.4 * scores[lag * 4] : 0.0);
+            var w = comb * prior;
+            weighted[lag] = w;
+            sumScore += scores[lag];
             count++;
-            if (corr > bestScore)
+            if (w > bestWeighted)
             {
-                bestScore = corr;
+                bestWeighted = w;
                 bestLag = lag;
             }
         }
 
-        if (bestScore <= 0 || count == 0) return (null, 0);
-
-        // Vermeide Half-Time-Oktavfehler (z. B. 63 statt 126 BPM):
-        // Wenn das erkannte Tempo < 90 BPM liegt und der halbe Lag (doppeltes Tempo) einen starken Beat-Peak zeigt,
-        // bevorzuge das musikalisch passende Haupttempo.
-        var rawBpm = 60.0 * envRate / bestLag;
-        if (rawBpm < 90.0)
-        {
-            var halfCenter = bestLag / 2;
-            var searchMin = Math.Max(minLag, halfCenter - 2);
-            var searchMax = Math.Min(maxLag, halfCenter + 2);
-            if (searchMax >= searchMin)
-            {
-                var bestHalfLag = searchMin;
-                var bestHalfScore = scores[searchMin];
-                for (var l = searchMin + 1; l <= searchMax; l++)
-                {
-                    if (scores[l] > bestHalfScore)
-                    {
-                        bestHalfScore = scores[l];
-                        bestHalfLag = l;
-                    }
-                }
-                if (bestHalfScore >= bestScore * 0.52)
-                {
-                    bestLag = bestHalfLag;
-                    bestScore = bestHalfScore;
-                }
-            }
-        }
+        var bestScore = scores[bestLag];
+        if (bestWeighted <= 0 || count == 0) return (null, 0);
 
         // Parabolische Interpolation um bestLag für präzise BPM-Werte
         double refinedLag = bestLag;
         if (bestLag > minLag && bestLag < maxLag)
         {
-            var sPrev = scores[bestLag - 1];
-            var sCurr = scores[bestLag];
-            var sNext = scores[bestLag + 1];
+            var sPrev = weighted[bestLag - 1];
+            var sCurr = weighted[bestLag];
+            var sNext = weighted[bestLag + 1];
             var denom = sPrev - 2.0 * sCurr + sNext;
             if (Math.Abs(denom) > 1e-12)
                 refinedLag = Math.Clamp(bestLag + 0.5 * (sPrev - sNext) / denom, minLag, maxLag);

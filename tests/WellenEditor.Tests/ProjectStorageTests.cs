@@ -223,4 +223,28 @@ public sealed class ProjectStorageTests
         }
         finally { Directory.Delete(directory, true); }
     }
+
+    [Fact]
+    public void AppSettingsSaveAndLoadRoundtripsDirectories()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"wb-settings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, "settings.json");
+        try
+        {
+            var settings = new AppSettings
+            {
+                ProjectsDirectory = @"C:\Audio\Projekte",
+                SamplesDirectory = @"C:\Audio\Samples",
+                WavesDirectory = @"C:\Audio\Waves"
+            };
+            settings.Save(file);
+
+            var loaded = AppSettings.Load(file);
+            Assert.Equal(@"C:\Audio\Projekte", loaded.ProjectsDirectory);
+            Assert.Equal(@"C:\Audio\Samples", loaded.SamplesDirectory);
+            Assert.Equal(@"C:\Audio\Waves", loaded.WavesDirectory);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
 }

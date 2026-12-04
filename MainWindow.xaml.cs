@@ -63,6 +63,7 @@ public partial class MainWindow : Window
     private IReadOnlyList<Vst3InstrumentDescriptor> vstInstruments = Array.Empty<Vst3InstrumentDescriptor>();
     private bool isScanningVsti;
     private readonly ProjectWorkspace projectWorkspace = new();
+    private AppSettings appSettings = AppSettings.Load();
     private MultitrackProject multitrack => projectWorkspace.Project;
     private string? multitrackProjectPath => projectWorkspace.Path;
     private bool multitrackDirty { get => projectWorkspace.IsDirty; set { if (value) projectWorkspace.MarkDirty(); else projectWorkspace.MarkClean(); } }
@@ -359,6 +360,9 @@ public partial class MainWindow : Window
 #else
         var dialog = new OpenFileDialog { Filter = "Audiodateien|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma|Alle Dateien|*.*" };
 #endif
+        var initialAudioDir = Directory.Exists(appSettings.SamplesDirectory) ? appSettings.SamplesDirectory
+            : (Directory.Exists(appSettings.WavesDirectory) ? appSettings.WavesDirectory : null);
+        if (initialAudioDir is not null) dialog.InitialDirectory = initialAudioDir;
         if (dialog.ShowDialog(this) == true) OpenAudio(dialog.FileName);
     }
 
@@ -471,6 +475,8 @@ public partial class MainWindow : Window
             Path.Combine(Environment.CurrentDirectory, "Projekte"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WaveBench Pro")
         };
+        if (!string.IsNullOrWhiteSpace(appSettings.ProjectsDirectory))
+            dirs.Insert(0, appSettings.ProjectsDirectory);
         if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
         {
             var currentDir = Path.GetDirectoryName(multitrackProjectPath);
@@ -512,6 +518,7 @@ public partial class MainWindow : Window
     {
         if (!await ConfirmProjectDiscardAsync()) return;
         var dialog = new OpenFileDialog { Filter = "WaveBench-Projekt|*.wbproj" };
+        if (Directory.Exists(appSettings.ProjectsDirectory)) dialog.InitialDirectory = appSettings.ProjectsDirectory;
         if (dialog.ShowDialog(this) != true) return;
         await OpenProjectPathAsync(dialog.FileName);
     }
@@ -526,6 +533,7 @@ public partial class MainWindow : Window
         if (saveAs || string.IsNullOrWhiteSpace(multitrackProjectPath))
         {
             var dialog = new SaveFileDialog { Filter = "WaveBench-Projekt|*.wbproj", DefaultExt = ".wbproj", AddExtension = true, FileName = multitrack.Name + ".wbproj" };
+            if (Directory.Exists(appSettings.ProjectsDirectory)) dialog.InitialDirectory = appSettings.ProjectsDirectory;
             if (dialog.ShowDialog(this) != true) return false;
             path = dialog.FileName;
         }
@@ -2279,7 +2287,9 @@ public partial class MainWindow : Window
         if (MultitrackPanel.Visibility == Visibility.Visible)
             EditView_Click(this, new RoutedEventArgs());
 
-        var detectedBpm = AudioAnalysis.Analyze(document).EstimatedBpm ?? 120.0;
+        var detectedBpm = MultitrackProject.ReadSampleTempo(document)
+            ?? AudioAnalysis.Analyze(document).EstimatedBpm
+            ?? 120.0;
         var win = new Window
         {
             Title = "Samples automatisch erkennen (1 / 2 / 4 Takte)",
@@ -2530,6 +2540,65 @@ public partial class MainWindow : Window
         var entries = await SampleFactory.ExecuteBatchAsync(outDlg.FolderName, jobs, overwrite: false, sampleRate: multitrack.SampleRate,
             progress: new Progress<SampleFactoryProgress>(p => HintText.Content = $"Sample Factory ({p.Completed}/{p.Total}): {p.CurrentFile}"));
         HintText.Content = $"Sample Factory abgeschlossen: {entries.Count} Datei(en) + Manifest erstellt.";
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new Window
+        {
+            Title = "Einstellungen (Standardordner)",
+            Width = 560,
+            Height = 255,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+            Foreground = Brushes.White
+        };
+        var grid = new Grid { Margin = new Thickness(14) };
+        for (var i = 0; i < 4; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(175) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        TextBox AddDirRow(int r, string label, string current)
+        {
+            var tb = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 6, 8, 6) };
+            var box = new TextBox { Text = current, Margin = new Thickness(0, 6, 8, 6) };
+            var btn = new Button { Content = "Durchsuchen...", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 6) };
+            btn.Click += (_, _) =>
+            {
+                var dlg = new OpenFolderDialog { Title = label.TrimEnd(':') };
+                if (Directory.Exists(box.Text)) dlg.InitialDirectory = box.Text;
+                if (dlg.ShowDialog(win) == true) box.Text = dlg.FolderName;
+            };
+            Grid.SetRow(tb, r); Grid.SetColumn(tb, 0);
+            Grid.SetRow(box, r); Grid.SetColumn(box, 1);
+            Grid.SetRow(btn, r); Grid.SetColumn(btn, 2);
+            grid.Children.Add(tb); grid.Children.Add(box); grid.Children.Add(btn);
+            return box;
+        }
+
+        var projBox = AddDirRow(0, "Ordner für Projekte:", appSettings.ProjectsDirectory);
+        var sampBox = AddDirRow(1, "Ordner für Samplequellen:", appSettings.SamplesDirectory);
+        var waveBox = AddDirRow(2, "Ordner für Wave-Dateien:", appSettings.WavesDirectory);
+
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+        var ok = new Button { Content = "Speichern", Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
+        btns.Children.Add(ok); btns.Children.Add(cancel);
+        Grid.SetRow(btns, 3); Grid.SetColumnSpan(btns, 3);
+        grid.Children.Add(btns);
+        win.Content = grid;
+        if (win.ShowDialog() != true) return;
+
+        appSettings.ProjectsDirectory = projBox.Text.Trim();
+        appSettings.SamplesDirectory = sampBox.Text.Trim();
+        appSettings.WavesDirectory = waveBox.Text.Trim();
+        appSettings.Save();
+        RefreshProjectsList();
+        HintText.Content = "Einstellungen (Standardordner) gespeichert.";
     }
 
     private void Normalize_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Normalize, "Normalisierung abgeschlossen."); }
