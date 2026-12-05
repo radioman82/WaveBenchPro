@@ -422,17 +422,22 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "smart_edit_audio",
-                            description = "Smarte Editor-Operationen auf Audiodateien: detect_silence, detect_transients, auto_slice, crossfade_loop, normalize.",
+                            description = "Smarte Editor-Operationen auf Audiodateien: detect_silence, detect_transients, auto_slice, crossfade_loop, normalize, analyze_loop, extract_loops, validate_loop.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     path = new { type = "string", description = "Eingabe-Audiodatei" },
-                                    operation = new { type = "string", @enum = new[] { "detect_silence", "detect_transients", "auto_slice", "crossfade_loop", "normalize" } },
-                                    output_path = new { type = "string", description = "Zieldatei fuer crossfade_loop/normalize oder Zielordner fuer auto_slice" },
+                                    operation = new { type = "string", @enum = new[] { "detect_silence", "detect_transients", "auto_slice", "crossfade_loop", "normalize", "analyze_loop", "extract_loops", "validate_loop" } },
+                                    output_path = new { type = "string", description = "Zieldatei fuer crossfade_loop/normalize oder Zielordner fuer auto_slice/extract_loops" },
                                     threshold_db = new { type = "number", @default = -45.0 },
                                     sensitivity = new { type = "number", @default = 0.35 },
                                     crossfade_ms = new { type = "number", @default = 25.0 },
-                                    target_peak_db = new { type = "number", @default = -1.0 }
+                                    target_peak_db = new { type = "number", @default = -1.0 },
+                                    bars = new { type = "integer", description = "Taktanzahl fuer extract_loops/validate_loop (1, 2, 4, 8, 16)", @default = 4 },
+                                    bpm = new { type = "number", description = "Manuelles Tempo in BPM (optional)" },
+                                    downbeat_frame = new { type = "integer", description = "Manueller Downbeat-Frame (optional)" },
+                                    target_bpm = new { type = "number", description = "Ziel-BPM fuer optionales Pitch-Preserving Time-Stretch (optional)" },
+                                    beats_per_bar = new { type = "integer", @default = 4 }
                                 },
                                 required = new[] { "path", "operation" }
                             }
@@ -451,6 +456,7 @@ namespace WaveBench.Mcp
                                     min_bpm = new { type = "number" },
                                     max_bpm = new { type = "number" },
                                     key = new { type = "string" },
+                                    validated_only = new { type = "boolean", @default = false },
                                     jobs = new {
                                         type = "array",
                                         items = new {
@@ -1551,6 +1557,109 @@ namespace WaveBench.Mcp
                     ndoc.SaveAsWave(outPath);
                     return McpContent(new { status = "ok", output_path = outPath, target_peak_db = targetDb });
                 }
+                case "analyze_loop":
+                {
+                    double? manualBpm = args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null;
+                    long? manualDownbeat = args.TryGetProperty("downbeat_frame", out var db) ? db.GetInt64() : null;
+                    var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
+                    var result = LoopAnalyzer.Analyze(samples, doc.Channels, doc.SampleRate, manualBpm, manualDownbeat, beatsPerBar);
+                    return McpContent(new
+                    {
+                        status = "ok",
+                        category = result.Category.ToString(),
+                        bpm = result.Bpm,
+                        tempo_confidence = result.TempoConfidence,
+                        alternative_bpms = result.AlternativeBpms,
+                        beats_per_bar = result.BeatsPerBar,
+                        downbeat_frame = result.DownbeatFrame,
+                        downbeat_ms = result.DownbeatFrame * 1000.0 / doc.SampleRate,
+                        phase_confidence = result.PhaseConfidence,
+                        estimated_key = result.EstimatedKey,
+                        key_confidence = result.KeyConfidence,
+                        validation_status = result.ValidationStatus.ToString(),
+                        candidates = result.Candidates,
+                        notes = result.Notes
+                    });
+                }
+                case "extract_loops":
+                {
+                    var bars = args.TryGetProperty("bars", out var br) ? br.GetInt32() : 4;
+                    double? manualBpm = args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null;
+                    long? manualDownbeat = args.TryGetProperty("downbeat_frame", out var db) ? db.GetInt64() : null;
+                    double? targetBpm = args.TryGetProperty("target_bpm", out var tb) ? tb.GetDouble() : null;
+                    var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
+                    var fadeMs = args.TryGetProperty("crossfade_ms", out var cf) ? cf.GetDouble() : 4.0;
+                    var outDir = args.TryGetProperty("output_path", out var opath) ? opath.GetString() : null;
+
+                    var extracted = LoopAnalyzer.ExtractAndValidateLoop(
+                        samples, doc.Channels, doc.SampleRate, bars, manualBpm, manualDownbeat, targetBpm, beatsPerBar, fadeMs);
+
+                    string? savedPath = null;
+                    if (!string.IsNullOrWhiteSpace(outDir))
+                    {
+                        if (outDir.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+                            savedPath = outDir;
+                        else
+                        {
+                            Directory.CreateDirectory(outDir);
+                            savedPath = Path.Combine(outDir, $"{Path.GetFileNameWithoutExtension(path)}_{extracted.TargetBpm:0.##}bpm_{bars}bars.wav");
+                        }
+                        using var outDoc = AudioDocument.FromSamples(extracted.StereoSamples, extracted.Channels, extracted.SampleRate, Path.GetFileName(savedPath));
+                        outDoc.SaveAsWave(savedPath, 24);
+                    }
+
+                    return McpContent(new
+                    {
+                        status = "ok",
+                        output_path = savedPath,
+                        bars = extracted.BarCount,
+                        source_bpm = extracted.SourceBpm,
+                        target_bpm = extracted.TargetBpm,
+                        downbeat_frame = extracted.DownbeatFrame,
+                        expected_frames = extracted.ExpectedFrames,
+                        validation = new
+                        {
+                            status = extracted.Validation.Status.ToString(),
+                            actual_frames = extracted.Validation.ActualFrames,
+                            expected_frames = extracted.Validation.ExpectedFrames,
+                            drift_32_reps_frames = extracted.Validation.MaxDriftOver32RepsFrames,
+                            max_boundary_jump = extracted.Validation.MaxBoundaryJump,
+                            clipping_samples = extracted.Validation.ClippingSamples,
+                            tempo_confidence = extracted.Validation.TempoConfidence,
+                            phase_confidence = extracted.Validation.PhaseConfidence,
+                            issues = extracted.Validation.Issues
+                        }
+                    });
+                }
+                case "validate_loop":
+                {
+                    var bars = args.TryGetProperty("bars", out var br) ? br.GetInt32() : 4;
+                    var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
+                    var analysis = LoopAnalyzer.Analyze(samples, doc.Channels, doc.SampleRate,
+                        args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null,
+                        null, beatsPerBar);
+                    var bpm = analysis.Bpm ?? throw new ArgumentException("BPM konnte nicht bestimmt werden; bitte bpm angeben.");
+                    var report = LoopAnalyzer.ValidateLoopBuffer(samples, doc.Channels, doc.SampleRate, bpm, beatsPerBar, bars,
+                        analysis.TempoConfidence, analysis.PhaseConfidence);
+                    return McpContent(new
+                    {
+                        status = "ok",
+                        bpm,
+                        bars,
+                        validation = new
+                        {
+                            status = report.Status.ToString(),
+                            actual_frames = report.ActualFrames,
+                            expected_frames = report.ExpectedFrames,
+                            drift_32_reps_frames = report.MaxDriftOver32RepsFrames,
+                            max_boundary_jump = report.MaxBoundaryJump,
+                            clipping_samples = report.ClippingSamples,
+                            tempo_confidence = report.TempoConfidence,
+                            phase_confidence = report.PhaseConfidence,
+                            issues = report.Issues
+                        }
+                    });
+                }
                 default:
                     throw new ArgumentException($"Unbekannte Operation: {op}");
             }
@@ -1569,7 +1678,8 @@ namespace WaveBench.Mcp
                 double? minBpm = args.TryGetProperty("min_bpm", out var mb) ? mb.GetDouble() : null;
                 double? maxBpm = args.TryGetProperty("max_bpm", out var xb) ? xb.GetDouble() : null;
                 var key = args.TryGetProperty("key", out var ky) ? ky.GetString() : null;
-                var matches = SampleFactory.FilterLibrary(dir, style, role, minBpm, maxBpm, key);
+                var validatedOnly = args.TryGetProperty("validated_only", out var vo) && vo.GetBoolean();
+                var matches = SampleFactory.FilterLibrary(dir, style, role, minBpm, maxBpm, key, validatedOnly);
                 return McpContent(new { status = "ok", count = matches.Count, entries = matches });
             }
 

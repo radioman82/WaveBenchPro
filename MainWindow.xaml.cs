@@ -2336,14 +2336,15 @@ public partial class MainWindow : Window
         if (MultitrackPanel.Visibility == Visibility.Visible)
             EditView_Click(this, new RoutedEventArgs());
 
-        var detectedBpm = MultitrackProject.ReadSampleTempo(document)
-            ?? AudioAnalysis.Analyze(document).EstimatedBpm
-            ?? 120.0;
+        var manualHint = MultitrackProject.ReadSampleTempo(document);
+        var analysis = LoopAnalyzer.Analyze(document.Samples, document.Channels, document.SampleRate, manualBpm: manualHint);
+        var detectedBpm = analysis.Bpm ?? manualHint ?? 120.0;
+        var detectedDownbeatMs = analysis.DownbeatFrame * 1000.0 / document.SampleRate;
         var win = new Window
         {
-            Title = "Samples automatisch erkennen (1 / 2 / 4 Takte)",
-            Width = 390,
-            Height = 250,
+            Title = "Samples automatisch erkennen (1 / 2 / 4 / 8 / 16 Takte)",
+            Width = 430,
+            Height = 330,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ResizeMode = ResizeMode.NoResize,
@@ -2351,19 +2352,32 @@ public partial class MainWindow : Window
             Foreground = Brushes.White
         };
         var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(new TextBlock { Text = "Taktlänge pro Sample:", Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"Kategorie: {analysis.Category} · Validierung: {analysis.ValidationStatus}\nTempo-Conf: {analysis.TempoConfidence:P0} · Phase-Conf: {analysis.PhaseConfidence:P0}",
+            Foreground = new SolidColorBrush(Color.FromRgb(165, 214, 167)),
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+
+        panel.Children.Add(new TextBlock { Text = "Taktlänge pro Loop:", Margin = new Thickness(0, 0, 0, 4) });
         var barsBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
         barsBox.Items.Add("1 Takt");
         barsBox.Items.Add("2 Takte");
         barsBox.Items.Add("4 Takte");
+        barsBox.Items.Add("8 Takte");
+        barsBox.Items.Add("16 Takte");
         barsBox.SelectedIndex = 2;
         panel.Children.Add(barsBox);
 
-        panel.Children.Add(new TextBlock { Text = $"Tempo (BPM, erkannt: {detectedBpm:0.0}):", Margin = new Thickness(0, 0, 0, 4) });
-        var bpmBox = new TextBox { Text = detectedBpm.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
+        panel.Children.Add(new TextBlock { Text = $"Tempo (BPM, erkannt: {detectedBpm:0.00}):", Margin = new Thickness(0, 0, 0, 4) });
+        var bpmBox = new TextBox { Text = detectedBpm.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(bpmBox);
 
-        var exportCb = new CheckBox { Content = "Erkannte Samples zusätzlich als WAV-Dateien exportieren", Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
+        panel.Children.Add(new TextBlock { Text = $"Downbeat-Offset (ms, erkannt: {detectedDownbeatMs:0.0}):", Margin = new Thickness(0, 0, 0, 4) });
+        var downbeatBox = new TextBox { Text = detectedDownbeatMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
+        panel.Children.Add(downbeatBox);
+
+        var exportCb = new CheckBox { Content = "Erkannte Loops zusätzlich als WAV-Dateien exportieren", Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
         panel.Children.Add(exportCb);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -2375,44 +2389,55 @@ public partial class MainWindow : Window
         win.Content = panel;
         if (win.ShowDialog() != true) return;
 
-        var bars = barsBox.SelectedIndex switch { 0 => 1, 1 => 2, _ => 4 };
+        var bars = barsBox.SelectedIndex switch { 0 => 1, 1 => 2, 2 => 4, 3 => 8, _ => 16 };
         var bpm = double.TryParse(bpmBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsedBpm) && parsedBpm is >= 20 and <= 300
             ? parsedBpm
             : detectedBpm;
+        long? manualDownbeatFrame = double.TryParse(downbeatBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsedDbMs) && parsedDbMs >= 0
+            ? Math.Clamp((long)Math.Round(parsedDbMs * document.SampleRate / 1000.0), 0, Math.Max(0, document.FrameCount - 1))
+            : null;
 
-        var slices = SmartAudioEditor.DetectBarAlignedSlices(document.Samples, document.Channels, document.SampleRate, bars, bpm);
-        if (slices.Count == 0)
+        LoopExtractionResult extraction;
+        try
         {
-            MessageBox.Show(this, "Keine passenden Takt-Samples erkannt (Datei ggf. zu kurz oder zu leise).", "Sample-Erkennung", MessageBoxButton.OK, MessageBoxImage.Information);
+            extraction = LoopAnalyzer.ExtractAndValidateLoop(
+                document.Samples, document.Channels, document.SampleRate, bars,
+                manualBpm: bpm, manualDownbeatFrame: manualDownbeatFrame);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Loop-Extraktion fehlgeschlagen: {ex.Message}", "Sample-Erkennung", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         document.Markers.Clear();
-        foreach (var slice in slices)
-        {
-            var barNum = slice.Index * bars + 1;
-            document.Markers.Add(new ProjectMarker(Guid.NewGuid(), $"S{slice.Index + 1} (T{barNum})", slice.StartFrame));
-        }
-        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), "Ende", slices[^1].EndFrame));
+        var startFrame = extraction.DownbeatFrame;
+        var endFrame = Math.Min(document.FrameCount, startFrame + extraction.ExpectedFrames);
+        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), $"L1 (T1 · {bars}T)", startFrame));
+        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), "Ende", endFrame));
         Waveform.SetMarkers(document.Markers);
-        Waveform.SetSelection((int)slices[0].StartFrame, (int)slices[0].EndFrame);
+        Waveform.SetSelection((int)startFrame, (int)endFrame);
+
+        if (extraction.Validation.Status != LoopValidationStatus.Validated)
+        {
+            MessageBox.Show(this,
+                $"Loop-Validierung: {extraction.Validation.Status}\n{string.Join("\n", extraction.Validation.Issues)}",
+                "Loop-Validierung", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
 
         if (exportCb.IsChecked == true)
         {
             var preferredDir = !string.IsNullOrWhiteSpace(appSettings.WavesDirectory) ? appSettings.WavesDirectory : appSettings.SamplesDirectory;
-            var targetDir = ResolveOrPromptFolder(preferredDir, "Zielordner für geschnittene Samples wählen");
+            var targetDir = ResolveOrPromptFolder(preferredDir, "Zielordner für geschnittene Loops wählen");
             if (!string.IsNullOrWhiteSpace(targetDir))
             {
                 var baseName = Path.GetFileNameWithoutExtension(document.DisplayName);
-                foreach (var slice in slices)
-                {
-                    using var sliceDoc = AudioDocument.FromSamples(slice.Samples, document.Channels, document.SampleRate);
-                    var outPath = Path.Combine(targetDir, $"{baseName}_{bpm:0}bpm_{bars}Takte_S{slice.Index + 1:00}.wav");
-                    sliceDoc.SaveAsWave(outPath, 24);
-                }
+                using var sliceDoc = AudioDocument.FromSamples(extraction.StereoSamples, extraction.Channels, extraction.SampleRate);
+                var outPath = Path.Combine(targetDir, $"{baseName}_{bpm:0.##}bpm_{bars}Takte_{extraction.Validation.Status}.wav");
+                sliceDoc.SaveAsWave(outPath, 24);
             }
         }
-        HintText.Content = $"{slices.Count} Sample-Abschnitt(e) ({bars} Takte @ {bpm:0.#} BPM) erkannt und markiert (F2 = nächster Marker).";
+        HintText.Content = $"Loop ({bars} Takte @ {bpm:0.##} BPM · {extraction.Validation.Status} · Drift32={extraction.Validation.MaxDriftOver32RepsFrames}f) markiert.";
     }
 
     private void ProjectMetadata_Click(object sender, RoutedEventArgs e)

@@ -444,5 +444,61 @@ namespace WaveBench.Mcp.Tests
             using var badMix = await ToolAsync(server, "render_mixdown", new { output_path = outWav });
             Assert.True(IsError(badMix.RootElement));
         }
+
+        [Fact]
+        public async Task SmartEditAudio_LoopAnalyzeExtractValidate_Work()
+        {
+            using var server = new McpServer();
+            var sample = Path.Combine(_directory, "loop_3s_120.wav");
+            var sr = 44100;
+            var frames = sr * 3;
+            var buf = new float[frames * 2];
+            for (var beat = 0; beat < 6; beat++)
+            {
+                var start = (int)(beat * 0.5 * sr);
+                for (var i = 0; i < 2000 && start + i < frames; i++)
+                {
+                    var v = 0.7f * MathF.Exp(-i / 400f) * MathF.Sin(2f * MathF.PI * 70f * i / sr);
+                    buf[(start + i) * 2] = v;
+                    buf[(start + i) * 2 + 1] = v;
+                }
+            }
+            using (var doc = WellenEditor.AudioDocument.FromSamples(buf, 2, sr))
+                doc.SaveAsWave(sample);
+
+            using var analyzeDoc = await ToolAsync(server, "smart_edit_audio", new
+            {
+                path = sample,
+                operation = "analyze_loop",
+                bpm = 120.0
+            });
+            Assert.False(IsError(analyzeDoc.RootElement));
+            using var analyzePayload = Payload(analyzeDoc.RootElement);
+            Assert.Equal(120.0, analyzePayload.RootElement.GetProperty("bpm").GetDouble());
+
+            var outLoop = Path.Combine(_directory, "extracted_1bar.wav");
+            using var extractDoc = await ToolAsync(server, "smart_edit_audio", new
+            {
+                path = sample,
+                operation = "extract_loops",
+                bars = 1,
+                bpm = 120.0,
+                output_path = outLoop
+            });
+            Assert.False(IsError(extractDoc.RootElement));
+            Assert.True(File.Exists(outLoop));
+            using var extractPayload = Payload(extractDoc.RootElement);
+            var validation = extractPayload.RootElement.GetProperty("validation");
+            Assert.True(validation.GetProperty("drift_32_reps_frames").GetInt64() <= 1);
+
+            using var valDoc = await ToolAsync(server, "smart_edit_audio", new
+            {
+                path = outLoop,
+                operation = "validate_loop",
+                bars = 1,
+                bpm = 120.0
+            });
+            Assert.False(IsError(valDoc.RootElement));
+        }
     }
 }

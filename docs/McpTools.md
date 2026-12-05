@@ -15,7 +15,7 @@ WaveBench Pro exposes **27** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe 
 ## Clip & Audio Editing
 - `add_clip` — Places an audio clip bar-aligned onto a track with optional `auto_bpm_sync`.
 - `edit_clip` — Moves, trims, splits, duplicates, replaces, or removes a clip by `clip_id`.
-- `smart_edit_audio` — Headless smart editor operations (`detect_silence`, `detect_transients`, `auto_slice`, `find_loop_points`, `normalize`, `analyze_tempo_key`).
+- `smart_edit_audio` — Headless smart editor operations (`detect_silence`, `detect_transients`, `auto_slice`, `crossfade_loop`, `normalize`, `analyze_loop`, `extract_loops`, `validate_loop`).
 
 ## VST3 Instruments, MIDI & Sample Factory
 - `list_instruments` — Lists scanned VST3 instruments from the WaveBench catalog with role hints (`Synth`, `Keys`, `Drums/Percussion`, `Multi/Workstation`) and optional `role` filter.
@@ -23,7 +23,7 @@ WaveBench Pro exposes **27** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe 
 - `render_instrument_clip` — Renders predefined patterns or custom MIDI notes through a VST3 instrument into WAV (with optional `program_index`, `program_name`, `preset_path`, `parameters`) and optionally inserts it as a track.
 - `import_midi` — Imports a Standard MIDI File (`.mid`) into structured note events.
 - `export_midi` — Exports note events to a Standard MIDI File (`.mid`).
-- `sample_factory_batch` — Runs batch sample generation (`dry_run`, manifests with SHA256, tail handling, and library filtering/indexing).
+- `sample_factory_batch` — Runs batch sample generation (`dry_run`, manifests with SHA256, loop validation metadata, tail handling, and `validated_only` library filtering/indexing).
 
 ## Analysis, Mixing, Playback & Knowledge
 - `scan_samples` — Scans a directory for audio files and metadata (duration, BPM hint, sample rate).

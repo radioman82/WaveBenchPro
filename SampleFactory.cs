@@ -45,7 +45,11 @@ public sealed record SampleFactoryManifestEntry(
     string? DetectedKey,
     double KeyConfidence,
     string Sha256,
-    DateTime CreatedUtc);
+    DateTime CreatedUtc,
+    SampleCategory? Category = null,
+    LoopValidationStatus? ValidationStatus = null,
+    long? DownbeatFrame = null,
+    double? PhaseConfidence = null);
 
 public sealed record SampleFactoryPlan(
     string OutputDirectory,
@@ -137,6 +141,7 @@ public static class SampleFactory
                 File.Move(tempPath, targetPath, overwrite);
 
                 var analysis = AudioAnalysis.Analyze(doc);
+                var loopAnalysis = LoopAnalyzer.Analyze(renderedSamples, 2, sampleRate, manualBpm: job.Bpm);
                 var sha256 = ComputeSha256(targetPath);
 
                 var entry = new SampleFactoryManifestEntry(
@@ -155,12 +160,16 @@ public static class SampleFactory
                     doc.Channels,
                     analysis.DurationSeconds,
                     analysis.PeakDbfs,
-                    analysis.EstimatedBpm,
-                    analysis.BpmConfidence,
-                    analysis.EstimatedKey,
-                    analysis.KeyConfidence,
+                    loopAnalysis.Bpm ?? analysis.EstimatedBpm,
+                    Math.Max(analysis.BpmConfidence, loopAnalysis.TempoConfidence),
+                    loopAnalysis.EstimatedKey ?? analysis.EstimatedKey,
+                    Math.Max(analysis.KeyConfidence, loopAnalysis.KeyConfidence),
                     sha256,
-                    DateTime.UtcNow);
+                    DateTime.UtcNow,
+                    loopAnalysis.Category,
+                    loopAnalysis.ValidationStatus,
+                    loopAnalysis.DownbeatFrame,
+                    loopAnalysis.PhaseConfidence);
 
                 existingEntries[entry.FileName] = entry;
                 renderedEntries.Add(entry);
@@ -184,7 +193,7 @@ public static class SampleFactory
     }
 
     public static IReadOnlyList<SampleFactoryManifestEntry> FilterLibrary(
-        string directory, string? style = null, string? role = null, double? minBpm = null, double? maxBpm = null, string? key = null)
+        string directory, string? style = null, string? role = null, double? minBpm = null, double? maxBpm = null, string? key = null, bool validatedOnly = false)
     {
         var manifestPath = Path.Combine(directory, "sample_manifest.json");
         var entries = LoadManifest(manifestPath);
@@ -194,7 +203,8 @@ public static class SampleFactory
             (!minBpm.HasValue || e.Bpm >= minBpm.Value) &&
             (!maxBpm.HasValue || e.Bpm <= maxBpm.Value) &&
             (string.IsNullOrWhiteSpace(key) || string.Equals(e.Key, key, StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(e.DetectedKey, key, StringComparison.OrdinalIgnoreCase))).ToList();
+             string.Equals(e.DetectedKey, key, StringComparison.OrdinalIgnoreCase)) &&
+            (!validatedOnly || e.ValidationStatus == LoopValidationStatus.Validated)).ToList();
     }
 
     private static async Task WriteManifestAsync(string path, List<SampleFactoryManifestEntry> entries, CancellationToken ct)
