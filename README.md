@@ -16,7 +16,52 @@
 
 <p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User Guide</a> · <a href="docs/McpTools.md">MCP Tools</a> · <a href="docs/Architecture.md">Architecture</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
-![Waveform editor](docs/images/editor.png)
+## Key features at a glance
+
+<table>
+<tbody>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/editor.png" alt="Waveform editor" width="100%" />
+<p><strong>Precise audio editing.</strong> Select, cut, split and refine audio in the waveform editor.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/multitrack.png" alt="Multitrack view" width="100%" />
+<p><strong>Multitrack arrangement.</strong> Arrange audio clips and instruments on separate tracks and build your mix.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/sample_ident.png" alt="Audio analysis" width="100%" />
+<p><strong>Analyze audio.</strong> Inspect audio properties and estimated tempo and key as a starting point for sample creation.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/sample_download.png" alt="Waveform selection" width="100%" />
+<p><strong>Create samples.</strong> Select and refine sections from longer recordings. Loop analysis and WAV export assist the workflow; check and adjust cuts by ear.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/fx-rack.png" alt="Effects rack" width="100%" />
+<p><strong>Effects and mixing.</strong> Shape individual tracks and the master with built-in tools and your VST3 effects.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/vsti-organizer.png" alt="VST3 instruments" width="100%" />
+<p><strong>Your instruments.</strong> Use your installed VST3 instruments and their plugin interfaces in your projects.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/spectrogram.png" alt="Spectrogram" width="100%" />
+<p><strong>Spectral view.</strong> Inspect audio in the spectrogram alongside the waveform editor.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/italo-multitrack.png" alt="Multitrack music project" width="100%" />
+<p><strong>Music production with AI.</strong> Use the MCP connection with an AI assistant to work on editable multitrack projects.</p>
+</td>
+</tr>
+</tbody>
+</table>
 
 ---
 
@@ -51,20 +96,6 @@ Instead of writing code or clicking through endless tracks yourself, you simply 
 
 ---
 
-## Visual Tour
-
-![96-Bar Italo-Disco Multitrack Project](docs/images/italo-multitrack.png)
-
-![Multitrack workspace](docs/images/multitrack.png)
-
-![FX Rack](docs/images/fx-rack.png)
-
-![VST3 Instruments (VSTi)](docs/images/vsti-organizer.png)
-
-![Spectrogram](docs/images/spectrogram.png)
-
----
-
 ## What You Can Do in WaveBench Pro
 
 - **Fast, sample-accurate editing:** Cut, copy, paste, delete, **split at cursor** (in both Edit View and Multitrack clips), **trim to selection**, **new file from selection**, and **restore your last selection** even after moving the cursor.
@@ -74,8 +105,6 @@ Instead of writing code or clicking through endless tracks yourself, you simply 
 - **Reliable project safety:** Transactional `.wbproj` saving (referenced or portable `.assets` mode), automatic recovery generations, and pre-export media checks so missing files never cause silent partial exports.
 - **Accurate metering & smooth fullscreen performance:** Hardware-synchronized horizontal stereo peak/RMS meter and lag-free playhead rendering even in fullscreen 16-track projects.
 - **Beat-accurate loop slicing & batch WAV export (helper tool):** As an additional workflow aid for creating your own sample library, WaveBench Pro can analyze an audio file or an entire song for tempo (BPM), downbeat, and bar alignment (`1 / 2 / 4 / 8 / 16` bars), place named loop markers (`L1`, `L2`, …) across the track, and **batch-export many individual WAV files** into a target folder in one step — with manual BPM/downbeat override and post-export validation. *Note: This feature is intentionally designed as a supportive first step when building samples, not a blind replacement for your own ears and fine-tuning.*
-
-![Beat-accurate loop slicing and batch WAV export](docs/images/loop-slicing-workflow.png)
 
 ---
 

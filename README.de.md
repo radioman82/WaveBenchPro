@@ -16,7 +16,52 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
-![Wellenformansicht](docs/images/editor.png)
+## Die wichtigsten Funktionen im Überblick
+
+<table>
+<tbody>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/editor.png" alt="Wellenform-Editor" width="100%" />
+<p><strong>Präziser Audioschnitt.</strong> Audio in der Wellenform auswählen, schneiden, teilen und bearbeiten.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/multitrack.png" alt="Mehrspuransicht" width="100%" />
+<p><strong>Mehrspur-Arrangement.</strong> Audioclips und Instrumente auf einzelnen Spuren arrangieren und abmischen.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/sample_ident.png" alt="Audioanalyse" width="100%" />
+<p><strong>Audio analysieren.</strong> Audioeigenschaften sowie geschätztes Tempo und Tonart als Ausgangspunkt für die Samplegenerierung prüfen.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/sample_download.png" alt="Wellenform mit Auswahl" width="100%" />
+<p><strong>Samples erstellen.</strong> Abschnitte aus längeren Aufnahmen auswählen und bearbeiten. Loop-Analyse und WAV-Export unterstützen dabei; Schnitte nach Gehör prüfen und anpassen.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/fx-rack.png" alt="Effekt-Rack" width="100%" />
+<p><strong>Effekte und Mixing.</strong> Spuren und Master mit integrierten Werkzeugen und eigenen VST3-Effekten bearbeiten.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/vsti-organizer.png" alt="VST3-Instrumente" width="100%" />
+<p><strong>Deine Instrumente.</strong> Installierte VST3-Instrumente samt Plugin-Oberfläche in Projekten verwenden.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/spectrogram.png" alt="Spektrogramm" width="100%" />
+<p><strong>Spektralansicht.</strong> Audio neben der Wellenform auch im Spektrogramm untersuchen.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/italo-multitrack.png" alt="Mehrspur-Musikprojekt" width="100%" />
+<p><strong>Musikproduktion mit KI.</strong> Über die MCP-Verbindung mit einem KI-Assistenten an editierbaren Mehrspurprojekten arbeiten.</p>
+</td>
+</tr>
+</tbody>
+</table>
 
 ---
 
@@ -49,20 +94,6 @@ WaveBench Pro lässt sich über **Optionen → KI / MCP-Server** mit einem Klick
 
 ---
 
-## Einblicke in die Oberfläche
-
-![96-Takt Italo-Disco Mehrspurprojekt](docs/images/italo-multitrack.png)
-
-![Mehrspuransicht](docs/images/multitrack.png)
-
-![FX-Rack](docs/images/fx-rack.png)
-
-![VST3-Instrumente (VSTi)](docs/images/vsti-organizer.png)
-
-![Spektrogramm](docs/images/spectrogram.png)
-
----
-
 ## Was WaveBench Pro im Alltag bietet
 
 - **Schneller, präziser Audioschnitt:** Ausschneiden, Kopieren, Einfügen, Löschen, **Am Cursor teilen** (in der Wellenform-Ansicht und direkt am Multitrack-Clip), **Auf Auswahl kürzen**, **Neue Datei aus Auswahl** sowie **Letzte Auswahl wiederherstellen** (unabhängig vom Audio-Undo).
@@ -72,8 +103,6 @@ WaveBench Pro lässt sich über **Optionen → KI / MCP-Server** mit einem Klick
 - **Sichere Projekte & saubere Exporte:** Transaktionales Speichern als `.wbproj` (als Referenz oder portabel mit `.assets`-Ordner), automatische Wiederherstellungs-Generationen und eine Medienprüfung vor dem Export, die fehlende Dateien sofort meldet.
 - **Ruhige, flüssige Darstellung auch im Vollbild:** Hardware-synchronisierte horizontale Stereo-Pegelanzeige und ruckelfreier Abspielcursor selbst bei komplexen 16-Spur-Projekten im Vollbild.
 - **Beatgenaues Sample-Schneiden & Batch-WAV-Export (Unterstützung):** Als zusätzliches Hilfswerkzeug beim Aufbau eigener Samples kann WaveBench Pro eine einzelne Aufnahme oder einen ganzen Song auf Tempo (BPM), Downbeat und Takt-Raster (`1 / 2 / 4 / 8 / 16` Takte) analysieren, alle Abschnitte als Marker (`L1`, `L2`, …) markieren und in einem Schritt **viele einzelne WAV-Dateien** in einen Zielordner exportieren — inklusive manueller BPM-/Downbeat-Korrektur und Validierungsstatus. *Wichtig: Diese Funktion versteht sich bewusst als Unterstützung und erster Schritt bei der Sample-Erzeugung, nicht als vollautomatischer Ersatz für das eigene Gehör und den Feinschliff.*
-
-![Beatgenaues Loop-Schneiden und Batch-WAV-Export](docs/images/loop-slicing-workflow.png)
 
 ---
 
