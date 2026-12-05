@@ -18,7 +18,8 @@ namespace WellenEditor
                           ?? Process.GetCurrentProcess().MainModule?.FileName 
                           ?? Path.Combine(AppContext.BaseDirectory, "WaveBenchPro.exe");
 
-            UpdateDisplayPaths(ExamplePath);
+            UseLocalPathCheckBox.IsChecked = true;
+            UpdateDisplayPaths(_actualPath);
         }
 
         private void PathToggle_Changed(object sender, RoutedEventArgs e)
@@ -33,7 +34,7 @@ namespace WellenEditor
             HermesCliBox.Text = $"hermes mcp add wavebench --command \"{exePath}\" --args --mcp";
 
             var escapedPath = exePath.Replace("\\", "\\\\");
-            JsonConfigBox.Text = $"{{\n  \"wavebench\": {{\n    \"command\": \"{escapedPath}\",\n    \"args\": [\"--mcp\"]\n  }}\n}}";
+            JsonConfigBox.Text = $"{{\n  \"mcpServers\": {{\n    \"wavebench\": {{\n      \"command\": \"{escapedPath}\",\n      \"args\": [\"--mcp\"]\n    }}\n  }}\n}}";
         }
 
         private void CopyCommand_Click(object sender, RoutedEventArgs e)

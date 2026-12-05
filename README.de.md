@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
 ## Die wichtigsten Funktionen im Überblick
 

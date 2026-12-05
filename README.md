@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
 </p>
 
-<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User Guide</a> · <a href="docs/McpTools.md">MCP Tools</a> · <a href="docs/Architecture.md">Architecture</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
+<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User Guide</a> · <a href="docs/MCP-Anbindung.md">Connect an AI (German)</a> · <a href="docs/McpTools.md">MCP Tools</a> · <a href="docs/Architecture.md">Architecture</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
 ## Key features at a glance
 

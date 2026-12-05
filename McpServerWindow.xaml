@@ -35,7 +35,7 @@
   <DockPanel Margin="16">
     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
       <TextBlock Text="KI &amp; MCP-Server (Model Context Protocol)" FontSize="18" FontWeight="SemiBold" Foreground="#39BCA8"/>
-      <TextBlock Text="WaveBench Pro stellt einen vollwertigen MCP-Server bereit. KIs (Hermes, Workbuddy, Codex, Claude) können Spuren erstellen, Samples arrangieren, Effekte steuern und das Playback bedienen."
+      <TextBlock Text="Verbinde einen MCP-kompatiblen KI-Client mit WaveBench Pro. Die KI und ihr Zugang werden im jeweiligen Client eingerichtet; WaveBench stellt die lokalen Audio-Werkzeuge bereit."
                  TextWrapping="Wrap" Foreground="#A5B9C1" Margin="0,4,0,0"/>
     </StackPanel>
 
@@ -50,7 +50,7 @@
       <StackPanel>
         <GroupBox Header="1. Ausführbare Datei (MCP-Server)">
           <StackPanel>
-            <TextBlock Text="Befehl für MCP-Clients (Hermes / Workbuddy / Codex):" Foreground="#A5B9C1"/>
+            <TextBlock Text="Startbefehl für einen lokalen MCP-Client (stdio):" Foreground="#A5B9C1"/>
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -59,7 +59,8 @@
               <TextBox x:Name="ExePathBox"/>
               <Button Grid.Column="1" Content="Befehl kopieren" Click="CopyCommand_Click"/>
             </Grid>
-            <CheckBox x:Name="UseLocalPathCheckBox" Content="Aktuellen lokalen Pfad einsetzen (Standard: neutraler Beispielpfad)" Foreground="#A5B9C1" Margin="2,6,0,2" Checked="PathToggle_Changed" Unchecked="PathToggle_Changed"/>
+            <CheckBox x:Name="UseLocalPathCheckBox" Content="Aktuellen lokalen Pfad einsetzen (sonst Beispielpfad)" Foreground="#A5B9C1" Margin="2,6,0,2" Checked="PathToggle_Changed" Unchecked="PathToggle_Changed"/>
+            <TextBlock Text="--mcp startet WaveBench mit Oberfläche. Für Hintergrundbetrieb kann --headless ergänzt werden; die GUI-Wiedergabesteuerung ist dann nicht verfügbar." TextWrapping="Wrap" Foreground="#A5B9C1"/>
           </StackPanel>
         </GroupBox>
 
@@ -77,24 +78,19 @@
           </StackPanel>
         </GroupBox>
 
-        <GroupBox Header="3. Konfiguration für Workbuddy / Codex / Claude Desktop">
+        <GroupBox Header="3. Beispiel für MCP-Clients mit JSON-Konfiguration">
           <StackPanel>
-            <TextBlock Text="JSON-Eintrag für 'mcpServers' (in settings.json oder config.json):" Foreground="#A5B9C1"/>
+            <TextBlock Text="Beispiel für einen Client mit mcpServers. Speicherort und Format hängen vom Client ab. Codex verwendet TOML; nutze dafür den Menüpunkt 'Für Codex einrichten'." TextWrapping="Wrap" Foreground="#A5B9C1"/>
             <TextBox x:Name="JsonConfigBox" Height="90" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"/>
             <Button Content="JSON-Konfiguration kopieren" HorizontalAlignment="Right" Click="CopyJson_Click"/>
           </StackPanel>
         </GroupBox>
 
-        <GroupBox Header="4. Verfügbare KI-Audio-Werkzeuge (8 Tools)">
+        <GroupBox Header="4. Werkzeuge und Musik-Stile">
           <TextBlock Foreground="#A5B9C1" TextWrapping="Wrap" LineHeight="20">
-            • scan_samples: Scannt Verzeichnisse nach Audiodateien, erkennt BPM und Taktlängen&#x0a;
-            • create_project: Erstellt neues Mehrspurprojekt mit Name, BPM und Samplerate&#x0a;
-            • add_track: Fügt neue Audiospuren mit Lautstärke und Panorama hinzu&#x0a;
-            • add_clip: Platziert Samples taktgenau auf Spuren (mit automatischer BPM-Streckung)&#x0a;
-            • set_track_effects: Steuert Gain, Equalizer, Kompressor, Filter und Limiter&#x0a;
-            • save_project: Speichert das Projekt als .wbproj Datei&#x0a;
-            • render_mixdown: Rendert das fertige Arrangement als WAV-Datei&#x0a;
-            • play_project: Startet oder stoppt das Playback direkt in dieser GUI
+            WaveBench stellt 27 Werkzeuge bereit: unter anderem für Projekte, Audioanalyse, Samples, VST3-Instrumente, Effekte und Mixdown.&#x0a;
+            Musik-Stile liegen als bearbeitbare Markdown-Dateien in skills/music neben der EXE. Mit get_music_skill kann der KI-Client sie auflisten und laden. Eigene .md-Dateien sind möglich.&#x0a;
+            Einzelheiten und Beispiele: docs/MCP-Anbindung.md und docs/McpTools.md im Programmordner.
           </TextBlock>
         </GroupBox>
       </StackPanel>
