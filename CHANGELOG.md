@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 — 2026-12-05 — Beatgenaue Loop-Erkennung, Song-Slicing & Validierung
+
+- **Automatische Loop-Analyse (`LoopAnalyzer` & `LoopAnalysisCache`)**:
+  - Klassifikation in `OneShot`, `RhythmicLoop`, `TonalLoop` und `Unclassified`, 200-Hz-Multi-Band-Onset-BPM-Schätzung (`0.05 BPM`-Feinsuche, Takt-Einrasten), Downbeat-Erkennung und getrennte `TempoConfidence` / `PhaseConfidence`.
+  - Persistenter Analyse-Cache (`%LOCALAPPDATA%\WaveBenchPro\loop_cache.json`) mit SHA-256-Invalidierung.
+- **Taktgenaues Song-Slicing & Batch-WAV-Export**:
+  - `ExtractAndValidateAllLoops` zerlegt komplette Songs oder längere Aufnahmen ab dem Downbeat in alle aufeinanderfolgenden `1 / 2 / 4 / 8 / 16`-Takt-Loops auf dem absoluten Takt-Raster, überspringt Stille-Blöcke, setzt klickfreie Boundary-Micro-Crossfades und prüft Framezahl, 32×-Rasterdrift (`<= 1` Frame), Übergangssprung und Clipping.
+  - GUI (*Analyse → Samples automatisch erkennen*) mit manueller BPM-/Downbeat-Korrektur, Marker-Navigation (`L1`, `L2`, …) und Batch-WAV-Export sowie MCP (`analyze_loop`, `extract_loops`, `validate_loop`) und `SampleFactory` (`validated_only`).
+
 ## 0.6.0 — 2026-12-04 — Master-Effekte, Vollbild-Performance, Medienintegrität & Bedienpaket
 
 - **EditView & 16-Spur-Vollbild-Performance:**
