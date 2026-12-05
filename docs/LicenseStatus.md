@@ -4,7 +4,7 @@
 
 The owner selected the [MIT License](../LICENSE) for the project's own code. The MIT License permits commercial use and redistribution, including sale, subject to its notice requirements. Third-party components remain subject to their own licenses.
 
-The beta package remains a **draft**, pending the third-party and acceptance checks below. Contributor rights and any previous grants should be verified for the relevant contributions.
+The public WAV-only package has limited acceptance testing; full clean-machine and audio-hardware acceptance remains outstanding. The native-codec questions below remain open for packages that include those codecs. Contributor rights and any previous grants should be verified for the relevant contributions.
 
 ## Managed dependencies
 
@@ -31,7 +31,7 @@ For libraries distributed under LGPL 2.1, review the applicable route in [sectio
 
 ## Publication gates
 
-Before making the beta public:
+Before publishing a package with the native compressed-audio codecs, or claiming full acceptance:
 
 1. Verify contributor rights and prior grants for included contributions.
 2. Confirm native DLL provenance, corresponding source/rebuild information and library replacement requirements as applicable; retain all required notices.

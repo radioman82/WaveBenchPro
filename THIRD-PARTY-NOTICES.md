@@ -23,4 +23,4 @@ See [license status](docs/LicenseStatus.md), [native binary inventory](docs/Nati
 
 VST is a registered trademark of Steinberg Media Technologies GmbH. WaveBench Pro hosts VST3 through NAudio; no Steinberg endorsement or third-party plugin license is implied.
 
-This draft includes no installed VST plugins or user audio material. Do not redistribute the draft until the documented acceptance and licensing gates are resolved.
+The WAV-only portable package includes no installed VST plugins or user audio material. The documented native-codec licensing and acceptance questions remain open for packages containing those codecs.

@@ -110,10 +110,12 @@ Instead of writing code or clicking through endless tracks yourself, you simply 
 
 ## Download and Quick Start
 
-Download the self-contained **Windows x64** package from [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) (no separate .NET installation required).
+Download **`WaveBenchPro-0.5.1-win-x64.zip`** from [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases/latest). The Windows x64 package includes the application, music style definitions, documentation and licenses; no separate .NET installation is needed.
 
-1. Extract the ZIP into a writable folder.
+1. Extract the entire ZIP into a writable folder, keeping the files and folders together.
 2. Start **`WaveBenchPro.exe`** for the studio GUI — or **`WaveBenchPro.exe --mcp`** to connect an AI client.
+
+The public package supports WAV. MP3, FLAC, OGG, Opus and ASIO are disabled in this package; see the details below.
 
 ### Portable Release vs. Building from Source
 

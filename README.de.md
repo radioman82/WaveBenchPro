@@ -108,10 +108,12 @@ WaveBench Pro lässt sich über **Optionen → KI / MCP-Server** mit einem Klick
 
 ## Download und Start
 
-Lade das fertige **Windows-x64-Paket** unter [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) herunter (es wird keine separate .NET-Installation benötigt).
+Lade **`WaveBenchPro-0.5.1-win-x64.zip`** unter [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases/latest) herunter. Das Windows-x64-Paket enthält das Programm, Musik-Stildefinitionen, Dokumentation und Lizenzhinweise; eine separate .NET-Installation ist nicht nötig.
 
-1. ZIP vollständig in einen beschreibbaren Ordner entpacken.
+1. Das gesamte ZIP in einen beschreibbaren Ordner entpacken und die enthaltenen Dateien und Ordner zusammenlassen.
 2. **`WaveBenchPro.exe`** für die Studio-Oberfläche starten — oder **`WaveBenchPro.exe --mcp`** für die KI-Kopplung.
+
+Das öffentliche Paket unterstützt WAV. MP3, FLAC, OGG, Opus und ASIO sind in diesem Paket deaktiviert; Details stehen direkt darunter.
 
 ### Portable-Release vs. eigener Build aus dem Quellcode
 

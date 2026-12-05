@@ -9,7 +9,7 @@
   - `ExtractAndValidateAllLoops` zerlegt komplette Songs oder längere Aufnahmen ab dem Downbeat in alle aufeinanderfolgenden `1 / 2 / 4 / 8 / 16`-Takt-Loops auf dem absoluten Takt-Raster, überspringt Stille-Blöcke, setzt klickfreie Boundary-Micro-Crossfades und prüft Framezahl, 32×-Rasterdrift (`<= 1` Frame), Übergangssprung und Clipping.
   - GUI (*Analyse → Samples automatisch erkennen*) mit manueller BPM-/Downbeat-Korrektur, Marker-Navigation (`L1`, `L2`, …) und Batch-WAV-Export sowie MCP (`analyze_loop`, `extract_loops`, `validate_loop`) und `SampleFactory` (`validated_only`).
 
-## 0.6.0 — 2026-12-04 — Master-Effekte, Vollbild-Performance, Medienintegrität & Bedienpaket
+## Entwicklungsstand vom 04.12.2026 — in 0.5.1 enthalten — Master-Effekte, Vollbild-Performance, Medienintegrität & Bedienpaket
 
 - **EditView & 16-Spur-Vollbild-Performance:**
   - `WaveformView`: `RenderTargetBitmap`-Wellenform-Caching und subpixelgenauer Abspielcursor (`playbackClock`).
@@ -35,7 +35,7 @@
   - 4 GM-Drum-Beat-Muster (House, Italo-Disco, Techno, Hip-Hop) und Multi-Out-Live-Vorschau / Audio-Eingangsbus-Support in `Vst3MultiOutRenderer`.
 - **Testabdeckung & Akzeptanz:** 407 automatisierte Unit-Tests bestanden (391 in `WellenEditor.Tests` + 16 in `WaveBench.Mcp.Tests`) sowie 3 MCP-Akzeptanzproduktionen (reines VSTi, reine WAV-Samples, Hybrid) mit 0 Clipping verifiziert.
 
-## 0.5.1 — 2026-12-02 — Organizer Projekte-Tab, Clip-Duplikation & Multi-Out-VST3-Stabilität
+## Entwicklungsstand vom 02.12.2026 — in 0.5.1 enthalten — Organizer Projekte-Tab, Clip-Duplikation & Multi-Out-VST3-Stabilität
 
 - **Organizer-Erweiterung:** Neuer Tab **Projekte** an 2. Stelle (`Dateien | Projekte | Effekte | Instrumente`) mit `Öffnen`, `Neu`, `↻`, automatischer Erkennung von `.wbproj`-Dateien und direktem Öffnen per Doppelklick; `−`-Button zum Entfernen von Einträgen im `Instrumente`-Tab.
 - **Sequencer & Clip-Workflow:** Verdeckter Hintergrundtext in der Taktleiste entfernt; neues `8×8`-Viereck an der rechten Clip-Kante (inkl. gestrichelter `×N`-Vorschau) sowie Rechtsklick-Einträge zum schnellen Vervielfältigen von Clips.

@@ -34,10 +34,13 @@ foreach ($name in @("LICENSE", "README.md", "README.de.md", "CHANGELOG.md", "THI
     Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $publish
 }
 foreach ($name in @("docs", "licenses", "skills")) {
-    Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $publish -Recurse
+    $destination = Join-Path $publish $name
+    New-Item -ItemType Directory -Path $destination -Force | Out-Null
+    Copy-Item -Path (Join-Path (Join-Path $projectRoot $name) "*") -Destination $destination -Recurse -Force
 }
 foreach ($file in (Get-ChildItem -LiteralPath $publish -File -Recurse)) {
     if ($file.Extension -in @(".wav", ".mp3", ".flac", ".ogg", ".opus", ".vst3")) {
+        if ($file.FullName -eq (Join-Path $publish "docs\examples\silence.wav")) { continue }
         throw "Unexpected audio/plugin in package: $($file.Name)"
     }
 }
