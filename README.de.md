@@ -16,6 +16,26 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
+## Download: Was ist dabei und was brauche ich noch?
+
+Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radioman82/WaveBenchPro/releases/latest) und entpacke es vollständig. Starte anschließend `WaveBenchPro.exe` im entpackten Ordner. Eine separate .NET-Installation ist nicht nötig.
+
+**Im ZIP enthalten:**
+
+- WaveBench Pro mit Audioeditor, Mehrspur-Sequenzer, integrierten Audioeffekten und lokalem MCP-Server.
+- Beispiele für Musik-Stile und Produktionsanweisungen im Ordner `skills/music`. Du kannst sie lesen, bearbeiten und eigene `.md`-Dateien ergänzen.
+- Dokumentation, Lizenzhinweise und eine kleine Stille-Datei für das Beispielprojekt.
+
+**Das bringst du bei Bedarf selbst mit:**
+
+- **Instrumente und Effekte:** Eigene installierte VST3-Instrumente und VST3-Effekte; Plugins anderer Hersteller sind nicht enthalten. Die integrierten Effekte von WaveBench sind bereits dabei.
+- **Samples und Aufnahmen:** Eigene WAV-Dateien, Loops oder Aufnahmen. Eine fertige Sample- oder Songbibliothek ist nicht enthalten. Die Loop-Analyse unterstützt dich beim Erstellen eigener Samples; überprüfe die Ergebnisse nach Gehör und schneide bei Bedarf nach.
+- **KI-Anbindung:** Ein KI-Programm, das lokale MCP-Server unterstützt, und gegebenenfalls dessen eigener Modellzugang. WaveBench bringt kein KI-Modell und kein Anbieter-Abo mit. Die [Anleitung zur KI-Verbindung](docs/MCP-Anbindung.md) erklärt Einrichtung und eigene Stilvorlagen.
+
+**Formatgrenze des öffentlichen ZIPs:** WAV wird unterstützt. MP3, FLAC, OGG, Opus und ASIO sind in diesem Paket deaktiviert. Für VST3-Plugins gelten die Systemvoraussetzungen und Lizenzen der jeweiligen Hersteller.
+
+---
+
 ## Die wichtigsten Funktionen im Überblick
 
 <table>

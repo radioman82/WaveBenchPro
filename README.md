@@ -16,6 +16,22 @@
 
 <p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User Guide</a> · <a href="docs/MCP-Anbindung.md">Connect an AI (German)</a> · <a href="docs/McpTools.md">MCP Tools</a> · <a href="docs/Architecture.md">Architecture</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
+## Download: What's included and what do I need?
+
+Download the **Windows x64 ZIP** from the [latest release](https://github.com/radioman82/WaveBenchPro/releases/latest), extract it completely, and start `WaveBenchPro.exe` from the extracted folder. No separate .NET installation is required.
+
+**Included in the ZIP:** WaveBench Pro with its audio editor, multitrack sequencer, built-in effects and local MCP server; editable music style and production instructions in `skills/music`; documentation, license notices and a small silence file for the example project.
+
+**Bring your own when needed:**
+
+- **Instruments and effects:** Install your own VST3 instruments and effects. Third-party plugins are not included; WaveBench's built-in effects are included.
+- **Samples and recordings:** Supply your own WAV files, loops or recordings. No sample or song library is bundled. Loop analysis assists sample creation; listen to the results and adjust cuts as needed.
+- **AI connection:** Use an AI application that supports local MCP servers and, if needed, its own model access. WaveBench does not include an AI model or provider subscription. See the [connection and style guide](docs/MCP-Anbindung.md) (German).
+
+**Public ZIP format limits:** WAV is supported. MP3, FLAC, OGG, Opus and ASIO are disabled in this package. Third-party VST3 plugins have their own system and license requirements.
+
+---
+
 ## Key features at a glance
 
 <table>
