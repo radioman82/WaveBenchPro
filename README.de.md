@@ -1,8 +1,20 @@
-# WaveBench Pro
+<p align="center">
+  <img src="docs/images/wavebench-logo.png" alt="WaveBench Pro logo" width="128" />
+</p>
 
-**Ein schlanker, schneller Windows-Audioeditor & Mehrspur-Sequenzer — für präzisen Schnitt, VST3-Mixing und KI-gestützte Songproduktion.**
+<h1 align="center">WaveBench Pro</h1>
 
-[English](README.md) · [Bedienungsanleitung](docs/UserGuide.md) · [MCP-Tool-Referenz](docs/McpTools.md) · [Architektur](docs/Architecture.md)
+<p align="center"><strong>Audioeditor und Mehrspur-Studio für Windows – für präzisen Schnitt, VST3-Mixing und KI-gestützte Musikproduktion.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&amp;logoColor=white" alt="Windows x64" /></a>
+  <a href="docs/UserGuide.md"><img src="https://img.shields.io/badge/audio-sample--accurate-15a4c7" alt="Sample-accurate audio editing" /></a>
+  <a href="docs/UserGuide.md"><img src="https://img.shields.io/badge/plugins-VST3-744bc2" alt="VST3 plugins" /></a>
+  <a href="docs/McpTools.md"><img src="https://img.shields.io/badge/AI-MCP-109c85" alt="MCP integration" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
+</p>
+
+<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
 ![Wellenformansicht](docs/images/editor.png)
 
