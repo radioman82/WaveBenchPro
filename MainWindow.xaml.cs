@@ -2397,10 +2397,10 @@ public partial class MainWindow : Window
             ? Math.Clamp((long)Math.Round(parsedDbMs * document.SampleRate / 1000.0), 0, Math.Max(0, document.FrameCount - 1))
             : null;
 
-        LoopExtractionResult extraction;
+        IReadOnlyList<LoopExtractionResult> extractions;
         try
         {
-            extraction = LoopAnalyzer.ExtractAndValidateLoop(
+            extractions = LoopAnalyzer.ExtractAndValidateAllLoops(
                 document.Samples, document.Channels, document.SampleRate, bars,
                 manualBpm: bpm, manualDownbeatFrame: manualDownbeatFrame);
         }
@@ -2411,17 +2411,23 @@ public partial class MainWindow : Window
         }
 
         document.Markers.Clear();
-        var startFrame = extraction.DownbeatFrame;
-        var endFrame = Math.Min(document.FrameCount, startFrame + extraction.ExpectedFrames);
-        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), $"L1 (T1 · {bars}T)", startFrame));
-        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), "Ende", endFrame));
-        Waveform.SetMarkers(document.Markers);
-        Waveform.SetSelection((int)startFrame, (int)endFrame);
-
-        if (extraction.Validation.Status != LoopValidationStatus.Validated)
+        for (var i = 0; i < extractions.Count; i++)
         {
+            var ext = extractions[i];
+            var barNum = i * bars + 1;
+            document.Markers.Add(new ProjectMarker(Guid.NewGuid(), $"L{i + 1} (T{barNum})", ext.DownbeatFrame));
+        }
+        var lastEndFrame = Math.Min(document.FrameCount, extractions[^1].DownbeatFrame + extractions[^1].ExpectedFrames);
+        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), "Ende", lastEndFrame));
+        Waveform.SetMarkers(document.Markers);
+        Waveform.SetSelection((int)extractions[0].DownbeatFrame, (int)Math.Min(document.FrameCount, extractions[0].DownbeatFrame + extractions[0].ExpectedFrames));
+
+        var validatedCount = extractions.Count(x => x.Validation.Status == LoopValidationStatus.Validated);
+        if (validatedCount < extractions.Count)
+        {
+            var firstIssue = extractions.FirstOrDefault(x => x.Validation.Status != LoopValidationStatus.Validated)?.Validation.Issues.FirstOrDefault() ?? "Siehe Validierungsstatus";
             MessageBox.Show(this,
-                $"Loop-Validierung: {extraction.Validation.Status}\n{string.Join("\n", extraction.Validation.Issues)}",
+                $"{validatedCount} von {extractions.Count} Loops validiert.\nHinweis: {firstIssue}",
                 "Loop-Validierung", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
@@ -2432,12 +2438,16 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(targetDir))
             {
                 var baseName = Path.GetFileNameWithoutExtension(document.DisplayName);
-                using var sliceDoc = AudioDocument.FromSamples(extraction.StereoSamples, extraction.Channels, extraction.SampleRate);
-                var outPath = Path.Combine(targetDir, $"{baseName}_{bpm:0.##}bpm_{bars}Takte_{extraction.Validation.Status}.wav");
-                sliceDoc.SaveAsWave(outPath, 24);
+                for (var i = 0; i < extractions.Count; i++)
+                {
+                    var ext = extractions[i];
+                    using var sliceDoc = AudioDocument.FromSamples(ext.StereoSamples, ext.Channels, ext.SampleRate);
+                    var outPath = Path.Combine(targetDir, $"{baseName}_{bpm:0.##}bpm_{bars}Takte_L{i + 1:00}_{ext.Validation.Status}.wav");
+                    sliceDoc.SaveAsWave(outPath, 24);
+                }
             }
         }
-        HintText.Content = $"Loop ({bars} Takte @ {bpm:0.##} BPM · {extraction.Validation.Status} · Drift32={extraction.Validation.MaxDriftOver32RepsFrames}f) markiert.";
+        HintText.Content = $"{extractions.Count} Loop-Abschnitt(e) ({bars} Takte @ {bpm:0.##} BPM · {validatedCount} Validated) markiert (F2 = nächster Marker).";
     }
 
     private void ProjectMetadata_Click(object sender, RoutedEventArgs e)

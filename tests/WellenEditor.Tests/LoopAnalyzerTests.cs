@@ -238,4 +238,22 @@ public sealed class LoopAnalyzerTests
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
     }
+
+    [Fact]
+    public void ExtractAndValidateAllLoops_SplitsLongSongIntoAllValidBars()
+    {
+        const int sr = 44100;
+        // 8 Takte bei 120 BPM mit Vorlauf -> muss bei bars=2 genau 4 vollständige 2-Takt-Loops liefern
+        var song = GenerateSyntheticDrumLoop(sr, 120.0, bars: 8, leadInMs: 40.0, tailMs: 120.0);
+        var loops = LoopAnalyzer.ExtractAndValidateAllLoops(song, 2, sr, bars: 2);
+
+        loops.Should().HaveCount(4);
+        foreach (var lp in loops)
+        {
+            lp.Validation.Status.Should().Be(LoopValidationStatus.Validated);
+            lp.Validation.MaxDriftOver32RepsFrames.Should().BeLessThanOrEqualTo(1);
+        }
+        loops[1].DownbeatFrame.Should().BeGreaterThan(loops[0].DownbeatFrame);
+        loops[3].DownbeatFrame.Should().BeGreaterThan(loops[2].DownbeatFrame);
+    }
 }

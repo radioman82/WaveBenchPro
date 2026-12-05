@@ -212,6 +212,84 @@ public static class LoopAnalyzer
         return new LoopExtractionResult(stereo, sampleRate, 2, candidate.BarCount, srcBpm, effectiveTargetBpm, candidate.StartFrame, expectedTargetFrames, validation);
     }
 
+    /// <summary>
+    /// Zerlegt einen vollständigen Song oder längeren Audiotrack ab dem erkannten Downbeat
+    /// in alle aufeinanderfolgenden, beatgenauen Loop-Abschnitte (z. B. je 1, 2, 4, 8 oder 16 Takte)
+    /// auf dem absoluten Takt-Raster, überspringt reine Stille-Blöcke und validiert jeden Abschnitt.
+    /// </summary>
+    public static IReadOnlyList<LoopExtractionResult> ExtractAndValidateAllLoops(
+        float[] samples,
+        int channels,
+        int sampleRate,
+        int bars,
+        double? manualBpm = null,
+        long? manualDownbeatFrame = null,
+        double? targetBpm = null,
+        int beatsPerBar = 4,
+        double crossfadeMs = 4.0)
+    {
+        var analysis = Analyze(samples, channels, sampleRate, manualBpm, manualDownbeatFrame, beatsPerBar);
+        if (analysis.Bpm is not { } srcBpm)
+            throw new InvalidOperationException("Kein gültiges Tempo erkannt; Loop-Extraktion abgebrochen.");
+
+        var totalFrames = samples.Length / channels;
+        var effectiveTargetBpm = targetBpm is > 20 and <= 300 ? targetBpm.Value : srcBpm;
+        var exactSrcBlockFrames = sampleRate * 60.0 / srcBpm * beatsPerBar * bars;
+        var expectedTargetFrames = checked((long)Math.Round(sampleRate * 60.0 / effectiveTargetBpm * beatsPerBar * bars));
+        var results = new List<LoopExtractionResult>();
+
+        for (var idx = 0; ; idx++)
+        {
+            var startFrame = analysis.DownbeatFrame + (long)Math.Round(idx * exactSrcBlockFrames);
+            var endFrame = analysis.DownbeatFrame + (long)Math.Round((idx + 1) * exactSrcBlockFrames);
+            if (endFrame > totalFrames + sampleRate / 50)
+                break;
+
+            var clampedEnd = Math.Min(totalFrames, endFrame);
+            var srcFrames = checked((int)(clampedEnd - startFrame));
+            if (srcFrames <= 0)
+                break;
+
+            var stereo = ExtractStereoRange(samples, channels, startFrame, srcFrames);
+
+            // Reine Stille-Abschnitte (z. B. Intro/Outro-Pause) überspringen
+            var blockPeak = 0f;
+            for (var i = 0; i < stereo.Length; i++)
+            {
+                var a = Math.Abs(stereo[i]);
+                if (a > blockPeak) blockPeak = a;
+            }
+            if (blockPeak < 0.005f)
+                continue;
+
+            if (Math.Abs(effectiveTargetBpm - srcBpm) > 0.01)
+            {
+                var scale = srcBpm / effectiveTargetBpm;
+                stereo = AudioTimeStretch.Stretch(stereo, scale);
+            }
+
+            var targetLen = checked((int)expectedTargetFrames * 2);
+            if (stereo.Length != targetLen)
+            {
+                var adjusted = new float[targetLen];
+                Array.Copy(stereo, adjusted, Math.Min(stereo.Length, targetLen));
+                stereo = adjusted;
+            }
+
+            var cfFrames = (int)Math.Clamp(Math.Round(sampleRate * crossfadeMs / 1000.0), 0, Math.Min(256, (int)(expectedTargetFrames / 16)));
+            if (cfFrames >= 4)
+                ApplyBoundaryMicroCrossfade(stereo, 2, cfFrames);
+
+            var validation = ValidateLoopBuffer(stereo, 2, sampleRate, effectiveTargetBpm, beatsPerBar, bars, analysis.TempoConfidence, analysis.PhaseConfidence);
+            results.Add(new LoopExtractionResult(stereo, sampleRate, 2, bars, srcBpm, effectiveTargetBpm, startFrame, expectedTargetFrames, validation));
+        }
+
+        if (results.Count == 0)
+            throw new InvalidOperationException("Zu wenig Audiomaterial für einen vollständigen Takt.");
+
+        return results;
+    }
+
     public static LoopValidationReport ValidateLoopBuffer(
         float[] samples,
         int channels,
