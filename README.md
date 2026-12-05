@@ -61,6 +61,9 @@ Instead of writing code or clicking through endless tracks yourself, you simply 
 - **Clean multitrack mixing:** Drag & drop WAVs or VST3 instruments onto tracks, duplicate clips with a single drag handle (`×N` preview), dial in volume, pan, mute, solo, **track & master effect chains**, and toggle a **global chain bypass** for instant A/B comparison without losing individual slot settings.
 - **Reliable project safety:** Transactional `.wbproj` saving (referenced or portable `.assets` mode), automatic recovery generations, and pre-export media checks so missing files never cause silent partial exports.
 - **Accurate metering & smooth fullscreen performance:** Hardware-synchronized horizontal stereo peak/RMS meter and lag-free playhead rendering even in fullscreen 16-track projects.
+- **Beat-accurate loop slicing & batch WAV export (helper tool):** As an additional workflow aid for creating your own sample library, WaveBench Pro can analyze an audio file or an entire song for tempo (BPM), downbeat, and bar alignment (`1 / 2 / 4 / 8 / 16` bars), place named loop markers (`L1`, `L2`, …) across the track, and **batch-export many individual WAV files** into a target folder in one step — with manual BPM/downbeat override and post-export validation. *Note: This feature is intentionally designed as a supportive first step when building samples, not a blind replacement for your own ears and fine-tuning.*
+
+![Beat-accurate loop slicing and batch WAV export](docs/images/loop-slicing-workflow.png)
 
 ---
 

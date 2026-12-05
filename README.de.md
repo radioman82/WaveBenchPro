@@ -59,6 +59,9 @@ WaveBench Pro lässt sich über **Optionen → KI / MCP-Server** mit einem Klick
 - **Übersichtliches Mehrspur-Mixing:** WAVs oder VST3-Instrumente per Drag-and-drop auf Spuren ziehen, Clips über das Griff-Viereck vervielfältigen (`×N`-Vorschau), Lautstärke, Panorama, Mute, Solo, **Spur- und Master-Effektketten** einstellen und mit dem **globalen Ketten-Bypass** direkt A/B-vergleichen, ohne einzelne Effekt-Schalter zu verlieren.
 - **Sichere Projekte & saubere Exporte:** Transaktionales Speichern als `.wbproj` (als Referenz oder portabel mit `.assets`-Ordner), automatische Wiederherstellungs-Generationen und eine Medienprüfung vor dem Export, die fehlende Dateien sofort meldet.
 - **Ruhige, flüssige Darstellung auch im Vollbild:** Hardware-synchronisierte horizontale Stereo-Pegelanzeige und ruckelfreier Abspielcursor selbst bei komplexen 16-Spur-Projekten im Vollbild.
+- **Beatgenaues Sample-Schneiden & Batch-WAV-Export (Unterstützung):** Als zusätzliches Hilfswerkzeug beim Aufbau eigener Samples kann WaveBench Pro eine einzelne Aufnahme oder einen ganzen Song auf Tempo (BPM), Downbeat und Takt-Raster (`1 / 2 / 4 / 8 / 16` Takte) analysieren, alle Abschnitte als Marker (`L1`, `L2`, …) markieren und in einem Schritt **viele einzelne WAV-Dateien** in einen Zielordner exportieren — inklusive manueller BPM-/Downbeat-Korrektur und Validierungsstatus. *Wichtig: Diese Funktion versteht sich bewusst als Unterstützung und erster Schritt bei der Sample-Erzeugung, nicht als vollautomatischer Ersatz für das eigene Gehör und den Feinschliff.*
+
+![Beatgenaues Loop-Schneiden und Batch-WAV-Export](docs/images/loop-slicing-workflow.png)
 
 ---
 
