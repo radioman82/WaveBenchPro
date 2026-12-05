@@ -2958,6 +2958,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        ConnectInteractivePreview(dialog);
         dialog.LivePreviewRequested += (livePlugin, pattern, customText, bpm) =>
         {
             if (livePlugin is null) StopPreview();
@@ -3074,6 +3075,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        ConnectInteractivePreview(dialog);
         dialog.LivePreviewRequested += (livePlugin, pattern, customText, bpm) =>
         {
             if (livePlugin is null) StopPreview();
@@ -3134,6 +3136,25 @@ public partial class MainWindow : Window
         {
             StopPreview();
         }
+    }
+
+    private void ConnectInteractivePreview(VstPluginDialog dialog)
+    {
+        dialog.InteractivePreviewRequested += source =>
+        {
+            StopPreview();
+            if (source is null) return true;
+            try
+            {
+                StopPlayback();
+                previewPlayer = CreatePlayer();
+                previewPlayer.Init(source);
+                previewPlayer.Play();
+                HintText.Content = "VSTi spielbereit – Plugin-Tasten oder ausgewählten MIDI-Eingang verwenden.";
+                return true;
+            }
+            catch { StopPreview(); throw; }
+        };
     }
 
     private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, InstrumentPattern pattern, string? customNotes, int sampleRate, double bpm)

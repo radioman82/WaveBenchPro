@@ -450,7 +450,7 @@ public static unsafe partial class Vst3MultiOutRenderer
             => ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)Slot(cp, 4))(cp, other);
     }
 
-    public sealed class MultiOutSession : IDisposable
+    public sealed partial class MultiOutSession : IDisposable
     {
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         private static extern IntPtr LoadLibrary(string path);

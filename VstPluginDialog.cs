@@ -10,6 +10,8 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using NAudio.Vst3;
+using NAudio.Midi;
+using NAudio.Wave;
 
 namespace WellenEditor;
 
@@ -28,6 +30,12 @@ internal sealed class VstPluginDialog : Window
     private readonly List<Action> updaters = new();
     private byte[]? currentState;
     private bool updating;
+    private InteractiveVstPreview? interactivePreview;
+    private CheckBox? directPlayBox;
+    private ComboBox? midiDevices;
+    private TextBlock? playStatus;
+    private bool closing;
+    private float interactiveVolume = 1;
 
     /// <summary>Wenn das Laden des Plugins fehlgeschlagen ist, hier die vollständige Fehlerausgabe.</summary>
     public string? LoadErrorText { get; private set; }
@@ -186,6 +194,75 @@ internal sealed class VstPluginDialog : Window
 
     /// <summary>Lautstärkeänderung für die Live-Vorschau.</summary>
     public event Action<float>? LiveVolumeChanged;
+
+    public event Func<ISampleProvider?, bool>? InteractivePreviewRequested;
+
+    private void StopInteractive()
+    {
+        var current = interactivePreview;
+        interactivePreview = null;
+        if (current is null) return;
+        try { InteractivePreviewRequested?.Invoke(null); }
+        finally { current.Dispose(); }
+    }
+
+    private void StartInteractive()
+    {
+        if (closing || directPlayBox?.IsChecked != true || interactivePreview is not null) return;
+        try
+        {
+            if (InteractivePreviewRequested is null) return;
+            IMidiInstrument instrument = plugin is not null ? new Vst3MidiInstrument(plugin)
+                : multiOutSession!.CreateLiveInstrument(sampleRate, currentBpm);
+            interactivePreview = new InteractiveVstPreview(instrument, Dispatcher);
+            interactivePreview.Volume = interactiveVolume;
+            interactivePreview.Failed += ex =>
+            {
+                StopInteractive();
+                if (playStatus is not null) playStatus.Text = $"Spielen gestoppt: {ex.Message}";
+            };
+            if (InteractivePreviewRequested.Invoke(interactivePreview) != true)
+                throw new InvalidOperationException("Audioausgabe konnte nicht gestartet werden.");
+            SetMidiInput();
+        }
+        catch (Exception ex)
+        {
+            StopInteractive();
+            if (playStatus is not null) playStatus.Text = $"Nicht spielbereit: {ex.Message}";
+        }
+    }
+
+    private void SetMidiInput()
+    {
+        try
+        {
+            int? device = (midiDevices?.SelectedItem as ComboBoxItem)?.Tag as int?;
+            interactivePreview?.SetInput(device);
+            if (playStatus is not null) playStatus.Text = interactivePreview is null ? "Spielen ausgeschaltet"
+                : device.HasValue ? "Spielbereit: MIDI-Keyboard und Plugin-Tasten" : "Spielbereit: Plugin-Tasten (kein MIDI-Eingang)";
+        }
+        catch (Exception ex)
+        {
+            if (playStatus is not null) playStatus.Text = $"MIDI-Eingang nicht verfügbar: {ex.Message}. Plugin-Tasten bleiben nutzbar.";
+        }
+    }
+
+    private void RefreshMidiInputs()
+    {
+        if (midiDevices is null) return;
+        // Reset first so a removed device cannot leave held notes in the instrument.
+        try { interactivePreview?.SetInput(null); }
+        catch (Exception ex) { if (playStatus is not null) playStatus.Text = $"MIDI-Freigabe: {ex.Message}"; }
+        midiDevices.Items.Clear();
+        midiDevices.Items.Add(new ComboBoxItem { Content = "Kein MIDI-Keyboard" });
+        try
+        {
+            for (int i = 0; i < MidiIn.NumberOfDevices; i++)
+                midiDevices.Items.Add(new ComboBoxItem { Content = MidiIn.DeviceInfo(i).ProductName, Tag = i });
+        }
+        catch (Exception ex) { if (playStatus is not null) playStatus.Text = $"MIDI-Geräteliste: {ex.Message}"; }
+        midiDevices.SelectedIndex = 0;
+    }
 
     /// <summary>Baut eine vollständige Fehlerausgabe aus der Exception-Kette (inkl. InnerException + StackTrace).</summary>
     private static string BuildErrorText(Exception ex, Vst3PluginDescriptorBase descriptor)
@@ -424,6 +501,22 @@ internal sealed class VstPluginDialog : Window
         // Toolbar-Steuerelemente
         if (isInstrument && (plugin != null || multiOutSession != null))
         {
+            var playBar = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
+            topStack.Children.Insert(topStack.Children.IndexOf(toolbar), playBar);
+            directPlayBox = new CheckBox { Content = "Selbst spielen", IsChecked = true,
+                Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
+                ToolTip = "Plugin-Tasten oder MIDI-Keyboard spielen, ohne ein Notenmuster zu starten." };
+            midiDevices = new ComboBox { MinWidth = 180, MaxWidth = 300, Margin = new Thickness(0, 0, 6, 0) };
+            var refreshMidi = new Button { Content = "MIDI aktualisieren", Margin = new Thickness(0, 0, 6, 0) };
+            var panic = new Button { Content = "Alle Noten aus", Margin = new Thickness(0, 0, 6, 0) };
+            playStatus = new TextBlock { Foreground = Brushes.LightGray, Text = "Instrument wird vorbereitet…", TextWrapping = TextWrapping.Wrap };
+            playBar.Children.Add(directPlayBox); playBar.Children.Add(midiDevices);
+            playBar.Children.Add(refreshMidi); playBar.Children.Add(panic);
+            topStack.Children.Insert(topStack.Children.IndexOf(toolbar), playStatus);
+            RefreshMidiInputs();
+            midiDevices.SelectionChanged += (_, _) => SetMidiInput();
+            refreshMidi.Click += (_, _) => RefreshMidiInputs();
+            Loaded += (_, _) => StartInteractive();
             var patternLabel = new TextBlock
             {
                 Text = "Muster:",
@@ -589,6 +682,8 @@ internal sealed class VstPluginDialog : Window
 
             void TriggerLivePreview()
             {
+                StopInteractive();
+                if (playStatus is not null) playStatus.Text = "Muster-Vorschau aktiv. Zum freien Spielen die Vorschau stoppen.";
                 if (plugin != null)
                 {
                     LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
@@ -691,6 +786,8 @@ internal sealed class VstPluginDialog : Window
                 var pct = (int)volSlider.Value;
                 volText.Text = $"{pct}%";
                 LiveVolumeChanged?.Invoke((float)(volSlider.Value / 100.0));
+                interactiveVolume = (float)(volSlider.Value / 100.0);
+                if (interactivePreview is not null) interactivePreview.Volume = interactiveVolume;
             };
 
             void UpdateLiveButton(bool playing)
@@ -716,6 +813,7 @@ internal sealed class VstPluginDialog : Window
                 {
                     UpdateLiveButton(false);
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), customNotesBox.Text, currentBpm);
+                    StartInteractive();
                 }
                 else
                 {
@@ -728,6 +826,23 @@ internal sealed class VstPluginDialog : Window
             }
 
             toggleLivePreviewAction = ToggleLivePreview;
+            panic.Click += (_, _) =>
+            {
+                if (isLivePlaying)
+                {
+                    UpdateLiveButton(false);
+                    LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
+                    StartInteractive();
+                }
+                interactivePreview?.Panic();
+            };
+            directPlayBox.Checked += (_, _) =>
+            {
+                UpdateLiveButton(false);
+                LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
+                StartInteractive();
+            };
+            directPlayBox.Unchecked += (_, _) => { StopInteractive(); if (playStatus is not null) playStatus.Text = "Spielen ausgeschaltet"; };
             setLiveBtnState = UpdateLiveButton;
             if (plugin == null && multiOutSession == null)
             {
@@ -793,6 +908,7 @@ internal sealed class VstPluginDialog : Window
             {
                 try
                 {
+                    StopInteractive();
                     UpdateLiveButton(false);
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
                     System.Threading.Thread.Sleep(30);
@@ -839,6 +955,7 @@ internal sealed class VstPluginDialog : Window
             {
                 try
                 {
+                    StopInteractive();
                     UpdateLiveButton(false);
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
                     System.Threading.Thread.Sleep(30);
@@ -1154,6 +1271,8 @@ internal sealed class VstPluginDialog : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        closing = true;
+        try { StopInteractive(); } catch { }
         toggleLivePreviewAction = null;
         ComponentDispatcher.ThreadFilterMessage -= OnThreadFilterMessage;
         // Zuerst die Live-Vorschau stoppen – sie läuft evtl. auf einem WasapiOut-Thread
@@ -1170,6 +1289,7 @@ internal sealed class VstPluginDialog : Window
         // 3) Plugin disposen.
         try { plugin?.Dispose(); } catch { }
         plugin = null;
+        try { multiOutSession?.Dispose(); } catch { }
         // 4) Modul verbleibt sicher im Vst3ModulePool (kein FreeLibrary während Prozesslaufzeit).
         module = null;
         base.OnClosed(e);
