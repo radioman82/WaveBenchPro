@@ -322,6 +322,8 @@ public sealed class SequencerView : UserControl
         private double resizingRowTop, resizingRowHeight;
         private int duplicateCount = 1;
         private double mouseOffset;
+        private Point clipPointerDown;
+        private bool clipWasDragged;
         private DrawingGroup? background;
         private System.Windows.Media.Imaging.RenderTargetBitmap? cachedBackgroundBitmap;
         private Size cachedBackgroundSize;
@@ -441,14 +443,21 @@ public sealed class SequencerView : UserControl
                     moving = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.Source.Duration.TotalSeconds * c.DurationScale * PixelsPerSecond);
                     if (e.ClickCount == 2 && moving is not null)
                     {
+                        var openedClip = moving;
+                        moving = null;
                         if (track.IsInstrumentTrack)
                             owner.InstrumentRequested?.Invoke(track);
                         else
-                            owner.ClipOpenRequested?.Invoke(moving.Source);
+                            owner.ClipOpenRequested?.Invoke(openedClip.Source);
                         e.Handled = true;
                         return;
                     }
-                    if (moving is not null) { owner.ClipEditStarting?.Invoke(); mouseOffset = p.X - X(moving.StartFrame); Cursor = Cursors.Hand; CaptureMouse(); }
+                    if (moving is not null)
+                    {
+                        clipPointerDown = p; clipWasDragged = false;
+                        mouseOffset = p.X - X(moving.StartFrame); Cursor = Cursors.Hand;
+                        CaptureMouse(); e.Handled = true;
+                    }
                     else
                     {
                         draggingPlayhead = true;
@@ -543,6 +552,13 @@ public sealed class SequencerView : UserControl
                     return;
                 }
                 if (moving is null || owner.project is not { } project || e.LeftButton != MouseButtonState.Pressed) return;
+                if (!clipWasDragged)
+                {
+                    var delta = e.GetPosition(this) - clipPointerDown;
+                    if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+                    owner.ClipEditStarting?.Invoke();
+                    clipWasDragged = true;
+                }
                 var locationX = Math.Max(0, e.GetPosition(this).X - mouseOffset);
                 moving.StartFrame = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)
                     ? (long)Math.Round(Math.Round(owner.scale.XToBeat(locationX)) * project.FramesPerBeat)
@@ -593,7 +609,18 @@ public sealed class SequencerView : UserControl
                     return;
                 }
                 if (moving is null) return;
-                moving = null; ReleaseMouseCapture(); if (owner.project is { } p) owner.SetProject(p); owner.ProjectChanged?.Invoke();
+                moving = null; ReleaseMouseCapture();
+                if (owner.project is { } p)
+                {
+                    if (!clipWasDragged)
+                    {
+                        var frame = (long)Math.Max(0, Math.Round(e.GetPosition(this).X / PixelsPerSecond * p.SampleRate));
+                        owner.PositionSeconds = frame / (double)p.SampleRate;
+                        owner.SeekRequested?.Invoke(frame);
+                    }
+                    else { owner.SetProject(p); owner.ProjectChanged?.Invoke(); }
+                }
+                e.Handled = true;
             };
             MouseRightButtonUp += (_, e) =>
             {
@@ -604,9 +631,13 @@ public sealed class SequencerView : UserControl
                 if (p.Y >= 28 && row >= 0 && row < project.Tracks.Count)
                 {
                     var track = project.Tracks[row];
+                    owner.TrackSelected?.Invoke(track);
                     clickedClip = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.Source.Duration.TotalSeconds * c.DurationScale * PixelsPerSecond);
                 }
                 var clickedBeat = Math.Max(0, Math.Round(owner.scale.XToBeat(p.X)));
+
+                // Keep the visible edit cursor fixed while choosing a split command.
+                if (clickedClip is not null) owner.ClipEditStarting?.Invoke();
 
                 var menu = new ContextMenu();
                 if (row >= 0 && row < project.Tracks.Count && owner.GetPlaybackRange() is not null)
@@ -726,8 +757,9 @@ public sealed class SequencerView : UserControl
                     var clipLenProj = (long)Math.Round(clipForDup.Source.FrameCount * clipForDup.DurationScale * project.SampleRate / clipForDup.Source.SampleRate);
                     var itemSplitClip = new MenuItem
                     {
-                        Header = "✂️ Clip am Cursor teilen",
-                        IsEnabled = splitFrameProj > clipStartProj && splitFrameProj < clipStartProj + clipLenProj
+                        Header = "Trennen am Cursor",
+                        ToolTip = "Einmal im Clip klicken, dann hier trennen. Rechtsklick verschiebt den Cursor nicht.",
+                        IsEnabled = !targetTrackForDup.IsInstrumentTrack && splitFrameProj > clipStartProj && splitFrameProj < clipStartProj + clipLenProj
                     };
                     itemSplitClip.Click += (_, _) =>
                     {
@@ -740,7 +772,7 @@ public sealed class SequencerView : UserControl
                         }
                         catch (Exception exception) { MessageBox.Show(Window.GetWindow(owner), exception.Message, "Clip teilen"); }
                     };
-                    menu.Items.Add(itemSplitClip);
+                    menu.Items.Insert(0, itemSplitClip);
 
                     var itemClipGain = new MenuItem { Header = "🎚️ Clip-Lautstärke & Fades..." };
                     itemClipGain.Click += (_, _) =>

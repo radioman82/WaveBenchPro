@@ -2,6 +2,12 @@
 
 ## Unreleased — 2026-12-06 — Clip workflow and transport
 
+- Follow-up interaction fixes: single-click positions the multitrack cursor,
+  dragging begins only past the system threshold, and the context menu offers
+  **Trennen am Cursor** first. The upper scissors button is removed. Removing
+  the last organizer source of an audio lane removes that lane; independent
+  empty lanes and MIDI/instrument tracks remain.
+
 - Direct EditView split-to-multitrack transition; free clip dragging with a hand
   cursor and optional Alt/beat snapping. Clip context menu: name/color,
   copy/cut/paste, delete, duplication, split, manual source-tempo adaptation and

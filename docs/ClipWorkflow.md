@@ -23,6 +23,13 @@ sessions belong to the remaining A01–A04 work.
 
 ## Moving, clipboard and context menu
 
+A single left click inside a multitrack clip sets the cursor without moving
+the clip. Movement begins only after crossing the system drag threshold with
+the button held. Right-click then offers **Trennen am Cursor** first; it uses
+the visible cursor and freezes playback while choosing an edit command.
+The upper scissors button has been removed. **Ausschneiden** remains a separate
+context/menu command and is not the same operation as splitting.
+
 - Drag a clip with the hand cursor to move it freely on its track. Hold **Alt**
   to snap to whole beats. This differs from import/drop, which still places on
   the beat grid. Cross-track dragging is not added by this change.
@@ -50,6 +57,10 @@ left organizer's **Entfernen** action instead removes the whole selected
 document; in multitrack it also removes that document's placements. Saved source
 files are retained. The project organizer can close/hide a project; reopening
 the saved file makes it visible again.
+
+Removing the last organizer source of an audio track now also removes that
+emptied lane. Unrelated explicitly empty tracks and instrument/MIDI tracks
+are retained.
 
 ## Tempo
 

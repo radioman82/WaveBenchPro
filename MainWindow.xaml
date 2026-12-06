@@ -259,7 +259,7 @@
       <MenuItem Header="Neue Audiodatei" InputGestureText="Strg+N" Click="NewDocument_Click"/>
       <Separator/>
       <MenuItem Header="Neu aus Auswahl" Click="NewFromSelection_Click"/>
-      <MenuItem Header="Am Cursor teilen → als Clips bearbeiten" Click="SplitAtCursor_Click"/>
+      <MenuItem Header="Trennen am Cursor → als Clips bearbeiten" Click="SplitAtCursor_Click"/>
       <MenuItem Header="Auf Auswahl kürzen" Click="KeepSelection_Click"/>
       <MenuItem Header="Letzte Auswahl wiederherstellen" Click="RestoreLastSelection_Click"/>
       <Separator/>
@@ -367,7 +367,6 @@
         <Rectangle Width="1" Height="22" Fill="{StaticResource Line}" Margin="5,1"/>
         <Button Style="{StaticResource ToolButton}" Content="↶" ToolTip="Rückgängig (Strg+Z)" Click="Undo_Click"/>
         <Button Style="{StaticResource ToolButton}" Content="↷" ToolTip="Wiederholen (Strg+Y)" Click="Redo_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="✂" ToolTip="Ausschneiden" Click="Cut_Click"/>
         <Button Style="{StaticResource ToolButton}" Content="⧉" ToolTip="Kopieren" Click="Copy_Click"/>
         <Button Style="{StaticResource ToolButton}" Content="▣" ToolTip="Einfügen" Click="Paste_Click"/>
         <Button Style="{StaticResource ToolButton}" Content="⌫" ToolTip="Auswahl löschen (Entf)" Click="Delete_Click"/>

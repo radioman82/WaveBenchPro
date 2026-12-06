@@ -155,7 +155,15 @@ public sealed class MultitrackProject
     internal int RemoveSource(AudioDocument source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var removed = tracks.Sum(track => track.RemoveSourceClips(source));
+        var removed = 0;
+        foreach (var track in tracks.ToArray())
+        {
+            var count = track.RemoveSourceClips(source);
+            removed += count;
+            // Only remove lanes emptied by this action. Explicitly created empty
+            // lanes and instrument/MIDI tracks retain their independent state.
+            if (count > 0 && !track.HasClip && !track.IsInstrumentTrack) tracks.Remove(track);
+        }
         sourceIds.Remove(source);
         return removed;
     }

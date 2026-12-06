@@ -21,10 +21,13 @@ public sealed class SequencerTests
         var onlyRemovedTrack = project.AddEmptyTrack();
         onlyRemovedTrack.SetClip(removedSource, 100);
         onlyRemovedTrack.Muted = true;
+        var explicitEmptyTrack = project.AddEmptyTrack();
 
         Assert.Equal(3, project.RemoveSource(removedSource));
 
         Assert.Equal(2, project.Tracks.Count);
+        Assert.DoesNotContain(onlyRemovedTrack, project.Tracks);
+        Assert.Contains(explicitEmptyTrack, project.Tracks);
         Assert.Same(keptClip, Assert.Single(mixedTrack.Clips));
         Assert.Same(keptSource, mixedTrack.Source);
         Assert.Equal(25, keptClip.StartFrame);

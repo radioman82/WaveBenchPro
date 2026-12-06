@@ -1410,6 +1410,30 @@ public partial class MainWindow : Window
 
     private async void SplitAtCursor_Click(object sender, RoutedEventArgs e)
     {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            var project = multitrack;
+            var track = selectedTrack;
+            var splitFrame = (long)Math.Round(Sequencer.PositionSeconds * project.SampleRate);
+            var clip = track?.Clips.LastOrDefault(c => splitFrame > c.StartFrame && splitFrame < c.StartFrame +
+                (long)Math.Round(c.Source.FrameCount * c.DurationScale * project.SampleRate / c.Source.SampleRate));
+            if (track is null || clip is null)
+            { HintText.Content = "Einmal innerhalb des gewünschten Clips klicken, dann Trennen am Cursor wählen."; return; }
+            if (!ProjectIoAvailable()) return;
+            try
+            {
+                if (!await StopForProjectAsync() || !ReferenceEquals(project, multitrack) || !project.Tracks.Contains(track) || !track.Clips.Contains(clip)) return;
+                var parts = ClipEditing.Split(track, clip, splitFrame);
+                openDocuments.Add(parts.Left); openDocuments.Add(parts.Right);
+                multitrackDirty = true;
+                RefreshMultitrack(); RefreshFileList(); RefreshDocumentTabs();
+                Sequencer.PositionSeconds = splitFrame / (double)project.SampleRate;
+                HintText.Content = "Clip an der Cursorlinie getrennt. Die Teile lassen sich jetzt verschieben.";
+            }
+            catch (Exception exception)
+            { MessageBox.Show(this, exception.Message, "Trennen am Cursor", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            return;
+        }
         if (document is null) return;
         var frame = Waveform.CursorSample;
         if (frame <= 0 || frame >= document.FrameCount)
@@ -1591,6 +1615,7 @@ public partial class MainWindow : Window
         StopPlayback();
         if (removeProjectClips && multitrack.RemoveSource(documentToClose) > 0)
         {
+            if (selectedTrack is not null && !multitrack.Tracks.Contains(selectedTrack)) selectedTrack = multitrack.Tracks.FirstOrDefault();
             multitrackDirty = true;
             RefreshMultitrack();
         }
