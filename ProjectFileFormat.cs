@@ -7,7 +7,7 @@ namespace WellenEditor;
 /// <summary>Strict, bounded on-disk representation of a WaveBench multitrack project.</summary>
 internal static class ProjectFileFormat
 {
-    internal const int Version = 3;
+    internal const int Version = 4;
     internal const int LegacyVersion = 2;
     internal const int MaximumBytes = 4 * 1024 * 1024;
     internal const int MaximumPluginStateBytes = 1024 * 1024;
@@ -41,7 +41,8 @@ internal static class ProjectFileFormat
         string? InstrumentCustomNotes = null, double? InstrumentBpm = null, bool EffectsBypassed = false);
     internal sealed record Clip(Guid Id, Guid SourceId, long StartFrame, double DurationScale,
         long SourceOffsetFrames = 0, long? SourceLengthFrames = null,
-        double GainDb = 0, double FadeInMs = 0, double FadeOutMs = 0);
+        double GainDb = 0, double FadeInMs = 0, double FadeOutMs = 0, string? Name = null, string? ColorHex = null,
+        double? SourceBpm = null, double? TargetBpm = null, bool FollowProjectTempo = false);
     internal sealed record Effect(Guid Id, string Kind, bool Enabled, Settings Settings,
         Vst? Vst = null, string? StateBase64 = null);
     internal sealed record Settings(double GainDb, double Frequency, double Q, double ThresholdDb,
@@ -87,7 +88,7 @@ internal static class ProjectFileFormat
 
     private static void Validate(Manifest value)
     {
-        if (value.FormatVersion is not (Version or LegacyVersion)) throw new InvalidDataException("Nicht unterstützte Projektversion.");
+        if (value.FormatVersion is not (Version or 3 or LegacyVersion)) throw new InvalidDataException("Nicht unterstützte Projektversion.");
         if (string.IsNullOrWhiteSpace(value.Name) || value.Name.Length > 256 || value.SampleRate is < 8000 or > 384000 ||
             !double.IsFinite(value.Bpm) || value.Bpm is < 30 or > 300 || value.BeatsPerBar is < 1 or > 32 ||
             value.BeatUnit is not (1 or 2 or 4 or 8 or 16) || value.Sources is null || value.Tracks is null ||
@@ -116,7 +117,11 @@ internal static class ProjectFileFormat
                     clip.SourceOffsetFrames != 0 || clip.SourceLengthFrames is not null || !double.IsFinite(clip.DurationScale) || clip.DurationScale is <= 0 or > 100 ||
                     !double.IsFinite(clip.GainDb) || clip.GainDb is < -60 or > 24 ||
                     !double.IsFinite(clip.FadeInMs) || clip.FadeInMs is < 0 or > 600000 ||
-                    !double.IsFinite(clip.FadeOutMs) || clip.FadeOutMs is < 0 or > 600000)
+                    !double.IsFinite(clip.FadeOutMs) || clip.FadeOutMs is < 0 or > 600000 || clip.Name is { Length: > 256 } ||
+                    clip.ColorHex is not null && (clip.ColorHex.Length != 7 || clip.ColorHex[0] != '#' || !clip.ColorHex[1..].All(Uri.IsHexDigit)) ||
+                    clip.SourceBpm.HasValue && (!double.IsFinite(clip.SourceBpm.Value) || clip.SourceBpm.Value is < 30 or > 300) ||
+                    clip.TargetBpm.HasValue && (!double.IsFinite(clip.TargetBpm.Value) || clip.TargetBpm.Value is < 30 or > 300) ||
+                    clip.FollowProjectTempo && (!clip.SourceBpm.HasValue || !clip.TargetBpm.HasValue))
                     throw new InvalidDataException("Ungültiger Projektclip.");
             foreach (var effect in track.Effects ?? Array.Empty<Effect>()) ValidateEffect(effect, ids);
             ValidateTrackInstrument(track);

@@ -22,9 +22,12 @@ public sealed class MultitrackProject
     public ProjectMetadata Metadata { get; set; } = new();
     public IReadOnlyList<ProjectMarker> Markers => markers;
     public ProjectMarker AddMarker(string name, long frame)
+        => AddMarker(Guid.NewGuid(), name, frame);
+    internal ProjectMarker AddMarker(Guid id, string name, long frame)
     {
+        if (id == Guid.Empty || markers.Any(existing => existing.Id == id)) throw new ArgumentException("Ungültige Marker-ID.", nameof(id));
         var cleanName = string.IsNullOrWhiteSpace(name) ? $"Marker {markers.Count + 1}" : name.Trim();
-        var marker = new ProjectMarker(Guid.NewGuid(), cleanName, Math.Max(0, frame));
+        var marker = new ProjectMarker(id, cleanName, Math.Max(0, frame));
         markers.Add(marker);
         markers.Sort((a, b) => a.Frame.CompareTo(b.Frame));
         return marker;
@@ -92,13 +95,13 @@ public sealed class MultitrackProject
     public void SetBpm(double bpm)
     {
         if (!double.IsFinite(bpm) || bpm is < 30 or > 300) throw new ArgumentOutOfRangeException(nameof(bpm), "BPM muss zwischen 30 und 300 liegen.");
-        var scale = Bpm / bpm;
-        foreach (var track in tracks)
-            foreach (var clip in track.Clips)
-            {
-                clip.StartFrame = (long)Math.Round(clip.StartFrame * scale);
-                clip.DurationScale *= scale;
-            }
+        // Project tempo defines the grid; audio positions and stretch are
+        // independent and must not move or change implicitly.
+        foreach (var clip in tracks.SelectMany(track => track.Clips).Where(clip => clip.FollowProjectTempo && clip.SourceBpm.HasValue))
+        {
+            clip.DurationScale = clip.SourceBpm!.Value / bpm;
+            clip.TargetBpm = bpm;
+        }
         Bpm = bpm;
         explicitTempo = true;
     }
@@ -108,10 +111,24 @@ public sealed class MultitrackProject
         ArgumentNullException.ThrowIfNull(track);
         ArgumentNullException.ThrowIfNull(source);
         if (!tracks.Contains(track)) throw new InvalidOperationException("Die Spur gehört nicht zu diesem Projekt.");
-        var sourceTempo = ReadSampleTempo(source);
-        if (!explicitTempo && tracks.All(item => !item.HasClip) && sourceTempo.HasValue) Bpm = sourceTempo.Value;
+        // A filename can suggest a tempo, but it is not reliable metadata.
+        // Import must preserve both the project tempo and the source duration.
         track.SetClip(source, (long)Math.Round(Math.Max(0, Math.Round(beat)) * FramesPerBeat));
-        track.Clips[^1].DurationScale = sourceTempo.HasValue ? sourceTempo.Value / Bpm : 1;
+    }
+
+    /// <summary>Apply explicitly confirmed source and target tempos to one clip only.</summary>
+    public void AdaptClipTempo(MultitrackTrack track, MultitrackClip clip, double sourceBpm, double targetBpm)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        ArgumentNullException.ThrowIfNull(clip);
+        if (!tracks.Contains(track) || !track.Clips.Contains(clip))
+            throw new InvalidOperationException("Der Clip gehört nicht zu diesem Projekt.");
+        if (!double.IsFinite(sourceBpm) || sourceBpm is < 30 or > 300 ||
+            !double.IsFinite(targetBpm) || targetBpm is < 30 or > 300)
+            throw new ArgumentOutOfRangeException(nameof(sourceBpm), "Tempo muss zwischen 30 und 300 BPM liegen.");
+        clip.DurationScale = sourceBpm / targetBpm;
+        clip.SourceBpm = sourceBpm;
+        clip.TargetBpm = targetBpm;
     }
 
     internal static double? ReadSampleTempo(AudioDocument source)
@@ -133,6 +150,15 @@ public sealed class MultitrackProject
     }
 
     public void Remove(MultitrackTrack track) => tracks.Remove(track);
+
+    /// <summary>Remove every placement of one organizer document, preserving other clips and track settings.</summary>
+    internal int RemoveSource(AudioDocument source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var removed = tracks.Sum(track => track.RemoveSourceClips(source));
+        sourceIds.Remove(source);
+        return removed;
+    }
 
     public long TimelineFrames => tracks.Where(track => track.HasClip).DefaultIfEmpty().Max(track => track?.EndFrame ?? 0);
 
@@ -169,6 +195,11 @@ public sealed class MultitrackProject
                 target.Clips[^1].GainDb = clip.GainDb;
                 target.Clips[^1].FadeInMs = clip.FadeInMs;
                 target.Clips[^1].FadeOutMs = clip.FadeOutMs;
+                target.Clips[^1].Name = clip.Name;
+                target.Clips[^1].ColorHex = clip.ColorHex;
+                target.Clips[^1].SourceBpm = clip.SourceBpm;
+                target.Clips[^1].TargetBpm = clip.TargetBpm;
+                target.Clips[^1].FollowProjectTempo = clip.FollowProjectTempo;
             }
         }
         copy.markers.AddRange(markers);
@@ -263,6 +294,16 @@ public sealed class MultitrackTrack
         if (name.StartsWith("Spur ", StringComparison.Ordinal)) name = source.DisplayName;
     }
 
+    internal int RemoveSourceClips(AudioDocument source)
+    {
+        var removed = Clips.RemoveAll(clip => ReferenceEquals(clip.Source, source));
+        if (removed > 0 || ReferenceEquals(Source, source)) Source = Clips.LastOrDefault()?.Source;
+        return removed;
+    }
+
+    internal void InsertClip(MultitrackClip clip) { Clips.Add(clip); Source = clip.Source; }
+    internal void RemoveClip(MultitrackClip clip) { Clips.Remove(clip); Source = Clips.LastOrDefault()?.Source; }
+
     internal void ReplaceClip(AudioDocument source, long startFrame)
     {
         Source = source;
@@ -303,6 +344,17 @@ public sealed class MultitrackClip
     public Guid Id { get; internal set; } = Guid.NewGuid();
     public long StartFrame { get; set; }
     public double DurationScale { get; internal set; } = 1;
+    public string? Name { get; set; }
+    public string? ColorHex { get; set; }
+    public double? SourceBpm { get; internal set; }
+    public double? TargetBpm { get; internal set; }
+    public bool FollowProjectTempo { get; internal set; }
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Source.DisplayName : Name;
+    internal MultitrackClip CopyAt(long startFrame) => new(Source, startFrame)
+    {
+        DurationScale = DurationScale, GainDb = GainDb, FadeInMs = FadeInMs, FadeOutMs = FadeOutMs,
+        Name = Name, ColorHex = ColorHex, SourceBpm = SourceBpm, TargetBpm = TargetBpm, FollowProjectTempo = FollowProjectTempo
+    };
     public double GainDb { get => gainDb; set => gainDb = double.IsFinite(value) ? Math.Clamp(value, -60, 24) : 0; }
     public double FadeInMs { get => fadeInMs; set => fadeInMs = double.IsFinite(value) ? Math.Clamp(value, 0, 600000) : 0; }
     public double FadeOutMs { get => fadeOutMs; set => fadeOutMs = double.IsFinite(value) ? Math.Clamp(value, 0, 600000) : 0; }

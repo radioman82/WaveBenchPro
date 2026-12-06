@@ -48,7 +48,16 @@ public sealed class WaveformView : FrameworkElement
     public event Action<int>? PlaybackCursorSeekRequested;
 
     public bool IsDraggingPlaybackCursor => draggingPlaybackCursor;
-    public int CursorSample => selectionEnd ?? selectionStart ?? viewportStart;
+    private int? stoppedCursorFrame;
+    public int CursorSample => stoppedCursorFrame ?? selectionEnd ?? selectionStart ?? viewportStart;
+
+    internal void SetStoppedCursor(int frame)
+    {
+        stoppedCursorFrame = Math.Clamp(frame, 0, FrameCount);
+        if (EnsureCursorVisible(stoppedCursorFrame.Value)) baseDrawingInvalid = true;
+        InvalidateVisual();
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
     internal (int Start, int Count) Viewport => (viewportStart, viewportFrames);
 
     public WaveformView()
@@ -102,6 +111,7 @@ public sealed class WaveformView : FrameworkElement
 
     public void SetAudio(float[] audioSamples, int audioChannels, int audioSampleRate)
     {
+        stoppedCursorFrame = null;
         UpdateAudio(audioSamples, audioChannels, audioSampleRate);
         viewportStart = 0;
         viewportFrames = FrameCount;
@@ -131,6 +141,7 @@ public sealed class WaveformView : FrameworkElement
         channels = audioChannels;
         sampleRate = audioSampleRate;
         timelineFrameCount = totalFrames;
+        stoppedCursorFrame = stoppedCursorFrame.HasValue ? Math.Clamp(stoppedCursorFrame.Value, 0, FrameCount) : null;
         peakCache = null;
         // Undoing an appended recording can put the old viewport beyond the new EOF.
         // Preserve its width where possible, then move it into the remaining document.
@@ -149,6 +160,7 @@ public sealed class WaveformView : FrameworkElement
     /// </summary>
     public void SetStreamingPreview(float[] previewSamples, int audioChannels, int audioSampleRate, int totalFrames)
     {
+        stoppedCursorFrame = null;
         samples = previewSamples;
         channels = audioChannels;
         sampleRate = audioSampleRate;
@@ -215,6 +227,7 @@ public sealed class WaveformView : FrameworkElement
 
     public void SetCursor(int frame, bool notifySelectionChanged = true)
     {
+        stoppedCursorFrame = null;
         RememberSelection();
         var cursor = Math.Clamp(frame, 0, FrameCount);
         selectionStart = cursor;
@@ -228,6 +241,7 @@ public sealed class WaveformView : FrameworkElement
     /// <summary>Setzt einen Bereich exakt in Frames, etwa aus der Zeit-Eingabe.</summary>
     public void SetSelection(int startFrame, int endFrame)
     {
+        stoppedCursorFrame = null;
         selectionStart = Math.Clamp(startFrame, 0, FrameCount);
         selectionEnd = Math.Clamp(endFrame, 0, FrameCount);
         if (EnsureCursorVisible(selectionEnd.Value)) baseDrawingInvalid = true;
@@ -239,6 +253,8 @@ public sealed class WaveformView : FrameworkElement
     public void MoveCursor(int deltaFrames, bool extend)
     {
         if (FrameCount == 0) return;
+        var currentCursor = CursorSample;
+        stoppedCursorFrame = null;
         if (extend)
         {
             var anchor = selectionStart ?? CursorSample;
@@ -251,7 +267,7 @@ public sealed class WaveformView : FrameworkElement
         else
         {
             RememberSelection();
-            var target = Math.Clamp(CursorSample + deltaFrames, 0, FrameCount);
+            var target = Math.Clamp(currentCursor + deltaFrames, 0, FrameCount);
             selectionStart = target;
             selectionEnd = target;
             if (EnsureCursorVisible(target)) baseDrawingInvalid = true;
@@ -271,6 +287,7 @@ public sealed class WaveformView : FrameworkElement
 
     public void SelectAll()
     {
+        stoppedCursorFrame = null;
         if (FrameCount == 0) return;
         selectionStart = 0;
         selectionEnd = FrameCount;
@@ -440,6 +457,7 @@ public sealed class WaveformView : FrameworkElement
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
+        stoppedCursorFrame = null;
         var pos = e.GetPosition(this);
         if (ShouldDragPlaybackCursor(pos))
         {
@@ -514,6 +532,7 @@ public sealed class WaveformView : FrameworkElement
 
     protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
     {
+        stoppedCursorFrame = null;
         // Rechtsklick innerhalb der bestehenden Auswahl: Auswahl behalten, damit
         // das Kontextmenü „Neu aus Auswahl“ exakt diesen Bereich verwenden kann.
         var x = e.GetPosition(this).X;

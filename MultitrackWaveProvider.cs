@@ -31,6 +31,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
     public void UpdateMasterEffects(MultitrackProject project)
     {
         var effective = project.EffectiveMasterEffects;
+        EnsureSupportedMasterEffects(effective);
         Volatile.Write(ref masterEffects, new TrackEffectProcessor(effective.Where(e => e.Vst is null), WaveFormat.SampleRate));
     }
     public Task UpdateTrackEffects(MultitrackTrack track)
@@ -126,6 +127,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
 
     public MultitrackWaveProvider(MultitrackProject project, TrackEffectChainRenderer.VstRenderer? vstRenderer = null, bool failOnVstPreparationError = false)
     {
+        EnsureSupportedMasterEffects(project.EffectiveMasterEffects);
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(project.SampleRate, 2);
         this.vstRenderer = vstRenderer;
         this.failOnVstPreparationError = failOnVstPreparationError;
@@ -154,6 +156,12 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         FrameCount = trackMixes.SelectMany(mix => mix.State.Voices).Max(v => v.Start + v.Samples.Length / 2);
         rangeEnd = FrameCount;
         pendingWindow = activeWindow = new PlaybackWindow(0, FrameCount, false);
+    }
+
+    internal static void EnsureSupportedMasterEffects(IEnumerable<TrackEffectSlot> effects)
+    {
+        if (effects.Any(effect => effect.Enabled && effect.Vst is not null))
+            throw new NotSupportedException("Aktive VST3-Mastereffekte werden in diesem Signalweg noch nicht zuverlässig verarbeitet. Bitte den Mastereffekt umgehen oder entfernen.");
     }
 
     public void SetPlaybackRange(long startFrame, long frameCount)
@@ -299,7 +307,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         }
     }
 
-    private static float[] PrepareClip(MultitrackClip clip, int rate)
+    internal static float[] PrepareClip(MultitrackClip clip, int rate)
     {
         var source = clip.Source;
         var resampled = AudioFormatConverter.Resample(source.Samples, source.Channels, source.SampleRate, rate);

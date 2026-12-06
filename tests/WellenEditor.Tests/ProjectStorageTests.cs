@@ -22,6 +22,11 @@ public sealed class ProjectStorageTests
             var track = project.AddEmptyTrack();
             track.SetClip(source, 5); track.SetClip(source, 100);
             track.Clips[1].DurationScale = 1.25;
+            track.Clips[1].Name = "Gesang rechts";
+            track.Clips[1].ColorHex = "#6799D7";
+            track.Clips[1].SourceBpm = 162.5;
+            track.Clips[1].TargetBpm = 130;
+            track.Clips[1].FollowProjectTempo = true;
             track.Gain = .7; track.Pan = -.2;
             track.SetEffects(new[] { new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.Gain, new EffectSettings { GainDb = -2 }) });
             var expected = project.RenderMixdown();
@@ -30,6 +35,11 @@ public sealed class ProjectStorageTests
             try
             {
                 Assert.Single(loaded.Documents);
+                Assert.Equal("Gesang rechts", loaded.Project.Tracks[0].Clips[1].Name);
+                Assert.Equal("#6799D7", loaded.Project.Tracks[0].Clips[1].ColorHex);
+                Assert.Equal(162.5, loaded.Project.Tracks[0].Clips[1].SourceBpm);
+                Assert.Equal(130, loaded.Project.Tracks[0].Clips[1].TargetBpm);
+                Assert.True(loaded.Project.Tracks[0].Clips[1].FollowProjectTempo);
                 Assert.Same(loaded.Project.Tracks[0].Clips[0].Source, loaded.Project.Tracks[0].Clips[1].Source);
                 Assert.Equal(expected, loaded.Project.RenderMixdown());
                 Assert.Single(loaded.Project.Tracks[0].Effects);
@@ -121,6 +131,7 @@ public sealed class ProjectStorageTests
             try
             {
                 Assert.Equal(3, loaded.Project.Markers.Count);
+                Assert.Equal(project.Markers.Select(m => m.Id), loaded.Project.Markers.Select(m => m.Id));
                 Assert.Equal(new[] { ("Intro", 0L), ("Chorus", 2205L), ("Outro", 4000L) },
                     loaded.Project.Markers.Select(m => (m.Name, m.Frame)).ToArray());
             }
@@ -248,6 +259,32 @@ public sealed class ProjectStorageTests
             Assert.Equal(@"C:\Audio\Waves", loaded.WavesDirectory);
             Assert.Equal(@"C:\Audio\LastAudio", loaded.LastOpenedAudioDirectory);
             Assert.Equal(@"C:\Audio\LastProj", loaded.LastOpenedProjectDirectory);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void RemovingProjectFromOrganizerPersistsAndReopeningRestoresVisibilityWithoutDeletingFile()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"wb-organizer-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        var settingsPath = Path.Combine(dir, "settings.json");
+        var projectPath = Path.Combine(dir, "project.wbproj");
+        try
+        {
+            File.WriteAllText(projectPath, "unchanged project content");
+            var settings = new AppSettings();
+            settings.HideProject(projectPath);
+            settings.HideProject(projectPath.ToUpperInvariant());
+            Assert.Single(settings.HiddenProjects);
+            settings.Save(settingsPath);
+            var restored = AppSettings.Load(settingsPath);
+            Assert.True(restored.IsProjectHidden(projectPath));
+            Assert.Equal("unchanged project content", File.ReadAllText(projectPath));
+            restored.ShowProject(projectPath.ToUpperInvariant());
+            restored.Save(settingsPath);
+            Assert.False(AppSettings.Load(settingsPath).IsProjectHidden(projectPath));
+            Assert.Equal("unchanged project content", File.ReadAllText(projectPath));
         }
         finally { Directory.Delete(dir, true); }
     }

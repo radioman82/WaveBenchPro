@@ -14,6 +14,42 @@ public sealed class BlockVstTrackTests
         return TrackEffectSlot.ForVst(new Vst3EffectDescriptor("Fake", "Tests", "fake.vst3", info, "Fx"));
     }
 
+    [Fact]
+    public void ActiveMasterVstIsNotSilentlySkippedInPlaybackOrMixdown()
+    {
+        using var sound = AudioDocument.FromSamples(new float[1024], 1, 48000);
+        var project = new MultitrackProject(); project.Add(sound);
+        project.SetMasterEffects(new[] { Vst() });
+        Assert.Throws<NotSupportedException>(() => new MultitrackWaveProvider(project));
+        Assert.Throws<NotSupportedException>(() => new BlockMixdownRenderer(project));
+        project.MasterEffectsBypassed = true;
+        using var renderer = new BlockMixdownRenderer(project);
+        Assert.NotNull(renderer);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MasterExportRespectsNativeAndVstOrder(bool gainFirst)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"wavebench_master_{Guid.NewGuid():N}.wav");
+        try
+        {
+            using var sound = AudioDocument.FromSamples(Enumerable.Repeat(.5f, 256).ToArray(), 1, 48000);
+            var project = new MultitrackProject(); project.Add(sound);
+            var gain = new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.Gain, new EffectSettings { GainDb = 6 });
+            var vst = Vst();
+            project.SetMasterEffects(gainFirst ? new[] { gain, vst } : new[] { vst, gain });
+            BlockMixdownRenderer.WriteWave(project, path, CancellationToken.None, vstFactory: (_, source) => new ClampProvider(source));
+            using var reader = new AudioFileReader(path);
+            var output = new float[2];
+            Assert.Equal(2, reader.Read(output.AsSpan()));
+            var expected = gainFirst ? .4 : .4 * Math.Pow(10, 6d / 20);
+            Assert.InRange(Math.Abs(output[0] - expected), 0, .00001);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

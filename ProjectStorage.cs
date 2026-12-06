@@ -117,7 +117,7 @@ internal static class ProjectStorage
                 sources.Add(new(sourceIds[document], storedPath, identity.Length, identity.Hash, useAsset, displayName));
             }
             var tracks = snapshot.Tracks.Select(track => new ProjectFileFormat.Track(track.Id, track.Name, track.Gain, track.Pan, track.Muted, track.Solo,
-                track.Clips.Select(clip => new ProjectFileFormat.Clip(clip.Id, sourceIds[clip.Source], clip.StartFrame, clip.DurationScale, GainDb: clip.GainDb, FadeInMs: clip.FadeInMs, FadeOutMs: clip.FadeOutMs)).ToArray(),
+                track.Clips.Select(clip => new ProjectFileFormat.Clip(clip.Id, sourceIds[clip.Source], clip.StartFrame, clip.DurationScale, GainDb: clip.GainDb, FadeInMs: clip.FadeInMs, FadeOutMs: clip.FadeOutMs, Name: clip.Name, ColorHex: clip.ColorHex, SourceBpm: clip.SourceBpm, TargetBpm: clip.TargetBpm, FollowProjectTempo: clip.FollowProjectTempo)).ToArray(),
                 track.Effects.Select(ToManifestEffect).ToArray(),
                 track.Instrument is { } inst ? new ProjectFileFormat.Vst(inst.ClassInfo.ClassId, inst.Name, inst.Vendor) : null,
                 track.InstrumentState is { Length: > 0 } state ? Convert.ToBase64String(state) : null,
@@ -243,6 +243,11 @@ internal static class ProjectStorage
                     track.Clips[^1].GainDb = savedClip.GainDb;
                     track.Clips[^1].FadeInMs = savedClip.FadeInMs;
                     track.Clips[^1].FadeOutMs = savedClip.FadeOutMs;
+                    track.Clips[^1].Name = savedClip.Name;
+                    track.Clips[^1].ColorHex = savedClip.ColorHex;
+                    track.Clips[^1].SourceBpm = savedClip.SourceBpm;
+                    track.Clips[^1].TargetBpm = savedClip.TargetBpm;
+                    track.Clips[^1].FollowProjectTempo = savedClip.FollowProjectTempo;
                     _ = track.EndFrame;
                 }
                 track.EffectsBypassed = savedTrack.EffectsBypassed;
@@ -254,7 +259,7 @@ internal static class ProjectStorage
             ProjectFileFormat.ValidateMarkers(manifest.Markers);
             if (manifest.Markers is not null)
                 foreach (var m in manifest.Markers.OrderBy(x => x.Frame))
-                    project.AddMarker(m.Name, m.Frame);
+                    project.AddMarker(m.Id, m.Name, m.Frame);
             ProjectFileFormat.ValidateMetadata(manifest.Metadata);
             if (manifest.Metadata is { } md)
                 project.Metadata = new ProjectMetadata(md.Title, md.Artist, md.Album, md.Genre, md.Comment);

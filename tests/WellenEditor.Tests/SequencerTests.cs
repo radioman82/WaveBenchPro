@@ -6,6 +6,41 @@ namespace WellenEditorTests;
 public sealed class SequencerTests
 {
     [Fact]
+    public void RemovingOrganizerSourceRemovesAllItsClipsButKeepsOtherAudioAndMixerSettings()
+    {
+        using var removedSource = AudioDocument.FromSamples(new[] { .2f, .3f, .4f }, 1, 44100);
+        using var keptSource = AudioDocument.FromSamples(new[] { .1f, .15f }, 1, 44100);
+        var project = new MultitrackProject();
+        var mixedTrack = project.AddEmptyTrack();
+        mixedTrack.SetClip(removedSource, 12);
+        mixedTrack.SetClip(keptSource, 25);
+        mixedTrack.SetClip(removedSource, 40);
+        mixedTrack.Gain = .6; mixedTrack.Pan = -.3;
+        var keptClip = mixedTrack.Clips[1];
+        keptClip.GainDb = -3; keptClip.FadeInMs = 5;
+        var onlyRemovedTrack = project.AddEmptyTrack();
+        onlyRemovedTrack.SetClip(removedSource, 100);
+        onlyRemovedTrack.Muted = true;
+
+        Assert.Equal(3, project.RemoveSource(removedSource));
+
+        Assert.Equal(2, project.Tracks.Count);
+        Assert.Same(keptClip, Assert.Single(mixedTrack.Clips));
+        Assert.Same(keptSource, mixedTrack.Source);
+        Assert.Equal(25, keptClip.StartFrame);
+        Assert.Equal(-3, keptClip.GainDb);
+        Assert.Equal(5, keptClip.FadeInMs);
+        Assert.Equal(.6, mixedTrack.Gain);
+        Assert.Equal(-.3, mixedTrack.Pan);
+        Assert.Empty(onlyRemovedTrack.Clips);
+        Assert.Null(onlyRemovedTrack.Source);
+        Assert.True(onlyRemovedTrack.Muted);
+        Assert.Equal(27, project.TimelineFrames);
+        Assert.Equal(new[] { .2f, .3f, .4f }, removedSource.Samples);
+        Assert.Equal(0, project.RemoveSource(removedSource));
+    }
+
+    [Fact]
     public void RemovingAndAddingTracksDoesNotReuseTrackNumbers()
     {
         var project = new MultitrackProject();
@@ -194,19 +229,19 @@ public sealed class SequencerTests
     }
 
     [Fact]
-    public void TempoChangeKeepsBeatPositionAndChangesDurationWithoutTransposingSine()
+    public void TempoChangePreservesAudioPositionAndExplicitStretchPreservesPitch()
     {
         using var tone = AudioDocument.FromSamples(Enumerable.Range(0, 48000).Select(i => .5f * MathF.Sin(2 * MathF.PI * 440 * i / 48000)).ToArray(), 1, 48000);
         var project = new MultitrackProject(); project.Add(tone);
         project.Tracks[0].StartFrame = 96000;
         project.SetBpm(140);
         var clip = project.Tracks[0].Clips[0];
-        Assert.InRange(Math.Abs(clip.StartFrame - 4 * project.FramesPerBeat), 0, .6);
-        Assert.Equal(120d / 140, clip.DurationScale, 8);
+        Assert.Equal(96000, clip.StartFrame);
+        Assert.Equal(1, clip.DurationScale, 8);
         var provider = new MultitrackWaveProvider(project);
-        Assert.InRange(provider.FrameCount - clip.StartFrame, 41142, 41144);
+        Assert.Equal(48000, provider.FrameCount - clip.StartFrame);
         var stereo = Enumerable.Range(0, 48000).SelectMany(i => new[] { tone.Samples[i], tone.Samples[i] }).ToArray();
-        var stretched = AudioTimeStretch.Stretch(stereo, clip.DurationScale);
+        var stretched = AudioTimeStretch.Stretch(stereo, 120d / 140);
         var crossings = 0;
         for (var i = 9601; i < 33600; i++) if (stretched[(i - 1) * 2] <= 0 && stretched[i * 2] > 0) crossings++;
         Assert.InRange(crossings * 2, 430, 450);

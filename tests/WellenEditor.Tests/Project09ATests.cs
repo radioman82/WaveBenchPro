@@ -67,7 +67,7 @@ public sealed class Project09ATests
         var manifest = ProjectFileFormat.Parse(File.ReadAllBytes(f.Project));
         File.WriteAllBytes(f.Project, ProjectFileFormat.Serialize(manifest with { FormatVersion = 2, View = null, ProjectId = null }));
         using var next = new ProjectWorkspace(); var loaded = await next.OpenAsync(f.Project, null, default);
-        try { await next.SaveAsync(f.Project, ProjectSaveMode.Reference, default); Assert.Equal(3, ProjectFileFormat.Parse(File.ReadAllBytes(f.Project)).FormatVersion); }
+        try { await next.SaveAsync(f.Project, ProjectSaveMode.Reference, default); Assert.Equal(ProjectFileFormat.Version, ProjectFileFormat.Parse(File.ReadAllBytes(f.Project)).FormatVersion); }
         finally { Dispose(loaded); }
     }
     [Fact]
