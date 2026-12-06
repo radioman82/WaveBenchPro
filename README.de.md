@@ -27,7 +27,9 @@ Stopp behält die Cursorposition, und die Transportgruppe endet mit dem Loop-Sch
 
 Details, Tests und Einschränkungen: [Clip-Bedienung](docs/ClipWorkflow.md).
 Projektformat 4 speichert die neuen Clipdaten und liest bestehende Formate 2/3.
-Projektweites Clip-Undo und die visuelle/hörbare Abnahme sind noch offen.
+Doppelklick auf einen Mehrspurclip öffnet eine isolierte EditView-Bearbeitung
+mit Übernehmen/Verwerfen. Entf löscht den ausgewählten Clip; Rückgängig und
+Wiederholen arbeiten in Mehrspur auf dem Projekt. Visuelle/hörbare Abnahme bleibt offen.
 Diese Änderungen gehören zum Entwicklungszweig; das bisherige Release-ZIP
 wird dadurch nicht ersetzt. Ältere Screenshots zeigen teilweise die bisherige Bedienung.
 

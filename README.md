@@ -26,8 +26,10 @@ Delete; later clips stay in place. Stop retains the cursor position, and the
 transport controls end with the loop toggle.
 
 See [Clip workflow](docs/ClipWorkflow.md) for instructions, tests and limits.
-Project format 4 persists the new clip data and reads formats 2/3. Project-wide
-clip undo and visual/listening acceptance remain open. These source changes do
+Project format 4 persists the new clip data and reads formats 2/3. Double-click a
+multitrack clip for isolated EditView editing with Apply/Discard. Delete removes
+the selected clip; project clip undo/redo is available in multitrack. Visual and
+listening acceptance remain open. These source changes do
 not replace the existing release ZIP; some screenshots show the earlier UI.
 
 ## Vision: A learning, locally AI-powered audio studio

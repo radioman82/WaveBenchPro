@@ -2,6 +2,15 @@
 
 ## Unreleased — 2026-12-06 — Clip workflow and transport
 
+- Selected clip + Delete removes that placement, independently of a playback
+  loop. Explicit Shift-drag range deletion remains on the active track.
+- Double-click an audio clip for isolated EditView editing; Apply/Discard returns
+  to multitrack. Apply replaces only that placement and is one project undo step.
+  Conflicts retain the editing copy; unresolved sessions block accidental file
+  switches and are resolved before project save/close.
+- Session-local project undo/redo for recorded structural/clip changes, separate
+  from audio-document undo. Media referenced by undo is retained on organizer close.
+
 - Explicit active track/clip selection: highlighted track header/lane,
   **AKTIV:** caption and a gold clip outline. Split commands honor the selected
   clip rather than choosing an overlapping clip on another track.
@@ -33,9 +42,9 @@
   master VST playback now fails visibly instead of silently bypassing plugins.
 - Remove duplicate main-window keyboard registration and focus the timeline
   after a user click so Delete is handled in the active view.
-- Validation: 422 core Release tests before handoff; further verification is
+- Validation: 433 core Release tests; further verification is
   recorded in `docs/ClipWorkflow.md`. This is not a public release or full
-  A01–A19 acceptance. Clip undo, larger-than-128-MiB clip processing and
+  A01–A19 acceptance. Larger-than-128-MiB split/range processing and
   visual/real-plugin/hardware acceptance remain limitations.
 
 ## 0.5.1 — 2026-12-05 — Beatgenaue Loop-Erkennung, Song-Slicing & Validierung

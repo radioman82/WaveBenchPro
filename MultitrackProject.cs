@@ -187,6 +187,7 @@ public sealed class MultitrackProject
         {
             var target = copy.AddEmptyTrack();
             target.Id = track.Id; target.Name = track.Name; target.Gain = track.Gain; target.Pan = track.Pan;
+            target.Number = track.Number; target.Expanded = track.Expanded;
             target.Muted = track.Muted; target.Solo = track.Solo;
             target.EffectsBypassed = track.EffectsBypassed;
             target.Instrument = track.Instrument;
@@ -211,6 +212,7 @@ public sealed class MultitrackProject
             }
         }
         copy.markers.AddRange(markers);
+        copy.nextTrackNumber = nextTrackNumber;
         return copy;
     }
 
@@ -255,7 +257,7 @@ public sealed class MultitrackTrack
     }
 
     private string name;
-    public int Number { get; }
+    public int Number { get; internal set; }
     public Guid Id { get; internal set; } = Guid.NewGuid();
     public int ProjectSampleRate { get; }
     public AudioDocument? Source { get; private set; }
@@ -311,6 +313,12 @@ public sealed class MultitrackTrack
 
     internal void InsertClip(MultitrackClip clip) { Clips.Add(clip); Source = clip.Source; }
     internal void RemoveClip(MultitrackClip clip) { Clips.Remove(clip); Source = Clips.LastOrDefault()?.Source; }
+    internal void ReplacePlacement(MultitrackClip original, MultitrackClip replacement)
+    {
+        var index = Clips.IndexOf(original);
+        if (index < 0) throw new InvalidOperationException("Clip ist nicht mehr auf dieser Spur.");
+        Clips[index] = replacement; Source = Clips.LastOrDefault()?.Source;
+    }
 
     internal void ReplaceClip(AudioDocument source, long startFrame)
     {
@@ -361,6 +369,11 @@ public sealed class MultitrackClip
     internal MultitrackClip CopyAt(long startFrame) => new(Source, startFrame)
     {
         DurationScale = DurationScale, GainDb = GainDb, FadeInMs = FadeInMs, FadeOutMs = FadeOutMs,
+        Name = Name, ColorHex = ColorHex, SourceBpm = SourceBpm, TargetBpm = TargetBpm, FollowProjectTempo = FollowProjectTempo
+    };
+    internal MultitrackClip CopyWithSource(AudioDocument source) => new(source, StartFrame)
+    {
+        Id = Id, DurationScale = DurationScale, GainDb = GainDb, FadeInMs = FadeInMs, FadeOutMs = FadeOutMs,
         Name = Name, ColorHex = ColorHex, SourceBpm = SourceBpm, TargetBpm = TargetBpm, FollowProjectTempo = FollowProjectTempo
     };
     public double GainDb { get => gainDb; set => gainDb = double.IsFinite(value) ? Math.Clamp(value, -60, 24) : 0; }

@@ -13,13 +13,39 @@ the view switches directly to multitrack. If this audio belongs to the selected
 audio track, the matching placement is replaced. Instrument/MIDI tracks require
 explicit audio rendering and are not overwritten by this path.
 
+In an isolated clip-edit session (see below), splitting into placements is done
+after returning to multitrack. The standalone EditView command remains an
+explicit transfer; ordinary audio edits do not switch views.
+
 The split prepares the current dry clip sound, including clip gain, fades and
 stretch, into new media versions. Their own gain/fade controls therefore start
 at their neutral values. Track/master inserts remain on the track/master and
 are not baked twice. Original files are not changed. This is not a full
-reversible source-offset/trim model or a general Apply/Discard EditView session.
-Closing edited shared documents still requires care; full copy-on-write editing
-sessions belong to the remaining A01–A04 work.
+reversible source-offset/trim model.
+
+## Multitrack → isolated EditView → multitrack
+
+Double-click a particular audio clip to open a private editing copy in EditView.
+The bar **Nur dieser Clip** identifies this session. Cut/delete samples, apply
+audio effects and use document undo/redo while editing the copy.
+
+- **Übernehmen und zurück** replaces only that placement with the edited audio,
+  retaining its ID, start, gain/fades, color and tempo settings. Other placements
+  of the same source remain unchanged. Later clips do not ripple.
+- **Verwerfen und zurück** discards the private copy and leaves the placement
+  unchanged. **Weiterbearbeiten** keeps the editing session open.
+- Opening another document, switching to multitrack or starting a recording is
+  blocked until this session is resolved. Saving or closing the project offers
+  Apply/Discard/Continue; unresolved edits cannot silently be omitted.
+- If the original placement changed meanwhile, Apply rejects the conflict and
+  keeps the editing copy open. Instrument/MIDI clips must first be rendered.
+
+The plain EditView switch opens the current standalone document; it does not
+silently pick the first source of the selected track. This protection applies
+to the explicit clip-double-click session; editing a standalone shared source
+document is still source editing. Source files are not overwritten by Apply.
+Private float-WAV copies are written in blocks and have the WAV size limit;
+this is not the final source-offset/trim architecture.
 
 ## Moving, clipboard and context menu
 
@@ -46,12 +72,18 @@ context/menu command and is not the same operation as splitting.
   audio-range clipboard interchange. Closing its source clears it.
 - The existing right-edge repetition handle remains available.
 
-Project-wide clip undo/redo is not implemented. Audio-document undo remains
-separate. Use a project copy when evaluating these clip operations.
+In multitrack, **Bearbeiten → Rückgängig/Wiederholen** operates on the project
+history for recorded clip/track changes (including moves, split/delete and
+Apply). In EditView it operates on the audio document. Applying the private
+editing session is one project step. History is session-local and resets on
+new/open/recovery; it is not saved in `.wbproj`. It retains media needed for
+undo. Audio-document sample edits are not part of project-structure history.
 
 ## Removing a marked region
 
-In multitrack, Shift-drag on the desired track to mark a time range. Press
+In multitrack, clicking a clip followed by **Entf** removes that selected clip.
+A playback-loop region alone does not turn Entf into a range deletion.
+Shift-drag on the desired track to explicitly mark an editing range. Press
 **Entf**, click the upper delete button, or use **Markierten Bereich entfernen
 (Lücke behalten)** in the context menu. All overlapping audio on the active
 track is removed from that interval. Later clips and other tracks remain in
@@ -120,7 +152,10 @@ mutation. This is a bounded in-memory path, not long-recording acceptance.
 | Stopped cursor and retained selection | `WaveformViewportTests.StoppedCursorKeepsPlaybackPositionWithoutDestroyingSelection` |
 | Organizer persistence without file deletion | `ProjectStorageTests.RemovingProjectFromOrganizerPersistsAndReopeningRestoresVisibilityWithoutDeletingFile` |
 
-422 core Release tests passed during local development. Visual workflow,
+433 core Release tests passed, including `ClipSessionWorkflowTests` for isolated
+Apply/Discard, shared sources, source-file integrity, cancellation cleanup,
+conflict rejection, project round-trip, selected-clip deletion with a playback
+loop, and split/range/move undo/redo. Visual workflow,
 real-plugin listening, recovery crash tests and audio-device acceptance were
 not performed in these tests. The user confirmed cursor/audio/meter alignment
 in their local setup; that is not a guarantee for every interface or workload.

@@ -437,6 +437,14 @@
       </Border>
       <Border x:Name="EditorPanel" Grid.Column="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource WaveSurface}" ClipToBounds="True" AllowDrop="True" DragOver="EditorPanel_DragOver" Drop="EditorPanel_Drop">
         <DockPanel LastChildFill="True">
+          <Border x:Name="ClipEditBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{StaticResource AccentDark}" Padding="8,5">
+            <WrapPanel>
+              <TextBlock x:Name="ClipEditLabel" VerticalAlignment="Center" Margin="0,0,12,0" Text="Nur ausgewählten Clip bearbeiten"/>
+              <Button Style="{StaticResource ClassicButton}" Content="Übernehmen und zurück" Click="ApplyClipEdit_Click"/>
+              <Button Style="{StaticResource ClassicButton}" Content="Verwerfen und zurück" Click="DiscardClipEdit_Click"/>
+              <Button Style="{StaticResource ClassicButton}" Content="Weiterbearbeiten" Click="ContinueClipEdit_Click"/>
+            </WrapPanel>
+          </Border>
           <Border DockPanel.Dock="Top" Height="27" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="4,0">

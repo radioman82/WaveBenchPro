@@ -12,6 +12,8 @@ public sealed class AudioDocument : IDisposable
     private const int WaveformPreviewFrames = 8192;
     private static int orphanUndoCleanupDone;
     private readonly Func<float[], string> snapshotWriter;
+    private Action? ownedMediaCleanup;
+    internal void OwnTemporaryMedia(Action cleanup) => ownedMediaCleanup = cleanup;
 
     private sealed record AudioSnapshot(string Path);
     private readonly Stack<AudioSnapshot> undoHistory = new();
@@ -453,6 +455,7 @@ public sealed class AudioDocument : IDisposable
         }
         ClearSnapshots(undoHistory);
         ClearSnapshots(redoHistory);
+        Interlocked.Exchange(ref ownedMediaCleanup, null)?.Invoke();
     }
 
     public List<ProjectMarker> Markers { get; } = new();

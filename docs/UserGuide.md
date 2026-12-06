@@ -58,8 +58,15 @@ Several tracks may be soloed together. Solo clears Stumm on that track, and Stum
 Shift-drag on a track to mark a time range. Delete (or the upper delete button)
 removes audio in that range on the active track, leaving the gap and later clips
 in place. **Entfernen** in the left organizer removes a whole document and its
-placements when in multitrack. Clip operations do not yet have project-wide undo;
-use a project copy for testing.
+placements when in multitrack. Without an explicit editing range, Delete removes
+the clicked clip. A playback loop alone does not select audio for deletion.
+Project undo/redo is available in multitrack; audio undo/redo is used in EditView.
+
+Double-click an audio clip to edit a private copy in EditView. **Übernehmen und
+zurück** applies the edit to that placement only; **Verwerfen und zurück**
+discards it. Other placements of the same source and later clip positions are
+preserved. Finish this session before opening another file or recording. See
+[Clip workflow](ClipWorkflow.md) for session, history and media-size limits.
 
 Drag on the timeline ruler to create a selection loop. Drag its edges to resize it or its body to move it. A simple click moves the cursor while preserving the selection. Outside clicks on a selection loop return to its beginning. Double-click the ruler to clear the selection.
 

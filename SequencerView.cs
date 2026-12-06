@@ -47,6 +47,14 @@ public sealed class SequencerView : UserControl
         if (track is not null) TrackSelected?.Invoke(track);
     }
     private MultitrackClip? copiedClip;
+    internal bool DeleteSelectedClip()
+    {
+        if (HasEditRangeSelection || project is null || ActiveTrack is not { } track || ActiveClip is not { } clip ||
+            !project.Tracks.Contains(track) || !track.Clips.Contains(clip)) return false;
+        track.RemoveClip(clip);
+        SelectTrack(track);
+        return true;
+    }
     internal void ClearCopiedSource(AudioDocument source)
     {
         if (ReferenceEquals(copiedClip?.Source, source)) copiedClip = null;
@@ -55,6 +63,7 @@ public sealed class SequencerView : UserControl
     public event Action? PlaybackRangeChanged;
     public event Action<long>? SeekRequested;
     public bool IsPlaybackRunning { get; set; }
+    internal bool HasEditRangeSelection { get; set; }
     public bool IsDraggingPlayhead => timeline.IsDraggingPlayhead;
     public (long Start, long Count)? GetPlaybackRange()
     {
@@ -67,6 +76,7 @@ public sealed class SequencerView : UserControl
     /// <summary>Setzt den Loop- / Wiedergabebereich in Taktschlägen (Beats).</summary>
     public void SetPlaybackRangeBeats(double startBeat, double endBeat)
     {
+        HasEditRangeSelection = false;
         rangeAnchor = Math.Max(0, Math.Min(startBeat, endBeat));
         rangeEdge = Math.Max(0, Math.Max(startBeat, endBeat));
         if (rangeAnchor == rangeEdge) rangeEdge = rangeAnchor + 4;
@@ -77,6 +87,7 @@ public sealed class SequencerView : UserControl
     /// <summary>Entfernt den aktuellen Loop- / Wiedergabebereich.</summary>
     public void ClearPlaybackRange()
     {
+        HasEditRangeSelection = false;
         rangeAnchor = null;
         rangeEdge = null;
         timeline.RefreshDrawing();
@@ -90,7 +101,7 @@ public sealed class SequencerView : UserControl
     public event Action<MultitrackTrack>? EffectsRequested;
     public event Action<MultitrackTrack>? InstrumentRequested;
     public event Action<Vst3InstrumentDescriptor, Point>? InstrumentDropped;
-    public event Action<AudioDocument>? ClipOpenRequested;
+    public event Action<MultitrackTrack, MultitrackClip>? ClipOpenRequested;
     public event Action<AudioDocument>? DocumentCreated;
     internal void CaptureProjectView()
     {
@@ -482,7 +493,7 @@ public sealed class SequencerView : UserControl
                         if (track.IsInstrumentTrack)
                             owner.InstrumentRequested?.Invoke(track);
                         else
-                            owner.ClipOpenRequested?.Invoke(openedClip.Source);
+                            owner.ClipOpenRequested?.Invoke(track, openedClip);
                         e.Handled = true;
                         return;
                     }
@@ -536,6 +547,7 @@ public sealed class SequencerView : UserControl
                 {
                     if (!rangeMoved && Math.Abs(e.GetPosition(this).X - pointerDownX) < 3) return;
                     rangeMoved = true;
+                    owner.HasEditRangeSelection = true;
                     var beat = Math.Max(0, Math.Round(owner.scale.XToBeat(e.GetPosition(this).X)));
                     var oldAnchor = owner.rangeAnchor; var oldEdge = owner.rangeEdge;
                     switch (rangeDrag)
@@ -648,6 +660,7 @@ public sealed class SequencerView : UserControl
                 {
                     if (!clipWasDragged)
                     {
+                        owner.HasEditRangeSelection = false;
                         var frame = (long)Math.Max(0, Math.Round(e.GetPosition(this).X / PixelsPerSecond * p.SampleRate));
                         owner.PositionSeconds = frame / (double)p.SampleRate;
                         owner.SeekRequested?.Invoke(frame);
@@ -678,7 +691,7 @@ public sealed class SequencerView : UserControl
                 {
                     var selectionTrack = project.Tracks[row];
                     var removeRange = new MenuItem { Header = "Markierten Bereich entfernen (Lücke behalten)" };
-                    removeRange.Click += (_, _) => owner.SelectionDeleteRequested?.Invoke(selectionTrack);
+                    removeRange.Click += (_, _) => { owner.HasEditRangeSelection = true; owner.SelectionDeleteRequested?.Invoke(selectionTrack); };
                     menu.Items.Add(removeRange);
                 }
                 if (row >= 0 && row < project.Tracks.Count)
