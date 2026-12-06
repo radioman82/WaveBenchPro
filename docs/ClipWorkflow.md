@@ -4,20 +4,20 @@ These changes are for the development branch and local test builds. They do
 not replace the existing release ZIP or imply A01–A19 completion. UI labels
 remain German. Older screenshots may show different control positions.
 
-## EditView → multitrack
+## Standalone EditView: no automatic project transfer
 
-Open audio in EditView, place the cursor inside it and choose **Am Cursor teilen
-→ als Clips bearbeiten** from the waveform context menu (or **Am Cursor teilen**
-under Bearbeiten). The two new audio parts appear next to each other on a track;
-the view switches directly to multitrack. If this audio belongs to the selected
-audio track, the matching placement is replaced. Instrument/MIDI tracks require
-explicit audio rendering and are not overwritten by this path.
+Open audio in EditView, place the cursor inside it and choose **Am Cursor in
+zwei Dateien teilen** (or **Am Cursor teilen** under Bearbeiten). Two new unsaved
+documents are created with the source channel count/sample rate; the right part
+opens in EditView. The source remains open and unchanged. No project placement
+is added, replaced or moved, even if a multitrack project is open. To use these
+documents as project clips, explicitly drag them from the organizer to multitrack.
 
 In an isolated clip-edit session (see below), splitting into placements is done
-after returning to multitrack. The standalone EditView command remains an
-explicit transfer; ordinary audio edits do not switch views.
+after returning to multitrack. Standalone EditView splitting and ordinary audio
+edits do not switch views.
 
-The split prepares the current dry clip sound, including clip gain, fades and
+In multitrack, splitting prepares the current dry clip sound, including clip gain, fades and
 stretch, into new media versions. Their own gain/fade controls therefore start
 at their neutral values. Track/master inserts remain on the track/master and
 are not baked twice. Original files are not changed. This is not a full
@@ -59,6 +59,10 @@ selected clip has a gold outline. The context command is now named
 **Ausgewählten Clip am Cursor trennen**. The common cursor line still crosses
 all lanes, but does not select or split all tracks. Header selection selects
 the track; click a clip body to choose a particular clip on it.
+The split command also appears when right-clicking the track header or empty
+lane area, targeting the clip under the cursor on that track. At clip edges or
+without an audio clip under the cursor it remains visible but disabled, with
+an explanatory tooltip. Clicking another clip explicitly targets that clip.
 The upper scissors button has been removed. **Ausschneiden** remains a separate
 context/menu command and is not the same operation as splitting.
 
@@ -152,7 +156,9 @@ mutation. This is a bounded in-memory path, not long-recording acceptance.
 | Stopped cursor and retained selection | `WaveformViewportTests.StoppedCursorKeepsPlaybackPositionWithoutDestroyingSelection` |
 | Organizer persistence without file deletion | `ProjectStorageTests.RemovingProjectFromOrganizerPersistsAndReopeningRestoresVisibilityWithoutDeletingFile` |
 
-433 core Release tests passed, including `ClipSessionWorkflowTests` for isolated
+436 core Release tests passed, including channel-preserving standalone splitting
+without project mutation, a direct track-context split-command
+test and `ClipSessionWorkflowTests` for isolated
 Apply/Discard, shared sources, source-file integrity, cancellation cleanup,
 conflict rejection, project round-trip, selected-clip deletion with a playback
 loop, and split/range/move undo/redo. Visual workflow,

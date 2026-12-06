@@ -1525,32 +1525,17 @@ public partial class MainWindow : Window
             return;
         }
         if (!ProjectIoAvailable() || !await StopForProjectAsync()) return;
-        MultitrackTrack? created = null;
         try
         {
-            var originalClip = selectedTrack?.IsInstrumentTrack == false
-                ? selectedTrack.Clips.FirstOrDefault(c => ReferenceEquals(c.Source, document)) : null;
-            var targetTrack = selectedTrack;
-            if (originalClip is null)
-            {
-                multitrack.Add(document);
-                created = targetTrack = multitrack.Tracks[^1];
-                originalClip = targetTrack.Clips[0];
-            }
-            var splitFrame = checked(originalClip.StartFrame + (long)Math.Round(frame * originalClip.DurationScale * multitrack.SampleRate / document.SampleRate));
-            var parts = ClipEditing.Split(targetTrack!, originalClip, splitFrame);
+            var parts = DocumentSplit.CopyAtCursor(document, frame);
             openDocuments.Add(parts.Left); openDocuments.Add(parts.Right);
-            selectedTrack = targetTrack; multitrackDirty = true;
-            RefreshFileList(); RefreshDocumentTabs(); RefreshMultitrack();
-            MultitrackView_Click(this, new RoutedEventArgs());
-            Sequencer.PositionSeconds = splitFrame / (double)multitrack.SampleRate;
-            HintText.Content = "In zwei Clips geteilt – mit der Hand frei verschieben; Alt beim Ziehen rastet auf Beats ein.";
+            ActivateDocument(parts.Right);
+            Waveform.SetCursor(0);
+            HintText.Content = "Zwei getrennte Dokumente erstellt. EditView bleibt geöffnet; das Mehrspurprojekt ist unverändert. Teile bei Bedarf bewusst nach Mehrspur ziehen.";
         }
         catch (Exception exception)
         {
-            if (created is not null) multitrack.Remove(created);
-            RefreshMultitrack();
-            MessageBox.Show(this, exception.Message, "Als Clips bearbeiten", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, exception.Message, "Datei am Cursor teilen", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

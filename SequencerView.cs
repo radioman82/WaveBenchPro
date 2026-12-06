@@ -47,6 +47,38 @@ public sealed class SequencerView : UserControl
         if (track is not null) TrackSelected?.Invoke(track);
     }
     private MultitrackClip? copiedClip;
+    internal MenuItem CreateSplitCommand(MultitrackTrack track, MultitrackClip? selectedClip = null)
+    {
+        var currentProject = project;
+        var frame = currentProject is null ? 0 : (long)Math.Round(PositionSeconds * currentProject.SampleRate);
+        bool ContainsCursor(MultitrackClip clip) => currentProject is not null && frame > clip.StartFrame &&
+            frame < clip.StartFrame + (long)Math.Round(clip.Source.FrameCount * clip.DurationScale * currentProject.SampleRate / clip.Source.SampleRate);
+        var clip = selectedClip ?? track.Clips.LastOrDefault(ContainsCursor);
+        var enabled = currentProject is not null && currentProject.Tracks.Contains(track) && !track.IsInstrumentTrack &&
+            clip is not null && track.Clips.Contains(clip) && ContainsCursor(clip);
+        var command = new MenuItem
+        {
+            Header = "Ausgewählten Clip am Cursor trennen", IsEnabled = enabled,
+            ToolTip = enabled ? "Nur diesen Clip an der sichtbaren Cursorlinie teilen." :
+                track.IsInstrumentTrack ? "Instrumentenspur zuerst als Audio rendern." :
+                "Zuerst innerhalb eines Audioclips auf dieser Spur klicken. Am Clipanfang oder -ende ist keine Teilung möglich."
+        };
+        ToolTipService.SetShowOnDisabled(command, true);
+        command.Click += (_, _) =>
+        {
+            if (!enabled || currentProject is null || clip is null || !ReferenceEquals(project, currentProject) || !track.Clips.Contains(clip)) return;
+            try
+            {
+                ClipEditStarting?.Invoke();
+                var parts = ClipEditing.Split(track, clip, frame);
+                DocumentCreated?.Invoke(parts.Left); DocumentCreated?.Invoke(parts.Right);
+                SelectTrack(track, track.Clips.FirstOrDefault(c => ReferenceEquals(c.Source, parts.Left)));
+                SetProject(currentProject); ProjectChanged?.Invoke();
+            }
+            catch (Exception exception) { MessageBox.Show(Window.GetWindow(this), exception.Message, "Clip teilen"); }
+        };
+        return command;
+    }
     internal bool DeleteSelectedClip()
     {
         if (HasEditRangeSelection || project is null || ActiveTrack is not { } track || ActiveClip is not { } clip ||
@@ -296,6 +328,13 @@ public sealed class SequencerView : UserControl
             if (track.Expanded) panel.Children.Add(sliders);
             var border = new Border { Height = TrackHeight(track), BorderBrush = new SolidColorBrush(color), BorderThickness = new Thickness(3, 0, 0, 1), Child = panel, Background = new SolidColorBrush(Color.FromRgb(23, 31, 37)) };
             border.PreviewMouseLeftButtonDown += (_, _) => SelectTrack(track);
+            border.ContextMenu = new ContextMenu();
+            border.ContextMenuOpening += (_, _) =>
+            {
+                SelectTrack(track, ReferenceEquals(ActiveTrack, track) ? ActiveClip : null);
+                border.ContextMenu.Items.Clear();
+                border.ContextMenu.Items.Add(CreateSplitCommand(track, ActiveClip));
+            };
             border.MouseLeftButtonDown += (_, e) =>
             {
                 SelectTrack(track);
@@ -687,6 +726,8 @@ public sealed class SequencerView : UserControl
                 if (clickedClip is not null) owner.ClipEditStarting?.Invoke();
 
                 var menu = new ContextMenu();
+                if (p.Y >= 28 && row >= 0 && row < project.Tracks.Count)
+                    menu.Items.Add(owner.CreateSplitCommand(project.Tracks[row], clickedClip));
                 if (row >= 0 && row < project.Tracks.Count && owner.GetPlaybackRange() is not null)
                 {
                     var selectionTrack = project.Tracks[row];
@@ -798,28 +839,6 @@ public sealed class SequencerView : UserControl
                         owner.ProjectChanged?.Invoke();
                     };
                     menu.Items.Add(itemDup4);
-
-                    var splitFrameProj = (long)Math.Round(owner.PositionSeconds * project.SampleRate);
-                    var clipStartProj = clipForDup.StartFrame;
-                    var clipLenProj = (long)Math.Round(clipForDup.Source.FrameCount * clipForDup.DurationScale * project.SampleRate / clipForDup.Source.SampleRate);
-                    var itemSplitClip = new MenuItem
-                    {
-                        Header = "Ausgewählten Clip am Cursor trennen",
-                        ToolTip = "Einmal im Clip klicken, dann hier trennen. Rechtsklick verschiebt den Cursor nicht.",
-                        IsEnabled = !targetTrackForDup.IsInstrumentTrack && splitFrameProj > clipStartProj && splitFrameProj < clipStartProj + clipLenProj
-                    };
-                    itemSplitClip.Click += (_, _) =>
-                    {
-                        try
-                        {
-                            owner.ClipEditStarting?.Invoke();
-                            var parts = ClipEditing.Split(targetTrackForDup, clipForDup, splitFrameProj);
-                            owner.DocumentCreated?.Invoke(parts.Left); owner.DocumentCreated?.Invoke(parts.Right);
-                            owner.SetProject(project); owner.ProjectChanged?.Invoke();
-                        }
-                        catch (Exception exception) { MessageBox.Show(Window.GetWindow(owner), exception.Message, "Clip teilen"); }
-                    };
-                    menu.Items.Insert(0, itemSplitClip);
 
                     var itemClipGain = new MenuItem { Header = "🎚️ Clip-Lautstärke & Fades..." };
                     itemClipGain.Click += (_, _) =>

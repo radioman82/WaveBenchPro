@@ -5,6 +5,58 @@ namespace WellenEditorTests;
 
 public sealed class ClipEditingTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void StandaloneSplitKeepsChannelsAndLeavesSharedProjectSourceUnchanged(int channels)
+    {
+        var samples = Enumerable.Range(0, 1000 * channels).Select(i => .2f * MathF.Sin(i * .1f)).ToArray();
+        using var source = AudioDocument.FromSamples(samples, channels, 48000);
+        var project = new MultitrackProject(); project.Add(source);
+        var clip = project.Tracks[0].Clips[0]; var expected = project.RenderMixdown();
+        var parts = DocumentSplit.CopyAtCursor(source, 300);
+        using var left = parts.Left; using var right = parts.Right;
+        Assert.Equal(300, left.FrameCount); Assert.Equal(700, right.FrameCount);
+        Assert.Equal(channels, left.Channels); Assert.Equal(channels, right.Channels);
+        Assert.Equal(samples, left.Samples.Concat(right.Samples).ToArray());
+        Assert.Same(clip, project.Tracks[0].Clips[0]); Assert.Same(source, clip.Source);
+        Assert.Equal(expected, project.RenderMixdown()); Assert.Equal(1000, source.FrameCount);
+        Assert.True(left.IsModified); Assert.True(right.IsModified);
+        Assert.Throws<ArgumentOutOfRangeException>(() => DocumentSplit.CopyAtCursor(source, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => DocumentSplit.CopyAtCursor(source, 1000));
+    }
+
+    [Fact]
+    public void TrackSplitCommandUsesCursorWithoutRequiringRightClickOnClip()
+    {
+        using var source = AudioDocument.FromSamples(new float[1000], 1, 44100);
+        using var control = new AudioControlThread();
+        control.Invoke(() =>
+        {
+            var project = new MultitrackProject(); project.Add(source); project.Add(source);
+            var view = new SequencerView(); view.SetProject(project);
+            var track = project.Tracks[0]; view.SelectTrack(track);
+            view.PositionSeconds = 500d / 44100;
+            var command = view.CreateSplitCommand(track);
+            Assert.True(command.IsEnabled);
+            var created = new List<AudioDocument>(); view.DocumentCreated += created.Add;
+            try
+            {
+                command.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+                Assert.Equal(2, track.Clips.Count); Assert.Single(project.Tracks[1].Clips);
+                Assert.Equal(500, track.Clips[1].StartFrame);
+                Assert.NotNull(view.ActiveClip);
+                view.PositionSeconds = 0;
+                var disabled = view.CreateSplitCommand(track);
+                Assert.False(disabled.IsEnabled);
+                Assert.Contains("innerhalb", disabled.ToolTip.ToString());
+                Assert.True(System.Windows.Controls.ToolTipService.GetShowOnDisabled(disabled));
+                Assert.False(view.CreateSplitCommand(project.AddEmptyTrack()).IsEnabled);
+            }
+            finally { foreach (var doc in created) doc.Dispose(); }
+        });
+    }
+
     [Fact]
     public void SelectingTrackAndClipDoesNotModifyOtherAudioAndClearsStaleSelection()
     {

@@ -18,8 +18,9 @@
 
 ## Neuer Quellstand: Clip-Bedienung (noch nicht veröffentlicht)
 
-EditView kann Audio am Cursor teilen und die Teile direkt als verschiebbare
-Clips in Mehrspur öffnen. Dort gibt es Hand-Ziehen (frei; Alt für Beat-Raster),
+EditView teilt Audio am Cursor in getrennte Dokumente und bleibt dabei in EditView.
+Ein geöffnetes Mehrspurprojekt bleibt unverändert. Dokumente lassen sich bewusst
+aus dem Organizer nach Mehrspur ziehen. Dort gibt es Hand-Ziehen (frei; Alt für Beat-Raster),
 ein Clip-Kontextmenü für Namen, Farben, Kopieren/Ausschneiden/Einfügen,
 Duplizieren, Löschen, Teilen und bestätigte Tempoanpassung. Markierte Bereiche
 lassen sich auf der aktiven Spur mit Entf entfernen; die Lücke bleibt erhalten.

@@ -2,6 +2,12 @@
 
 ## Unreleased — 2026-12-06 — Clip workflow and transport
 
+- Keep the split command visible on track-header and empty-lane context menus;
+  resolve the clip under the cursor and explain disabled states with a tooltip.
+- Standalone EditView split now creates two documents and stays in EditView;
+  an open multitrack project is left unchanged. Adding the parts to a project
+  requires explicit organizer drag/drop.
+
 - Selected clip + Delete removes that placement, independently of a playback
   loop. Explicit Shift-drag range deletion remains on the active track.
 - Double-click an audio clip for isolated EditView editing; Apply/Discard returns
@@ -21,7 +27,7 @@
   the last organizer source of an audio lane removes that lane; independent
   empty lanes and MIDI/instrument tracks remain.
 
-- Direct EditView split-to-multitrack transition; free clip dragging with a hand
+- Separate standalone EditView splitting from multitrack clip splitting; free clip dragging with a hand
   cursor and optional Alt/beat snapping. Clip context menu: name/color,
   copy/cut/paste, delete, duplication, split, manual source-tempo adaptation and
   explicit follow-project-tempo toggle. Source files remain untouched.
@@ -42,7 +48,7 @@
   master VST playback now fails visibly instead of silently bypassing plugins.
 - Remove duplicate main-window keyboard registration and focus the timeline
   after a user click so Delete is handled in the active view.
-- Validation: 433 core Release tests; further verification is
+- Validation: 436 core Release tests; further verification is
   recorded in `docs/ClipWorkflow.md`. This is not a public release or full
   A01–A19 acceptance. Larger-than-128-MiB split/range processing and
   visual/real-plugin/hardware acceptance remain limitations.

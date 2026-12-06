@@ -18,7 +18,8 @@
 
 ## New source changes: clip workflow (unreleased)
 
-Split audio in EditView and open the parts directly as movable multitrack clips.
+Split audio in EditView into separate documents without switching views or
+changing an open project. Explicitly drag documents to multitrack to arrange them.
 Drag freely with the hand cursor (hold Alt for beat snapping). The clip context
 menu adds names, colors, copy/cut/paste, duplication, deletion, splitting and
 explicit tempo adaptation. Delete a selected range on the active track with

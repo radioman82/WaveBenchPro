@@ -259,7 +259,7 @@
       <MenuItem Header="Neue Audiodatei" InputGestureText="Strg+N" Click="NewDocument_Click"/>
       <Separator/>
       <MenuItem Header="Neu aus Auswahl" Click="NewFromSelection_Click"/>
-      <MenuItem Header="Trennen am Cursor → als Clips bearbeiten" Click="SplitAtCursor_Click"/>
+      <MenuItem Header="Am Cursor in zwei Dateien teilen" Click="SplitAtCursor_Click"/>
       <MenuItem Header="Auf Auswahl kürzen" Click="KeepSelection_Click"/>
       <MenuItem Header="Letzte Auswahl wiederherstellen" Click="RestoreLastSelection_Click"/>
       <Separator/>
