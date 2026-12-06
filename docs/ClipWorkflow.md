@@ -59,6 +59,12 @@ selected clip has a gold outline. The context command is now named
 **Ausgewählten Clip am Cursor trennen**. The common cursor line still crosses
 all lanes, but does not select or split all tracks. Header selection selects
 the track; click a clip body to choose a particular clip on it.
+Rendered VSTi placements are audio clips too: **Gerenderten Audioclip am Cursor
+trennen** splits their stored audio without modifying the track instrument,
+preset or MIDI notes. It does not split MIDI events; explicitly regenerating
+instrument audio may replace those audio edits. Range deletion likewise edits
+the existing rendered audio. Instruments without an audio placement cannot split.
+
 The split command also appears when right-clicking the track header or empty
 lane area, targeting the clip under the cursor on that track. At clip edges or
 without an audio clip under the cursor it remains visible but disabled, with
@@ -156,12 +162,16 @@ mutation. This is a bounded in-memory path, not long-recording acceptance.
 | Stopped cursor and retained selection | `WaveformViewportTests.StoppedCursorKeepsPlaybackPositionWithoutDestroyingSelection` |
 | Organizer persistence without file deletion | `ProjectStorageTests.RemovingProjectFromOrganizerPersistsAndReopeningRestoresVisibilityWithoutDeletingFile` |
 
-436 core Release tests passed, including channel-preserving standalone splitting
+437 core Release tests passed, including channel-preserving standalone splitting
 without project mutation, a direct track-context split-command
 test and `ClipSessionWorkflowTests` for isolated
 Apply/Discard, shared sources, source-file integrity, cancellation cleanup,
 conflict rejection, project round-trip, selected-clip deletion with a playback
-loop, and split/range/move undo/redo. Visual workflow,
+loop, and split/range/move undo/redo. The instrument split test additionally ran
+against the user's `Acceptance_01_Pure_VSTi.wbproj`: all three instrument tracks
+split through the production menu command, retained audio within 1e-6 and
+preserved instrument/MIDI/preset state across undo/redo and save/reopen. The
+input project was not overwritten. Visual workflow,
 real-plugin listening, recovery crash tests and audio-device acceptance were
 not performed in these tests. The user confirmed cursor/audio/meter alignment
 in their local setup; that is not a guarantee for every interface or workload.

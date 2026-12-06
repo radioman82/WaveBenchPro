@@ -54,13 +54,14 @@ public sealed class SequencerView : UserControl
         bool ContainsCursor(MultitrackClip clip) => currentProject is not null && frame > clip.StartFrame &&
             frame < clip.StartFrame + (long)Math.Round(clip.Source.FrameCount * clip.DurationScale * currentProject.SampleRate / clip.Source.SampleRate);
         var clip = selectedClip ?? track.Clips.LastOrDefault(ContainsCursor);
-        var enabled = currentProject is not null && currentProject.Tracks.Contains(track) && !track.IsInstrumentTrack &&
+        var enabled = currentProject is not null && currentProject.Tracks.Contains(track) &&
             clip is not null && track.Clips.Contains(clip) && ContainsCursor(clip);
         var command = new MenuItem
         {
-            Header = "Ausgewählten Clip am Cursor trennen", IsEnabled = enabled,
-            ToolTip = enabled ? "Nur diesen Clip an der sichtbaren Cursorlinie teilen." :
-                track.IsInstrumentTrack ? "Instrumentenspur zuerst als Audio rendern." :
+            Header = track.IsInstrumentTrack ? "Gerenderten Audioclip am Cursor trennen" : "Ausgewählten Clip am Cursor trennen", IsEnabled = enabled,
+            ToolTip = enabled ? (track.IsInstrumentTrack ?
+                "Gerendertes Audio teilen. Instrument, Preset und MIDI-Noten bleiben unverändert. Erneutes Rendern ersetzt die Audiobearbeitung." :
+                "Nur diesen Clip an der sichtbaren Cursorlinie teilen.") :
                 "Zuerst innerhalb eines Audioclips auf dieser Spur klicken. Am Clipanfang oder -ende ist keine Teilung möglich."
         };
         ToolTipService.SetShowOnDisabled(command, true);

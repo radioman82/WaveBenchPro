@@ -2,6 +2,9 @@
 
 ## Unreleased — 2026-12-06 — Clip workflow and transport
 
+- Allow splitting and range deletion of already rendered audio placements on
+  VSTi tracks. Instrument/preset/MIDI state is retained; the command explicitly
+  names rendered audio. Regenerating the instrument audio can replace audio edits.
 - Keep the split command visible on track-header and empty-lane context menus;
   resolve the clip under the cursor and explain disabled states with a tooltip.
 - Standalone EditView split now creates two documents and stays in EditView;
@@ -48,7 +51,7 @@
   master VST playback now fails visibly instead of silently bypassing plugins.
 - Remove duplicate main-window keyboard registration and focus the timeline
   after a user click so Delete is handled in the active view.
-- Validation: 436 core Release tests; further verification is
+- Validation: 437 core Release tests; further verification is
   recorded in `docs/ClipWorkflow.md`. This is not a public release or full
   A01–A19 acceptance. Larger-than-128-MiB split/range processing and
   visual/real-plugin/hardware acceptance remain limitations.

@@ -5,6 +5,86 @@ namespace WellenEditorTests;
 
 public sealed class ClipEditingTests
 {
+    [Fact]
+    public async Task LoadedInstrumentAudioCanSplitWithoutLosingInstrumentMidiOrSound()
+    {
+        var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wb-instrument-split-" + Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(root);
+        try
+        {
+            var input = Environment.GetEnvironmentVariable("WAVEBENCH_SPLIT_PROJECT");
+            Vst3InstrumentDescriptor? fixtureInstrument = null;
+            if (string.IsNullOrEmpty(input))
+            {
+                input = System.IO.Path.Combine(root, "input.wbproj");
+                using var source = AudioDocument.FromSamples(Enumerable.Range(0, 4000).Select(i => .2f * MathF.Sin(i * .1f)).ToArray(), 1, 48000);
+                var fixture = new MultitrackProject(); fixture.Add(source);
+                var track = fixture.Tracks[0];
+                track.Name = "Rendered TestSynth";
+                track.Instrument = new Vst3InstrumentDescriptor("TestSynth", "Test", "missing.vst3",
+                    new NAudio.Vst3.Vst3ClassInfo("00000000-0000-0000-0000-000000000099", "TestSynth", "Audio Module Class", "Instrument|Synth", "Test", "1.0", "3.7"), "Instrument|Synth");
+                fixtureInstrument = track.Instrument;
+                track.InstrumentState = [1, 2, 3]; track.InstrumentPattern = InstrumentPattern.Bassline120Bpm;
+                track.InstrumentCustomNotes = "C3/0/1"; track.InstrumentBpm = 120;
+                await ProjectStorage.SaveReferenceAsync(input, fixture, CancellationToken.None);
+            }
+            var manifest = System.IO.File.ReadAllBytes(input);
+            var loaded = await ProjectStorage.LoadReferenceAsync(input, CancellationToken.None);
+            // Fixture availability is simulated without touching the user's VST cache.
+            if (fixtureInstrument is not null) loaded.Project.Tracks[0].Instrument = fixtureInstrument;
+            var created = new List<AudioDocument>();
+            try
+            {
+                var project = loaded.Project; var before = project.RenderMixdown();
+                var instruments = project.Tracks.Where(t => t.IsInstrumentTrack && t.Clips.Count > 0).ToArray();
+                Assert.NotEmpty(instruments);
+                var states = instruments.Select(t => (t.Id, Instrument: t.Instrument!, State: t.InstrumentState?.ToArray(), t.InstrumentPattern, t.InstrumentCustomNotes, t.InstrumentBpm)).ToArray();
+                using var workspace = new ProjectWorkspace(); workspace.SetProject(project);
+                using var control = new AudioControlThread();
+                control.Invoke(() =>
+                {
+                    var view = new SequencerView(); view.SetProject(project); view.DocumentCreated += created.Add;
+                    foreach (var track in instruments)
+                    {
+                        var clip = track.Clips[0]; var originalCount = track.Clips.Count;
+                        view.SelectTrack(track, clip);
+                        view.PositionSeconds = (clip.StartFrame + clip.Source.FrameCount * clip.DurationScale * project.SampleRate / clip.Source.SampleRate / 2) / project.SampleRate;
+                        var command = view.CreateSplitCommand(track, clip);
+                        Assert.True(command.IsEnabled); Assert.Contains("Gerenderten", command.Header.ToString());
+                        command.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+                        Assert.Equal(originalCount + 1, track.Clips.Count);
+                    }
+                });
+                workspace.MarkDirty();
+                var after = project.RenderMixdown(); Assert.Equal(before.Length, after.Length);
+                for (var i = 0; i < before.Length; i++) Assert.InRange(Math.Abs(before[i] - after[i]), 0, 1e-6f);
+                workspace.Undo(); Assert.Equal(before, workspace.Project.RenderMixdown());
+                workspace.Redo();
+                var output = System.IO.Path.Combine(root, "split.wbproj");
+                await ProjectStorage.SaveReferenceAsync(output, workspace.Project, CancellationToken.None);
+                var reopened = await ProjectStorage.LoadReferenceAsync(output, CancellationToken.None);
+                using var saved = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(output));
+                try
+                {
+                    foreach (var state in states)
+                    {
+                        var track = reopened.Project.Tracks.Single(t => t.Id == state.Id);
+                        var savedTrack = saved.RootElement.GetProperty("tracks").EnumerateArray().Single(t => t.GetProperty("id").GetGuid() == state.Id);
+                        Assert.Equal(state.Instrument.ClassInfo.ClassId, savedTrack.GetProperty("instrument").GetProperty("classId").GetString());
+                        if (fixtureInstrument is null) Assert.NotNull(track.Instrument);
+                        Assert.Equal(state.State, track.InstrumentState); Assert.Equal(state.InstrumentPattern, track.InstrumentPattern);
+                        Assert.Equal(state.InstrumentCustomNotes, track.InstrumentCustomNotes); Assert.Equal(state.InstrumentBpm, track.InstrumentBpm);
+                    }
+                    Assert.Equal(after, reopened.Project.RenderMixdown());
+                }
+                finally { foreach (var doc in reopened.Documents) doc.Dispose(); }
+                Assert.Equal(manifest, System.IO.File.ReadAllBytes(input));
+            }
+            finally { foreach (var doc in created.Concat(loaded.Documents)) doc.Dispose(); }
+        }
+        finally { System.IO.Directory.Delete(root, true); }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

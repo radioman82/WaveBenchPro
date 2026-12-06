@@ -9,7 +9,8 @@ internal static class ClipEditing
     internal static RangeRemoval RemoveRange(MultitrackTrack track, long start, long end)
     {
         if (start < 0 || end <= start) throw new ArgumentOutOfRangeException(nameof(start));
-        if (track.IsInstrumentTrack) throw new InvalidOperationException("MIDI-Spuren zunächst ausdrücklich als Audio rendern.");
+        // Every placement has an AudioDocument, including cached VSTi renders.
+        // Editing that audio does not alter the track's instrument or MIDI data.
         var plan = new List<(MultitrackClip Original, List<MultitrackClip> Remaining)>();
         var documents = new List<AudioDocument>();
         try
@@ -56,8 +57,8 @@ internal static class ClipEditing
 
     internal static (AudioDocument Left, AudioDocument Right) Split(MultitrackTrack track, MultitrackClip clip, long atFrame)
     {
-        if (!track.Clips.Contains(clip) || track.IsInstrumentTrack)
-            throw new InvalidOperationException("Bitte einen Audioclip auswählen. MIDI zunächst ausdrücklich als Audio rendern.");
+        if (!track.Clips.Contains(clip))
+            throw new InvalidOperationException("Bitte einen Audioclip dieser Spur auswählen.");
         var frames = (long)Math.Round(clip.Source.FrameCount * clip.DurationScale * track.ProjectSampleRate / clip.Source.SampleRate);
         var split = atFrame - clip.StartFrame;
         if (split <= 0 || split >= frames) throw new ArgumentOutOfRangeException(nameof(atFrame), "Der Cursor muss innerhalb des Clips liegen.");
