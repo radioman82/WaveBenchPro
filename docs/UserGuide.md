@@ -44,6 +44,12 @@ Toggle **Ansicht → Spektrogramm**. This time/frequency view helps locate tonal
 
 ## Multitrack
 
+Known usability issue: enabled and disabled context-menu text is currently too
+similar on the dark theme. The split command works when the cursor is inside the
+selected clip, including rendered VSTi audio. See [current to-dos and tests](TODO-und-Testabnahme.md)
+for the pending contrast fix and complete acceptance plan. Instrument audio
+splitting retains instrument/MIDI data; it does not split MIDI notes.
+
 1. Open sources in the organizer.
 2. Switch to **Multitrack View**.
 3. Drag a file into a lane. An empty lane creates a track.

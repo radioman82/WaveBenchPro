@@ -2,6 +2,10 @@
 
 ## Unreleased — 2026-12-06 — Clip workflow and transport
 
+- User confirmed rendered VSTi splitting works. Active/disabled menu commands
+  are difficult to distinguish; stronger contrast is recorded as pending U01,
+  not implemented. Consolidate requirements A01–A19, practical tests T01–T04 /
+  TS01–TS03 and historical hardware evidence in `docs/TODO-und-Testabnahme.md`.
 - Allow splitting and range deletion of already rendered audio placements on
   VSTi tracks. Instrument/preset/MIDI state is retained; the command explicitly
   names rendered audio. Regenerating the instrument audio can replace audio edits.

@@ -27,6 +27,9 @@ Delete; later clips stay in place. Stop retains the cursor position, and the
 transport controls end with the loop toggle.
 
 See [Clip workflow](docs/ClipWorkflow.md) for instructions, tests and limits.
+See the [complete outstanding work and acceptance plan](docs/TODO-und-Testabnahme.md)
+(German) for menu readability, editing context, requirements A01–A19, practical
+tests T01–T04 / TS01–TS03, hardware and publication gates.
 Project format 4 persists the new clip data and reads formats 2/3. Double-click a
 multitrack clip for isolated EditView editing with Apply/Discard. Delete removes
 the selected clip; project clip undo/redo is available in multitrack. Visual and

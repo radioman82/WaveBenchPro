@@ -27,6 +27,9 @@ lassen sich auf der aktiven Spur mit Entf entfernen; die Lücke bleibt erhalten.
 Stopp behält die Cursorposition, und die Transportgruppe endet mit dem Loop-Schalter.
 
 Details, Tests und Einschränkungen: [Clip-Bedienung](docs/ClipWorkflow.md).
+**Aktuelle Restarbeiten und vollständiger Abnahmeplan:**
+[To-do- und Testliste](docs/TODO-und-Testabnahme.md) – einschließlich Menülesbarkeit,
+Bearbeitungskontext, A01–A19, T01–T04, TS01–TS03 und Hardware-/Release-Grenzen.
 Projektformat 4 speichert die neuen Clipdaten und liest bestehende Formate 2/3.
 Doppelklick auf einen Mehrspurclip öffnet eine isolierte EditView-Bearbeitung
 mit Übernehmen/Verwerfen. Entf löscht den ausgewählten Clip; Rückgängig und

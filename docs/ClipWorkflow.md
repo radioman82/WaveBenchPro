@@ -4,6 +4,11 @@ These changes are for the development branch and local test builds. They do
 not replace the existing release ZIP or imply A01–A19 completion. UI labels
 remain German. Older screenshots may show different control positions.
 
+Current outstanding requirements and the complete practical acceptance plan:
+[To-do and test acceptance](TODO-und-Testabnahme.md). The user confirmed rendered
+VSTi splitting works. Menu enabled/disabled states remain hard to distinguish;
+stronger contrast is pending U01, not a further splitting-engine failure.
+
 ## Standalone EditView: no automatic project transfer
 
 Open audio in EditView, place the cursor inside it and choose **Am Cursor in
