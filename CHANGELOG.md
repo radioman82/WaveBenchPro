@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased — 2026-12-06 — Clip workflow and transport
+
+- Direct EditView split-to-multitrack transition; free clip dragging with a hand
+  cursor and optional Alt/beat snapping. Clip context menu: name/color,
+  copy/cut/paste, delete, duplication, split, manual source-tempo adaptation and
+  explicit follow-project-tempo toggle. Source files remain untouched.
+- Split-delete of a marked time range on the active audio track with Delete,
+  toolbar or context menu. Gaps and other track positions are preserved.
+- Split/range processing preserves the audible clip gain/fades/stretch in new
+  media versions, applying track/master inserts only at their original stages.
+- Format 4 saves clip names, colors and confirmed source/target tempo settings;
+  formats 2/3 remain readable. Preserve marker IDs when loading projects.
+- Stop holds the cursor; beginning/end buttons are grouped with play/stop and
+  record, followed by loop. BPM Enter commits immediately and marks the project
+  dirty. Filenames no longer trigger implicit stretching; project BPM changes
+  affect only clips explicitly opted into tempo following.
+- Organizer uses Open/Remove consistently. Removing a document in multitrack
+  removes its placements; removing a project closes/hides it without deleting
+  saved media. Reopening restores its organizer visibility.
+- Correct native/VST master insert order in WAV export. Unsupported active
+  master VST playback now fails visibly instead of silently bypassing plugins.
+- Remove duplicate main-window keyboard registration and focus the timeline
+  after a user click so Delete is handled in the active view.
+- Validation: 422 core Release tests before handoff; further verification is
+  recorded in `docs/ClipWorkflow.md`. This is not a public release or full
+  A01–A19 acceptance. Clip undo, larger-than-128-MiB clip processing and
+  visual/real-plugin/hardware acceptance remain limitations.
+
 ## 0.5.1 — 2026-12-05 — Beatgenaue Loop-Erkennung, Song-Slicing & Validierung
 
 - **Automatische Loop-Analyse (`LoopAnalyzer` & `LoopAnalysisCache`)**:

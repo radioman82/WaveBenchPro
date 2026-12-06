@@ -1,8 +1,13 @@
 # WaveBench-Projektformat (`.wbproj`)
 
-WaveBench Pro speichert Mehrspurprojekte als UTF-8-JSON. Das Format ist Version **3**. Version 2 wird weiterhin gelesen und beim nächsten Speichern migriert. Unbekannte Felder und neuere Versionen werden absichtlich abgelehnt, damit Daten nicht unbemerkt beim nächsten Speichern verloren gehen.
+WaveBench Pro speichert Mehrspurprojekte als UTF-8-JSON. Das Format ist Version **4**. Versionen 2 und 3 werden weiterhin gelesen und beim nächsten Speichern migriert. Unbekannte Felder und neuere Versionen werden absichtlich abgelehnt, damit Daten nicht unbemerkt beim nächsten Speichern verloren gehen.
 
 ## Garantierte Felder
+
+- Version 4 ergänzt optionale Clip-Namen (`name`, maximal 256 Zeichen), Farben
+  (`colorHex`, `#RRGGBB`), bestätigtes Quell-/Zieltempo (`sourceBpm`, `targetBpm`,
+  30–300 BPM) und `followProjectTempo` (standardmäßig false). Tempo-Folgen setzt
+  beide bestätigten Tempoangaben voraus. Dateinamen allein aktivieren es nicht.
 
 - `name`, `sampleRate`, `bpm`, `beatsPerBar`, `beatUnit` beschreiben das
   Projekt. Clippositionen sind ganzzahlige `startFrame`-Werte, niemals BPM-

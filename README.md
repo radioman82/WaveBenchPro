@@ -16,6 +16,20 @@
 
 <p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User Guide</a> · <a href="docs/MCP-Anbindung.md">Connect an AI (German)</a> · <a href="docs/McpTools.md">MCP Tools</a> · <a href="docs/Architecture.md">Architecture</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
+## New source changes: clip workflow (unreleased)
+
+Split audio in EditView and open the parts directly as movable multitrack clips.
+Drag freely with the hand cursor (hold Alt for beat snapping). The clip context
+menu adds names, colors, copy/cut/paste, duplication, deletion, splitting and
+explicit tempo adaptation. Delete a selected range on the active track with
+Delete; later clips stay in place. Stop retains the cursor position, and the
+transport controls end with the loop toggle.
+
+See [Clip workflow](docs/ClipWorkflow.md) for instructions, tests and limits.
+Project format 4 persists the new clip data and reads formats 2/3. Project-wide
+clip undo and visual/listening acceptance remain open. These source changes do
+not replace the existing release ZIP; some screenshots show the earlier UI.
+
 ## Download: What's included and what do I need?
 
 Download the **Windows x64 ZIP** from the [latest release](https://github.com/radioman82/WaveBenchPro/releases/latest), extract it completely, and start `WaveBenchPro.exe` from the extracted folder. No separate .NET installation is required.

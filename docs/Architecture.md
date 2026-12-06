@@ -8,6 +8,14 @@ AudioDocument owns state and undo. WAVs can reference source segments with indep
 
 ## Rendering
 
+`ClipEditing` is the shared audio split/range-removal path for the EditView
+transition and sequencer actions. It prepares the dry clip once, including
+clip-local gain/fades/stretch, then creates new audio documents. Track/master
+inserts are excluded from that preparation, preventing double processing.
+These operations currently require at most 128 MiB raw/rendered clip audio and
+are not a replacement for a future block-based nondestructive trim model.
+Project-wide clip undo is not implemented. See [Clip workflow](ClipWorkflow.md).
+
 MultitrackProject holds tracks/clips. BlockMixdownRenderer sums sequential blocks using an active-clip interval index. Resampling and WSOLA retain sequential state. VST tracks are prepared as private, length-limited float WAVs with insert order preserved.
 
 Float mixing retains headroom; quantization/encoding happens at export. Peak clipping is a separate effect.

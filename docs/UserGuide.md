@@ -10,13 +10,15 @@ Recovery offers the newest valid unresolved generation for each project. Restore
 
 Saving, opening and recovery report errors without replacing the current project on failure. Cancelling a save preserves the last committed manifest. Save before discarding changes; failed saves or additional edits keep the close/discard operation pending. Project operations require recording and pending audio finalization to finish first.
 
-View selection, cursor, viewport, zoom and loop settings are stored in format v3. Existing v2 projects remain readable. Unused asset files may be retained to protect open documents and undo history.
+View selection, cursor, viewport, zoom and loop settings are stored with the project. The current source version writes format v4, including clip names/colors and confirmed tempo settings. Existing v2/v3 projects remain readable. Older applications cannot read v4; save test projects under a new name. Unused asset files may be retained to protect open documents and undo history.
 
 The beta.3 package supports WAV import and export. Compressed audio formats and ASIO are disabled in this beta profile pending codec licensing review and hardware acceptance. Descriptions of these features elsewhere apply to the ordinary development build.
 
 The interface currently uses German labels, included below.
 
 ## Import and editing
+
+The unreleased clip changes and their limits are described in [Clip workflow](ClipWorkflow.md).
 
 Use **Datei → Öffnen** or **Öffnen** in the organizer. WAVs use block access with background peaks; compressed imports decode into memory and can need substantial RAM.
 
@@ -27,6 +29,10 @@ Bottom **+**, **−**, **R** groups zoom/reset each axis independently.
 ## Playback and metering
 
 The top play/stop buttons control the active view. Selection playback repeats the marked region. Without a selection, the loop button enables repetition of the playback region.
+
+The transport order is beginning, play, stop, end, record, loop. Stop retains
+the audible position; beginning/end explicitly reposition the cursor. An existing
+EditView selection is preserved. Without a selection, Play resumes from the stopped cursor.
 
 The stereo meter shows peak/RMS, holds peaks and flags clipping. The peak clipper does not provide lookahead limiting or guarantee a streaming-service loudness target.
 
@@ -41,10 +47,19 @@ Toggle **Ansicht → Spektrogramm**. This time/frequency view helps locate tonal
 1. Open sources in the organizer.
 2. Switch to **Multitrack View**.
 3. Drag a file into a lane. An empty lane creates a track.
-4. Move clips on the beat grid and set BPM. A BPM number in a sample filename can provide a hint; there is no beat detection.
+4. Drag clips freely; hold Alt while dragging to snap to beats. Enter commits a
+   BPM input immediately. A filename does not automatically change source duration
+   or project BPM. Confirm source BPM through the clip context menu; enable
+   **Mit Projekttempo dehnen** if that clip should follow future project BPM changes.
 5. Use the track header: **Stumm** (mute), **Solo**, **FX**, **×** (remove track). Expand the arrow for volume/pan.
 
 Several tracks may be soloed together. Solo clears Stumm on that track, and Stumm clears Solo. If an occupied track is soloed, other tracks are excluded.
+
+Shift-drag on a track to mark a time range. Delete (or the upper delete button)
+removes audio in that range on the active track, leaving the gap and later clips
+in place. **Entfernen** in the left organizer removes a whole document and its
+placements when in multitrack. Clip operations do not yet have project-wide undo;
+use a project copy for testing.
 
 Drag on the timeline ruler to create a selection loop. Drag its edges to resize it or its body to move it. A simple click moves the cursor while preserving the selection. Outside clicks on a selection loop return to its beginning. Double-click the ruler to clear the selection.
 
@@ -59,6 +74,11 @@ saved project. A failed autosave is shown in the status bar. Details and limits:
 [project format](ProjectFormat.md).
 
 ## Effects and VST3
+
+In the current development build, WAV mixdown preserves mixed native/VST master
+insert order. Active master VST playback is not supported in the existing
+playback paths and reports an error; bypass or remove that master insert to play.
+Actual plugin parity still needs listening acceptance.
 
 Click **FX**, choose an effect and **Hinzufügen**. Native effects and installed VST3 inserts can be configured, enabled/disabled and removed. Track inserts leave original source files unchanged.
 

@@ -16,6 +16,21 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
+## Neuer Quellstand: Clip-Bedienung (noch nicht veröffentlicht)
+
+EditView kann Audio am Cursor teilen und die Teile direkt als verschiebbare
+Clips in Mehrspur öffnen. Dort gibt es Hand-Ziehen (frei; Alt für Beat-Raster),
+ein Clip-Kontextmenü für Namen, Farben, Kopieren/Ausschneiden/Einfügen,
+Duplizieren, Löschen, Teilen und bestätigte Tempoanpassung. Markierte Bereiche
+lassen sich auf der aktiven Spur mit Entf entfernen; die Lücke bleibt erhalten.
+Stopp behält die Cursorposition, und die Transportgruppe endet mit dem Loop-Schalter.
+
+Details, Tests und Einschränkungen: [Clip-Bedienung](docs/ClipWorkflow.md).
+Projektformat 4 speichert die neuen Clipdaten und liest bestehende Formate 2/3.
+Projektweites Clip-Undo und die visuelle/hörbare Abnahme sind noch offen.
+Diese Änderungen gehören zum Entwicklungszweig; das bisherige Release-ZIP
+wird dadurch nicht ersetzt. Ältere Screenshots zeigen teilweise die bisherige Bedienung.
+
 ## Download: Was ist dabei und was brauche ich noch?
 
 Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radioman82/WaveBenchPro/releases/latest) und entpacke es vollständig. Starte anschließend `WaveBenchPro.exe` im entpackten Ordner. Eine separate .NET-Installation ist nicht nötig.
