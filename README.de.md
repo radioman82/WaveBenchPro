@@ -31,6 +31,36 @@ Projektweites Clip-Undo und die visuelle/hörbare Abnahme sind noch offen.
 Diese Änderungen gehören zum Entwicklungszweig; das bisherige Release-ZIP
 wird dadurch nicht ersetzt. Ältere Screenshots zeigen teilweise die bisherige Bedienung.
 
+## Vision: Eine lernende Audioumgebung mit lokaler KI
+
+**WaveBench Pro ist eine eigenständige Windows-Umgebung für Audiobearbeitung, Klanggestaltung, Samplebibliotheken und mehrspurige Musikproduktion.** Langfristig soll eine lokale KI zum kreativen Partner werden: Sie analysiert Audiomaterial, plant und erledigt Bearbeitungsschritte, nutzt Instrumente und Effekte, erstellt vollständige Arrangements und verbessert ihre Arbeit anhand von Rückmeldungen.
+
+**Minimalismus in der Bedienung. Maximalismus bei der Audioqualität.**
+
+Zuverlässige Grundfunktionen sind das Fundament, aber nicht das Endziel. Aufnehmen, schneiden, trimmen, zeitlich anpassen, mischen, speichern und exportieren sollen selbstverständlich und übersichtlich funktionieren. Die besondere Entwicklungsrichtung ist die **tiefe KI-Integration mit voller Kontrolle durch den Anwender, editierbaren Projekten und einem wachsenden lokalen Wissensspeicher**.
+
+### Entwicklungs-Roadmap
+
+| Phase | Schwerpunkt | Ziel |
+| --- | --- | --- |
+| **1. Solide Audiobasis** | Zuverlässige Wellenform- und Mehrspurbearbeitung; nahtloser Austausch zwischen EditView und MultitrackView; Aufnahme, nichtdestruktive Bearbeitung, Undo/Redo, Time-Stretching, Effekte, Wiederherstellung und Praxistests | Ein verlässlicher Editor für alltägliche Audioaufgaben |
+| **2. Durch KI steuerbare Arbeitsumgebung** | Einheitliche Schnittstellen für Schnitt, Analyse, Spuren, Plugins und Projektfunktionen; nachvollziehbare und rückgängig zu machende KI-Aktionen | Lokale KI-Agenten können praktische Audioaufgaben sicher direkt in WaveBench Pro ausführen |
+| **3. Lokales Musikwissen und Lernen** | Rhythmik, Harmonik, Instrumentierung, Arrangements und Produktionstechniken analysieren; Samples und Stilwissen organisieren; erfolgreiche Abläufe und ausdrückliche Korrekturen speichern | Ein Assistent, der Erfahrungen wiederverwendet, statt bei null zu beginnen |
+| **4. KI-gestützte Mehrspurproduktion** | Kompositionen planen, MIDI- und Audiospuren erzeugen und arrangieren, installierte VST-Instrumente und Samples auswählen, mischen, bewerten und verbessern | Vollständig editierbare Songs mit vielen Einzelspuren in Zusammenarbeit mit der KI |
+| **Langfristige Forschung** | Optionales Anpassen oder Nachtrainieren von Modellen mit rechtmäßig nutzbarem Material und vom Anwender freigegebenen Beispielen | Eine leistungsfähigere, personalisierte lokale Musikproduktions-KI |
+
+### Was „Lernen“ konkret bedeutet
+
+Der erste sinnvolle Schritt ist ein **dauerhafter lokaler Wissens- und Erfahrungsspeicher**, nicht das automatische Verändern von Modellgewichten nach jedem Arbeitsschritt. Mit Zustimmung des Anwenders soll WaveBench Pro festhalten können, welche Aufgabe gestellt wurde, welche Werkzeuge und Einstellungen verwendet wurden, welches Ergebnis entstand und ob es angenommen, korrigiert oder verworfen wurde. Bei späteren Projekten kann die KI passende Erfahrungen wieder abrufen.
+
+Bei musikalischen Stilen geht es darum, **allgemeine musikalische Merkmale** wie Groove, Harmonik, Instrumentierung, Arrangement, Phrasierung und Produktionsästhetik aus rechtmäßig nutzbarem Referenzmaterial zu erkennen und für **neue, eigenständige Werke** zu verwenden. Ziel ist nicht das Kopieren einer bestimmten Aufnahme oder der unverwechselbaren Stimme eines Künstlers.
+
+Lokale Datenhoheit, transparente KI-Aktionen, Undo/Redo, der Schutz von Originalaufnahmen und die Kontrolle darüber, was gespeichert oder wieder entfernt wird, sind grundlegende Entwicklungsprinzipien.
+
+**Entwicklungsstand:** Diese Roadmap beschreibt Ziele, nicht ausschließlich bereits verfügbare Funktionen. Die vorhandene MCP-Anbindung, bearbeitbare Stildefinitionen, VST3/VSTi-Integration, Audioanalyse und Mehrspurprojekte bilden den Ausgangspunkt. Weitergehendes Lernen, autonome Musikproduktion und erweiterte Bearbeitungsabläufe bleiben Entwicklungsziele, die vor einer Freigabe getestet werden müssen.
+
+---
+
 ## Download: Was ist dabei und was brauche ich noch?
 
 Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radioman82/WaveBenchPro/releases/latest) und entpacke es vollständig. Starte anschließend `WaveBenchPro.exe` im entpackten Ordner. Eine separate .NET-Installation ist nicht nötig.

@@ -30,6 +30,36 @@ Project format 4 persists the new clip data and reads formats 2/3. Project-wide
 clip undo and visual/listening acceptance remain open. These source changes do
 not replace the existing release ZIP; some screenshots show the earlier UI.
 
+## Vision: A learning, locally AI-powered audio studio
+
+**WaveBench Pro is an independent Windows environment for audio editing, sound design, sample-library creation, and multitrack music production.** Its long-term ambition is to make local AI a capable creative partner: an assistant that can understand audio, plan and perform edits, work with instruments and effects, produce complete arrangements, and improve from feedback over time.
+
+**Minimalism in the interface. Maximalism in audio quality.**
+
+Reliable everyday editing is the foundation, not the final destination. Recording, cutting, trimming, stretching, mixing, saving, and exporting should work predictably without overwhelming the user with controls. The distinctive direction is **deep AI integration with user control, editable projects, and a growing local knowledge base**.
+
+### Development roadmap
+
+| Stage | Focus | Intended outcome |
+| --- | --- | --- |
+| **1. Solid audio foundation** | Reliable waveform and multitrack editing; seamless Edit View ↔ Multitrack workflows; recording, non-destructive edits, undo/redo, time-stretching, effects, project recovery, and real-world testing | A dependable editor for everyday audio work |
+| **2. AI-operable workspace** | Consistent tool interfaces for editing, analysis, tracks, plugins, and project operations; auditable and reversible AI actions | Local AI agents can safely perform practical audio tasks inside WaveBench Pro |
+| **3. Local musical knowledge and learning** | Analyze rhythm, harmony, instrumentation, arrangements, and production techniques; organize samples and styles; store successful workflows and explicit user corrections | An assistant that recalls relevant experience instead of starting from scratch |
+| **4. AI-driven multitrack production** | Plan compositions, generate and arrange MIDI and audio parts, select installed VST instruments and samples, mix, evaluate, and iterate | Editable songs with many separate tracks, created collaboratively with AI |
+| **Long-term research direction** | Optional model adaptation or fine-tuning using appropriately licensed material and user-approved examples | A more capable, personalized local music-production assistant |
+
+### What “learning” means
+
+The first practical step is **local, persistent memory**, not automatic modification of a model after every action. With user consent, WaveBench Pro should be able to record the task, tools used, settings, resulting audio, and whether the user accepted, corrected, or rejected the result. It can then retrieve relevant experience for future edits and productions.
+
+For musical styles, the goal is to learn **general musical characteristics**—such as groove, harmony, instrumentation, arrangement, phrasing, and production aesthetics—from appropriately usable reference material, and apply that knowledge to **new, original work**. This is not a promise to reproduce a particular recording or an artist's distinctive voice.
+
+Local data ownership, transparent actions, undo/redo, protection of original recordings, and user control over what is remembered or removed are core design principles.
+
+**Status:** This roadmap describes goals, not features that are all available today. The current MCP bridge, editable style definitions, VST3/VSTi integration, audio analysis, and multitrack projects are starting points. Future learning, autonomous production, and advanced editing workflows remain development targets and must be validated before being presented as finished.
+
+---
+
 ## Download: What's included and what do I need?
 
 Download the **Windows x64 ZIP** from the [latest release](https://github.com/radioman82/WaveBenchPro/releases/latest), extract it completely, and start `WaveBenchPro.exe` from the extracted folder. No separate .NET installation is required.
