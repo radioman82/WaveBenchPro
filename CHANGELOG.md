@@ -2,6 +2,10 @@
 
 ## Unreleased — 2026-12-06 — Clip workflow and transport
 
+- Explicit active track/clip selection: highlighted track header/lane,
+  **AKTIV:** caption and a gold clip outline. Split commands honor the selected
+  clip rather than choosing an overlapping clip on another track.
+
 - Follow-up interaction fixes: single-click positions the multitrack cursor,
   dragging begins only past the system threshold, and the context menu offers
   **Trennen am Cursor** first. The upper scissors button is removed. Removing

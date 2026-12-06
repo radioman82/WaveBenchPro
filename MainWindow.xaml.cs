@@ -1415,9 +1415,10 @@ public partial class MainWindow : Window
             var project = multitrack;
             var track = selectedTrack;
             var splitFrame = (long)Math.Round(Sequencer.PositionSeconds * project.SampleRate);
-            var clip = track?.Clips.LastOrDefault(c => splitFrame > c.StartFrame && splitFrame < c.StartFrame +
+            var clip = Sequencer.ActiveClip ?? track?.Clips.LastOrDefault(c => splitFrame > c.StartFrame && splitFrame < c.StartFrame +
                 (long)Math.Round(c.Source.FrameCount * c.DurationScale * project.SampleRate / c.Source.SampleRate));
-            if (track is null || clip is null)
+            if (track is null || clip is null || !track.Clips.Contains(clip) || splitFrame <= clip.StartFrame ||
+                splitFrame >= clip.StartFrame + (long)Math.Round(clip.Source.FrameCount * clip.DurationScale * project.SampleRate / clip.Source.SampleRate))
             { HintText.Content = "Einmal innerhalb des gewünschten Clips klicken, dann Trennen am Cursor wählen."; return; }
             if (!ProjectIoAvailable()) return;
             try

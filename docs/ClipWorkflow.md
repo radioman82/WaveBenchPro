@@ -27,6 +27,12 @@ A single left click inside a multitrack clip sets the cursor without moving
 the clip. Movement begins only after crossing the system drag threshold with
 the button held. Right-click then offers **Trennen am Cursor** first; it uses
 the visible cursor and freezes playback while choosing an edit command.
+Clicking a track header or lane explicitly selects the editing track. The
+active header/lane is highlighted and its name appears after **AKTIV:**. A
+selected clip has a gold outline. The context command is now named
+**Ausgewählten Clip am Cursor trennen**. The common cursor line still crosses
+all lanes, but does not select or split all tracks. Header selection selects
+the track; click a clip body to choose a particular clip on it.
 The upper scissors button has been removed. **Ausschneiden** remains a separate
 context/menu command and is not the same operation as splitting.
 

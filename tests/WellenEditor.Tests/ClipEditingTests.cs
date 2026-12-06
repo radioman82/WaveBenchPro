@@ -5,6 +5,31 @@ namespace WellenEditorTests;
 
 public sealed class ClipEditingTests
 {
+    [Fact]
+    public void SelectingTrackAndClipDoesNotModifyOtherAudioAndClearsStaleSelection()
+    {
+        using var source = AudioDocument.FromSamples(new float[1000], 1, 44100);
+        using var control = new AudioControlThread();
+        control.Invoke(() =>
+        {
+            var project = new MultitrackProject(); project.Add(source); project.Add(source);
+            var view = new SequencerView(); view.SetProject(project);
+            var track = project.Tracks[1]; var clip = track.Clips[0];
+            view.SelectTrack(track, clip);
+            Assert.Same(track, view.ActiveTrack); Assert.Same(clip, view.ActiveClip);
+            Assert.Single(project.Tracks[0].Clips); Assert.Single(project.Tracks[1].Clips);
+            view.SetProject(project);
+            Assert.Same(clip, view.ActiveClip);
+            view.SelectTrack(project.Tracks[0]);
+            Assert.Same(project.Tracks[0], view.ActiveTrack); Assert.Null(view.ActiveClip);
+            Assert.Throws<InvalidOperationException>(() => view.SelectTrack(project.Tracks[0], clip));
+            view.SelectTrack(track, clip); project.Remove(track); view.SetProject(project);
+            Assert.Null(view.ActiveTrack); Assert.Null(view.ActiveClip);
+            view.SetProject(new MultitrackProject());
+            Assert.Null(view.ActiveTrack);
+        });
+    }
+
     [Theory]
     [InlineData(0, 1000)]
     [InlineData(250, 750)]
