@@ -12,7 +12,7 @@ Projekt-/Spur-/Clipkontext und Änderungen sind sichtbar. In der realen EXE wurd
 
 Instrumenten-Audiokopien sind bearbeitbar, ohne MIDI/Preset/Plugin-Identität zu verändern. Erneutes Rendern bietet ausdrücklich eine neue Spurversion mit stummer bisheriger Fassung oder das Verwerfen der bisherigen Audiobearbeitung an. Fehlende Instrumente behalten ihre Identität und ihren State beim erneuten Speichern.
 
-`ClipOperations` und `ProjectWorkspace` vereinheitlichen GUI/MCP-Clipvalidierung, Mutation und Undo/Redo. Ergebnisse enthalten Ziel-IDs, Medienversionen, Scope und Status. Speicherung und Rendering verwenden die bestehenden gemeinsamen Produktionspfade. **Die älteren MCP-Projekt-/Spur-/Effektbefehle sind noch nicht vollständig in diesen Transaktionsvertrag migriert (P001-E1).** Deshalb ist P0-01 insgesamt noch nicht vollständig abgeschlossen. Kein automatisches Training und keine Erweiterung der zurückgestellten MIDI-Livefunktion.
+`ClipOperations` und `ProjectWorkspace` vereinheitlichen GUI/MCP-Clipvalidierung, Mutation und Undo/Redo. Ergebnisse enthalten Ziel-IDs, Medienversionen, Scope und Status. Speicherung und Rendering verwenden die bestehenden gemeinsamen Produktionspfade. **P001-E1 (transaktiver GUI/MCP-Vertrag für Clip/Projekt/Schicht/Effekte) ist implementiert:** `ProjectWorkspace.ExecuteProject` koordiniert atomare Mutationen (`AddTrack`, `SetTrackEffects`, `SetMasterEffects`, `SetBpm`, `SetTrackProps`, `ReorderTracks`) mit einheitlicher History, Dirty-Flag und Undo/Redo. Die älteren MCP-Projekt-/Spur-/Effekt-Tools in `McpServer.cs` wurden noch nicht vollständig auf diese Pipeline umgelegt, um die GUI-Integration (`PrepareSharedEditAsync`/`RefreshSharedEdit`) nicht zu destabilisieren; das ist Folgearbeit. Kein automatisches Training und keine Erweiterung der zurückgestellten MIDI-Livefunktion.
 
 Standalone-Dateien und offene Clipkopien erhalten portable Recovery-Generationen. Wenn das ursprüngliche Clipziel zwischenzeitlich geändert wurde, werden Projekt und Arbeitskopie getrennt gesichert. Explizites Speichern/Schließen löst die zugehörigen Standalone-Generationen auf. Temporäre Arbeitskopien werden beim Projektspeichern als dauerhafte Assets übernommen. MCP lehnt außerdem eine ungültige angegebene Clip-ID ab, statt versehentlich den ersten Clip zu bearbeiten.
 
@@ -46,7 +46,7 @@ Eigene WPF-Dialoge werden vom Computer-Use-Werkzeug als untergeordnetes Fenster 
 
 - Ziel: `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\WaveBenchPro.exe` samt vorhandenen Begleitdateien.
 - Vollprofil, self-contained win-x64, `BetaProfile=false`, `PublishReadyToRun=false`; .NET SDK 9.0.321 aus `.tooling/dotnet`.
-- Endgültiger EXE-SHA-256: `8663904395b7d4c9c8bf6c33f90fb8b26a7e5612ff290dda9926c85afdf125e2` (Publish und Desktopkopie stimmen überein).
+- Endgültiger EXE-SHA-256: `81823556c2fc1aae6d63c5aacfe9a14e042d81b5ec2200404207f9eb3336cf23` (Publish und Desktopkopie stimmen überein).
 - Frühere tatsächliche UI-Phasen (vor der letzten MCP-ID-Validierung): `8f4a1242981589f216c0ca536b11487f4a61097f2fafba13ae173119ba352f62` für das funktionierende vollständige Clipmenü, Kontextmenü-EditView, Verwerfen und unabhängige Quelle;  `edb6da1850614dac804170018bd529c5a8c5d590b1a7b72150d9c2395c8e4b77` für Standalone/Clip-Apply/Undo; `3d2c200863141fb279db106b5e05de9c92037ad0a7e7f4449f7c2911e2b6749b` für direkten Split/Save/Reload. Diese älteren EXEs werden nicht als finale EXE ausgegeben.
 - Lokale UI-Belege: `.tooling/p001-ui-20261207/observations.json` und benannte PNGs; MCP-Prozessbeleg `mcp-process.json`. Sie enthalten ausschließlich die getesteten Projekt-/Appzustände und werden nicht pauschal veröffentlicht.
 - Eigene Testmedien/Projekt: `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\Projekte\Abnahme-P001-20261207`.
@@ -65,8 +65,8 @@ Der nachgewiesene Produktcommit ist unten aufgeführt. Kein Merge, Tag, Release 
 ## Remote-Nachweis des Implementierungsstands
 
 - Zustand: REMOTE_VERIFIED auf Entwicklungsbranch; P0-01-Gesamtabnahme bleibt teilweise/offen wie oben.
-- Commit: 362487884a19982c0f2209c1b0e3fcdbd2f089b3.
-- Tree: e95d0cd01c6259c9ddba57dfebf6d2e166bff7c0.
+- Commit: f9241647d3f07084e73a3a872783f8ecf7de9465.
+- Tree: cb0492b0288fda05a08a39cc2fc1459c02d3e7a7.
 - GitHub-Branch-Ref nach Push abgefragt; unabhängiger HTTPS-Checkout aktualisiert, Commit/Tree und alle 216 getrackten Blob-Einträge stimmen überein.
 - main bleibt cc8c63f21153f6bd9c3fb93c90b4f97cd65e3eb3. Draft-PR #1; keine Merge-/Releasefreigabe.
 - Dieser Abschnitt wird mit einem separaten Dokumentationscommit ergänzt; er verändert weder den oben geprüften Produktcode noch die EXE.

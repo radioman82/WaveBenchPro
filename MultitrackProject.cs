@@ -92,6 +92,24 @@ public sealed class MultitrackProject
         return track;
     }
 
+    /// <summary>Reorders tracks by stable id and renumbers them 1..n.</summary>
+    internal void ReorderTracks(IReadOnlyList<Guid> orderedIds)
+    {
+        ArgumentNullException.ThrowIfNull(orderedIds);
+        if (orderedIds.Count != tracks.Count || orderedIds.Distinct().Count() != tracks.Count)
+            throw new ArgumentException("Die neue Reihenfolge muss jede Spur genau einmal enthalten.", nameof(orderedIds));
+        var byId = tracks.ToDictionary(t => t.Id);
+        if (orderedIds.Any(id => !byId.ContainsKey(id)))
+            throw new ArgumentException("Unbekannte Spur-ID in der neuen Reihenfolge.", nameof(orderedIds));
+        for (var i = 0; i < orderedIds.Count; i++)
+        {
+            var track = byId[orderedIds[i]];
+            track.Number = i + 1;
+            tracks[i] = track;
+        }
+        nextTrackNumber = tracks.Count + 1;
+    }
+
     public void SetBpm(double bpm)
     {
         if (!double.IsFinite(bpm) || bpm is < 30 or > 300) throw new ArgumentOutOfRangeException(nameof(bpm), "BPM muss zwischen 30 und 300 liegen.");

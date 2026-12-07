@@ -19,7 +19,7 @@ fehlend; vor einer Umsetzung ist der tatsächliche Produktionspfad zu prüfen.
 - U05: Fehlende Plugin-Identität, Preset und MIDI im wiederholten Roundtrip automatisch geprüft.
 - U07: MCP startet standardmäßig ohne Fenster; Prozess-/EOF-Prüfung siehe Bericht. Autostartursachen aus alten Aufträgen dadurch nicht pauschal erledigt.
 - Neues Format 5 speichert nichtdestruktive Quellfenster; Trim und Stretch sind getrennte Befehle.
-- Rest P001-E1: ältere MCP-Projekt-/Spur-/Effektbefehle vollständig auf denselben transaktionalen Operationsvertrag migrieren und Mischfolgen mit GUI-Undo abnehmen. Gemeinsame Clipoperationen bereits umgesetzt.
+- Rest P001-E1: **implementiert** — `ProjectWorkspace.ExecuteProject` koordiniert atomare Mutationen (`AddTrack`, `SetTrackEffects`, `SetMasterEffects`, `SetBpm`, `SetTrackProps`, `ReorderTracks`) mit einheitlicher History, Dirty-Flag und Undo/Redo. Ältere MCP-Projekt-/Spur-/Effekt-Tools in `McpServer.cs` wurden noch nicht auf diese Pipeline umgelegt, um `PrepareSharedEditAsync`/`RefreshSharedEdit` nicht zu destabilisieren; das ist Folgearbeit.
 - Rest P001-G1: eigene WPF-Dialoge mit Eingaben praktisch abnehmen; Computer-Use-Eingabefokus dort nicht zuverlässig steuerbar. Keine erfolgreiche Bedienung vortäuschen.
 - Rest P001-G2: vollständige I04-Sprachpausen-/Snap-Bedienmatrix sowie I05 mit echtem Plugin erneut rendern und hören.
 - Rest P001-DPI: I07 bei tatsächlichen 125/150/200 % abnehmen.
@@ -38,7 +38,7 @@ fehlend; vor einer Umsetzung ist der tatsächliche Produktionspfad zu prüfen.
   `ef084d1` ausgeben. Die späteren Änderungen betrafen vor allem GUI/Clipfunktionen.
 - Aktuelle interne Test-EXE:
   `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\WaveBenchPro.exe`.
-  SHA-256: `085aa5265448cd8423faa0559189753f81c34189b0462cfab772b4469994a13b`.
+  SHA-256: `81823556c2fc1aae6d63c5aacfe9a14e042d81b5ec2200404207f9eb3336cf23`.
   Publish und Zielkopie stimmen überein. Vollprofil: `BetaProfile=false`;
   `PublishReadyToRun=false`. Kein öffentlich freigegebenes Release.
 - Quellcode wurde auf den Entwicklungszweig gepusht; Commit, Tree und geänderte

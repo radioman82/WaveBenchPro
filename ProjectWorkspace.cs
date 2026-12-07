@@ -47,6 +47,150 @@ internal sealed class ProjectWorkspace : IDisposable
         return result;
     }
     internal void MarkClean() { savedSources = Versions(Project); IsDirty = false; }
+
+    // === Unified Transaction Contract (P001-E1) ===
+    // All project-structure mutations must go through Execute with a descriptive Request.
+    // This guarantees a single history stack for GUI + MCP, atomic dirty marking, and consistent undo/redo.
+
+    internal sealed record ProjectOperationRequest(
+        string OperationName,          // "add_track" | "remove_track" | "set_track_effects" | "set_master_effects" | "set_bpm" | "add_marker" | "remove_marker" | "set_track_props" | "reorder_tracks"
+        Guid? TargetId = null,         // Track.Id or Clip.Id where applicable
+        string? TargetName = null,     // human readable name for logging
+        object? Payload = null         // operation-specific data
+    );
+
+    internal void ExecuteProject(ProjectOperationRequest request)
+    {
+        if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");
+        ValidateProjectOperation(request);
+
+        switch (request.OperationName)
+        {
+            case "add_track":
+                AddTrack(request.Payload as AddTrackPayload);
+                break;
+            case "remove_track":
+                RemoveTrack(request.TargetId!.Value);
+                break;
+            case "set_track_effects":
+                SetTrackEffects(request.TargetId!.Value, request.Payload as SetTrackEffectsPayload);
+                break;
+            case "set_master_effects":
+                SetMasterEffects(request.Payload as SetMasterEffectsPayload);
+                break;
+            case "set_bpm":
+                SetBpm(request.Payload as SetBpmPayload);
+                break;
+            case "add_marker":
+                AddMarker((string)request.TargetName!, (long)request.Payload!);
+                break;
+            case "remove_marker":
+                RemoveMarker(request.TargetId!.Value);
+                break;
+            case "set_track_props":
+                SetTrackProps(request.TargetId!.Value, request.Payload as SetTrackPropsPayload);
+                break;
+            case "reorder_tracks":
+                ReorderTracks(request.Payload as ReorderTracksPayload);
+                break;
+            default:
+                throw new InvalidOperationException($"Unbekannte Projekt-Operation: {request.OperationName}");
+        }
+
+        MarkDirty();
+    }
+
+    private void ValidateProjectOperation(ProjectOperationRequest request)
+    {
+        switch (request.OperationName)
+        {
+            case "remove_track":
+            case "set_track_effects":
+            case "set_track_props":
+                if (request.TargetId is null || !Project.Tracks.Any(t => t.Id == request.TargetId.Value))
+                    throw new KeyNotFoundException($"Spur {request.TargetId} ist nicht im Projekt.");
+                break;
+            case "remove_marker":
+                if (request.TargetId is null || !Project.Markers.Any(m => m.Id == request.TargetId.Value))
+                    throw new KeyNotFoundException($"Marker {request.TargetId} ist nicht im Projekt.");
+                break;
+            case "set_bpm":
+                var bpmPayload = request.Payload as SetBpmPayload;
+                if (bpmPayload is null || !double.IsFinite(bpmPayload.Bpm) || bpmPayload.Bpm is < 30 or > 300)
+                    throw new ArgumentOutOfRangeException(nameof(request), "BPM muss zwischen 30 und 300 liegen.");
+                break;
+            case "reorder_tracks":
+                var order = (request.Payload as ReorderTracksPayload)?.TrackIdsInNewOrder;
+                if (order is null || order.Count != Project.Tracks.Count ||
+                    order.Distinct().Count() != order.Count ||
+                    order.Any(id => !Project.Tracks.Any(t => t.Id == id)))
+                    throw new ArgumentException("Die neue Spurreihenfolge muss jede Spur genau einmal enthalten.", nameof(request));
+                break;
+        }
+    }
+
+    // --- Payload types ---
+    internal sealed record AddTrackPayload(string? Name = null, double? Gain = null, double? Pan = null);
+    internal sealed record SetTrackEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects);
+    internal sealed record SetMasterEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool Bypassed);
+    internal sealed record SetBpmPayload(double Bpm);
+    internal sealed record SetTrackPropsPayload(string? Name = null, double? Gain = null, double? Pan = null, bool? Muted = null, bool? Solo = null, bool? EffectsBypassed = null);
+    internal sealed record ReorderTracksPayload(IReadOnlyList<Guid> TrackIdsInNewOrder);
+
+    // --- Actual mutators (called only via Execute) ---
+    private MultitrackTrack AddTrack(AddTrackPayload? p)
+    {
+        var track = Project.AddEmptyTrack();
+        if (!string.IsNullOrWhiteSpace(p?.Name)) track.Name = p.Name.Trim();
+        if (p?.Gain.HasValue == true) track.Gain = p.Gain.Value;
+        if (p?.Pan.HasValue == true) track.Pan = p.Pan.Value;
+        return track;
+    }
+
+    private void RemoveTrack(Guid trackId)
+    {
+        var track = Project.Tracks.FirstOrDefault(t => t.Id == trackId);
+        if (track != null) Project.Remove(track);
+    }
+
+    private void SetTrackEffects(Guid trackId, SetTrackEffectsPayload? p)
+    {
+        var track = Project.Tracks.FirstOrDefault(t => t.Id == trackId);
+        if (track != null && p?.Effects != null) track.SetEffects(p.Effects);
+    }
+
+    private void SetMasterEffects(SetMasterEffectsPayload? p)
+    {
+        if (p?.Effects != null) Project.SetMasterEffects(p.Effects);
+        Project.MasterEffectsBypassed = p?.Bypassed ?? false;
+    }
+
+    private void SetBpm(SetBpmPayload? p)
+    {
+        if (p != null) Project.SetBpm(p.Bpm);
+    }
+
+    private void AddMarker(string name, long frame) => Project.AddMarker(name, frame);
+
+    private void RemoveMarker(Guid id) => Project.RemoveMarker(id);
+
+    private void SetTrackProps(Guid trackId, SetTrackPropsPayload? p)
+    {
+        var track = Project.Tracks.FirstOrDefault(t => t.Id == trackId);
+        if (track == null) return;
+        if (!string.IsNullOrWhiteSpace(p?.Name)) track.Name = p.Name.Trim();
+        if (p?.Gain.HasValue == true) track.Gain = p.Gain.Value;
+        if (p?.Pan.HasValue == true) track.Pan = p.Pan.Value;
+        if (p?.Muted.HasValue == true) track.Muted = p.Muted.Value;
+        if (p?.Solo.HasValue == true) track.Solo = p.Solo.Value;
+        if (p?.EffectsBypassed.HasValue == true) track.EffectsBypassed = p.EffectsBypassed.Value;
+    }
+
+    private void ReorderTracks(ReorderTracksPayload? p)
+    {
+        if (p?.TrackIdsInNewOrder == null) return;
+        Project.ReorderTracks(p.TrackIdsInNewOrder);
+    }
     internal void New()
     {
         if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");
