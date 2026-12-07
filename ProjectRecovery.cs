@@ -9,10 +9,10 @@ internal static class ProjectRecovery
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly Dictionary<string, int> Leased = new(StringComparer.OrdinalIgnoreCase);
     internal static string Root => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "Recovery");
-    internal sealed record Entry(Guid ProjectId, string ProjectPath, string Name, DateTime SavedUtc, string? OriginalPath);
-    private sealed record Metadata(Guid ProjectId, string Name, DateTime SavedUtc, string? OriginalPath);
+    internal sealed record Entry(Guid ProjectId, string ProjectPath, string Name, DateTime SavedUtc, string? OriginalPath, bool IsStandalone = false);
+    private sealed record Metadata(Guid ProjectId, string Name, DateTime SavedUtc, string? OriginalPath, bool IsStandalone = false);
     internal static Task SaveAsync(MultitrackProject project, CancellationToken token) => SaveAsync(project, null, token);
-    internal static async Task SaveAsync(MultitrackProject project, string? originalPath, CancellationToken token, string? recoveryRoot = null)
+    internal static async Task SaveAsync(MultitrackProject project, string? originalPath, CancellationToken token, string? recoveryRoot = null, bool standalone = false)
     {
         var root = Path.GetFullPath(recoveryRoot ?? Root); ProjectStorage.EnsureNoReparse(root);
         await Gate.WaitAsync(token).ConfigureAwait(false); string? directory = null;
@@ -21,7 +21,7 @@ internal static class ProjectRecovery
             directory = Path.Combine(root, project.Id.ToString("N"), DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfffffff") + "-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
             await ProjectStorage.SaveAsync(Path.Combine(directory, "recovery.wbproj"), project, ProjectSaveMode.Portable, token).ConfigureAwait(false);
-            await File.WriteAllTextAsync(Path.Combine(directory, "recovery.json"), JsonSerializer.Serialize(new Metadata(project.Id, project.Name, DateTime.UtcNow, originalPath)), token).ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(directory, "recovery.json"), JsonSerializer.Serialize(new Metadata(project.Id, project.Name, DateTime.UtcNow, originalPath, standalone)), token).ConfigureAwait(false);
             Prune(Path.GetDirectoryName(directory)!);
         }
         catch { if (directory is not null) DeleteOwned(directory, root); throw; }
@@ -48,7 +48,7 @@ internal static class ProjectRecovery
                     if (manifest.ProjectId.HasValue && manifest.ProjectId != id) continue;
                     Metadata? meta = File.Exists(metaPath) && new FileInfo(metaPath).Length < 32768 ? JsonSerializer.Deserialize<Metadata>(File.ReadAllText(metaPath)) : null;
                     if (meta is not null && meta.ProjectId != id) continue;
-                    entries.Add(new(id, manifestPath, meta?.Name ?? manifest.Name, meta?.SavedUtc ?? info.LastWriteTimeUtc, meta?.OriginalPath)); break;
+                    entries.Add(new(id, manifestPath, meta?.Name ?? manifest.Name, meta?.SavedUtc ?? info.LastWriteTimeUtc, meta?.OriginalPath, meta?.IsStandalone ?? false)); break;
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
             }

@@ -1,5 +1,65 @@
 # Changelog
 
+## Unreleased — 2026-12-06 — Clip workflow and transport
+
+- User confirmed rendered VSTi splitting works. Active/disabled menu commands
+  are difficult to distinguish; stronger contrast is recorded as pending U01,
+  not implemented. Consolidate requirements A01–A19, practical tests T01–T04 /
+  TS01–TS03 and historical hardware evidence in `docs/TODO-und-Testabnahme.md`.
+- Allow splitting and range deletion of already rendered audio placements on
+  VSTi tracks. Instrument/preset/MIDI state is retained; the command explicitly
+  names rendered audio. Regenerating the instrument audio can replace audio edits.
+- Keep the split command visible on track-header and empty-lane context menus;
+  resolve the clip under the cursor and explain disabled states with a tooltip.
+- Standalone EditView split now creates two documents and stays in EditView;
+  an open multitrack project is left unchanged. Adding the parts to a project
+  requires explicit organizer drag/drop.
+
+- Selected clip + Delete removes that placement, independently of a playback
+  loop. Explicit Shift-drag range deletion remains on the active track.
+- Double-click an audio clip for isolated EditView editing; Apply/Discard returns
+  to multitrack. Apply replaces only that placement and is one project undo step.
+  Conflicts retain the editing copy; unresolved sessions block accidental file
+  switches and are resolved before project save/close.
+- Session-local project undo/redo for recorded structural/clip changes, separate
+  from audio-document undo. Media referenced by undo is retained on organizer close.
+
+- Explicit active track/clip selection: highlighted track header/lane,
+  **AKTIV:** caption and a gold clip outline. Split commands honor the selected
+  clip rather than choosing an overlapping clip on another track.
+
+- Follow-up interaction fixes: single-click positions the multitrack cursor,
+  dragging begins only past the system threshold, and the context menu offers
+  **Trennen am Cursor** first. The upper scissors button is removed. Removing
+  the last organizer source of an audio lane removes that lane; independent
+  empty lanes and MIDI/instrument tracks remain.
+
+- Separate standalone EditView splitting from multitrack clip splitting; free clip dragging with a hand
+  cursor and optional Alt/beat snapping. Clip context menu: name/color,
+  copy/cut/paste, delete, duplication, split, manual source-tempo adaptation and
+  explicit follow-project-tempo toggle. Source files remain untouched.
+- Split-delete of a marked time range on the active audio track with Delete,
+  toolbar or context menu. Gaps and other track positions are preserved.
+- Split/range processing preserves the audible clip gain/fades/stretch in new
+  media versions, applying track/master inserts only at their original stages.
+- Format 4 saves clip names, colors and confirmed source/target tempo settings;
+  formats 2/3 remain readable. Preserve marker IDs when loading projects.
+- Stop holds the cursor; beginning/end buttons are grouped with play/stop and
+  record, followed by loop. BPM Enter commits immediately and marks the project
+  dirty. Filenames no longer trigger implicit stretching; project BPM changes
+  affect only clips explicitly opted into tempo following.
+- Organizer uses Open/Remove consistently. Removing a document in multitrack
+  removes its placements; removing a project closes/hides it without deleting
+  saved media. Reopening restores its organizer visibility.
+- Correct native/VST master insert order in WAV export. Unsupported active
+  master VST playback now fails visibly instead of silently bypassing plugins.
+- Remove duplicate main-window keyboard registration and focus the timeline
+  after a user click so Delete is handled in the active view.
+- Validation: 437 core Release tests; further verification is
+  recorded in `docs/ClipWorkflow.md`. This is not a public release or full
+  A01–A19 acceptance. Larger-than-128-MiB split/range processing and
+  visual/real-plugin/hardware acceptance remain limitations.
+
 ## 0.5.1 — 2026-12-05 — Beatgenaue Loop-Erkennung, Song-Slicing & Validierung
 
 - **Automatische Loop-Analyse (`LoopAnalyzer` & `LoopAnalysisCache`)**:
@@ -132,3 +192,12 @@ Known limits: no saved projects, RF64, ASIO, Exclusive or isolated plugins. Chan
 ## Earlier snapshots
 
 See [GitHub release notes](https://github.com/radioman82/WaveBenchPro/releases). These are development snapshots.
+
+## Unreleased · P0-01 · 2026-12-07
+
+- Isolated EditView copy-on-write for shared project audio, preserved return view and explicit apply/discard.
+- Non-destructive source windows (project format 5), direct clip trim/crossfade and common GUI/MCP clip operations with undo/redo.
+- Standalone/open-copy portable recovery; conflicts keep both versions.
+- Missing instrument identity persists; rerender explicitly chooses a new version or discards old audio edits.
+- Stronger menu states and persistent file/project/track/clip context; MCP headless by default.
+- See docs/P001-Ergebnis.md for automated evidence and outstanding visual/hearing acceptance.

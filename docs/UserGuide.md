@@ -10,13 +10,15 @@ Recovery offers the newest valid unresolved generation for each project. Restore
 
 Saving, opening and recovery report errors without replacing the current project on failure. Cancelling a save preserves the last committed manifest. Save before discarding changes; failed saves or additional edits keep the close/discard operation pending. Project operations require recording and pending audio finalization to finish first.
 
-View selection, cursor, viewport, zoom and loop settings are stored in format v3. Existing v2 projects remain readable. Unused asset files may be retained to protect open documents and undo history.
+View selection, cursor, viewport, zoom and loop settings are stored with the project. The current source version writes format v4, including clip names/colors and confirmed tempo settings. Existing v2/v3 projects remain readable. Older applications cannot read v4; save test projects under a new name. Unused asset files may be retained to protect open documents and undo history.
 
 The beta.3 package supports WAV import and export. Compressed audio formats and ASIO are disabled in this beta profile pending codec licensing review and hardware acceptance. Descriptions of these features elsewhere apply to the ordinary development build.
 
 The interface currently uses German labels, included below.
 
 ## Import and editing
+
+The unreleased clip changes and their limits are described in [Clip workflow](ClipWorkflow.md).
 
 Use **Datei → Öffnen** or **Öffnen** in the organizer. WAVs use block access with background peaks; compressed imports decode into memory and can need substantial RAM.
 
@@ -28,6 +30,10 @@ Bottom **+**, **−**, **R** groups zoom/reset each axis independently.
 
 The top play/stop buttons control the active view. Selection playback repeats the marked region. Without a selection, the loop button enables repetition of the playback region.
 
+The transport order is beginning, play, stop, end, record, loop. Stop retains
+the audible position; beginning/end explicitly reposition the cursor. An existing
+EditView selection is preserved. Without a selection, Play resumes from the stopped cursor.
+
 The stereo meter shows peak/RMS, holds peaks and flags clipping. The peak clipper does not provide lookahead limiting or guarantee a streaming-service loudness target.
 
 ## Spectrogram
@@ -38,13 +44,35 @@ Toggle **Ansicht → Spektrogramm**. This time/frequency view helps locate tonal
 
 ## Multitrack
 
+Known usability issue: enabled and disabled context-menu text is currently too
+similar on the dark theme. The split command works when the cursor is inside the
+selected clip, including rendered VSTi audio. See [current to-dos and tests](TODO-und-Testabnahme.md)
+for the pending contrast fix and complete acceptance plan. Instrument audio
+splitting retains instrument/MIDI data; it does not split MIDI notes.
+
 1. Open sources in the organizer.
 2. Switch to **Multitrack View**.
 3. Drag a file into a lane. An empty lane creates a track.
-4. Move clips on the beat grid and set BPM. A BPM number in a sample filename can provide a hint; there is no beat detection.
+4. Drag clips freely; hold Alt while dragging to snap to beats. Enter commits a
+   BPM input immediately. A filename does not automatically change source duration
+   or project BPM. Confirm source BPM through the clip context menu; enable
+   **Mit Projekttempo dehnen** if that clip should follow future project BPM changes.
 5. Use the track header: **Stumm** (mute), **Solo**, **FX**, **×** (remove track). Expand the arrow for volume/pan.
 
 Several tracks may be soloed together. Solo clears Stumm on that track, and Stumm clears Solo. If an occupied track is soloed, other tracks are excluded.
+
+Shift-drag on a track to mark a time range. Delete (or the upper delete button)
+removes audio in that range on the active track, leaving the gap and later clips
+in place. **Entfernen** in the left organizer removes a whole document and its
+placements when in multitrack. Without an explicit editing range, Delete removes
+the clicked clip. A playback loop alone does not select audio for deletion.
+Project undo/redo is available in multitrack; audio undo/redo is used in EditView.
+
+Double-click an audio clip to edit a private copy in EditView. **Übernehmen und
+zurück** applies the edit to that placement only; **Verwerfen und zurück**
+discards it. Other placements of the same source and later clip positions are
+preserved. Finish this session before opening another file or recording. See
+[Clip workflow](ClipWorkflow.md) for session, history and media-size limits.
 
 Drag on the timeline ruler to create a selection loop. Drag its edges to resize it or its body to move it. A simple click moves the cursor while preserving the selection. Outside clicks on a selection loop return to its beginning. Double-click the ruler to clear the selection.
 
@@ -59,6 +87,11 @@ saved project. A failed autosave is shown in the status bar. Details and limits:
 [project format](ProjectFormat.md).
 
 ## Effects and VST3
+
+In the current development build, WAV mixdown preserves mixed native/VST master
+insert order. Active master VST playback is not supported in the existing
+playback paths and reports an error; bypass or remove that master insert to play.
+Actual plugin parity still needs listening acceptance.
 
 Click **FX**, choose an effect and **Hinzufügen**. Native effects and installed VST3 inserts can be configured, enabled/disabled and removed. Track inserts leave original source files unchanged.
 
@@ -93,3 +126,13 @@ After cleanup timeout, let the old worker finish before restarting. Resources re
 ## Problems
 
 Report [Issues](https://github.com/radioman82/WaveBenchPro/issues) with version, Windows, device, steps, format/rate/channels and engine selection. Prefer synthetic audio. Check screenshots/logs for private recordings, account paths and plugin keys before sharing.
+
+## P0-01: Datei oder Clip bearbeiten
+
+- EditView ohne Projekt: Datei öffnen, Bereich bearbeiten, speichern/unter anderem Namen speichern. Es entsteht kein Mehrspurprojekt.
+- Mehrspur: Clip anklicken, Cursor setzen und im Kontextmenü trennen; zum Verschieben mit gehaltener Maus ziehen (Alt: Beat-Snap). Quellfenster trimmen, Gain/Fades und lineare Überblendung sind direkte Clipbefehle.
+- Nur einen Clip präzise bearbeiten: doppelklicken oder In EditView bearbeiten. Die Kontextzeile nennt Projekt/Spur/Clip; die Quelle bleibt geschützt. Übernehmen ersetzt genau diese Platzierung, Verwerfen behält das Projekt, Weiterbearbeiten bleibt in der Kopie.
+- Übernehmen lässt sich in Mehrspur als ein Projektschritt rückgängig machen. Eine unveränderte oder vollständig zurückgenommene Kopie erzeugt keine neue Medienfassung.
+- Instrumentenspuren: EditView bearbeitet das gerenderte Audio. MIDI, Preset und Instrument bleiben an der Spur. Erneutes Rendern fragt nach neuer Version oder ausdrücklichem Verwerfen der bisherigen Audiobearbeitung.
+
+Details und verbleibende Abnahme: [P0-01-Bericht](P001-Ergebnis.md).

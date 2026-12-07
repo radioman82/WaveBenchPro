@@ -23,15 +23,16 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
     public int SampleRate { get; }
     public int BlockFrames { get; }
 
-    public BlockMixdownRenderer(MultitrackProject project, int blockFrames = 4096, CancellationToken cancellationToken = default, BlockVstTrackRenderer.VstFactory? vstFactory = null, IProgress<double>? progress = null, string? cacheDirectory = null)
+    public BlockMixdownRenderer(MultitrackProject project, int blockFrames = 4096, CancellationToken cancellationToken = default, BlockVstTrackRenderer.VstFactory? vstFactory = null, IProgress<double>? progress = null, string? cacheDirectory = null, bool deferMaster = false)
     {
         ArgumentNullException.ThrowIfNull(project);
+        if (!deferMaster) MultitrackWaveProvider.EnsureSupportedMasterEffects(project.EffectiveMasterEffects);
         if (blockFrames is < 1 or > 65536) throw new ArgumentOutOfRangeException(nameof(blockFrames));
         BlockFrames = blockFrames;
         SampleRate = project.SampleRate;
         trackBuffer = new float[checked(blockFrames * 2)];
         sourceBuffer = new float[checked(blockFrames * 2)];
-        masterEffects = new TrackEffectProcessor(project.EffectiveMasterEffects.Where(e => e.Vst is null), SampleRate);
+        masterEffects = new TrackEffectProcessor(deferMaster ? Array.Empty<TrackEffectSlot>() : project.EffectiveMasterEffects, SampleRate);
         var solo = project.Tracks.Any(t => t.Solo && t.HasClip);
         var audible = project.Tracks.Where(t => t.HasClip && !t.Muted && (!solo || t.Solo)).ToArray();
         if (audible.Length == 0) throw new InvalidOperationException("Keine hörbare Spur vorhanden.");
@@ -51,7 +52,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                 ? track.EndFrame
                 : track.Clips.Max(clip =>
                 {
-                    var converted = clip.Source.SampleRate == SampleRate ? clip.Source.FrameCount : checked((long)Math.Round((double)clip.Source.FrameCount * SampleRate / clip.Source.SampleRate));
+                    var converted = clip.Source.SampleRate == SampleRate ? clip.SourceFrameCount : checked((long)Math.Round((double)clip.SourceFrameCount * SampleRate / clip.Source.SampleRate));
                     var stretched = Math.Abs(clip.DurationScale - 1) < .00001 ? converted : checked((long)Math.Max(1, Math.Round(converted * clip.DurationScale)));
                     return checked(clip.StartFrame + stretched);
                 }));
@@ -66,7 +67,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                 {
                     if (clip.StartFrame < 0 || !double.IsFinite(clip.DurationScale) || clip.DurationScale <= 0 || clip.Source.Channels is < 1 or > 2)
                         throw new NotSupportedException("Blockweiser Mixdown benötigt Mono/Stereo und eine gültige Clipdauer.");
-                    var raw = clip.Source.OpenBlockSource();
+                    var raw = clip.OpenClipSource();
                     IAudioSource source = raw;
                     try
                     {
@@ -190,7 +191,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
             throw new NotSupportedException("Der Mixdown überschreitet das RIFF-WAV-Limit; RF64 wird noch nicht unterstützt.");
         var hasVst = audible.Any(t => t.EffectiveEffects.Any(f => f.Enabled && f.Vst is not null));
         var masterVst = project.EffectiveMasterEffects.Where(f => f.Enabled && f.Vst is not null).ToArray();
-        var renderer = new BlockMixdownRenderer(project, cancellationToken: cancellationToken, vstFactory: vstFactory, progress: progress, cacheDirectory: cacheDirectory);
+        var renderer = new BlockMixdownRenderer(project, cancellationToken: cancellationToken, vstFactory: vstFactory, progress: progress, cacheDirectory: cacheDirectory, deferMaster: masterVst.Length > 0);
         var temp = Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.tmp");
         var preMasterTemp = masterVst.Length > 0 ? Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.premaster.{Guid.NewGuid():N}.tmp") : null;
         var writePath = preMasterTemp ?? temp;
@@ -220,7 +221,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
             if (preMasterTemp is not null)
             {
                 using var preMasterSource = new WavFileAudioSource(preMasterTemp);
-                BlockVstTrackRenderer.Render(temp, new[] { new BlockVstTrackRenderer.Clip(preMasterSource, 0) }, masterVst, renderer.FrameCount, renderer.SampleRate, cancellationToken, vstFactory);
+                BlockVstTrackRenderer.Render(temp, new[] { new BlockVstTrackRenderer.Clip(preMasterSource, 0) }, project.EffectiveMasterEffects, renderer.FrameCount, renderer.SampleRate, cancellationToken, vstFactory);
             }
             PublishWave(temp, target, targetExisted, sourcePaths);
         }

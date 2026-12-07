@@ -6,6 +6,31 @@ namespace WellenEditor.Tests;
 
 public sealed class WaveformViewportTests
 {
+    [Fact]
+    public void StoppedCursorKeepsPlaybackPositionWithoutDestroyingSelection()
+    {
+        using var control = new AudioControlThread();
+        control.Invoke(() =>
+        {
+            var view = new WaveformView();
+            view.SetAudio(new float[1000], 1, 44100);
+            view.SetSelection(100, 800);
+            view.SetStoppedCursor(450);
+            Assert.Equal(450, view.CursorSample);
+            Assert.Equal(100, view.GetSelection()!.Value.StartSample);
+            Assert.Equal(800, view.GetSelection()!.Value.EndSample);
+            view.SetCursor(0);
+            Assert.Equal(0, view.CursorSample);
+            view.SetStoppedCursor(450);
+            view.SetSelection(20, 50);
+            Assert.Equal(50, view.CursorSample);
+            view.SetStoppedCursor(9999);
+            Assert.Equal(1000, view.CursorSample);
+            view.SetAudio(new float[100], 1, 44100);
+            Assert.InRange(view.CursorSample, 0, 100);
+        });
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -16,6 +16,27 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
+## Neuer Quellstand: Clip-Bedienung (noch nicht veröffentlicht)
+
+EditView teilt Audio am Cursor in getrennte Dokumente und bleibt dabei in EditView.
+Ein geöffnetes Mehrspurprojekt bleibt unverändert. Dokumente lassen sich bewusst
+aus dem Organizer nach Mehrspur ziehen. Dort gibt es Hand-Ziehen (frei; Alt für Beat-Raster),
+ein Clip-Kontextmenü für Namen, Farben, Kopieren/Ausschneiden/Einfügen,
+Duplizieren, Löschen, Teilen und bestätigte Tempoanpassung. Markierte Bereiche
+lassen sich auf der aktiven Spur mit Entf entfernen; die Lücke bleibt erhalten.
+Stopp behält die Cursorposition, und die Transportgruppe endet mit dem Loop-Schalter.
+
+Details, Tests und Einschränkungen: [Clip-Bedienung](docs/ClipWorkflow.md).
+**Aktuelle Restarbeiten und vollständiger Abnahmeplan:**
+[To-do- und Testliste](docs/TODO-und-Testabnahme.md) – einschließlich Menülesbarkeit,
+Bearbeitungskontext, A01–A19, T01–T04, TS01–TS03 und Hardware-/Release-Grenzen.
+Projektformat 4 speichert die neuen Clipdaten und liest bestehende Formate 2/3.
+Doppelklick auf einen Mehrspurclip öffnet eine isolierte EditView-Bearbeitung
+mit Übernehmen/Verwerfen. Entf löscht den ausgewählten Clip; Rückgängig und
+Wiederholen arbeiten in Mehrspur auf dem Projekt. Visuelle/hörbare Abnahme bleibt offen.
+Diese Änderungen gehören zum Entwicklungszweig; das bisherige Release-ZIP
+wird dadurch nicht ersetzt. Ältere Screenshots zeigen teilweise die bisherige Bedienung.
+
 ## Vision: Eine lernende Audioumgebung mit lokaler KI
 
 **WaveBench Pro ist eine eigenständige Windows-Umgebung für Audiobearbeitung, Klanggestaltung, Samplebibliotheken und mehrspurige Musikproduktion.** Langfristig soll eine lokale KI zum kreativen Partner werden: Sie analysiert Audiomaterial, plant und erledigt Bearbeitungsschritte, nutzt Instrumente und Effekte, erstellt vollständige Arrangements und verbessert ihre Arbeit anhand von Rückmeldungen.
@@ -188,3 +209,7 @@ Das öffentliche Portable-ZIP auf GitHub wird bewusst mit **`-p:BetaProfile=true
 Reproduzierbare Probleme bitte über [GitHub Issues](https://github.com/radioman82/WaveBenchPro/issues) melden (mit Version, Windows-/Audiogerät, Schritten und möglichst einem synthetischen Beispiel; private Pfade/Aufnahmen weglassen).
 
 Der eigene Projektcode steht unter der [MIT-Lizenz](LICENSE). Für Drittanbieterkomponenten gelten deren jeweilige Lizenzen; Details unter [Lizenzstatus](docs/LicenseStatus.md) und [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md).
+
+### P0-01 development update · 2026-12-07
+
+Independent EditView copies, clip source-window trim, explicit crossfades, protected VSTi audio versions and shared GUI/MCP clip operations are available on the development branch. [Verified scope and remaining tests](docs/P001-Ergebnis.md). Internal test build; no new public release.

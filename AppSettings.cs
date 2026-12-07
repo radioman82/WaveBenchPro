@@ -13,6 +13,16 @@ public sealed class AppSettings
     public string WavesDirectory { get; set; } = "";
     public string LastOpenedAudioDirectory { get; set; } = "";
     public string LastOpenedProjectDirectory { get; set; } = "";
+    public List<string> HiddenProjects { get; set; } = new();
+
+    public bool IsProjectHidden(string path) => (HiddenProjects ?? new()).Contains(Path.GetFullPath(path), StringComparer.OrdinalIgnoreCase);
+    public void HideProject(string path)
+    {
+        HiddenProjects ??= new();
+        var full = Path.GetFullPath(path);
+        if (!IsProjectHidden(full)) HiddenProjects.Add(full);
+    }
+    public void ShowProject(string path) => HiddenProjects?.RemoveAll(item => string.Equals(item, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
 
     public static string DefaultFilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "settings.json");

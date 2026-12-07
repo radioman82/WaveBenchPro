@@ -12,6 +12,8 @@ public sealed class AudioDocument : IDisposable
     private const int WaveformPreviewFrames = 8192;
     private static int orphanUndoCleanupDone;
     private readonly Func<float[], string> snapshotWriter;
+    private Action? ownedMediaCleanup;
+    internal void OwnTemporaryMedia(Action cleanup) => ownedMediaCleanup = cleanup;
 
     private sealed record AudioSnapshot(string Path);
     private readonly Stack<AudioSnapshot> undoHistory = new();
@@ -453,6 +455,7 @@ public sealed class AudioDocument : IDisposable
         }
         ClearSnapshots(undoHistory);
         ClearSnapshots(redoHistory);
+        Interlocked.Exchange(ref ownedMediaCleanup, null)?.Invoke();
     }
 
     public List<ProjectMarker> Markers { get; } = new();
@@ -1092,6 +1095,12 @@ public sealed class AudioDocument : IDisposable
 
     /// <summary>Markiert das Dokument nach einem erfolgreichen Speichervorgang als sauber.</summary>
     public void MarkSaved() => IsModified = false;
+    internal void DetachFileIdentity(string name)
+    {
+        SourcePath = string.Empty;
+        DisplayName = name;
+        MarkModified(); // Saving an independent copy must ask for a destination.
+    }
 
     private void SaveUndo()
     {

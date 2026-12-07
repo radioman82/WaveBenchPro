@@ -37,8 +37,9 @@ public partial class App : Application
             a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("mcp", StringComparison.OrdinalIgnoreCase));
 
-        bool isHeadless = e.Args.Any(a =>
-            a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
+        // MCP is headless unless the operator explicitly requests a visible host.
+        bool isHeadless = !e.Args.Any(a => a.Equals("--show-ui", StringComparison.OrdinalIgnoreCase)) ||
+            e.Args.Any(a => a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
 
         if (isMcp)
         {

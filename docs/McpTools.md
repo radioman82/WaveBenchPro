@@ -7,9 +7,9 @@ WaveBench Pro exposes **27** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe 
 - `open_project` — Opens an existing `.wbproj` project file.
 - `save_project` — Saves the active project as `.wbproj` (reference or portable mode).
 - `get_project_summary` — Returns JSON summary of BPM, sample rate, tracks, clips, and effects.
-- `checkpoint_project` — Creates, lists, or restores transactional in-memory project checkpoints (`create`, `list`, `restore`, `undo`).
+- `checkpoint_project` — Creates, lists, or restores transactional in-memory project checkpoints (`save`, `list`, `undo`, `redo`).
 - `add_track` — Adds a new audio track (`name`, `gain`, `pan`).
-- `update_track` — Updates track properties (`gain`, `pan`, `muted`, `solo`, `name`) or removes a track.
+- `update_track` — Updates track properties (`gain`, `pan`, `muted`, `solo`, `name`) on a track.
 - `set_track_effects` — Configures native and/or VST3 track effect chain (`Gain`, `Equalizer`, `Compressor`, `HighPass`, `LowPass`, `Limiter`, VST3 plugins) and optional `bypass_chain`.
 
 ## Clip & Audio Editing
@@ -36,3 +36,11 @@ WaveBench Pro exposes **27** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe 
 - `list_vst_effects` — Lists scanned VST3 effects with `SubCategories` role hints and discovered `.vstpreset` files.
 - `audition_effect` — Sends a short dry probe signal offline through a VST3 effect (and optional `.vstpreset`) and classifies its audible impact (reverb/delay tail, dynamics, EQ/filter, modulation/widener, saturation).
 - `set_master_effects` — Configures the project master bus effect chain (native and/or VST3 effects) and optional global chain bypass.
+
+## P0-01 clip operation contract
+
+`edit_clip` uses the same ClipOperations service as the sequencer: move, split, trim, stretch, delete, duplicate, replace, parameters and crossfade. Choose track_index and clip_index or clip_id. `start_frame` and `split_frame` use project sample frames; `source_offset_frames` and `source_length_frames` use source sample frames. Trim is now a source window, not a duration factor. Use action=stretch plus duration_scale for tempo stretching. Gain/fades use gain_db, fade_in_ms and fade_out_ms. Crossfade uses fade_out_ms and explicitly positions the next clip.
+
+Results contain operation/target IDs, source/result media versions, scope and status. Clip undo/redo uses ProjectWorkspace. With an attached GUI it runs on its dispatcher and shared project history, preserving the visible view. The complete legacy project/track tool set is not yet migrated to this contract.
+
+`WaveBenchPro.exe --mcp` is headless by default. `--show-ui` explicitly requests an attached window; `--headless` takes precedence. Closing stdin ends the protocol process. No automatic training or paid-provider configuration is needed.

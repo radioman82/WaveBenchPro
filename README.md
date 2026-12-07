@@ -16,6 +16,26 @@
 
 <p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User Guide</a> · <a href="docs/MCP-Anbindung.md">Connect an AI (German)</a> · <a href="docs/McpTools.md">MCP Tools</a> · <a href="docs/Architecture.md">Architecture</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
+## New source changes: clip workflow (unreleased)
+
+Split audio in EditView into separate documents without switching views or
+changing an open project. Explicitly drag documents to multitrack to arrange them.
+Drag freely with the hand cursor (hold Alt for beat snapping). The clip context
+menu adds names, colors, copy/cut/paste, duplication, deletion, splitting and
+explicit tempo adaptation. Delete a selected range on the active track with
+Delete; later clips stay in place. Stop retains the cursor position, and the
+transport controls end with the loop toggle.
+
+See [Clip workflow](docs/ClipWorkflow.md) for instructions, tests and limits.
+See the [complete outstanding work and acceptance plan](docs/TODO-und-Testabnahme.md)
+(German) for menu readability, editing context, requirements A01–A19, practical
+tests T01–T04 / TS01–TS03, hardware and publication gates.
+Project format 4 persists the new clip data and reads formats 2/3. Double-click a
+multitrack clip for isolated EditView editing with Apply/Discard. Delete removes
+the selected clip; project clip undo/redo is available in multitrack. Visual and
+listening acceptance remain open. These source changes do
+not replace the existing release ZIP; some screenshots show the earlier UI.
+
 ## Vision: A learning, locally AI-powered audio studio
 
 **WaveBench Pro is an independent Windows environment for audio editing, sound design, sample-library creation, and multitrack music production.** Its long-term ambition is to make local AI a capable creative partner: an assistant that can understand audio, plan and perform edits, work with instruments and effects, produce complete arrangements, and improve from feedback over time.
@@ -202,3 +222,7 @@ Build details: [Architecture](docs/Architecture.md#build-and-packaging) · Proje
 Report reproducible issues via [GitHub Issues](https://github.com/radioman82/WaveBenchPro/issues) (include version, Windows/audio device, steps, and a synthetic example if possible; omit private paths/recordings).
 
 WaveBench Pro's own source code is licensed under the [MIT License](LICENSE). Third-party components retain their respective licenses; see [License Status](docs/LicenseStatus.md) and [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md).
+
+### P0-01 development update · 2026-12-07
+
+Independent EditView copies, clip source-window trim, explicit crossfades, protected VSTi audio versions and shared GUI/MCP clip operations are available on the development branch. [Verified scope and remaining tests](docs/P001-Ergebnis.md). Internal test build; no new public release.

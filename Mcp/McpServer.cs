@@ -24,6 +24,7 @@ namespace WaveBench.Mcp
         private readonly MainWindow? _mainWindow;
         private readonly Stream? _protocolOutputStream;
         private MultitrackProject? _currentProject;
+        private readonly ProjectWorkspace _clipWorkspace = new();
         private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<(string Label, DateTime TimestampUtc, MultitrackProject Snapshot)> _checkpoints = new();
 
@@ -37,6 +38,7 @@ namespace WaveBench.Mcp
         {
             foreach (var doc in _loadedDocuments.Values) doc.Dispose();
             _loadedDocuments.Clear();
+            _clipWorkspace.Dispose();
         }
 
         public async Task RunAsync()
@@ -353,16 +355,23 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "edit_clip",
-                            description = "Bearbeitet einen Clip gezielt: move, trim, split, delete, duplicate oder replace.",
+                            description = "Gemeinsame GUI-/KI-Clipoperation: move, trim, split, delete, duplicate, replace, parameters, crossfade oder stretch. trim bearbeitet Quellgrenzen; stretch aendert das Tempo.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     track_index = new { type = "integer", description = "0-basierter Spur-Index" },
                                     clip_index = new { type = "integer", description = "0-basierter Clip-Index (Standard: 0)", @default = 0 },
                                     clip_id = new { type = "string", description = "Optional: Clip-GUID (hat Vorrang vor clip_index)" },
-                                    action = new { type = "string", @enum = new[] { "move", "trim", "split", "delete", "duplicate", "replace" } },
+                                    action = new { type = "string", @enum = new[] { "move", "trim", "stretch", "split", "delete", "duplicate", "replace", "parameters", "crossfade" } },
                                     start_bar = new { type = "number", description = "Neue Taktposition (1-basiert) fuer move/duplicate" },
-                                    duration_scale = new { type = "number", description = "Dauer-Skalierung (>0) fuer trim" },
+                                    duration_scale = new { type = "number", description = "Dauer-Skalierung (>0) fuer stretch; kein Rand-Trim" },
+                                    start_frame = new { type = "integer", description = "Samplegenaue Projektposition fuer move/duplicate" },
+                                    split_frame = new { type = "integer", description = "Samplegenaue Projektposition fuer split" },
+                                    gain_db = new { type = "number" },
+                                    fade_in_ms = new { type = "number" },
+                                    fade_out_ms = new { type = "number" },
+                                    source_offset_frames = new { type = "integer", description = "Nichtdestruktiver Quellanfang fuer trim" },
+                                    source_length_frames = new { type = "integer", description = "Quelllaenge fuer trim; verdecktes Material bleibt erhalten" },
                                     split_bar = new { type = "number", description = "Taktposition (1-basiert) fuer split" },
                                     audio_path = new { type = "string", description = "Pfad zur neuen Audiodatei fuer replace" }
                                 },
@@ -375,7 +384,7 @@ namespace WaveBench.Mcp
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    action = new { type = "string", @enum = new[] { "save", "undo", "list" } },
+                                    action = new { type = "string", @enum = new[] { "save", "undo", "redo", "list" } },
                                     label = new { type = "string", description = "Optionales Label fuer save" }
                                 },
                                 required = new[] { "action" }
@@ -579,8 +588,8 @@ namespace WaveBench.Mcp
                     "render_instrument_clip" => await ToolRenderInstrumentClip(call.Arguments),
                     "open_project" => await ToolOpenProject(call.Arguments),
                     "update_track" => ToolUpdateTrack(call.Arguments),
-                    "edit_clip" => ToolEditClip(call.Arguments),
-                    "checkpoint_project" => ToolCheckpointProject(call.Arguments),
+                    "edit_clip" => await ToolEditClipAsync(call.Arguments),
+                    "checkpoint_project" => await ToolCheckpointProjectAsync(call.Arguments),
                     "analyze_audio" => ToolAnalyzeAudio(call.Arguments),
                     "import_midi" => await ToolImportMidi(call.Arguments),
                     "export_midi" => ToolExportMidi(call.Arguments),
@@ -859,7 +868,7 @@ namespace WaveBench.Mcp
             var snapshot = _currentProject.Snapshot();
             var audioSeconds = snapshot.Tracks.Count == 0
                 ? 0.0
-                : snapshot.Tracks.Max(t => t.Clips.Count == 0 ? 0.0 : t.Clips.Max(c => (c.StartFrame + c.Source.FrameCount * c.DurationScale * sampleRate / c.Source.SampleRate) / (double)sampleRate));
+                : snapshot.Tracks.Max(t => t.Clips.Count == 0 ? 0.0 : t.Clips.Max(c => (c.StartFrame + c.SourceFrameCount * c.DurationScale * sampleRate / c.Source.SampleRate) / (double)sampleRate));
 
             await Task.Run(() => BlockMixdownRenderer.WriteWave(snapshot, outputPath, CancellationToken.None));
             var renderSeconds = (DateTime.UtcNow - startTime).TotalSeconds;
@@ -1280,6 +1289,17 @@ namespace WaveBench.Mcp
             });
         }
 
+        private async Task<object> ToolEditClipAsync(JsonElement args)
+        {
+            if (_mainWindow is null) return ToolEditClip(args);
+            return await _mainWindow.Dispatcher.InvokeAsync(async () =>
+            {
+                if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Projekt ist für Bearbeitung noch nicht bereit.");
+                _currentProject = _mainWindow.CurrentMultitrackProject;
+                return ToolEditClip(args);
+            }).Task.Unwrap();
+        }
+
         private object ToolEditClip(JsonElement args)
         {
             EnsureProject();
@@ -1290,8 +1310,9 @@ namespace WaveBench.Mcp
             if (track.Clips.Count == 0) throw new InvalidOperationException("Spur enthaelt keine Clips.");
 
             var clipIdx = args.TryGetProperty("clip_index", out var ci) ? ci.GetInt32() : 0;
-            if (args.TryGetProperty("clip_id", out var cid) && Guid.TryParse(cid.GetString(), out var guid))
+            if (args.TryGetProperty("clip_id", out var cid))
             {
+                if (!Guid.TryParse(cid.GetString(), out var guid)) throw new ArgumentException("clip_id ist keine gültige Clip-ID.");
                 clipIdx = track.Clips.FindIndex(c => c.Id == guid);
                 if (clipIdx < 0) throw new KeyNotFoundException($"Clip {guid} nicht gefunden.");
             }
@@ -1300,70 +1321,67 @@ namespace WaveBench.Mcp
 
             var action = args.GetProperty("action").GetString()?.ToLowerInvariant()
                 ?? throw new ArgumentException("action fehlt");
-            PushCheckpoint($"edit_clip[{trackIdx}:{clipIdx}:{action}]");
-
             var clip = track.Clips[clipIdx];
             var framesPerBar = _currentProject.FramesPerBeat * 4.0;
-
-            switch (action)
+            long Position(string frameKey, string barKey, double? defaultBar = null)
             {
-                case "move":
-                {
-                    var bar = args.GetProperty("start_bar").GetDouble();
-                    clip.StartFrame = Math.Max(0, (long)Math.Round(Math.Max(0, bar - 1.0) * framesPerBar));
-                    break;
-                }
-                case "trim":
-                {
-                    var scale = args.GetProperty("duration_scale").GetDouble();
-                    if (!double.IsFinite(scale) || scale <= 0 || scale > 100) throw new ArgumentOutOfRangeException(nameof(scale));
-                    clip.DurationScale = scale;
-                    break;
-                }
-                case "split":
-                {
-                    var splitBar = args.GetProperty("split_bar").GetDouble();
-                    var splitFrame = Math.Max(0, (long)Math.Round(Math.Max(0, splitBar - 1.0) * framesPerBar));
-                    if (splitFrame <= clip.StartFrame) throw new ArgumentException("split_bar muss hinter Clip-Start liegen.");
-                    var dup = new MultitrackClip(clip.Source, splitFrame) { DurationScale = clip.DurationScale * 0.5 };
-                    clip.DurationScale *= 0.5;
-                    track.Clips.Add(dup);
-                    break;
-                }
-                case "delete":
-                    track.Clips.RemoveAt(clipIdx);
-                    break;
-                case "duplicate":
-                {
-                    var startBar = args.TryGetProperty("start_bar", out var sb) ? sb.GetDouble() : 1.0 + clip.StartFrame / framesPerBar + 4.0;
-                    var dup = new MultitrackClip(clip.Source, Math.Max(0, (long)Math.Round(Math.Max(0, startBar - 1.0) * framesPerBar)))
-                    {
-                        DurationScale = clip.DurationScale
-                    };
-                    track.Clips.Add(dup);
-                    break;
-                }
-                case "replace":
-                {
-                    var audioPath = args.GetProperty("audio_path").GetString() ?? throw new ArgumentException("audio_path fehlt");
-                    if (!_loadedDocuments.TryGetValue(audioPath, out var doc))
-                    {
-                        doc = AudioDocument.Load(audioPath);
-                        _loadedDocuments[audioPath] = doc;
-                    }
-                    track.Clips[clipIdx] = new MultitrackClip(doc, clip.StartFrame) { DurationScale = clip.DurationScale };
-                    break;
-                }
-                default:
-                    throw new ArgumentException($"Unbekannte Aktion: {action}");
+                if (args.TryGetProperty(frameKey, out var frame)) return frame.GetInt64();
+                var bar = args.TryGetProperty(barKey, out var value) ? value.GetDouble() : defaultBar ?? throw new ArgumentException(barKey + " fehlt");
+                if (!double.IsFinite(bar) || bar < 1) throw new ArgumentOutOfRangeException(barKey);
+                return checked((long)Math.Round((bar - 1) * framesPerBar));
             }
+            double? Number(string key) => args.TryGetProperty(key, out var value) ? value.GetDouble() : null;
+            AudioDocument? replacement = null;
+            if (action == "replace")
+            {
+                var path = args.GetProperty("audio_path").GetString() ?? throw new ArgumentException("audio_path fehlt");
+                if (!_loadedDocuments.TryGetValue(path, out replacement)) _loadedDocuments[path] = replacement = AudioDocument.Load(path);
+            }
+            long? targetFrame = action switch
+            {
+                "move" => Position("start_frame", "start_bar"),
+                "split" => Position("split_frame", "split_bar"),
+                "duplicate" when args.TryGetProperty("start_frame", out _) || args.TryGetProperty("start_bar", out _) => Position("start_frame", "start_bar"),
+                _ => null
+            };
+            var workspace = _mainWindow?.SharedProjectWorkspace ?? _clipWorkspace;
+            if (!ReferenceEquals(workspace.Project, _currentProject)) workspace.SetProject(_currentProject);
+            var before = _currentProject.Snapshot();
+            var result = workspace.Execute(new(action, track.Id, clip.Id, targetFrame, Number("duration_scale"), replacement,
+                Number("gain_db"), Number("fade_in_ms"), Number("fade_out_ms"),
+                args.TryGetProperty("source_offset_frames", out var sourceOffset) ? sourceOffset.GetInt64() : null,
+                args.TryGetProperty("source_length_frames", out var sourceLength) ? sourceLength.GetInt64() : null));
+            _checkpoints.Add(($"edit_clip[{trackIdx}:{clipIdx}:{action}]", DateTime.UtcNow, before));
+            if (_mainWindow is null)
+                foreach (var document in result.Documents) _loadedDocuments[Guid.NewGuid().ToString("N")] = document;
+            else
+            {
+                var adopted = result.Documents.Concat(replacement is null ? Array.Empty<AudioDocument>() : new[] { replacement }).ToArray();
+                foreach (var key in _loadedDocuments.Where(pair => adopted.Contains(pair.Value)).Select(pair => pair.Key).ToArray()) _loadedDocuments.Remove(key);
+                _mainWindow.RefreshSharedEdit(adopted);
+            }
+            return McpContent(new { status = "ok", action, track_index = trackIdx, clip_count = track.Clips.Count,
+                operation = new { result.OperationId, result.ProjectId, result.TrackId, result.ClipId, result.SourceVersion,
+                    result.ResultVersion, result.Scope, result.Status, frame = targetFrame, duration_scale = Number("duration_scale") } });
+        }
 
-            return McpContent(new { status = "ok", action, track_index = trackIdx, clip_count = track.Clips.Count });
+        private async Task<object> ToolCheckpointProjectAsync(JsonElement args)
+        {
+            if (_mainWindow is null) return ToolCheckpointProject(args);
+            return await _mainWindow.Dispatcher.InvokeAsync(async () =>
+            {
+                if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Projekt ist für Undo noch nicht bereit.");
+                _currentProject = _mainWindow.CurrentMultitrackProject;
+                var result = ToolCheckpointProject(args);
+                _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
+                return result;
+            }).Task.Unwrap();
         }
 
         private object ToolCheckpointProject(JsonElement args)
         {
             EnsureProject();
+            var workspace = _mainWindow?.SharedProjectWorkspace ?? _clipWorkspace;
             var action = args.GetProperty("action").GetString()?.ToLowerInvariant() ?? "list";
             switch (action)
             {
@@ -1375,11 +1393,27 @@ namespace WaveBench.Mcp
                 }
                 case "undo":
                 {
+                    if (ReferenceEquals(workspace.Project, _currentProject) && workspace.CanUndo)
+                    {
+                        workspace.Undo(); _currentProject = workspace.Project;
+                        if (_checkpoints.Count > 0 && _checkpoints[^1].Label.StartsWith("edit_clip[", StringComparison.Ordinal))
+                            _checkpoints.RemoveAt(_checkpoints.Count - 1);
+                        return McpContent(new { status = "ok", restored = "project_undo", remaining_checkpoints = _checkpoints.Count });
+                    }
                     if (_checkpoints.Count == 0) throw new InvalidOperationException("Kein Checkpoint vorhanden.");
                     var last = _checkpoints[^1];
                     _checkpoints.RemoveAt(_checkpoints.Count - 1);
-                    _currentProject = last.Snapshot;
+                    if (last.Label.StartsWith("edit_clip[", StringComparison.Ordinal) && ReferenceEquals(workspace.Project, _currentProject) && workspace.CanUndo)
+                    { workspace.Undo(); _currentProject = workspace.Project; }
+                    else { _currentProject = last.Snapshot; workspace.SetProject(_currentProject); }
                     return McpContent(new { status = "ok", restored = last.Label, remaining_checkpoints = _checkpoints.Count });
+                }
+                case "redo":
+                {
+                    if (!ReferenceEquals(workspace.Project, _currentProject) || !workspace.CanRedo)
+                        throw new InvalidOperationException("Kein Clip-Projektschritt zum Wiederholen.");
+                    workspace.Redo(); _currentProject = workspace.Project;
+                    return McpContent(new { status = "ok", restored = "redo" });
                 }
                 case "list":
                     return McpContent(new

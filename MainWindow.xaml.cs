@@ -76,6 +76,11 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer projectRecoveryTimer = new() { Interval = TimeSpan.FromMinutes(2) };
     private bool recoverySaving;
     private Window? projectProgressOwner;
+    private ClipEditSession? clipEditSession;
+    private readonly Dictionary<AudioDocument, AudioDocument> independentCopies = new();
+    private readonly Dictionary<AudioDocument, Guid> documentRecoveryIds = new();
+    private double clipSessionReturnPosition;
+    private AudioDocument? clipSessionPreviousDocument;
 
     private enum SavePromptResult { Save, Discard, Cancel }
 
@@ -110,8 +115,15 @@ public partial class MainWindow : Window
         PreviewMouseMove += FileList_PreviewMouseMove;
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
         RefreshRecentMenu();
-        Sequencer.TrackSelected += track => selectedTrack = track;
-        Sequencer.ClipOpenRequested += doc => { ActivateDocument(doc); EditView_Click(this, new RoutedEventArgs()); };
+        Sequencer.TrackSelected += track => { selectedTrack = track; RefreshEditingContext(); };
+        Sequencer.ClipEditStarting += () => Stop_Click(this, new RoutedEventArgs());
+        Sequencer.SelectionDeleteRequested += track => { selectedTrack = track; DeleteSelection(); };
+        Sequencer.ClipOpenRequested += async (track, clip) => await OpenClipEditorAsync(track, clip);
+        Sequencer.DocumentCreated += doc =>
+        {
+            if (!openDocuments.Contains(doc)) openDocuments.Add(doc);
+            RefreshFileList(); RefreshDocumentTabs();
+        };
         Sequencer.InstrumentRequested += track => OpenOrEditTrackInstrument(track);
         Sequencer.InstrumentDropped += (descriptor, point) =>
         {
@@ -171,6 +183,7 @@ public partial class MainWindow : Window
         Waveform.PlaybackCursorSeekRequested += SeekWaveformPlayback;
         Sequencer.SeekRequested += async frame =>
         {
+            multitrack.CursorPosition = frame;
             multitrackDirty = true;
             if (blockPlayback is not { } active) { multitrackMixer?.Seek(frame); return; }
             try { await active.SeekAsync(frame); }
@@ -222,7 +235,6 @@ public partial class MainWindow : Window
             }
             if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0) OpenAudio(files[0]);
         };
-        PreviewKeyDown += MainWindow_PreviewKeyDown;
         Closing += async (_, e) =>
         {
             if (closeAfterRecording) return;
@@ -293,9 +305,31 @@ public partial class MainWindow : Window
         playbackTimer.Tick += PlaybackTimer_Tick;
         projectRecoveryTimer.Tick += async (_, _) =>
         {
-            if (!multitrackDirty || recoverySaving || projectWorkspace.IsBusy || multitrack.Tracks.Count == 0) return;
+            if (recoverySaving || projectWorkspace.IsBusy || recorder.IsRecording || preparingMultitrack) return;
             recoverySaving = true;
-            try { CaptureProjectView(); await ProjectRecovery.SaveAsync(multitrack, multitrackProjectPath, CancellationToken.None); }
+            try
+            {
+                CaptureProjectView();
+                if (multitrack.Tracks.Count > 0 && (multitrackDirty || clipEditSession?.HasChanges == true))
+                {
+                    MultitrackProject recoveryProject;
+                    try { recoveryProject = clipEditSession?.RecoverySnapshot(multitrack) ?? multitrack; }
+                    catch (InvalidOperationException) when (clipEditSession is { HasChanges: true } conflict)
+                    {
+                        if (!documentRecoveryIds.TryGetValue(conflict.WorkingDocument, out var identity))
+                            documentRecoveryIds[conflict.WorkingDocument] = identity = Guid.NewGuid();
+                        await DocumentRecovery.SaveAsync(conflict.WorkingDocument, identity, CancellationToken.None);
+                        recoveryProject = multitrack;
+                    }
+                    await ProjectRecovery.SaveAsync(recoveryProject, multitrackProjectPath, CancellationToken.None);
+                }
+                if (clipEditSession is null && document is { IsModified: true, FrameCount: > 0 } standalone &&
+                    !multitrack.Tracks.Any(t => t.Clips.Any(c => ReferenceEquals(c.Source, standalone))))
+                {
+                    if (!documentRecoveryIds.TryGetValue(standalone, out var identity)) documentRecoveryIds[standalone] = identity = Guid.NewGuid();
+                    await DocumentRecovery.SaveAsync(standalone, identity, CancellationToken.None);
+                }
+            }
             catch { HintText.Content = "Projekt-Autosave fehlgeschlagen; bitte manuell speichern."; }
             finally { recoverySaving = false; }
         };
@@ -353,8 +387,31 @@ public partial class MainWindow : Window
     private void SequencerVerticalIn_Click(object sender, RoutedEventArgs e) => Sequencer.ZoomVertical(1.25);
     private void SequencerVerticalOut_Click(object sender, RoutedEventArgs e) => Sequencer.ZoomVertical(1 / 1.25);
 
+    private void JumpToStart_Click(object sender, RoutedEventArgs e) => JumpToBoundary(false);
+    private void JumpToEnd_Click(object sender, RoutedEventArgs e) => JumpToBoundary(true);
+
+    private void JumpToBoundary(bool end)
+    {
+        if (!ProjectIoAvailable()) return;
+        StopPlayback();
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            var frame = end ? multitrack.TimelineFrames : 0;
+            Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
+            multitrack.CursorPosition = frame;
+            multitrackDirty = true;
+        }
+        else if (document is not null)
+        {
+            Waveform.SetCursor(end ? document.FrameCount : 0);
+        }
+        UpdateSelectionText();
+        HintText.Content = end ? "Cursor am Ende." : "Cursor am Anfang.";
+    }
+
     private void Open_Click(object sender, RoutedEventArgs e)
     {
+        if (clipEditSession is not null) { HintText.Content = "Bitte die Clipbearbeitung zuerst übernehmen oder verwerfen."; return; }
 #if BETA_PROFILE
         var dialog = new OpenFileDialog { Filter = "WAV-Audiodateien|*.wav", Multiselect = true };
 #else
@@ -426,7 +483,7 @@ public partial class MainWindow : Window
         if (RecentMenuItem is null) return;
         RecentMenuItem.Items.Clear();
         var projects = File.Exists(RecentProjectsFilePath)
-            ? File.ReadAllLines(RecentProjectsFilePath).Where(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p)).Take(5).ToArray()
+            ? File.ReadAllLines(RecentProjectsFilePath).Where(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p) && !appSettings.IsProjectHidden(p)).Take(5).ToArray()
             : Array.Empty<string>();
         var files = File.Exists(RecentFilesPath)
             ? File.ReadAllLines(RecentFilesPath).Where(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p)).Take(5).ToArray()
@@ -450,6 +507,11 @@ public partial class MainWindow : Window
 
     private void RecordRecentProject(string? path)
     {
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            appSettings.ShowProject(path);
+            appSettings.Save();
+        }
         RecordRecentEntry(RecentProjectsFilePath, path);
         RefreshProjectsList();
         RefreshRecentMenu();
@@ -464,7 +526,7 @@ public partial class MainWindow : Window
             try
             {
                 var full = Path.GetFullPath(file);
-                if (!File.Exists(full) || !seen.Add(full)) return;
+                if (!File.Exists(full) || appSettings.IsProjectHidden(full) || !seen.Add(full)) return;
                 var name = Path.GetFileNameWithoutExtension(full);
                 var folder = Path.GetFileName(Path.GetDirectoryName(full));
                 items.Add(new ProjectListItem(full, string.IsNullOrWhiteSpace(folder) ? name : $"{name} ({folder})"));
@@ -509,6 +571,33 @@ public partial class MainWindow : Window
 
     private void RefreshProjectsList_Click(object sender, RoutedEventArgs e) => RefreshProjectsList();
 
+    private async void ProjectsListRemove_Click(object sender, RoutedEventArgs e)
+    {
+        var path = (ProjectsList.SelectedItem as ProjectListItem)?.FullPath ?? multitrackProjectPath;
+        if (string.IsNullOrWhiteSpace(path)) { HintText.Content = "Bitte ein Projekt in der Liste auswählen."; return; }
+        if (!ProjectIoAvailable()) return;
+        try
+        {
+            if (string.Equals(multitrackProjectPath, path, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!await ConfirmProjectDiscardAsync() || !await StopForProjectAsync()) return;
+                projectWorkspace.New(); selectedTrack = null;
+                ResetOpenDocumentsForProject();
+                loopPlaybackEnabled = false; LoopButton.IsChecked = false;
+                Sequencer.ClearPlaybackRange(); Sequencer.PositionSeconds = 0;
+                RefreshMultitrack();
+            }
+            appSettings.HideProject(path);
+            appSettings.Save();
+            RefreshProjectsList(); RefreshRecentMenu();
+            HintText.Content = "Projekt entfernt. Die Projektdatei bleibt gespeichert und kann erneut geöffnet werden.";
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, "Projekt konnte nicht entfernt werden.\n\n" + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private async void ProjectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (ProjectsList.SelectedItem is not ProjectListItem item) return;
@@ -537,6 +626,7 @@ public partial class MainWindow : Window
     private async void SaveProjectPortable_Click(object sender, RoutedEventArgs e) => await SaveProjectAsync(true, ProjectSaveMode.Portable);
     private async Task<bool> SaveProjectAsync(bool saveAs, ProjectSaveMode? selectedMode = null)
     {
+        if (clipEditSession is not null && !await ResolveClipSessionAsync(null, true)) return false;
         if (!ProjectIoAvailable()) return false;
         var path = multitrackProjectPath; var mode = selectedMode ?? projectWorkspace.Mode;
         if (saveAs || string.IsNullOrWhiteSpace(multitrackProjectPath))
@@ -573,6 +663,7 @@ public partial class MainWindow : Window
 
     private async Task<bool> ConfirmProjectDiscardAsync()
     {
+        if (clipEditSession is not null && !await ResolveClipSessionAsync(null, false)) return false;
         if (!ProjectIoAvailable()) return false;
         if (!multitrackDirty || (multitrack.Tracks.Count == 0 && multitrackProjectPath is null)) return true;
         var answer = MessageBox.Show(this, "Das Mehrspurprojekt enthält ungespeicherte Änderungen.\n\nSpeichern?", "WaveBench Pro", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
@@ -673,6 +764,24 @@ public partial class MainWindow : Window
             if (dialog.Selected is not { } selected || dialog.Choice == RecoveryChoice.Later) return;
             if (dialog.Choice == RecoveryChoice.Discard) { await ProjectRecovery.ResolveAsync(selected.ProjectId, CancellationToken.None); return; }
             using var selectedLease = ProjectRecovery.Lease(selected);
+            if (selected.IsStandalone)
+            {
+                var recovered = await RunProjectIoAsync(async token =>
+                {
+                    var recoveredProject = await ProjectStorage.LoadReferenceAsync(selected.ProjectPath, token);
+                    try
+                    {
+                        if (recoveredProject.Documents.Count != 1) throw new InvalidDataException("Ungültige Einzeldatei-Wiederherstellung.");
+                        return await AudioWorkingCopy.CreateAsync(recoveredProject.Documents[0], token);
+                    }
+                    finally { foreach (var source in recoveredProject.Documents) source.Dispose(); }
+                });
+                recovered.DetachFileIdentity("Wiederhergestellt – " + recovered.DisplayName);
+                ActivateDocument(recovered); EditView_Click(this, new RoutedEventArgs());
+                await ProjectRecovery.ResolveAsync(selected.ProjectId, CancellationToken.None);
+                HintText.Content = "Einzeldatei wiederhergestellt. Bitte unter neuem Namen speichern; das geöffnete Projekt blieb erhalten.";
+                return;
+            }
             if (!await ConfirmProjectDiscardAsync()) return;
             if (!await StopForProjectAsync()) return;
             var loaded = await RunProjectIoAsync(token => projectWorkspace.RecoverAsync(selected, RelinkProjectSourcesAsync, token));
@@ -701,21 +810,98 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private void EditView_Click(object sender, RoutedEventArgs e)
+    private async Task OpenClipEditorAsync(MultitrackTrack track, MultitrackClip clip)
+    {
+        if (clipEditSession is not null) { HintText.Content = "Zuerst die aktuelle Clipbearbeitung übernehmen oder verwerfen."; return; }
+        if (!ProjectIoAvailable()) return;
+        var project = multitrack;
+        var position = Sequencer.PositionSeconds;
+        CaptureProjectView();
+        try
+        {
+            if (!await StopForProjectAsync()) return;
+            var session = await RunProjectIoAsync(token => ClipEditSession.OpenAsync(project, track, clip, token));
+            if (!ReferenceEquals(project, multitrack)) { session.Dispose(); return; }
+            clipSessionPreviousDocument = document; clipSessionReturnPosition = position;
+            clipEditSession = session;
+            ActivateDocument(session.WorkingDocument);
+            EditView_Click(this, new RoutedEventArgs());
+            var sourceFrame = (int)Math.Clamp(Math.Round((position * project.SampleRate - clip.StartFrame) / clip.DurationScale * clip.Source.SampleRate / project.SampleRate), 0, session.WorkingDocument.FrameCount);
+            Waveform.SetCursor(sourceFrame);
+            if (project.SelectionStart is { } selectionStart && project.SelectionEnd is { } selectionEnd && selectionEnd > selectionStart)
+            {
+                int Map(long frame) => (int)Math.Clamp(Math.Round((frame - clip.StartFrame) / clip.DurationScale * clip.Source.SampleRate / project.SampleRate), 0, session.WorkingDocument.FrameCount);
+                if (Map(selectionEnd) > Map(selectionStart)) Waveform.SetSelection(Map(selectionStart), Map(selectionEnd));
+            }
+            ClipEditLabel.Text = "Nur dieser Clip: " + clip.DisplayName;
+            ClipEditBar.Visibility = Visibility.Visible;
+            RefreshEditingContext();
+            HintText.Content = "Isolierte Clipkopie geöffnet. Übernehmen ersetzt nur diese Platzierung; Verwerfen lässt das Projekt unverändert.";
+        }
+        catch (OperationCanceledException) { HintText.Content = "Clipbearbeitung öffnen abgebrochen."; }
+        catch (Exception exception) { MessageBox.Show(this, exception.Message, "Clip bearbeiten", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private async void ApplyClipEdit_Click(object sender, RoutedEventArgs e) => await ResolveClipSessionAsync(true, true);
+    private async void DiscardClipEdit_Click(object sender, RoutedEventArgs e) => await ResolveClipSessionAsync(false, true);
+    private void ContinueClipEdit_Click(object sender, RoutedEventArgs e) => HintText.Content = "Weiterbearbeiten: Änderungen sind noch nicht in Mehrspur übernommen.";
+
+    private async Task<bool> ResolveClipSessionAsync(bool? apply, bool returnToMultitrack)
+    {
+        var session = clipEditSession;
+        if (session is null) return true;
+        if (!ProjectIoAvailable()) return false;
+        if (apply is null && session.HasChanges)
+        {
+            var choice = MessageBox.Show(this, "Clipbearbeitung übernehmen?\n\nJa: Übernehmen · Nein: Verwerfen · Abbrechen: Weiterbearbeiten", "Clip bearbeiten", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (choice == MessageBoxResult.Cancel) return false;
+            apply = choice == MessageBoxResult.Yes;
+        }
+        try
+        {
+            if (!await StopForProjectAsync() || !ReferenceEquals(clipEditSession, session)) return false;
+            var changed = apply == true && session.Apply(multitrack);
+            if (changed) multitrackDirty = true;
+            var working = session.WorkingDocument;
+            clipEditSession = null; ClipEditBar.Visibility = Visibility.Collapsed;
+            if (!session.WasApplied) openDocuments.Remove(working);
+            session.Dispose();
+            session.RestoreView(multitrack);
+            loopPlaybackEnabled = multitrack.LoopPlaybackEnabled; LoopButton.IsChecked = loopPlaybackEnabled;
+            loopStartFrame = multitrack.LoopStartFrame; loopFrameCount = multitrack.LoopFrameCount;
+            document = clipSessionPreviousDocument is { } previous && openDocuments.Contains(previous) ? previous : openDocuments.FirstOrDefault();
+            clipSessionPreviousDocument = null;
+            if (document is not null) ActivateDocument(document);
+            else Waveform.SetAudio(Array.Empty<float>(), 1, 44100);
+            selectedTrack = multitrack.Tracks.FirstOrDefault(track => track.Id == session.TrackId);
+            RefreshMultitrack();
+            Sequencer.SetProject(multitrack, restoreView: true);
+            var selected = selectedTrack?.Clips.FirstOrDefault(clip => clip.Id == session.ClipId);
+            if (selectedTrack is not null) Sequencer.SelectTrack(selectedTrack, selected);
+            RefreshFileList(); RefreshDocumentTabs();
+            if (returnToMultitrack)
+            {
+                MultitrackView_Click(this, new RoutedEventArgs());
+                Sequencer.PositionSeconds = clipSessionReturnPosition;
+            }
+            HintText.Content = changed ? "Clipbearbeitung als ein Projektschritt übernommen. Andere Platzierungen bleiben unverändert." : "Zurück in Mehrspur; der ursprüngliche Clip blieb unverändert.";
+            return true;
+        }
+        catch (Exception exception)
+        { MessageBox.Show(this, exception.Message, "Clip übernehmen", MessageBoxButton.OK, MessageBoxImage.Warning); return false; }
+    }
+
+    private async void EditView_Click(object sender, RoutedEventArgs e)
     {
         StopPlayback();
-        if (selectedTrack?.Clips.FirstOrDefault()?.Source is { } trackDoc)
-        {
-            ActivateDocument(trackDoc);
-        }
-        else if (document == null && openDocuments.Count > 0)
+        if (document == null && openDocuments.Count > 0)
         {
             var targetIndex = Math.Clamp(FileList.SelectedIndex >= 0 ? FileList.SelectedIndex : 0, 0, openDocuments.Count - 1);
-            ActivateDocument(openDocuments[targetIndex]);
+            await ActivateStandaloneAsync(openDocuments[targetIndex]);
         }
         else if (document != null)
         {
-            ActivateDocument(document);
+            await ActivateStandaloneAsync(document);
         }
         EditorPanel.Visibility = Visibility.Visible;
         MultitrackPanel.Visibility = Visibility.Collapsed;
@@ -723,19 +909,59 @@ public partial class MainWindow : Window
         MultitrackViewButton.Style = (Style)FindResource("TabSelectButton");
         Waveform.InvalidateVisual();
         UpdateSelectionText();
+        RefreshEditingContext();
     }
 
     private void MultitrackView_Click(object sender, RoutedEventArgs e)
     {
+        if (clipEditSession is not null) { HintText.Content = "Bitte Übernehmen und zurück oder Verwerfen und zurück wählen."; return; }
         StopPlayback();
         EditorPanel.Visibility = Visibility.Collapsed;
         MultitrackPanel.Visibility = Visibility.Visible;
         EditViewButton.Style = (Style)FindResource("TabSelectButton");
         MultitrackViewButton.Style = (Style)FindResource("ViewTabActiveButton");
         RefreshMultitrack();
+        RefreshEditingContext();
     }
 
-    private void FileList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private async Task ActivateStandaloneAsync(AudioDocument candidate)
+    {
+        if (clipEditSession is not null) { ActivateDocument(candidate); return; }
+        if (!multitrack.Tracks.Any(t => t.Clips.Any(c => ReferenceEquals(c.Source, candidate))))
+        { ActivateDocument(candidate); return; }
+        if (independentCopies.TryGetValue(candidate, out var existing) && openDocuments.Contains(existing))
+        { ActivateDocument(existing); return; }
+        if (!ProjectIoAvailable()) return;
+        try
+        {
+            if (!await StopForProjectAsync()) return;
+            var version = candidate.ContentVersion;
+            var copy = await RunProjectIoAsync(token => AudioWorkingCopy.CreateAsync(candidate, token));
+            if (candidate.ContentVersion != version) { copy.Dispose(); throw new InvalidOperationException("Quelle wurde beim Kopieren geändert."); }
+            copy.DetachFileIdentity(candidate.DisplayName + " – unabhängige Kopie");
+            independentCopies[candidate] = copy;
+            ActivateDocument(copy);
+            HintText.Content = "Unabhängige Dateikopie geöffnet. Änderungen wirken nicht auf das geöffnete Projekt; Speichern fragt nach einem Ziel.";
+        }
+        catch (OperationCanceledException) { HintText.Content = "Dateikopie abgebrochen."; }
+        catch (Exception exception) { MessageBox.Show(this, exception.Message, "Unabhängige Datei", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private void RefreshEditingContext()
+    {
+        if (EditingContextText is null || ProjectContextText is null) return;
+        var changed = document?.IsModified == true ? " · geändert *" : " · unverändert";
+        var track = clipEditSession is null ? selectedTrack : multitrack.Tracks.FirstOrDefault(t => t.Id == clipEditSession.TrackId);
+        var clip = clipEditSession is null ? Sequencer.ActiveClip : track?.Clips.FirstOrDefault(c => c.Id == clipEditSession.ClipId);
+        EditingContextText.Text = clipEditSession is null
+            ? "Eigenständige Datei · " + (document?.DisplayName ?? "keine Datei") + changed
+            : $"Isolierte Clipkopie · Projekt: {multitrack.Name} · Spur: {track?.Name} · Clip: {clip?.DisplayName}{changed}";
+        EditingContextText.ToolTip = clipEditSession is null ? document?.SourcePath : $"Projekt {multitrack.Id} · Spur {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Quelle: {clipEditSession.OriginalSource.DisplayName}";
+        ProjectContextText.Text = $"Projekt: {multitrack.Name}{(multitrackDirty ? " *" : "")} · Spur: {selectedTrack?.Name ?? "keine"} · Clip: {Sequencer.ActiveClip?.DisplayName ?? "keiner"}";
+        ProjectContextText.ToolTip = ProjectContextText.Text;
+    }
+
+    private async void FileList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
         var index = item is null ? -1 : FileList.ItemContainerGenerator.IndexFromContainer(item);
@@ -750,7 +976,7 @@ public partial class MainWindow : Window
         }
         else if (index >= 0 && index < openDocuments.Count && MultitrackPanel.Visibility != Visibility.Visible)
         {
-            ActivateDocument(openDocuments[index]);
+            await ActivateStandaloneAsync(openDocuments[index]);
         }
     }
 
@@ -822,6 +1048,7 @@ public partial class MainWindow : Window
             if (Math.Abs(multitrack.Bpm - bpm) < 0.0001) return;
             StopPlayback();
             multitrack.SetBpm(bpm);
+            multitrackDirty = true;
             BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
             RefreshMultitrack();
             HintText.Content = $"Raster auf {multitrack.Bpm:0.##} BPM gesetzt. Clips rasten beim Ablegen auf volle Beats ein.";
@@ -830,6 +1057,13 @@ public partial class MainWindow : Window
     }
 
     private void Bpm_LostFocus(object sender, RoutedEventArgs e) => ApplyBpm_Click(sender, e);
+
+    private void Bpm_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        e.Handled = true;
+        ApplyBpm_Click(sender, new RoutedEventArgs());
+    }
 
     private void TrackLane_DragOver(object sender, DragEventArgs e)
     {
@@ -956,7 +1190,7 @@ public partial class MainWindow : Window
     private async void PlayMultitrack_Click(object sender, RoutedEventArgs e)
     {
         if (preparingMultitrack) return;
-        if (isPlaying) { StopPlayback(); return; }
+        if (isPlaying) { Stop_Click(sender, e); return; }
         if (BlockPlaybackMenuItem.IsChecked) { await PlayBlockMultitrackAsync(); return; }
         try
         {
@@ -1172,6 +1406,7 @@ public partial class MainWindow : Window
             ? "Noch keine Spuren"
             : $"{multitrack.Tracks.Count} Spur(en) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz";
         UpdateSelectionText();
+        RefreshEditingContext();
     }
 
     private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
@@ -1186,6 +1421,7 @@ public partial class MainWindow : Window
 
     private void OpenAudio(string fileName, bool switchToEditView = true)
     {
+        if (clipEditSession is not null) { HintText.Content = "Bitte die Clipbearbeitung zuerst übernehmen oder verwerfen."; return; }
         var fullPath = Path.GetFullPath(fileName);
         var audioDir = Path.GetDirectoryName(fullPath);
         if (!string.IsNullOrWhiteSpace(audioDir) && !string.Equals(appSettings.LastOpenedAudioDirectory, audioDir, StringComparison.OrdinalIgnoreCase))
@@ -1239,6 +1475,8 @@ public partial class MainWindow : Window
 
     private void ActivateDocument(AudioDocument documentToActivate)
     {
+        if (clipEditSession is not null && !ReferenceEquals(clipEditSession.WorkingDocument, documentToActivate))
+        { HintText.Content = "Bitte die Clipbearbeitung zuerst übernehmen oder verwerfen."; RefreshFileList(); return; }
         if (!openDocuments.Contains(documentToActivate)) openDocuments.Add(documentToActivate);
         isActivatingDocument = true;
         StopPlayback();
@@ -1262,10 +1500,12 @@ public partial class MainWindow : Window
         UpdateSelectionText();
         UpdateUndoRedoState();
         isActivatingDocument = false;
+        RefreshEditingContext();
     }
 
     private void RefreshDocumentInfo()
     {
+        RefreshEditingContext();
         if (document is null)
         {
             DurationText.Text = "Länge: 0:00.000";
@@ -1306,10 +1546,12 @@ public partial class MainWindow : Window
         if (currentIndex >= 0 && currentIndex < displayItems.Count) FileList.SelectedIndex = currentIndex;
         RefreshDocumentTabs();
         isRefreshingFileList = false;
+        RefreshEditingContext();
     }
 
     private void NewDocument_Click(object sender, RoutedEventArgs e)
     {
+        if (clipEditSession is not null) { HintText.Content = "Bitte die Clipbearbeitung zuerst übernehmen oder verwerfen."; return; }
         var name = $"Unbenannt {nextUntitledNumber++}.wav";
         var newDoc = AudioDocument.CreateEmpty(2, 44100, name);
         openDocuments.Add(newDoc);
@@ -1322,6 +1564,7 @@ public partial class MainWindow : Window
 
     private void NewFromSelection()
     {
+        if (clipEditSession is not null) { HintText.Content = "Bitte die Clipbearbeitung zuerst übernehmen oder verwerfen."; return; }
         if (document is null || Waveform.GetSelection() is not Selection selection || selection.Length <= 0)
         {
             MessageBox.Show(this, "Bitte zuerst einen Bereich in der Wellenform markieren.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1340,8 +1583,34 @@ public partial class MainWindow : Window
         HintText.Content = $"{newDocument.DisplayName} aus Auswahl erstellt: {selection.Length:N0} Samples.";
     }
 
-    private void SplitAtCursor_Click(object sender, RoutedEventArgs e)
+    private async void SplitAtCursor_Click(object sender, RoutedEventArgs e)
     {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            var project = multitrack;
+            var track = selectedTrack;
+            var splitFrame = (long)Math.Round(Sequencer.PositionSeconds * project.SampleRate);
+            var clip = Sequencer.ActiveClip ?? track?.Clips.LastOrDefault(c => splitFrame > c.StartFrame && splitFrame < c.StartFrame +
+                (long)Math.Round(c.SourceFrameCount * c.DurationScale * project.SampleRate / c.Source.SampleRate));
+            if (track is null || clip is null || !track.Clips.Contains(clip) || splitFrame <= clip.StartFrame ||
+                splitFrame >= clip.StartFrame + (long)Math.Round(clip.SourceFrameCount * clip.DurationScale * project.SampleRate / clip.Source.SampleRate))
+            { HintText.Content = "Einmal innerhalb des gewünschten Clips klicken, dann Trennen am Cursor wählen."; return; }
+            if (!ProjectIoAvailable()) return;
+            try
+            {
+                if (!await StopForProjectAsync() || !ReferenceEquals(project, multitrack) || !project.Tracks.Contains(track) || !track.Clips.Contains(clip)) return;
+                var result = projectWorkspace.Execute(new("split", track.Id, clip.Id, Frame: splitFrame));
+                foreach (var part in result.Documents) openDocuments.Add(part);
+                RefreshMultitrack(); RefreshFileList(); RefreshDocumentTabs();
+                Sequencer.PositionSeconds = splitFrame / (double)project.SampleRate;
+                HintText.Content = "Clip an der Cursorlinie getrennt. Die Teile lassen sich jetzt verschieben.";
+            }
+            catch (Exception exception)
+            { MessageBox.Show(this, exception.Message, "Trennen am Cursor", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            return;
+        }
+        if (clipEditSession is not null)
+        { HintText.Content = "Clip erst übernehmen und zurückkehren; Trennen und Verschieben erfolgen in Mehrspur."; return; }
         if (document is null) return;
         var frame = Waveform.CursorSample;
         if (frame <= 0 || frame >= document.FrameCount)
@@ -1349,14 +1618,19 @@ public partial class MainWindow : Window
             MessageBox.Show(this, "Bitte den Cursor innerhalb der Audiodatei positionieren.", "Am Cursor teilen", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        StopPlayback();
-        var (left, right) = document.SplitAt(frame);
-        left.MarkModified();
-        right.MarkModified();
-        openDocuments.Add(left);
-        openDocuments.Add(right);
-        ActivateDocument(left);
-        HintText.Content = $"Datei an Sample {frame:N0} in '{left.DisplayName}' und '{right.DisplayName}' geteilt.";
+        if (!ProjectIoAvailable() || !await StopForProjectAsync()) return;
+        try
+        {
+            var parts = DocumentSplit.CopyAtCursor(document, frame);
+            openDocuments.Add(parts.Left); openDocuments.Add(parts.Right);
+            ActivateDocument(parts.Right);
+            Waveform.SetCursor(0);
+            HintText.Content = "Zwei getrennte Dokumente erstellt. EditView bleibt geöffnet; das Mehrspurprojekt ist unverändert. Teile bei Bedarf bewusst nach Mehrspur ziehen.";
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, exception.Message, "Datei am Cursor teilen", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void KeepSelection_Click(object sender, RoutedEventArgs e)
@@ -1398,9 +1672,9 @@ public partial class MainWindow : Window
         CloseDocument();
     }
 
-    private void DocumentTab_Click(object sender, RoutedEventArgs e)
+    private async void DocumentTab_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as Button)?.Tag is DocumentTabItem item) ActivateDocument(item.Document);
+        if ((sender as Button)?.Tag is DocumentTabItem item) await ActivateStandaloneAsync(item.Document);
     }
 
     private void DocumentTabClose_Click(object sender, RoutedEventArgs e)
@@ -1469,6 +1743,7 @@ public partial class MainWindow : Window
     {
         foreach (var candidate in openDocuments.ToList())
         {
+            if (multitrack.Tracks.Any(track => track.Clips.Any(clip => ReferenceEquals(clip.Source, candidate))) || projectWorkspace.RetainsSource(candidate)) continue;
             if (!candidate.IsModified) continue;
             var prompt = ShowSavePrompt(candidate.DisplayName);
             if (prompt == SavePromptResult.Cancel) return false;
@@ -1478,11 +1753,14 @@ public partial class MainWindow : Window
                 if (!SaveCurrent()) return false;
             }
         }
+        foreach (var candidate in openDocuments) ResolveDocumentRecovery(candidate);
         return true;
     }
 
-    private bool RequestCloseDocument(AudioDocument documentToClose)
+    private bool RequestCloseDocument(AudioDocument documentToClose, bool removeProjectClips = false)
     {
+        if (ReferenceEquals(clipEditSession?.WorkingDocument, documentToClose))
+        { HintText.Content = "Für diesen Clip Übernehmen und zurück oder Verwerfen und zurück wählen."; return false; }
         if (recorder.IsRecording && ReferenceEquals(documentToClose, recordingTargetDocument))
         {
             HintText.Content = "Das Aufnahme-Zieldokument kann erst nach dem Stoppen der Aufnahme geschlossen werden.";
@@ -1500,10 +1778,20 @@ public partial class MainWindow : Window
         }
         var index = openDocuments.IndexOf(documentToClose);
         if (index < 0) return true;
+        ResolveDocumentRecovery(documentToClose);
         StopPlayback();
+        if (removeProjectClips && multitrack.RemoveSource(documentToClose) > 0)
+        {
+            if (selectedTrack is not null && !multitrack.Tracks.Contains(selectedTrack)) selectedTrack = multitrack.Tracks.FirstOrDefault();
+            multitrackDirty = true;
+            RefreshMultitrack();
+        }
         openDocuments.RemoveAt(index);
+        Sequencer.ClearCopiedSource(documentToClose);
         var isUsedInMultitrack = multitrack?.Tracks.Any(t => t.Clips.Any(c => ReferenceEquals(c.Source, documentToClose))) == true;
-        if (!isUsedInMultitrack)
+        if (isUsedInMultitrack || projectWorkspace.RetainsSource(documentToClose))
+            projectWorkspace.RetireDocument(documentToClose);
+        else
         {
             documentToClose.Dispose();
         }
@@ -1548,6 +1836,14 @@ public partial class MainWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e) => SaveCurrent();
 
+    private async void ResolveDocumentRecovery(AudioDocument savedOrClosed)
+    {
+        if (!documentRecoveryIds.Remove(savedOrClosed, out var identity)) return;
+        try { await ProjectRecovery.ResolveAsync(identity, CancellationToken.None); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        { HintText.Content = $"Wiederherstellung konnte nicht abgeschlossen werden: {exception.Message}"; }
+    }
+
     private bool SaveCurrent()
     {
         if (document is null)
@@ -1563,6 +1859,7 @@ public partial class MainWindow : Window
             {
                 document.SaveInSourceWaveFormat(document.SourcePath);
                 document.MarkSaved();
+                ResolveDocumentRecovery(document);
                 RefreshFileList();
                 HintText.Content = $"Datei gespeichert: {document.SourcePath}";
                 return true;
@@ -1581,6 +1878,7 @@ public partial class MainWindow : Window
                 var target = Path.Combine(appSettings.WavesDirectory, SanitizeFileName(Path.GetFileNameWithoutExtension(document.DisplayName)) + ".wav");
                 document.SaveAsWave(target, 24);
                 document.MarkSaved();
+                ResolveDocumentRecovery(document);
                 RecordRecentAudio(target);
                 RefreshFileList();
                 HintText.Content = $"Datei gespeichert: {target}";
@@ -1627,6 +1925,7 @@ public partial class MainWindow : Window
             }
             document.UpdateSourcePath(dialog.FileName);
             document.MarkSaved();
+            ResolveDocumentRecovery(document);
             RefreshFileList();
             HintText.Content = $"Gespeichert: {Path.GetFileName(dialog.FileName)}";
             return true;
@@ -1704,7 +2003,7 @@ public partial class MainWindow : Window
     {
         if (MultitrackPanel.Visibility == Visibility.Visible) { PlayMultitrack_Click(sender, e); return; }
         if (document is null) return;
-        if (isPlaying) { StopPlayback(); return; }
+        if (isPlaying) { Stop_Click(sender, e); return; }
         var selection = Waveform.GetSelection();
         var start = selection?.StartSample ?? Waveform.CursorSample;
         if (start >= document.FrameCount) start = 0;
@@ -1763,7 +2062,23 @@ public partial class MainWindow : Window
             }
         });
     }
-    private void Stop_Click(object sender, RoutedEventArgs e) => StopPlayback();
+    private void Stop_Click(object sender, RoutedEventArgs e)
+    {
+        var source = playbackDocument;
+        var wasPlaying = isPlaying;
+        var inMultitrack = MultitrackPanel.Visibility == Visibility.Visible;
+        var frame = wasPlaying && source is not null ? CurrentAudibleFrame() : 0;
+        var sequencerPosition = Sequencer.PositionSeconds;
+        StopPlayback();
+        if (inMultitrack)
+        {
+            Sequencer.PositionSeconds = wasPlaying && source is not null ? frame / (double)source.SampleRate : sequencerPosition;
+            multitrack.CursorPosition = (long)Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate);
+            multitrackDirty = true;
+        }
+        else if (wasPlaying && ReferenceEquals(source, document) && document is not null)
+            Waveform.SetStoppedCursor((int)Math.Clamp(frame, 0, document.FrameCount));
+    }
     private void LoopToggle_Click(object sender, RoutedEventArgs e)
     {
         loopPlaybackEnabled = LoopButton.IsChecked == true;
@@ -1778,7 +2093,7 @@ public partial class MainWindow : Window
                     if (firstClip != null)
                     {
                         var startBeat = firstClip.StartFrame / (double)multitrack.FramesPerBeat;
-                        var durFrames = firstClip.Source.FrameCount * firstClip.DurationScale * multitrack.SampleRate / firstClip.Source.SampleRate;
+                        var durFrames = firstClip.SourceFrameCount * firstClip.DurationScale * multitrack.SampleRate / firstClip.Source.SampleRate;
                         var endBeat = startBeat + durFrames / multitrack.FramesPerBeat;
                         Sequencer.SetPlaybackRangeBeats(Math.Round(startBeat), Math.Round(endBeat));
                     }
@@ -1835,6 +2150,7 @@ public partial class MainWindow : Window
 
     private async void Record_Click(object sender, RoutedEventArgs e)
     {
+        if (clipEditSession is not null) { HintText.Content = "Bitte die Clipbearbeitung vor einer Aufnahme übernehmen oder verwerfen."; return; }
         if (recordingStopPending) return;
         try
         {
@@ -2058,13 +2374,7 @@ public partial class MainWindow : Window
         { BlockPlaybackFailed(failed, workerError); return; }
         var audibleOffset = playbackSeekBaseOffset + playedFrames;
 
-        var frame = blockPlayback is { } block
-            ? block.AudibleFrame((int)(block.WaveFormat.SampleRate * hardwareLatency / 1000))
-            : multitrackMixer is { } mixer
-            ? mixer.AudibleFrame((int)(mixer.WaveFormat.SampleRate * hardwareLatency / 1000))
-            : loopSelection && playbackFrameCount > 0
-            ? playbackStartFrame + audibleOffset % playbackFrameCount
-            : Math.Min(playbackStartFrame + audibleOffset, playbackStartFrame + playbackFrameCount);
+        var frame = CurrentAudibleFrame();
         if (ReferenceEquals(playbackDocument, multitrackPlaybackDocument) && !Sequencer.IsDraggingPlayhead) Sequencer.PositionSeconds = frame / (double)playbackDocument.SampleRate;
         if (ReferenceEquals(playbackDocument, document) && !Waveform.IsDraggingPlaybackCursor)
             Waveform.SetPlaybackCursor(frame);
@@ -2095,10 +2405,29 @@ public partial class MainWindow : Window
             + (blockPlayback is { } buffered ? $" · Puffer {blockBufferBlocks} × 1024 · Unterläufe: {buffered.UnderrunCount}" : "");
     }
 
-    private void Cut_Click(object sender, RoutedEventArgs e) { CopySelection(); DeleteSelection(); }
+    private long CurrentAudibleFrame()
+    {
+        if (playbackDocument is null) return 0;
+        var latency = player is IAudioPlayback hardware && hardware.AverageLatency.TotalMilliseconds > 0
+            ? hardware.AverageLatency.TotalMilliseconds : OutputLatencyMs;
+        var offset = playbackSeekBaseOffset + (long)(Math.Max(0, playbackClock.Elapsed.TotalSeconds - latency / 1000d) * playbackDocument.SampleRate);
+        return blockPlayback is { } block ? block.AudibleFrame((int)(block.WaveFormat.SampleRate * latency / 1000))
+            : multitrackMixer is { } mixer ? mixer.AudibleFrame((int)(mixer.WaveFormat.SampleRate * latency / 1000))
+            : loopSelection && playbackFrameCount > 0 ? playbackStartFrame + offset % playbackFrameCount
+            : Math.Min(playbackStartFrame + offset, playbackStartFrame + playbackFrameCount);
+    }
+
+    private void Cut_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        { HintText.Content = "Clips über Rechtsklick ausschneiden; markierte Zeitbereiche mit Entf entfernen."; return; }
+        CopySelection(); DeleteSelection();
+    }
     private void Copy_Click(object sender, RoutedEventArgs e) => CopySelection();
     private void CopySelection()
     {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        { HintText.Content = "Clips über Rechtsklick kopieren und auf der Zielspur einfügen."; return; }
         if (document is null || Waveform.GetSelection() is not Selection selection) return;
         AudioClipboard.Set(document.Extract(selection)); HintText.Content = "Auswahl kopiert.";
     }
@@ -2106,20 +2435,99 @@ public partial class MainWindow : Window
     private void Delete_Click(object sender, RoutedEventArgs e) => DeleteSelection();
     private void DeleteSelection()
     {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        {
+            _ = DeleteMultitrackSelectionAsync();
+            return;
+        }
         if (document is null || Waveform.GetSelection() is not Selection selection) return;
         StopPlayback(); document.Delete(selection); RefreshAfterEdit(selection.StartSample);
     }
 
+    private async Task DeleteMultitrackSelectionAsync()
+    {
+        var project = multitrack;
+        var track = selectedTrack;
+        var range = Sequencer.HasEditRangeSelection ? Sequencer.GetPlaybackRange() : null;
+        var selectedClip = Sequencer.ActiveClip;
+        if (track is null || range is null && selectedClip is null)
+        { HintText.Content = "Einen Clip anklicken oder mit Umschalt+Ziehen einen Zeitbereich auf der Spur markieren."; return; }
+        if (!ProjectIoAvailable()) return;
+        try
+        {
+            if (!await StopForProjectAsync() || !ReferenceEquals(project, multitrack) || !project.Tracks.Contains(track)) return;
+            if (range is null)
+            {
+                if (selectedClip is null || !track.Clips.Contains(selectedClip)) return;
+                if (!Sequencer.DeleteSelectedClip()) return;
+                multitrackDirty = true;
+                RefreshMultitrack();
+                Sequencer.SelectTrack(track);
+                HintText.Content = "Ausgewählten Clip entfernt. Rückgängig stellt ihn wieder her; Originaldatei bleibt gespeichert.";
+                return;
+            }
+            var result = ClipEditing.RemoveRange(track, range.Value.Start, checked(range.Value.Start + range.Value.Count));
+            if (result.AffectedClips == 0) { HintText.Content = "Im markierten Bereich liegt auf dieser Spur kein Audio."; return; }
+            foreach (var source in result.Documents) if (!openDocuments.Contains(source)) openDocuments.Add(source);
+            multitrackDirty = true;
+            Sequencer.ClearPlaybackRange();
+            Sequencer.PositionSeconds = range.Value.Start / (double)project.SampleRate;
+            RefreshMultitrack(); RefreshFileList(); RefreshDocumentTabs();
+            HintText.Content = "Markierter Bereich entfernt. Andere Clips bleiben an ihrer Position; die Lücke bleibt erhalten.";
+        }
+        catch (Exception exception)
+        { MessageBox.Show(this, exception.Message, "Bereich entfernen", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
     private void Paste_Click(object sender, RoutedEventArgs e)
     {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        { HintText.Content = "Clips über Rechtsklick auf der Zielspur einfügen."; return; }
         if (document is null || AudioClipboard.Current is not AudioSelectionData audio) return;
         try { StopPlayback(); var point = Waveform.CursorSample; document.Insert(point, audio); RefreshAfterEdit(point + audio.Samples.Length / audio.Channels); }
         catch (Exception exception) { MessageBox.Show(this, $"Einfügen fehlgeschlagen: {exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information); }
     }
 
-    private void Undo_Click(object sender, RoutedEventArgs e) { if (document?.CanUndo == true) { StopPlayback(); document.Undo(); RefreshAfterEdit(); } }
-    private void Redo_Click(object sender, RoutedEventArgs e) { if (document?.CanRedo == true) { StopPlayback(); document.Redo(); RefreshAfterEdit(); } }
-    private void SelectAll_Click(object sender, RoutedEventArgs e) => Waveform.SelectAll();
+    private async void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        { await RestoreProjectHistoryAsync(false); return; }
+        if (document?.CanUndo == true) { StopPlayback(); document.Undo(); RefreshAfterEdit(); }
+    }
+    private async void Redo_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        { await RestoreProjectHistoryAsync(true); return; }
+        if (document?.CanRedo == true) { StopPlayback(); document.Redo(); RefreshAfterEdit(); }
+    }
+    private async Task RestoreProjectHistoryAsync(bool redo)
+    {
+        if (!ProjectIoAvailable()) return;
+        if (redo ? !projectWorkspace.CanRedo : !projectWorkspace.CanUndo)
+        { HintText.Content = redo ? "Kein Projektschritt zum Wiederholen." : "Kein Projektschritt zum Rückgängigmachen."; return; }
+        var trackId = Sequencer.ActiveTrack?.Id; var clipId = Sequencer.ActiveClip?.Id;
+        try
+        {
+            if (!await StopForProjectAsync()) return;
+            if (redo) projectWorkspace.Redo(); else projectWorkspace.Undo();
+            selectedTrack = multitrack.Tracks.FirstOrDefault(track => track.Id == trackId) ?? multitrack.Tracks.FirstOrDefault();
+            RefreshMultitrack();
+            if (selectedTrack is not null) Sequencer.SelectTrack(selectedTrack, selectedTrack.Clips.FirstOrDefault(clip => clip.Id == clipId));
+            BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+            loopPlaybackEnabled = multitrack.LoopPlaybackEnabled;
+            loopStartFrame = multitrack.LoopStartFrame; loopFrameCount = multitrack.LoopFrameCount;
+            LoopButton.IsChecked = loopPlaybackEnabled;
+            RefreshFileList(); RefreshDocumentTabs();
+            HintText.Content = redo ? "Projektschritt wiederholt." : "Projektschritt rückgängig gemacht.";
+        }
+        catch (Exception exception) { MessageBox.Show(this, exception.Message, "Projektverlauf", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+    private void SelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+        { HintText.Content = "In Mehrspur einen Clip anklicken oder einen Zeitbereich mit Umschalt+Ziehen markieren."; return; }
+        Waveform.SelectAll();
+    }
     private void PreciseSelection_Click(object sender, RoutedEventArgs e)
     {
         if (document is null) return;
@@ -2958,6 +3366,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        ConnectInteractivePreview(dialog);
         dialog.LivePreviewRequested += (livePlugin, pattern, customText, bpm) =>
         {
             if (livePlugin is null) StopPreview();
@@ -3074,6 +3483,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        ConnectInteractivePreview(dialog);
         dialog.LivePreviewRequested += (livePlugin, pattern, customText, bpm) =>
         {
             if (livePlugin is null) StopPreview();
@@ -3094,7 +3504,23 @@ public partial class MainWindow : Window
             StopPreview();
             if (dialog.RenderedAudio != null)
             {
+                if (dialog.UpdateExistingTrack && track.Clips.Count > 0)
+                {
+                    var choice = MessageBox.Show(this,
+                        "Neue Instrumentenfassung übernehmen?\n\nJa: Neue Spurversion anlegen; bisherige Spur mit allen Schnitten stumm behalten.\nNein: Bisherige Audiobearbeitung ausdrücklich verwerfen und durch eine neue Fassung ersetzen.\nAbbrechen: Bisherige Fassung unverändert lassen.",
+                        "Instrument neu rendern – Audiobearbeitung schützen", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                    if (choice == MessageBoxResult.Cancel) return;
+                    track = InstrumentAudioVersions.Apply(multitrack, track, dialog.RenderedAudio, choice == MessageBoxResult.Yes);
+                    selectedTrack = track;
+                }
+                else if (!dialog.UpdateExistingTrack && track.Clips.Count > 0)
+                {
+                    if (!dialog.InsertIntoMultitrack) return;
+                    track = multitrack.AddEmptyTrack();
+                    track.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
+                }
                 track.Instrument = descriptor;
+                track.MissingInstrument = null;
                 track.InstrumentState = dialog.ResultState;
                 track.InstrumentPattern = dialog.SelectedPattern;
                 track.InstrumentCustomNotes = dialog.SelectedCustomNotes;
@@ -3104,25 +3530,12 @@ public partial class MainWindow : Window
 
                 if (dialog.UpdateExistingTrack || track.Clips.Count == 0)
                 {
-                    track.ReplaceClipsSource(dialog.RenderedAudio);
+                    if (track.Clips.Count == 0) track.ReplaceClip(dialog.RenderedAudio, 0);
                     RefreshMultitrack();
+                    selectedTrack = track;
+                    Sequencer.SelectTrack(track);
                     multitrackDirty = true;
                     HintText.Content = $"Spur '{track.Name}' erfolgreich aktualisiert.";
-                }
-                else if (dialog.InsertIntoMultitrack)
-                {
-                    var newTrack = multitrack.AddEmptyTrack();
-                    newTrack.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
-                    newTrack.Instrument = descriptor;
-                    newTrack.InstrumentState = dialog.ResultState;
-                    newTrack.InstrumentPattern = dialog.SelectedPattern;
-                    newTrack.InstrumentCustomNotes = dialog.SelectedCustomNotes;
-                    newTrack.InstrumentBpm = dialog.CurrentBpm;
-                    multitrack.PutClipOnBeat(newTrack, dialog.RenderedAudio, 0);
-                    RefreshMultitrack();
-                    Sequencer.ZoomToFit();
-                    multitrackDirty = true;
-                    HintText.Content = $"'{descriptor.DisplayName}' als neue Spur in Multitrack View eingefügt.";
                 }
             }
         }
@@ -3134,6 +3547,25 @@ public partial class MainWindow : Window
         {
             StopPreview();
         }
+    }
+
+    private void ConnectInteractivePreview(VstPluginDialog dialog)
+    {
+        dialog.InteractivePreviewRequested += source =>
+        {
+            StopPreview();
+            if (source is null) return true;
+            try
+            {
+                StopPlayback();
+                previewPlayer = CreatePlayer();
+                previewPlayer.Init(source);
+                previewPlayer.Play();
+                HintText.Content = "VSTi spielbereit – Plugin-Tasten oder ausgewählten MIDI-Eingang verwenden.";
+                return true;
+            }
+            catch { StopPreview(); throw; }
+        };
     }
 
     private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, InstrumentPattern pattern, string? customNotes, int sampleRate, double bpm)
@@ -3371,6 +3803,7 @@ public partial class MainWindow : Window
         DurationText.Text = $"Länge: {FormatTime(document.Duration)}"; ViewRangeText.Text = $"0:00.000 – {FormatTime(document.Duration)}"; UpdateSelectionText();
         UpdateUndoRedoState();
         RefreshDocumentTabs();
+        RefreshEditingContext();
     }
 
     private bool isUpdatingWaveformScrollBar;
@@ -3472,13 +3905,13 @@ public partial class MainWindow : Window
         MessageBox.Show(this, $"WaveBench Pro {version}\nAudio-Editor und Mehrspur-Sequenzer für Windows", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
     }
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
-    private void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (isRefreshingFileList || isActivatingDocument || MultitrackPanel.Visibility == Visibility.Visible) return;
         var index = FileList.SelectedIndex;
         if (index < 0 || index >= openDocuments.Count) return;
         var selected = openDocuments[index];
-        if (!ReferenceEquals(selected, document)) ActivateDocument(selected);
+        if (!ReferenceEquals(selected, document)) await ActivateStandaloneAsync(selected);
     }
 
     private void FileList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -3492,11 +3925,17 @@ public partial class MainWindow : Window
         }
     }
 
-    private void FileListRemove_Click(object sender, RoutedEventArgs e)
+    private async void FileListRemove_Click(object sender, RoutedEventArgs e)
     {
         var index = FileList.SelectedIndex;
         if (index < 0 || index >= openDocuments.Count) return;
-        RequestCloseDocument(openDocuments[index]);
+        var source = openDocuments[index];
+        var removeProjectClips = MultitrackPanel.Visibility == Visibility.Visible;
+        if (removeProjectClips && (!ProjectIoAvailable() || !await StopForProjectAsync())) return;
+        if (RequestCloseDocument(source, removeProjectClips))
+            HintText.Content = removeProjectClips
+                ? "Datei und ihre Clips aus dem Projekt entfernt. Die Originaldatei bleibt gespeichert."
+                : "Datei geschlossen. Die Originaldatei bleibt gespeichert.";
     }
 
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -3572,10 +4011,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (key == System.Windows.Input.Key.Delete)
+        {
+            DeleteSelection(); e.Handled = true; return;
+        }
+        if (MultitrackPanel.Visibility == Visibility.Visible && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control) &&
+            (key == System.Windows.Input.Key.Z || key == System.Windows.Input.Key.Y))
+        {
+            if (key == System.Windows.Input.Key.Y || modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) Redo_Click(this, new RoutedEventArgs());
+            else Undo_Click(this, new RoutedEventArgs());
+            e.Handled = true; return;
+        }
         if (document is null) return;
 
-        if (key == System.Windows.Input.Key.Delete) DeleteSelection();
-        else if (key == System.Windows.Input.Key.A && modifiers == System.Windows.Input.ModifierKeys.Control) Waveform.SelectAll();
+        if (key == System.Windows.Input.Key.A && modifiers == System.Windows.Input.ModifierKeys.Control) Waveform.SelectAll();
         else if (key == System.Windows.Input.Key.Z && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
         {
             if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) Redo_Click(this, new RoutedEventArgs());
@@ -3598,6 +4047,14 @@ public partial class MainWindow : Window
     private static string ChannelText(int channels) => channels == 1 ? "Mono" : channels == 2 ? "Stereo" : $"{channels} Kanäle";
 
     internal MultitrackProject CurrentMultitrackProject => multitrack;
+    internal ProjectWorkspace SharedProjectWorkspace => projectWorkspace;
+    internal async Task<bool> PrepareSharedEditAsync() => ProjectIoAvailable() && await StopForProjectAsync();
+    internal void RefreshSharedEdit(IEnumerable<AudioDocument> sources)
+    {
+        foreach (var source in sources) if (!openDocuments.Contains(source)) openDocuments.Add(source);
+        selectedTrack = multitrack.Tracks.FirstOrDefault(t => t.Id == selectedTrack?.Id);
+        RefreshMultitrack(); RefreshFileList(); RefreshDocumentTabs(); RefreshEditingContext();
+    }
 
     internal void McpCreateProject(MultitrackProject project)
     {
