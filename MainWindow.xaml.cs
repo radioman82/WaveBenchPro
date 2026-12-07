@@ -1875,8 +1875,13 @@ public partial class MainWindow : Window
             try
             {
                 Directory.CreateDirectory(appSettings.WavesDirectory);
-                var target = Path.Combine(appSettings.WavesDirectory, SanitizeFileName(Path.GetFileNameWithoutExtension(document.DisplayName)) + ".wav");
+                // Generated names may contain an extension before a suffix ("loop.wav – Teil 2").
+                // GetFileNameWithoutExtension would collapse all such parts to "loop".
+                var name = StandaloneSaveNaming.WaveBaseName(document.DisplayName);
+                var target = Path.Combine(appSettings.WavesDirectory, SanitizeFileName(name) + ".wav");
+                if (File.Exists(target)) return SaveAsCurrent();
                 document.SaveAsWave(target, 24);
+                document.UpdateSourcePath(target);
                 document.MarkSaved();
                 ResolveDocumentRecovery(document);
                 RecordRecentAudio(target);

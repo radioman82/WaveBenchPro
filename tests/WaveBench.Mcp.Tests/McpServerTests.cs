@@ -74,6 +74,65 @@ namespace WaveBench.Mcp.Tests
             => response.GetProperty("result").TryGetProperty("isError", out var flag) && flag.GetBoolean();
 
         [Fact]
+        public async Task ProjectMutationsShareUndoAndRedoHistory()
+        {
+            using var server = new McpServer();
+            using var created = await ToolAsync(server, "create_project", new { name = "History" });
+            using var added = await ToolAsync(server, "add_track", new { name = "Original" });
+            using var addedPayload = Payload(added.RootElement);
+            var trackId = addedPayload.RootElement.GetProperty("track_id").GetString();
+            using var updated = await ToolAsync(server, "update_track", new { track_index = 0, name = "Edited" });
+            using var effects = await ToolAsync(server, "set_track_effects", new
+            {
+                track_id = trackId, effects = new[] { new { kind = "Limiter" } }, bypass_chain = true
+            });
+            Assert.False(IsError(effects.RootElement));
+            using var undoEffects = await ToolAsync(server, "checkpoint_project", new { action = "undo" });
+            Assert.False(IsError(undoEffects.RootElement));
+            using (var summary = await ToolAsync(server, "get_project_summary", new { }))
+            using (var payload = Payload(summary.RootElement))
+            {
+                var track = payload.RootElement.GetProperty("tracks")[0];
+                Assert.Equal("Edited", track.GetProperty("name").GetString());
+                Assert.Empty(track.GetProperty("effects").EnumerateArray());
+            }
+            using var undoUpdate = await ToolAsync(server, "checkpoint_project", new { action = "undo" });
+            using (var summary = await ToolAsync(server, "get_project_summary", new { }))
+            using (var payload = Payload(summary.RootElement))
+                Assert.Equal("Original", payload.RootElement.GetProperty("tracks")[0].GetProperty("name").GetString());
+            using var redo = await ToolAsync(server, "checkpoint_project", new { action = "redo" });
+            Assert.False(IsError(redo.RootElement));
+            using (var summary = await ToolAsync(server, "get_project_summary", new { }))
+            using (var payload = Payload(summary.RootElement))
+                Assert.Equal("Edited", payload.RootElement.GetProperty("tracks")[0].GetProperty("name").GetString());
+        }
+
+        [Fact]
+        public async Task AddedClipAndLaterTrackEditUndoSeparately()
+        {
+            using var server = new McpServer();
+            using var created = await ToolAsync(server, "create_project", new { name = "History" });
+            using var added = await ToolAsync(server, "add_track", new { name = "Original" });
+            using var addedPayload = Payload(added.RootElement);
+            var id = addedPayload.RootElement.GetProperty("track_id").GetString();
+            using var clip = await ToolAsync(server, "add_clip", new { track_id = id, audio_path = Sample("clip.wav"), start_bar = 1 });
+            Assert.False(IsError(clip.RootElement));
+            using var edit = await ToolAsync(server, "update_track", new { track_index = 0, name = "Edited" });
+            using var undoEdit = await ToolAsync(server, "checkpoint_project", new { action = "undo" });
+            using (var summary = await ToolAsync(server, "get_project_summary", new { }))
+            using (var payload = Payload(summary.RootElement))
+            {
+                var track = payload.RootElement.GetProperty("tracks")[0];
+                Assert.Equal("Original", track.GetProperty("name").GetString());
+                Assert.Equal(1, track.GetProperty("clip_count").GetInt32());
+            }
+            using var undoClip = await ToolAsync(server, "checkpoint_project", new { action = "undo" });
+            using (var summary = await ToolAsync(server, "get_project_summary", new { }))
+            using (var payload = Payload(summary.RootElement))
+                Assert.Equal(0, payload.RootElement.GetProperty("tracks")[0].GetProperty("clip_count").GetInt32());
+        }
+
+        [Fact]
         public async Task InitializeHandshakeExposesProtocolAndToolsCapability()
         {
             using var server = new McpServer();

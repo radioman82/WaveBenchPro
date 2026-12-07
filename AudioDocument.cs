@@ -548,6 +548,7 @@ public sealed class AudioDocument : IDisposable
             streamingRedoHistory.Push(streamingSegments!.ToList());
             streamingSegments = streamedRestored;
             streamingFrameCount = checked((int)streamedRestored.Sum(segment => segment.FrameCount));
+            IsModified = true;
             RefreshStreamingVisuals();
             return;
         }
@@ -559,6 +560,10 @@ public sealed class AudioDocument : IDisposable
             var restoredSamples = LoadSnapshot(restored);
             redoHistory.Push(current);
             Samples = restoredSamples;
+            waveformSamples = restoredSamples;
+            IsModified = true;
+            InvalidatePeakCache();
+            InvalidateSpectrogram();
             current = null;
         }
         catch
@@ -581,6 +586,7 @@ public sealed class AudioDocument : IDisposable
             streamingUndoHistory.Push(streamingSegments!.ToList());
             streamingSegments = streamedRestored;
             streamingFrameCount = checked((int)streamedRestored.Sum(segment => segment.FrameCount));
+            IsModified = true;
             RefreshStreamingVisuals();
             return;
         }
@@ -592,6 +598,10 @@ public sealed class AudioDocument : IDisposable
             var restoredSamples = LoadSnapshot(restored);
             undoHistory.Push(current);
             Samples = restoredSamples;
+            waveformSamples = restoredSamples;
+            IsModified = true;
+            InvalidatePeakCache();
+            InvalidateSpectrogram();
             current = null;
         }
         catch

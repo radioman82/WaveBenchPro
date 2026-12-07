@@ -24,6 +24,7 @@ namespace WaveBench.Mcp
         private readonly MainWindow? _mainWindow;
         private readonly Stream? _protocolOutputStream;
         private MultitrackProject? _currentProject;
+        private bool _hasPrivateProject;
         private readonly ProjectWorkspace _clipWorkspace = new();
         private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<(string Label, DateTime TimestampUtc, MultitrackProject Snapshot)> _checkpoints = new();
@@ -576,18 +577,18 @@ namespace WaveBench.Mcp
                 {
                     "scan_samples" => ToolScanSamples(call.Arguments),
                     "create_project" => ToolCreateProject(call.Arguments),
-                    "add_track" => ToolAddTrack(call.Arguments),
+                    "add_track" => await SharedProjectMutationAsync(() => ToolAddTrack(call.Arguments)),
                     "add_clip" => await ToolAddClip(call.Arguments),
-                    "set_track_effects" => ToolSetTrackEffects(call.Arguments),
+                    "set_track_effects" => await SharedProjectMutationAsync(() => ToolSetTrackEffects(call.Arguments)),
                     "save_project" => await ToolSaveProject(call.Arguments),
                     "render_mixdown" => await ToolRenderMixdown(call.Arguments),
                     "play_project" => ToolPlayProject(call.Arguments),
-                    "get_project_summary" => ToolGetProjectSummary(),
+                    "get_project_summary" => await ToolGetProjectSummaryAsync(),
                     "list_instruments" => ToolListInstruments(call.Arguments),
                     "get_instrument_details" => await ToolGetInstrumentDetails(call.Arguments),
                     "render_instrument_clip" => await ToolRenderInstrumentClip(call.Arguments),
                     "open_project" => await ToolOpenProject(call.Arguments),
-                    "update_track" => ToolUpdateTrack(call.Arguments),
+                    "update_track" => await SharedProjectMutationAsync(() => ToolUpdateTrack(call.Arguments)),
                     "edit_clip" => await ToolEditClipAsync(call.Arguments),
                     "checkpoint_project" => await ToolCheckpointProjectAsync(call.Arguments),
                     "analyze_audio" => ToolAnalyzeAudio(call.Arguments),
@@ -600,7 +601,7 @@ namespace WaveBench.Mcp
                     "audition_instrument_presets" => await ToolAuditionInstrumentPresets(call.Arguments),
                     "list_vst_effects" => ToolListVstEffects(call.Arguments),
                     "audition_effect" => await ToolAuditionEffect(call.Arguments),
-                    "set_master_effects" => ToolSetMasterEffects(call.Arguments),
+                    "set_master_effects" => await SharedProjectMutationAsync(() => ToolSetMasterEffects(call.Arguments)),
                     _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
                 };
 
@@ -670,9 +671,34 @@ namespace WaveBench.Mcp
             var sampleRate = args.TryGetProperty("sample_rate", out var s) ? s.GetInt32() : 44100;
 
             _currentProject = MultitrackProject.Restore(sampleRate, bpm, name);
+            _hasPrivateProject = true;
             _loadedDocuments.Clear();
 
             return McpContent($"Projekt '{name}' erstellt (BPM: {bpm}, SampleRate: {sampleRate}, ID: {_currentProject.Id})");
+        }
+
+        private async Task<object> SharedProjectMutationAsync(Func<object> mutation)
+        {
+            if (_mainWindow is null || _hasPrivateProject)
+                return mutation();
+            return await _mainWindow.Dispatcher.InvokeAsync(async () =>
+            {
+                if (!await _mainWindow.PrepareSharedEditAsync())
+                    throw new InvalidOperationException("Projekt ist für Bearbeitung noch nicht bereit.");
+                _currentProject = _mainWindow.CurrentMultitrackProject;
+                var result = mutation();
+                _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
+                return result;
+            }).Task.Unwrap();
+        }
+
+        private ProjectWorkspace MutationWorkspace()
+        {
+            EnsureProject();
+            var workspace = _mainWindow != null && !_hasPrivateProject
+                ? _mainWindow.SharedProjectWorkspace : _clipWorkspace;
+            if (!ReferenceEquals(workspace.Project, _currentProject)) workspace.SetProject(_currentProject!);
+            return workspace;
         }
 
         private object ToolAddTrack(JsonElement args)
@@ -683,10 +709,9 @@ namespace WaveBench.Mcp
             var gain = args.TryGetProperty("gain", out var g) ? g.GetDouble() : 1.0;
             var pan = args.TryGetProperty("pan", out var p) ? p.GetDouble() : 0.0;
 
-            var track = _currentProject!.AddEmptyTrack();
-            track.Name = name;
-            track.Gain = gain;
-            track.Pan = pan;
+            var workspace = MutationWorkspace();
+            workspace.ExecuteProject(new("add_track", Payload: new ProjectWorkspace.AddTrackPayload(name, gain, pan)));
+            var track = workspace.Project.Tracks[^1];
 
             return McpContent(new { track_id = track.Id.ToString(), name = track.Name });
         }
@@ -703,8 +728,8 @@ namespace WaveBench.Mcp
             var autoBpmSync = !args.TryGetProperty("auto_bpm_sync", out var abs) || abs.GetBoolean();
 
             var trackGuid = Guid.Parse(trackIdStr);
-            var track = _currentProject!.Tracks.FirstOrDefault(t => t.Id == trackGuid)
-                ?? throw new KeyNotFoundException($"Spur mit ID {trackIdStr} nicht gefunden.");
+            if (!_currentProject!.Tracks.Any(t => t.Id == trackGuid))
+                throw new KeyNotFoundException($"Spur mit ID {trackIdStr} nicht gefunden.");
 
             if (!File.Exists(audioPath)) throw new FileNotFoundException($"Audiodatei nicht gefunden: {audioPath}", audioPath);
 
@@ -714,6 +739,11 @@ namespace WaveBench.Mcp
                 _loadedDocuments[audioPath] = doc;
             }
 
+            return await SharedProjectMutationAsync(() =>
+            {
+            var workspace = MutationWorkspace();
+            var track = workspace.Project.Tracks.FirstOrDefault(t => t.Id == trackGuid)
+                ?? throw new KeyNotFoundException($"Spur mit ID {trackIdStr} nicht gefunden.");
             var fileName = Path.GetFileName(audioPath);
             var bpmMatch = System.Text.RegularExpressions.Regex.Match(fileName, @"(\d{2,3})\s*bpm", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             double? sampleBpm = bpmMatch.Success && double.TryParse(bpmMatch.Groups[1].Value, out var sVal) ? sVal : null;
@@ -730,9 +760,10 @@ namespace WaveBench.Mcp
 
             var clip = track.Clips.Last();
             clip.DurationScale = durationScale;
+            workspace.MarkDirty();
 
-            _mainWindow?.McpAddDocument(doc);
-            _mainWindow?.McpRefreshUi();
+            if (ReferenceEquals(workspace, _mainWindow?.SharedProjectWorkspace))
+                _mainWindow!.McpAddDocument(doc);
 
             double effectiveSeconds = doc.Duration.TotalSeconds * durationScale;
             double secondsPerBar = 240.0 / _currentProject.Bpm;
@@ -754,6 +785,7 @@ namespace WaveBench.Mcp
                 target_bpm = _currentProject.Bpm,
                 note = $"Clip belegt Takt {startBar} bis {endBar}. Für nahtlose Wiederholung ohne Pause den nächsten Clip bei Takt {nextSeamlessBar} ansetzen."
             });
+            });
         }
 
         private object ToolSetTrackEffects(JsonElement args)
@@ -768,9 +800,10 @@ namespace WaveBench.Mcp
                 ?? throw new KeyNotFoundException($"Spur {trackIdStr} nicht gefunden.");
 
             var slots = ParseEffectSlots(effectsJson);
-            if (args.TryGetProperty("bypass_chain", out var bc) && bc.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                track.EffectsBypassed = bc.GetBoolean();
-            track.SetEffects(slots);
+            bool? bypass = args.TryGetProperty("bypass_chain", out var bc) && bc.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? bc.GetBoolean() : null;
+            MutationWorkspace().ExecuteProject(new("set_track_effects", track.Id,
+                Payload: new ProjectWorkspace.SetTrackEffectsPayload(slots, bypass)));
 
             return McpContent(new { track_id = track.Id.ToString(), effect_count = slots.Count, bypass_chain = track.EffectsBypassed });
         }
@@ -778,13 +811,12 @@ namespace WaveBench.Mcp
         private object ToolSetMasterEffects(JsonElement args)
         {
             EnsureProject();
-            if (args.TryGetProperty("effects", out var effectsJson) && effectsJson.ValueKind == JsonValueKind.Array)
-            {
-                var slots = ParseEffectSlots(effectsJson);
-                _currentProject!.SetMasterEffects(slots);
-            }
-            if (args.TryGetProperty("bypass_chain", out var bc) && bc.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                _currentProject!.MasterEffectsBypassed = bc.GetBoolean();
+            var slots = args.TryGetProperty("effects", out var effectsJson) && effectsJson.ValueKind == JsonValueKind.Array
+                ? ParseEffectSlots(effectsJson) : _currentProject!.MasterEffects.ToList();
+            var bypass = args.TryGetProperty("bypass_chain", out var bc) && bc.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? bc.GetBoolean() : _currentProject!.MasterEffectsBypassed;
+            MutationWorkspace().ExecuteProject(new("set_master_effects",
+                Payload: new ProjectWorkspace.SetMasterEffectsPayload(slots, bypass)));
 
             return McpContent(new
             {
@@ -842,8 +874,20 @@ namespace WaveBench.Mcp
             var path = args.GetProperty("file_path").GetString() ?? throw new ArgumentException("file_path fehlt");
             var portable = args.TryGetProperty("portable", out var p) && p.GetBoolean();
 
-            await ProjectStorage.SaveAsync(path, _currentProject!,
-                portable ? ProjectSaveMode.Portable : ProjectSaveMode.Reference, CancellationToken.None);
+            var mode = portable ? ProjectSaveMode.Portable : ProjectSaveMode.Reference;
+            if (_mainWindow != null && !_hasPrivateProject)
+            {
+                await _mainWindow.Dispatcher.InvokeAsync(async () =>
+                {
+                    if (!await _mainWindow.PrepareSharedEditAsync())
+                        throw new InvalidOperationException("Projekt ist für Speichern noch nicht bereit.");
+                    await _mainWindow.SharedProjectWorkspace.SaveAsync(path, mode, CancellationToken.None);
+                    _currentProject = _mainWindow.CurrentMultitrackProject;
+                    _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
+                }).Task.Unwrap();
+            }
+            else
+                await MutationWorkspace().SaveAsync(path, mode, CancellationToken.None);
 
             return McpContent(new { file_path = Path.GetFullPath(path), portable = portable });
         }
@@ -897,6 +941,16 @@ namespace WaveBench.Mcp
                 return McpContent($"Playback '{action}' ausgefuehrt.");
             }
             return McpContent("Playback nur im GUI-Vordergrund-Modus verfuegbar.");
+        }
+
+        private async Task<object> ToolGetProjectSummaryAsync()
+        {
+            if (_mainWindow is null || _hasPrivateProject) return ToolGetProjectSummary();
+            return await _mainWindow.Dispatcher.InvokeAsync(() =>
+            {
+                _currentProject = _mainWindow.CurrentMultitrackProject;
+                return ToolGetProjectSummary();
+            });
         }
 
         private object ToolGetProjectSummary()
@@ -1248,6 +1302,7 @@ namespace WaveBench.Mcp
                 else _loadedDocuments[Guid.NewGuid().ToString("N")] = doc;
             }
             _currentProject = loaded.Project;
+            _hasPrivateProject = true;
             _checkpoints.Clear();
 
             return McpContent(new
@@ -1268,14 +1323,15 @@ namespace WaveBench.Mcp
             if (idx < 0 || idx >= _currentProject!.Tracks.Count)
                 throw new ArgumentOutOfRangeException(nameof(idx), "track_index ausserhalb des Bereichs");
 
-            PushCheckpoint($"update_track[{idx}]");
             var track = _currentProject.Tracks[idx];
-            if (args.TryGetProperty("name", out var n) && n.GetString() is { } name) track.Name = name;
-            if (args.TryGetProperty("gain_db", out var gdb)) track.Gain = Math.Clamp(Math.Pow(10.0, gdb.GetDouble() / 20.0), 0.0, 4.0);
-            else if (args.TryGetProperty("gain", out var g)) track.Gain = Math.Clamp(g.GetDouble(), 0.0, 4.0);
-            if (args.TryGetProperty("pan", out var p)) track.Pan = Math.Clamp(p.GetDouble(), -1.0, 1.0);
-            if (args.TryGetProperty("muted", out var m)) track.Muted = m.GetBoolean();
-            if (args.TryGetProperty("solo", out var s)) track.Solo = s.GetBoolean();
+            var name = args.TryGetProperty("name", out var n) ? n.GetString() : null;
+            double? gain = args.TryGetProperty("gain_db", out var gdb) ? Math.Clamp(Math.Pow(10.0, gdb.GetDouble() / 20.0), 0.0, 4.0)
+                : args.TryGetProperty("gain", out var g) ? Math.Clamp(g.GetDouble(), 0.0, 4.0) : null;
+            double? pan = args.TryGetProperty("pan", out var p) ? Math.Clamp(p.GetDouble(), -1.0, 1.0) : null;
+            bool? muted = args.TryGetProperty("muted", out var m) ? m.GetBoolean() : null;
+            bool? solo = args.TryGetProperty("solo", out var s) ? s.GetBoolean() : null;
+            MutationWorkspace().ExecuteProject(new("set_track_props", track.Id,
+                Payload: new ProjectWorkspace.SetTrackPropsPayload(name, gain, pan, muted, solo)));
 
             return McpContent(new
             {
@@ -1291,7 +1347,8 @@ namespace WaveBench.Mcp
 
         private async Task<object> ToolEditClipAsync(JsonElement args)
         {
-            if (_mainWindow is null) return ToolEditClip(args);
+            if (_mainWindow is null || _hasPrivateProject)
+                return ToolEditClip(args);
             return await _mainWindow.Dispatcher.InvokeAsync(async () =>
             {
                 if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Projekt ist für Bearbeitung noch nicht bereit.");
@@ -1344,7 +1401,7 @@ namespace WaveBench.Mcp
                 "duplicate" when args.TryGetProperty("start_frame", out _) || args.TryGetProperty("start_bar", out _) => Position("start_frame", "start_bar"),
                 _ => null
             };
-            var workspace = _mainWindow?.SharedProjectWorkspace ?? _clipWorkspace;
+            var workspace = MutationWorkspace();
             if (!ReferenceEquals(workspace.Project, _currentProject)) workspace.SetProject(_currentProject);
             var before = _currentProject.Snapshot();
             var result = workspace.Execute(new(action, track.Id, clip.Id, targetFrame, Number("duration_scale"), replacement,
@@ -1352,7 +1409,7 @@ namespace WaveBench.Mcp
                 args.TryGetProperty("source_offset_frames", out var sourceOffset) ? sourceOffset.GetInt64() : null,
                 args.TryGetProperty("source_length_frames", out var sourceLength) ? sourceLength.GetInt64() : null));
             _checkpoints.Add(($"edit_clip[{trackIdx}:{clipIdx}:{action}]", DateTime.UtcNow, before));
-            if (_mainWindow is null)
+            if (!ReferenceEquals(workspace, _mainWindow?.SharedProjectWorkspace))
                 foreach (var document in result.Documents) _loadedDocuments[Guid.NewGuid().ToString("N")] = document;
             else
             {
@@ -1367,7 +1424,8 @@ namespace WaveBench.Mcp
 
         private async Task<object> ToolCheckpointProjectAsync(JsonElement args)
         {
-            if (_mainWindow is null) return ToolCheckpointProject(args);
+            if (_mainWindow is null || _hasPrivateProject)
+                return ToolCheckpointProject(args);
             return await _mainWindow.Dispatcher.InvokeAsync(async () =>
             {
                 if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Projekt ist für Undo noch nicht bereit.");
@@ -1381,7 +1439,7 @@ namespace WaveBench.Mcp
         private object ToolCheckpointProject(JsonElement args)
         {
             EnsureProject();
-            var workspace = _mainWindow?.SharedProjectWorkspace ?? _clipWorkspace;
+            var workspace = MutationWorkspace();
             var action = args.GetProperty("action").GetString()?.ToLowerInvariant() ?? "list";
             switch (action)
             {
@@ -1807,7 +1865,7 @@ namespace WaveBench.Mcp
 
         private void EnsureProject()
         {
-            if (_currentProject == null && _mainWindow != null)
+            if (!_hasPrivateProject && _mainWindow != null)
             {
                 _currentProject = _mainWindow.CurrentMultitrackProject;
             }

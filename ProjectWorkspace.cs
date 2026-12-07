@@ -131,7 +131,7 @@ internal sealed class ProjectWorkspace : IDisposable
 
     // --- Payload types ---
     internal sealed record AddTrackPayload(string? Name = null, double? Gain = null, double? Pan = null);
-    internal sealed record SetTrackEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects);
+    internal sealed record SetTrackEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool? Bypassed = null);
     internal sealed record SetMasterEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool Bypassed);
     internal sealed record SetBpmPayload(double Bpm);
     internal sealed record SetTrackPropsPayload(string? Name = null, double? Gain = null, double? Pan = null, bool? Muted = null, bool? Solo = null, bool? EffectsBypassed = null);
@@ -156,7 +156,11 @@ internal sealed class ProjectWorkspace : IDisposable
     private void SetTrackEffects(Guid trackId, SetTrackEffectsPayload? p)
     {
         var track = Project.Tracks.FirstOrDefault(t => t.Id == trackId);
-        if (track != null && p?.Effects != null) track.SetEffects(p.Effects);
+        if (track != null && p?.Effects != null)
+        {
+            track.SetEffects(p.Effects);
+            if (p.Bypassed.HasValue) track.EffectsBypassed = p.Bypassed.Value;
+        }
     }
 
     private void SetMasterEffects(SetMasterEffectsPayload? p)
