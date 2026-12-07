@@ -64,7 +64,9 @@
         </Style>
 
     <Style TargetType="MenuItem">
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Foreground" Value="#FFFFFFFF"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="1"/>
@@ -87,6 +89,7 @@
                 <Border x:Name="IconColumn" Grid.Column="0" Width="28">
                   <Grid>
                     <TextBlock x:Name="CheckMark" Text="✓" FontSize="14" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <TextBlock x:Name="DisabledMark" Text="–" Foreground="#FF7D8997" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                     <ContentPresenter x:Name="IconContent" ContentSource="Icon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Grid>
                 </Border>
@@ -119,14 +122,19 @@
                 <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Line}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDark}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentLight}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="#FF6B7785"/>
+                <Setter Property="Foreground" Value="#FF778391"/>
+                <Setter Property="FontWeight" Value="Normal"/>
+                <Setter Property="FontStyle" Value="Italic"/>
+                <Setter TargetName="DisabledMark" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="CheckMark" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="IconContent" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="GestureText" Property="Foreground" Value="#FF58636D"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -437,9 +445,10 @@
       </Border>
       <Border x:Name="EditorPanel" Grid.Column="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource WaveSurface}" ClipToBounds="True" AllowDrop="True" DragOver="EditorPanel_DragOver" Drop="EditorPanel_Drop">
         <DockPanel LastChildFill="True">
+          <TextBlock x:Name="EditingContextText" DockPanel.Dock="Top" Padding="8,4" Foreground="{StaticResource AccentLight}" TextTrimming="CharacterEllipsis" Text="Eigenständige Datei · keine Datei geöffnet"/>
           <Border x:Name="ClipEditBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{StaticResource AccentDark}" Padding="8,5">
             <WrapPanel>
-              <TextBlock x:Name="ClipEditLabel" VerticalAlignment="Center" Margin="0,0,12,0" Text="Nur ausgewählten Clip bearbeiten"/>
+              <TextBlock x:Name="ClipEditLabel" VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="650" TextTrimming="CharacterEllipsis" Text="Nur ausgewählten Clip bearbeiten"/>
               <Button Style="{StaticResource ClassicButton}" Content="Übernehmen und zurück" Click="ApplyClipEdit_Click"/>
               <Button Style="{StaticResource ClassicButton}" Content="Verwerfen und zurück" Click="DiscardClipEdit_Click"/>
               <Button Style="{StaticResource ClassicButton}" Content="Weiterbearbeiten" Click="ContinueClipEdit_Click"/>
@@ -474,6 +483,7 @@
       </Border>
       <Border x:Name="MultitrackPanel" Grid.Column="2" Visibility="Collapsed" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource WaveSurface}" ClipToBounds="True">
         <DockPanel>
+          <TextBlock x:Name="ProjectContextText" DockPanel.Dock="Top" Padding="8,4" Foreground="{StaticResource AccentLight}" TextTrimming="CharacterEllipsis" Text="Projekt · keine Spur ausgewählt"/>
           <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="8,5">
             <WrapPanel><TextBlock Foreground="{StaticResource Muted}" VerticalAlignment="Center" Text="TEMPO" Margin="4,0,4,0"/><TextBox x:Name="BpmText" Width="55" Margin="5,0" Text="120" LostFocus="Bpm_LostFocus" KeyDown="Bpm_KeyDown" ToolTip="BPM eingeben und mit Enter sofort übernehmen"/><TextBlock Foreground="{StaticResource Muted}" VerticalAlignment="Center" Text="BPM · 4/4" Margin="4,0,18,0"/><Button Style="{StaticResource ClassicButton}" Content="Mixdown" Margin="6,0,0,0" Click="Mixdown_Click"/><Button Style="{StaticResource ClassicButton}" Content="Mixdown als WAV" Margin="6,0,0,0" Click="StreamingMixdown_Click"/><TextBlock x:Name="MultitrackInfo" Margin="18,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/></WrapPanel>
           </Border>

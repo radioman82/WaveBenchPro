@@ -13,8 +13,8 @@ transition and sequencer actions. It prepares the dry clip once, including
 clip-local gain/fades/stretch, then creates new audio documents. Track/master
 inserts are excluded from that preparation, preventing double processing.
 These operations currently require at most 128 MiB raw/rendered clip audio and
-are not a replacement for a future block-based nondestructive trim model.
-Project-wide clip undo is not implemented. See [Clip workflow](ClipWorkflow.md).
+remain distinct from non-destructive edge trim: format 5 stores source windows, read by AudioSliceSource in both playback and block export.
+ProjectWorkspace and ProjectHistory provide session-local clip undo/redo. See [Clip workflow](ClipWorkflow.md).
 
 MultitrackProject holds tracks/clips. BlockMixdownRenderer sums sequential blocks using an active-clip interval index. Resampling and WSOLA retain sequential state. VST tracks are prepared as private, length-limited float WAVs with insert order preserved.
 
@@ -63,3 +63,11 @@ Deterministic compiler paths are enabled. This is a repeatable procedure, not a 
 Tests include simulated failures. Benchmarks are separate; playback/device-check modes really use audio hardware. Short success does not establish long-session reliability.
 
 RF64 and out-of-process native plugin isolation are not included.
+
+## P0-01 workflow services
+
+AudioWorkingCopy writes isolated float WAVs in blocks; ClipEditSession validates the original target/version, applies one placement and restores the captured project view. Shared project sources opened in standalone EditView first receive an independent copy. DocumentRecovery and ClipEditSession.RecoverySnapshot preserve working edits in portable generations. Conflict copies are recovered separately, never forced over a changed target.
+
+ClipOperations supplies shared clip validation/mutation semantics to the sequencer and MCP edit_clip; ProjectWorkspace owns their history. ProjectStorage is the common atomic persistence path. InstrumentAudioVersions explicitly preserves the previous track as a muted version or replaces its audio only after confirmation; missing instrument descriptors remain serializable.
+
+Legacy MCP project/track/effect mutations still require migration to the complete transaction contract. No automatic learning/training, replacement DAW interface or MIDI-live expansion is part of this package.

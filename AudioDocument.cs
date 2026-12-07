@@ -1095,6 +1095,12 @@ public sealed class AudioDocument : IDisposable
 
     /// <summary>Markiert das Dokument nach einem erfolgreichen Speichervorgang als sauber.</summary>
     public void MarkSaved() => IsModified = false;
+    internal void DetachFileIdentity(string name)
+    {
+        SourcePath = string.Empty;
+        DisplayName = name;
+        MarkModified(); // Saving an independent copy must ask for a destination.
+    }
 
     private void SaveUndo()
     {

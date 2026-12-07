@@ -192,3 +192,12 @@ Known limits: no saved projects, RF64, ASIO, Exclusive or isolated plugins. Chan
 ## Earlier snapshots
 
 See [GitHub release notes](https://github.com/radioman82/WaveBenchPro/releases). These are development snapshots.
+
+## Unreleased · P0-01 · 2026-12-07
+
+- Isolated EditView copy-on-write for shared project audio, preserved return view and explicit apply/discard.
+- Non-destructive source windows (project format 5), direct clip trim/crossfade and common GUI/MCP clip operations with undo/redo.
+- Standalone/open-copy portable recovery; conflicts keep both versions.
+- Missing instrument identity persists; rerender explicitly chooses a new version or discards old audio edits.
+- Stronger menu states and persistent file/project/track/clip context; MCP headless by default.
+- See docs/P001-Ergebnis.md for automated evidence and outstanding visual/hearing acceptance.

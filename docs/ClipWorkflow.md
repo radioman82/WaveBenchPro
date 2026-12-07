@@ -1,4 +1,4 @@
-# Clip workflow — unreleased source changes, 2026-12-06
+# Clip workflow — unreleased source changes, 2026-12-07
 
 These changes are for the development branch and local test builds. They do
 not replace the existing release ZIP or imply A01–A19 completion. UI labels
@@ -6,8 +6,7 @@ remain German. Older screenshots may show different control positions.
 
 Current outstanding requirements and the complete practical acceptance plan:
 [To-do and test acceptance](TODO-und-Testabnahme.md). The user confirmed rendered
-VSTi splitting works. Menu enabled/disabled states remain hard to distinguish;
-stronger contrast is pending U01, not a further splitting-engine failure.
+VSTi splitting works. Menus now use bright bold enabled entries, gray italic disabled entries with a dash, and a distinct hover border. Actual multi-DPI acceptance remains pending.
 
 ## Standalone EditView: no automatic project transfer
 
@@ -25,8 +24,7 @@ edits do not switch views.
 In multitrack, splitting prepares the current dry clip sound, including clip gain, fades and
 stretch, into new media versions. Their own gain/fade controls therefore start
 at their neutral values. Track/master inserts remain on the track/master and
-are not baked twice. Original files are not changed. This is not a full
-reversible source-offset/trim model.
+are not baked twice. Original files are not changed. Splitting still creates rendered dry media versions. Separate non-destructive edge trimming now stores source windows and can reveal the hidden source again.
 
 ## Multitrack → isolated EditView → multitrack
 
@@ -43,14 +41,13 @@ audio effects and use document undo/redo while editing the copy.
   blocked until this session is resolved. Saving or closing the project offers
   Apply/Discard/Continue; unresolved edits cannot silently be omitted.
 - If the original placement changed meanwhile, Apply rejects the conflict and
-  keeps the editing copy open. Instrument/MIDI clips must first be rendered.
+  keeps the editing copy open. Rendered audio placements on instrument tracks can also open isolated copies; the track retains its instrument, preset and MIDI.
 
 The plain EditView switch opens the current standalone document; it does not
 silently pick the first source of the selected track. This protection applies
-to the explicit clip-double-click session; editing a standalone shared source
-document is still source editing. Source files are not overwritten by Apply.
+to the explicit clip-double-click session. Opening a project source as a standalone document first creates an independent copy. Source files are not overwritten by Apply.
 Private float-WAV copies are written in blocks and have the WAV size limit;
-this is not the final source-offset/trim architecture.
+non-destructive clip source windows are supported independently of these copies.
 
 ## Moving, clipboard and context menu
 
@@ -145,9 +142,9 @@ live master-VST path and real-plugin parity remain open.
 
 ## Format and limits
 
-See [Project format](ProjectFormat.md): format 4 persists clip name, `#RRGGBB`
-color, confirmed source/target BPM and tempo-follow state. Formats 2/3 are read
-and upgraded on save. Older applications reject format 4, so keep a separate
+See [Project format](ProjectFormat.md): format 5 persists clip name, `#RRGGBB`
+color, confirmed source/target BPM and tempo-follow state. Formats 2/3/4 are read
+and upgraded on save. Older applications reject format 5, so keep a separate
 copy when testing with earlier builds.
 
 Split/range preparation currently accepts at most 128 MiB of raw source audio
@@ -180,3 +177,13 @@ input project was not overwritten. Visual workflow,
 real-plugin listening, recovery crash tests and audio-device acceptance were
 not performed in these tests. The user confirmed cursor/audio/meter alignment
 in their local setup; that is not a guarantee for every interface or workload.
+
+## P0-01 additions (2026-12-07)
+
+Right-click a clip for **In EditView bearbeiten**, **Clipränder trimmen (nichtdestruktiv)** and **Mit folgendem Clip überblenden**. Trim takes source start/end sample indexes; it does not change tempo or delete hidden source audio. Crossfade explicitly moves the next clip to overlap and sets editable linear fades. Alt remains the optional movement snap modifier.
+
+Standalone documents and open clip copies receive portable recovery generations. A conflicting open copy is recovered separately alongside the current project rather than overwriting a changed placement. Explicit save/close resolves standalone recovery. Return restores project selection, cursor, viewport and zoom.
+
+Re-rendering an instrument track asks for a new muted-old-track version or explicit replacement of the previous audio edits. Missing plugin identity, preset and MIDI survive repeated saves.
+
+GUI clip operations and MCP edit_clip use ClipOperations and project history. MCP defaults to headless; --show-ui is explicit. Legacy project/track MCP operations are not yet all migrated to this clip-operation contract. See [P0-01 report](P001-Ergebnis.md) for verified scope and remaining acceptance.

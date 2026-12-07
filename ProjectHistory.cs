@@ -48,11 +48,11 @@ internal sealed class ProjectHistory
         Tracks = project.Tracks.Select(track => new
         {
             track.Id, track.Name, track.Gain, track.Pan, track.Muted, track.Solo, track.EffectsBypassed,
-            track.Instrument, track.InstrumentState, track.InstrumentPattern, track.InstrumentCustomNotes, track.InstrumentBpm,
+            track.Instrument, track.MissingInstrument, track.InstrumentState, track.InstrumentPattern, track.InstrumentCustomNotes, track.InstrumentBpm,
             Effects = track.Effects,
             Clips = track.Clips.Select(clip => new
             {
-                clip.Id, Source = project.SourceId(clip.Source), clip.StartFrame, clip.DurationScale,
+                clip.Id, Source = project.SourceId(clip.Source), clip.StartFrame, clip.DurationScale, clip.SourceOffsetFrames, clip.SourceLengthFrames,
                 clip.Name, clip.ColorHex, clip.GainDb, clip.FadeInMs, clip.FadeOutMs,
                 clip.SourceBpm, clip.TargetBpm, clip.FollowProjectTempo
             })

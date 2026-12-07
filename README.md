@@ -222,3 +222,7 @@ Build details: [Architecture](docs/Architecture.md#build-and-packaging) · Proje
 Report reproducible issues via [GitHub Issues](https://github.com/radioman82/WaveBenchPro/issues) (include version, Windows/audio device, steps, and a synthetic example if possible; omit private paths/recordings).
 
 WaveBench Pro's own source code is licensed under the [MIT License](LICENSE). Third-party components retain their respective licenses; see [License Status](docs/LicenseStatus.md) and [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md).
+
+### P0-01 development update · 2026-12-07
+
+Independent EditView copies, clip source-window trim, explicit crossfades, protected VSTi audio versions and shared GUI/MCP clip operations are available on the development branch. [Verified scope and remaining tests](docs/P001-Ergebnis.md). Internal test build; no new public release.

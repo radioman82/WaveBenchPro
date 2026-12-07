@@ -52,7 +52,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                 ? track.EndFrame
                 : track.Clips.Max(clip =>
                 {
-                    var converted = clip.Source.SampleRate == SampleRate ? clip.Source.FrameCount : checked((long)Math.Round((double)clip.Source.FrameCount * SampleRate / clip.Source.SampleRate));
+                    var converted = clip.Source.SampleRate == SampleRate ? clip.SourceFrameCount : checked((long)Math.Round((double)clip.SourceFrameCount * SampleRate / clip.Source.SampleRate));
                     var stretched = Math.Abs(clip.DurationScale - 1) < .00001 ? converted : checked((long)Math.Max(1, Math.Round(converted * clip.DurationScale)));
                     return checked(clip.StartFrame + stretched);
                 }));
@@ -67,7 +67,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                 {
                     if (clip.StartFrame < 0 || !double.IsFinite(clip.DurationScale) || clip.DurationScale <= 0 || clip.Source.Channels is < 1 or > 2)
                         throw new NotSupportedException("Blockweiser Mixdown benötigt Mono/Stereo und eine gültige Clipdauer.");
-                    var raw = clip.Source.OpenBlockSource();
+                    var raw = clip.OpenClipSource();
                     IAudioSource source = raw;
                     try
                     {

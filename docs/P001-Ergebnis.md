@@ -1,0 +1,63 @@
+# WaveBench Pro – P0-01 Ergebnis und Abnahme
+
+Stand: 07.12.2026. Interner Entwicklungsstand; keine öffentliche Freigabe.
+
+## Ergebnis und Grenzen
+
+Der eigenständige Datei-Editor und die isolierte Clipbearbeitung sind klar getrennt. Gemeinsam verwendete Projektquellen werden für die eigenständige EditView kopiert. Ein Clip öffnet per Doppelklick oder Kontextmenü eine private Arbeitskopie. Übernehmen ersetzt nur diese Platzierung als rückgängig machbaren Projektschritt; Verwerfen und unveränderte Sitzungen verändern keine Projektmedien. Konflikte werden abgelehnt und die Arbeitskopie bleibt erhalten.
+
+Neue nichtdestruktive Quellfenster ermöglichen Trim an beiden Clipkanten, auch im vorbereiteten Playback und blockweisen Export. Trim und Zeitdehnen sind getrennt. Direkte lineare Crossfades positionieren ausdrücklich den Folgeclip und erhalten bearbeitbare Fades. Das Projektformat ist jetzt 5; Formate 2–4 werden gelesen. Ältere EXEs können Format 5 nicht öffnen.
+
+Projekt-/Spur-/Clipkontext und Änderungen sind sichtbar. In der realen EXE wurde außerdem der einfache EditView-Wechsel von einer Projektquelle geprüft: er erzeugt die ausdrücklich beschriftete unabhängige Kopie. Aktive Menüpunkte sind hell und kräftig, deaktivierte grau/kursiv mit zusätzlichem Strich; Hover hat einen Rahmen. Bei der echten UI-Prüfung wurde ein Fehler mit `ItemContainerStyle` auf Separatoren gefunden: Er verhinderte das Clipmenü. Die Gestaltung wird jetzt typbezogen über Ressourcen angewendet; ein Regressionstest sichert das ab.
+
+Instrumenten-Audiokopien sind bearbeitbar, ohne MIDI/Preset/Plugin-Identität zu verändern. Erneutes Rendern bietet ausdrücklich eine neue Spurversion mit stummer bisheriger Fassung oder das Verwerfen der bisherigen Audiobearbeitung an. Fehlende Instrumente behalten ihre Identität und ihren State beim erneuten Speichern.
+
+`ClipOperations` und `ProjectWorkspace` vereinheitlichen GUI/MCP-Clipvalidierung, Mutation und Undo/Redo. Ergebnisse enthalten Ziel-IDs, Medienversionen, Scope und Status. Speicherung und Rendering verwenden die bestehenden gemeinsamen Produktionspfade. **Die älteren MCP-Projekt-/Spur-/Effektbefehle sind noch nicht vollständig in diesen Transaktionsvertrag migriert (P001-E1).** Deshalb ist P0-01 insgesamt noch nicht vollständig abgeschlossen. Kein automatisches Training und keine Erweiterung der zurückgestellten MIDI-Livefunktion.
+
+Standalone-Dateien und offene Clipkopien erhalten portable Recovery-Generationen. Wenn das ursprüngliche Clipziel zwischenzeitlich geändert wurde, werden Projekt und Arbeitskopie getrennt gesichert. Explizites Speichern/Schließen löst die zugehörigen Standalone-Generationen auf. Temporäre Arbeitskopien werden beim Projektspeichern als dauerhafte Assets übernommen. MCP lehnt außerdem eine ungültige angegebene Clip-ID ab, statt versehentlich den ersten Clip zu bearbeiten.
+
+## Automatisierte Nachweise
+
+- **446 Editor-Tests bestanden**, ohne übersprungene Tests, Release-Konfiguration am 07.12.2026.
+- **17 MCP-Tests bestanden**, Release-Konfiguration am 07.12.2026.
+- Zusätzlich vorhandenen Instrumenten-Abnahmetest gegen das reale `Acceptance_01_Pure_VSTi.wbproj` ausgeführt: bestanden. Produktions-Schnittbefehl auf den Instrumentenspuren, Klangvergleich bis 1e-6 pro Float-Sample, Undo/Redo und Save/Reload samt Instrument/MIDI/Preset; Eingangsmanifest bleibt unverändert. Kein hörbarer Plugin-Neurender-Test.
+- Neue Tests: Trim beider Kanten, Wiederherstellen verdeckter Quelle, Playback-/Blockexportgleichheit, Duplikatposition nach Trim, Undo/Redo, Crop-Session und No-op nach Undo, Crossfade-Paar und dritte unveränderte Platzierung, Missing-Plugin-Roundtrip, geschützte Instrumentenfassungen, Standalone-/Clip-Recovery samt Konfliktfall, GUI/MCP-äquivalente Zustände und Fehler, Undo nach Redo sowie Menügestaltung mit Separatoren.
+- Tatsächlicher veröffentlichter MCP-Prozess: Initialize und Tools/List mit 27 Tools, EOF beendet mit Exitcode 0. Kein zusätzliches Editorfenster beobachtet. Standard ist headless; `--show-ui` ist ausdrücklich.
+- Bekannte bestehende Analyzerwarnung `xUnit1031` in `TrackEffectsTests.cs`; kein fehlgeschlagener Test.
+
+## I01–I08: erwartetes und tatsächliches Ergebnis
+
+Alle Nachweise beziehen sich auf den Entwicklungscommit und die unten aufgeführten EXE-Hashes. Automatische Prüfungen ersetzen keine menschliche Hörabnahme. Undo ist sitzungsbezogen und wird nicht über Neustarts gespeichert.
+
+| Test | Erwartet | Tatsächlicher Nachweis am 07.12.2026 | Status / verbleibend |
+|---|---|---|---|
+| I01 | WAV eigenständig bearbeiten, Undo/Redo, Save/Close/Open und Recovery | Reale EXE: synthetische Stereo-WAV 48 kHz mit 288.000 Frames geöffnet; 48.160 Frames entfernt; Undo/Redo; 24-Bit-WAV mit 239.840 Frames gespeichert und nach Schließen wieder geöffnet (4,996 s). Original bleibt 288.000 Frames. Recovery automatisch im Produktionspfad geprüft. | Funktional geprüft; echter UI-Absturz/Recovery-Dialog noch offen. |
+| I02 | Nur eine von mehreren Platzierungen ändern; zweite und Original unverändert; No-op/Discard/Fehler | Produktions-Tests für isolierte Arbeitskopien, Teilfenster, Version/Konflikt, gemeinsames Quellmedium und atomare Persistenz bestehen. Reale EXE: private Kopie auf 3,994 s gekürzt, nur Platzierung übernommen, Projekt-Undo stellt die 4,996-s-Fassung wieder her. Zusätzlich per Kontextmenü geöffnete 1,219-s-Clipkopie um 10.795 Frames auf 0,974 s gekürzt und Verwerfen betätigt: die Projektplatzierung behält 1,219 s. | Automatisch geprüft; komplette Mehrfachplatzierungs-Bedienmatrix noch offen. |
+| I03 | Rückkehr mit Kontext, Position, Auswahl/Viewport, Parametern; Save/Reload | Session erfasst Projekt/Spur/Clip, Quellfenster, Cursor, Auswahl, Zoom/Scroll und Loop. UI-Doppelklick/Edit/Apply/Return/Undo sowie Projekt speichern/schließen/erneut öffnen bedient. Zustands-/Persistenztests bestehen. | Teilweise praktisch geprüft; sämtliche Parameter und Viewportkombinationen nicht visuell vollständig abgenommen. |
+| I04 | Direkte Cliparbeiten, kein Ansichtswechsel; Snap und Sprachpausen | Reale EXE: Drag&Drop erzeugt Spur, Clipauswahl/Cursor und Trennen über Spurkontextmenü erzeugen zwei Platzierungen ohne EditView-Wechsel. Trim/Crossfade/Move/Gain/Fades, Source-Windows und Undo automatisch geprüft. | Das volle Clip-Kontextmenü samt Trim/Crossfade und deaktivierten Befehlen wurde nach Korrektur sichtbar geöffnet, ebenso der EditView-Menübefehl. Volle Mausbedienung mit 150/500/2000-ms-Sprachpausen und allen Snapfällen noch offen. |
+| I05 | Reales VSTi teilen/verschieben, Audiokopie, geschütztes Neurendern, Missing Plugin | Reales Projekt durch Schnitt-/Klang-/Undo-/Persistenztest bestanden. Neue-Version/Verwerfen-Modell und Missing-Plugin-Identität/Preset/MIDI mehrfach automatisch geprüft. | Tatsächlicher Plugin-Neurender- und Hörablauf nach Audio-Edit noch offen. |
+| I06 | GUI/MCP dieselben Ergebnisse, Fehler, Undo/Persistenz; kein Fensterstart | Äquivalenztest für Trim/Move/Split/Undo/Redo/Save/Reload mit echtem JSON-RPC bestanden. Prozessstart/EOF geprüft. Clip-MCP am GUI-Workspace angebunden. | Clipvertrag geprüft; ältere Projekt-/Spur-/FX-MCP-Befehle als P001-E1 offen. |
+| I07 | Dunkles Theme und 100/125/150/200 % | Kontext und hell/fett gegenüber grau/kursiv im tatsächlichen Fenster geprüft; Menüfehler mit Separatoren gefunden und behoben. | Das finale Clipmenü zeigte aktive helle/fette und deaktivierte graue/kursive Einträge mit Zusatzstrich korrekt. Native Skalierungsstufen wurden nicht umgestellt; vollständige Vier-DPI-Matrix offen. |
+| I08 | Konflikt/Speicherfehler/fehlende Quellen/Recovery ohne Medienverlust | Bestehende atomare Speicher-/Relink-/Abbruchtests und neue Konflikt-/portable Recoverytests bestehen; Originalschutz und Generationenauflösung geprüft. | Echter UI-Absturz mit anschließendem Recovery-Ablauf noch offen. |
+
+Eigene WPF-Dialoge werden vom Computer-Use-Werkzeug als untergeordnetes Fenster dargestellt, aber nicht als eigenes Eingabeziel angeboten. Texteingaben richteten sich beim Versuch an das Hauptfenster; der Test wurde abgebrochen, ohne falsche Werte als Erfolg zu melden. Native Datei-Öffnen-/Speichern-Dialoge konnten bedient werden. Die fehlenden Dialogeingaben sind **P001-G1**, kein bestandener UI-Test.
+
+## Build und lokale Belege
+
+- Ziel: `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\WaveBenchPro.exe` samt vorhandenen Begleitdateien.
+- Vollprofil, self-contained win-x64, `BetaProfile=false`, `PublishReadyToRun=false`; .NET SDK 9.0.321 aus `.tooling/dotnet`.
+- Endgültiger EXE-SHA-256: `8663904395b7d4c9c8bf6c33f90fb8b26a7e5612ff290dda9926c85afdf125e2` (Publish und Desktopkopie müssen übereinstimmen).
+- Frühere tatsächliche UI-Phasen (vor der letzten MCP-ID-Validierung): `8f4a1242981589f216c0ca536b11487f4a61097f2fafba13ae173119ba352f62` für das funktionierende vollständige Clipmenü, Kontextmenü-EditView, Verwerfen und unabhängige Quelle;  `edb6da1850614dac804170018bd529c5a8c5d590b1a7b72150d9c2395c8e4b77` für Standalone/Clip-Apply/Undo; `3d2c200863141fb279db106b5e05de9c92037ad0a7e7f4449f7c2911e2b6749b` für direkten Split/Save/Reload. Diese älteren EXEs werden nicht als finale EXE ausgegeben.
+- Lokale UI-Belege: `.tooling/p001-ui-20261207/observations.json` und benannte PNGs; MCP-Prozessbeleg `mcp-process.json`. Sie enthalten ausschließlich die getesteten Projekt-/Appzustände und werden nicht pauschal veröffentlicht.
+- Eigene Testmedien/Projekt: `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\Projekte\Abnahme-P001-20261207`.
+- Hermes wurde über sein geöffnetes Fenster mit einem rein lesenden Audit beauftragt. Sein erster Bericht enthielt veraltete/unzutreffende Behauptungen (fehlende portable Assets und genereller Instrumenten-Audio-Ausschluss). Diese wurden anhand des Codes und eigener Tests widerlegt. Ein angeforderter Nachprüfbericht ersetzt keine eigenen Nachweise.
+
+## Restaufgaben und Freigabe
+
+1. **P001-E1:** älteren MCP-Projekt-/Spur-/Effektbestand auf den vollständigen gemeinsamen Transaktionsvertrag bringen, einschließlich gemischter GUI/MCP-Historie und vollständiger Operationsparameter-/Versionsnachweise.
+2. **P001-G1/G2:** eigene Dialogeingaben, vollständige direkte Clip-/Snap-/Sprachpausenmatrix und echtes Plugin-Neurendern mit Hörabnahme.
+3. **P001-DPI:** reale Skalierungen 100/125/150/200 % vollständig prüfen.
+4. **P001-R1:** tatsächlichen UI-Absturz mit offener Clipkopie/Standalone-Datei und anschließender Wiederherstellung abnehmen.
+5. Folgepakete P0-02 bis P0-05 und der bisherige A-/T-/TS-/Hardware-Katalog bleiben gültig; siehe [vollständige To-do-Liste](TODO-und-Testabnahme.md). Kein 60-Minuten-Test durchgeführt.
+
+Remote-Nachweis und Commit-/Tree-SHAs werden nach dem Push gesondert ergänzt. Kein Merge, Tag, Release oder `BUILD.json`-Freigabestand durch diesen Auftrag.

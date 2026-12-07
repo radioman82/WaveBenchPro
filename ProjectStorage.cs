@@ -64,6 +64,7 @@ internal static class ProjectStorage
         var fullPath = EnsureProjectExtension(Path.GetFullPath(path));
         var directory = Path.GetDirectoryName(fullPath)!;
         var snapshot = project.Snapshot(); // UI-side immutable routing snapshot; the audio itself is written/read below.
+        foreach (var clip in snapshot.Tracks.SelectMany(track => track.Clips)) _ = clip.SourceFrameCount;
         var documents = snapshot.Tracks.SelectMany(track => track.Clips).Select(clip => clip.Source).Distinct().ToArray();
         var captures = new Dictionary<AudioDocument, IAudioSource>();
         EnsureNoReparse(directory);
@@ -117,9 +118,9 @@ internal static class ProjectStorage
                 sources.Add(new(sourceIds[document], storedPath, identity.Length, identity.Hash, useAsset, displayName));
             }
             var tracks = snapshot.Tracks.Select(track => new ProjectFileFormat.Track(track.Id, track.Name, track.Gain, track.Pan, track.Muted, track.Solo,
-                track.Clips.Select(clip => new ProjectFileFormat.Clip(clip.Id, sourceIds[clip.Source], clip.StartFrame, clip.DurationScale, GainDb: clip.GainDb, FadeInMs: clip.FadeInMs, FadeOutMs: clip.FadeOutMs, Name: clip.Name, ColorHex: clip.ColorHex, SourceBpm: clip.SourceBpm, TargetBpm: clip.TargetBpm, FollowProjectTempo: clip.FollowProjectTempo)).ToArray(),
+                track.Clips.Select(clip => new ProjectFileFormat.Clip(clip.Id, sourceIds[clip.Source], clip.StartFrame, clip.DurationScale, SourceOffsetFrames: clip.SourceOffsetFrames, SourceLengthFrames: clip.SourceLengthFrames, GainDb: clip.GainDb, FadeInMs: clip.FadeInMs, FadeOutMs: clip.FadeOutMs, Name: clip.Name, ColorHex: clip.ColorHex, SourceBpm: clip.SourceBpm, TargetBpm: clip.TargetBpm, FollowProjectTempo: clip.FollowProjectTempo)).ToArray(),
                 track.Effects.Select(ToManifestEffect).ToArray(),
-                track.Instrument is { } inst ? new ProjectFileFormat.Vst(inst.ClassInfo.ClassId, inst.Name, inst.Vendor) : null,
+                track.Instrument is { } inst ? new ProjectFileFormat.Vst(inst.ClassInfo.ClassId, inst.Name, inst.Vendor) : track.MissingInstrument,
                 track.InstrumentState is { Length: > 0 } state ? Convert.ToBase64String(state) : null,
                 track.InstrumentPattern?.ToString(),
                 track.InstrumentCustomNotes,
@@ -240,6 +241,9 @@ internal static class ProjectStorage
                     track.SetClip(documents[savedClip.SourceId], savedClip.StartFrame);
                     track.Clips[^1].Id = savedClip.Id;
                     track.Clips[^1].DurationScale = savedClip.DurationScale;
+                    track.Clips[^1].SourceOffsetFrames = savedClip.SourceOffsetFrames;
+                    track.Clips[^1].SourceLengthFrames = savedClip.SourceLengthFrames;
+                    _ = track.Clips[^1].SourceFrameCount;
                     track.Clips[^1].GainDb = savedClip.GainDb;
                     track.Clips[^1].FadeInMs = savedClip.FadeInMs;
                     track.Clips[^1].FadeOutMs = savedClip.FadeOutMs;
@@ -373,6 +377,7 @@ internal static class ProjectStorage
             ?? catalog.FirstOrDefault(item => string.Equals(item.Name, inst.Name, StringComparison.OrdinalIgnoreCase));
         if (resolved is null)
         {
+            track.MissingInstrument = inst;
             warnings.Add($"VST3-Instrument fehlt: {inst.Name} ({inst.Vendor}) – gerendertes Audio bleibt abspielbar.");
             return;
         }

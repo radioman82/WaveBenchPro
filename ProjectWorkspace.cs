@@ -39,6 +39,13 @@ internal sealed class ProjectWorkspace : IDisposable
     internal bool IsDirty { get => dirty || Versions(Project).Any(pair => !savedSources.TryGetValue(pair.Key, out var version) || version != pair.Value); private set => dirty = value; }
     internal bool IsBusy { get; private set; }
     internal void MarkDirty() { history.Record(Project); revision++; IsDirty = true; }
+    internal ClipOperations.Result Execute(ClipOperations.Request request)
+    {
+        if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");
+        var result = ClipOperations.Execute(Project, request);
+        MarkDirty();
+        return result;
+    }
     internal void MarkClean() { savedSources = Versions(Project); IsDirty = false; }
     internal void New()
     {

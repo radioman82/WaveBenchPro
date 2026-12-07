@@ -17,14 +17,14 @@ internal static class ClipEditing
         {
             foreach (var clip in track.Clips)
             {
-                var frames = (long)Math.Round(clip.Source.FrameCount * clip.DurationScale * track.ProjectSampleRate / clip.Source.SampleRate);
+                var frames = (long)Math.Round(clip.SourceFrameCount * clip.DurationScale * track.ProjectSampleRate / clip.Source.SampleRate);
                 var clipEnd = checked(clip.StartFrame + frames);
                 var from = Math.Max(start, clip.StartFrame); var to = Math.Min(end, clipEnd);
                 if (from >= to) continue;
                 var remaining = new List<MultitrackClip>();
                 plan.Add((clip, remaining));
                 if (from == clip.StartFrame && to == clipEnd) continue;
-                if (frames * 8d > 128 * 1024 * 1024 || clip.Source.FrameCount * (double)clip.Source.Channels * 4 > 128 * 1024 * 1024)
+                if (frames * 8d > 128 * 1024 * 1024 || clip.SourceFrameCount * (double)clip.Source.Channels * 4 > 128 * 1024 * 1024)
                     throw new NotSupportedException("Dieser Clip ist für die Bereichsbearbeitung zu groß (128 MiB). Bitte einen kürzeren Clip verwenden.");
                 var audio = MultitrackWaveProvider.PrepareClip(clip, track.ProjectSampleRate);
                 void Keep(int firstSample, int sampleCount, long position, string suffix)
@@ -59,10 +59,10 @@ internal static class ClipEditing
     {
         if (!track.Clips.Contains(clip))
             throw new InvalidOperationException("Bitte einen Audioclip dieser Spur auswählen.");
-        var frames = (long)Math.Round(clip.Source.FrameCount * clip.DurationScale * track.ProjectSampleRate / clip.Source.SampleRate);
+        var frames = (long)Math.Round(clip.SourceFrameCount * clip.DurationScale * track.ProjectSampleRate / clip.Source.SampleRate);
         var split = atFrame - clip.StartFrame;
         if (split <= 0 || split >= frames) throw new ArgumentOutOfRangeException(nameof(atFrame), "Der Cursor muss innerhalb des Clips liegen.");
-        if (frames * 8d > 128 * 1024 * 1024 || clip.Source.FrameCount * (double)clip.Source.Channels * 4 > 128 * 1024 * 1024)
+        if (frames * 8d > 128 * 1024 * 1024 || clip.SourceFrameCount * (double)clip.Source.Channels * 4 > 128 * 1024 * 1024)
             throw new NotSupportedException("Dieser Clip ist für das Teilen mit gesichertem Klangverlauf zu groß (128 MiB). Bitte einen kürzeren Bereich verwenden.");
         // Render the clip's dry audio exactly once, including stretch and fades, then
         // split the result. Track/master inserts are intentionally not baked here.

@@ -1,10 +1,10 @@
 # WaveBench-Projektformat (`.wbproj`)
 
-WaveBench Pro speichert Mehrspurprojekte als UTF-8-JSON. Das Format ist Version **4**. Versionen 2 und 3 werden weiterhin gelesen und beim nächsten Speichern migriert. Unbekannte Felder und neuere Versionen werden absichtlich abgelehnt, damit Daten nicht unbemerkt beim nächsten Speichern verloren gehen.
+WaveBench Pro speichert Mehrspurprojekte als UTF-8-JSON. Das Format ist Version **5**. Versionen 2, 3 und 4 werden weiterhin gelesen und beim nächsten Speichern migriert. Unbekannte Felder und neuere Versionen werden absichtlich abgelehnt, damit Daten nicht unbemerkt beim nächsten Speichern verloren gehen.
 
 ## Garantierte Felder
 
-- Version 4 ergänzt optionale Clip-Namen (`name`, maximal 256 Zeichen), Farben
+- Version 4 ergänzte optionale Clip-Namen (`name`, maximal 256 Zeichen), Farben
   (`colorHex`, `#RRGGBB`), bestätigtes Quell-/Zieltempo (`sourceBpm`, `targetBpm`,
   30–300 BPM) und `followProjectTempo` (standardmäßig false). Tempo-Folgen setzt
   beide bestätigten Tempoangaben voraus. Dateinamen allein aktivieren es nicht.
@@ -53,3 +53,7 @@ Autosave legt getrennte portable Generationen unter `%LOCALAPPDATA%/WaveBenchPro
 [`docs/examples/example.wbproj`](examples/example.wbproj) und seine nebenliegende
 `silence.wav` bilden ein synthetisches, tatsächlich vom Loader akzeptiertes
 Projekt. Beide Dateien müssen zusammenbleiben.
+
+## Source windows (format 5)
+
+Clip sourceOffsetFrames and sourceLengthFrames describe a non-destructive sample window in the referenced source. Missing length means the remaining source. Loader, prepared playback, block export, waveform preview and history use the same validated window. Formats 2–4 load and upgrade on save; earlier apps reject format 5. Splitting remains a new rendered dry media version, separate from edge trim. Missing instruments keep their serialized identity as well as state and MIDI.

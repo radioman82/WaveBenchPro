@@ -133,7 +133,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         this.failOnVstPreparationError = failOnVstPreparationError;
         tracks = project.Tracks.ToArray();
         var estimatedProjectBytes = 0L;
-        var seenSources = new HashSet<(AudioDocument Source, long ScaleKey)>();
+        var seenSources = new HashSet<(AudioDocument Source, long ScaleKey, long Offset, long Length)>();
         foreach (var track in tracks)
         {
             var effects = track.EffectiveEffects;
@@ -149,7 +149,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         }
         if (estimatedProjectBytes > MaxPreparedProjectBytes)
             throw new NotSupportedException("Die Mehrspurvorbereitung überschreitet das Projekt-Speicherlimit von 512 MiB.");
-        var preparedClipCache = new Dictionary<(AudioDocument Source, long ScaleKey), float[]>();
+        var preparedClipCache = new Dictionary<(AudioDocument Source, long ScaleKey, long Offset, long Length), float[]>();
         trackMixes = tracks.Select(track => new TrackMix { Track = track, State = PrepareTrack(track, track.EffectiveEffects, SnapshotClips(track), CancellationToken.None, preparationWarnings.Enqueue, preparedClipCache) }).ToArray();
         if (trackMixes.All(mix => mix.State.Voices.Length == 0)) throw new InvalidOperationException("Bitte zuerst ein Sample in die Mehrspuransicht ziehen.");
         masterEffects = new TrackEffectProcessor(project.EffectiveMasterEffects.Where(e => e.Vst is null), WaveFormat.SampleRate);
@@ -179,6 +179,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         {
             Id = clip.Id,
             DurationScale = clip.DurationScale,
+            SourceOffsetFrames = clip.SourceOffsetFrames, SourceLengthFrames = clip.SourceLengthFrames,
             GainDb = clip.GainDb,
             FadeInMs = clip.FadeInMs,
             FadeOutMs = clip.FadeOutMs
@@ -187,19 +188,19 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
 
     private static long ClipScaleKey(double durationScale) => (long)Math.Round(durationScale * 100_000.0);
 
-    private static TrackMemoryEstimate EstimateTrackMemory(MultitrackTrack track, IReadOnlyList<TrackEffectSlot> effects, IReadOnlyList<MultitrackClip> clips, int rate, HashSet<(AudioDocument Source, long ScaleKey)>? seenSources = null)
+    private static TrackMemoryEstimate EstimateTrackMemory(MultitrackTrack track, IReadOnlyList<TrackEffectSlot> effects, IReadOnlyList<MultitrackClip> clips, int rate, HashSet<(AudioDocument Source, long ScaleKey, long Offset, long Length)>? seenSources = null)
     {
         long dryBytes = 0;
-        var trackSeen = seenSources ?? new HashSet<(AudioDocument Source, long ScaleKey)>();
+        var trackSeen = seenSources ?? new HashSet<(AudioDocument Source, long ScaleKey, long Offset, long Length)>();
         foreach (var clip in clips)
         {
             var source = clip.Source;
-            var convertedFrames = checked((long)Math.Round((double)source.FrameCount * rate / source.SampleRate));
+            var convertedFrames = checked((long)Math.Round((double)clip.SourceFrameCount * rate / source.SampleRate));
             var outputFrames = checked((long)Math.Max(1, Math.Round(convertedFrames * clip.DurationScale)));
             if (outputFrames <= 0 || outputFrames > Array.MaxLength / 2)
                 throw new NotSupportedException($"Ein Clip in Spur '{track.Name}' ist zu lang für die Speicher-Vorbereitung.");
-            if (!trackSeen.Add((source, ClipScaleKey(clip.DurationScale)))) continue;
-            var sourceBytes = checked(source.FrameCount * source.Channels * sizeof(float));
+            if (!trackSeen.Add((source, ClipScaleKey(clip.DurationScale), clip.SourceOffsetFrames, clip.SourceFrameCount))) continue;
+            var sourceBytes = checked(clip.SourceFrameCount * source.Channels * sizeof(float));
             if (source.IsStreaming) dryBytes = checked(dryBytes + sourceBytes);
             if (source.SampleRate != rate)
             {
@@ -220,7 +221,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         return new TrackMemoryEstimate(dryBytes, endFrame, withVstBytes);
     }
 
-    private TrackRenderState PrepareTrack(MultitrackTrack track, IReadOnlyList<TrackEffectSlot> effects, IReadOnlyList<MultitrackClip> clips, CancellationToken cancellationToken, Action<string> reportWarning, Dictionary<(AudioDocument Source, long ScaleKey), float[]>? clipCache = null)
+    private TrackRenderState PrepareTrack(MultitrackTrack track, IReadOnlyList<TrackEffectSlot> effects, IReadOnlyList<MultitrackClip> clips, CancellationToken cancellationToken, Action<string> reportWarning, Dictionary<(AudioDocument Source, long ScaleKey, long Offset, long Length), float[]>? clipCache = null)
     {
         if (clips.Count == 0)
             return new TrackRenderState(Array.Empty<Voice>(), new TrackEffectProcessor(effects, WaveFormat.SampleRate), false);
@@ -240,7 +241,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         var dryVoices = clips.Select(clip =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var key = (clip.Source, ClipScaleKey(clip.DurationScale));
+            var key = (clip.Source, ClipScaleKey(clip.DurationScale), clip.SourceOffsetFrames, clip.SourceFrameCount);
             if (!clip.HasGainOrFade && clipCache is not null && clipCache.TryGetValue(key, out var cachedSamples))
                 return new Voice(track, clip.StartFrame, cachedSamples);
             var prepared = PrepareClip(clip, WaveFormat.SampleRate);
@@ -310,7 +311,11 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
     internal static float[] PrepareClip(MultitrackClip clip, int rate)
     {
         var source = clip.Source;
-        var resampled = AudioFormatConverter.Resample(source.Samples, source.Channels, source.SampleRate, rate);
+        using var reader = clip.OpenClipSource();
+        var samples = new float[checked((int)reader.FrameCount * reader.Channels)];
+        if (reader.ReadFrames(0, samples, 0, (int)reader.FrameCount) != reader.FrameCount)
+            throw new System.IO.EndOfStreamException("Clipquelle unvollständig.");
+        var resampled = AudioFormatConverter.Resample(samples, source.Channels, source.SampleRate, rate);
         var stereo = AudioFormatConverter.ConvertChannels(resampled, source.Channels, 2);
         var stretched = AudioTimeStretch.Stretch(stereo, clip.DurationScale);
         if (clip.HasGainOrFade && stretched.Length >= 2)

@@ -1,12 +1,30 @@
 # WaveBench Pro – vollständige To-do- und Testabnahme-Liste
 
-Stand: **06.12.2026**, nach der Nutzerbestätigung „Trennen geht“.
+Stand: **07.12.2026**. Der Ausgangsstand vom 06.12. bleibt unten als historische Basis erhalten; der neue P0-01-Nachweis steht im folgenden Nachtrag.
 
 Diese Liste führt die bekannten Restarbeiten aus dem Audio-/Sprachauftrag A01–A19,
 den verbindlichen Tests T01–T04 und TS01–TS03, dem Anforderungskatalog sowie den
 älteren Audit-Nachträgen zusammen. Sie ist eine Arbeits- und Abnahmeliste, keine
 Behauptung vollständiger Audacity-Parität. Ungeprüfte Funktionen gelten nicht als
 fehlend; vor einer Umsetzung ist der tatsächliche Produktionspfad zu prüfen.
+
+## P0-01-Nachtrag · 07.12.2026
+
+[Ergebnisbericht mit I01–I08-Matrix](P001-Ergebnis.md). 446 Editor- und 17 MCP-Tests bestehen; tatsächliche Bedienprüfungen liefen an der veröffentlichten internen Test-EXE. Das ist noch keine vollständige P0-01-Abnahme.
+
+- U01: Menügestaltung umgesetzt; aktuelle Skalierung visuell geprüft, 125/150/200 % noch offen.
+- U02: Kontextanzeigen in beiden Ansichten umgesetzt, isolierter Workflow sichtbar bedient.
+- U03: Gemeinsame Quellen öffnen als unabhängige EditView-Kopie; Schutz automatisch geprüft.
+- U04: Explizite neue Instrumentenspurversion oder Verwerfen alter Audiobearbeitung, Regressionstest bestanden; reale Plugin-/Hörabnahme noch offen.
+- U05: Fehlende Plugin-Identität, Preset und MIDI im wiederholten Roundtrip automatisch geprüft.
+- U07: MCP startet standardmäßig ohne Fenster; Prozess-/EOF-Prüfung siehe Bericht. Autostartursachen aus alten Aufträgen dadurch nicht pauschal erledigt.
+- Neues Format 5 speichert nichtdestruktive Quellfenster; Trim und Stretch sind getrennte Befehle.
+- Rest P001-E1: ältere MCP-Projekt-/Spur-/Effektbefehle vollständig auf denselben transaktionalen Operationsvertrag migrieren und Mischfolgen mit GUI-Undo abnehmen. Gemeinsame Clipoperationen bereits umgesetzt.
+- Rest P001-G1: eigene WPF-Dialoge mit Eingaben praktisch abnehmen; Computer-Use-Eingabefokus dort nicht zuverlässig steuerbar. Keine erfolgreiche Bedienung vortäuschen.
+- Rest P001-G2: vollständige I04-Sprachpausen-/Snap-Bedienmatrix sowie I05 mit echtem Plugin erneut rendern und hören.
+- Rest P001-DPI: I07 bei tatsächlichen 125/150/200 % abnehmen.
+- Rest P001-R1: Recovery nach echtem Prozessabsturz im laufenden UI noch abnehmen; portable Generationen und Konflikte automatisch geprüft.
+- Keine 60-Minuten-Läufe, keine öffentliche Freigabe und kein Merge allein durch P0-01. Alle folgenden A-/T-/TS-/Hardware-Aufgaben bleiben erhalten.
 
 ## 1. Verbindlicher Ausgangsstand
 
@@ -39,7 +57,7 @@ vorhanden; **Bestand prüfen** = nicht vorschnell neu implementieren;
 
 | ID | Priorität | To-do und konkretes Abnahmekriterium |
 |---|---|---|
-| U01 | P0 Bedienbarkeit | **Aktive und deaktivierte Menüeinträge deutlich unterscheiden.** Aktive Schrift kräftig/hell, deaktivierte Schrift klar zurückgenommen, eventuell kontrastreicher Menühintergrund; Hover und Auswahl eindeutig. Nicht nur Farbe als Hinweis verwenden. Gründe für Sperren im Tooltip. Auf dunklem Theme und bei Skalierung prüfen. Nutzer hielt den funktionierenden Trennbefehl für ausgegraut. **Noch nicht umgesetzt.** |
+| U01 | P0 Bedienbarkeit | **Aktive und deaktivierte Menüeinträge deutlich unterscheiden.** Aktive Schrift kräftig/hell, deaktivierte Schrift klar zurückgenommen, eventuell kontrastreicher Menühintergrund; Hover und Auswahl eindeutig. Nicht nur Farbe als Hinweis verwenden. Gründe für Sperren im Tooltip. Auf dunklem Theme und bei Skalierung prüfen. Nutzer hielt den funktionierenden Trennbefehl für ausgegraut. **Gestaltung umgesetzt; Mehr-DPI-Abnahme offen.** |
 | U02 | P0 | **Bearbeitungskontext jederzeit sichtbar:** Projektname, Spur, Clip und Modus „eigenständige Datei“ oder „isolierte Clipkopie“. Kein überraschender Ansichtswechsel. Die Empfehlung einer gemeinsamen Arbeitsfläche ist eine Architekturentscheidung, noch kein beauftragter Komplettumbau. Bis dahin beide Ansichten klar kennzeichnen. |
 | U03 | P0 Datensicherheit | **Direkte Bearbeitung gemeinsam genutzter Quelldokumente absichern.** Die isolierte Doppelklick-Sitzung schützt nur den ausgewählten Clip. Direktes Editieren eines referenzierten Quelldokuments kann weiterhin mehrere Platzierungen betreffen. Standardmäßig unabhängige Kopie oder ausdrücklich bestätigte Bearbeitung aller Referenzen; Wirkung vor dem Editieren anzeigen. |
 | U04 | P0 | **VSTi nach Audioschnitt neu rendern:** definieren und prüfen, ob Anordnung/Schnitte erhalten werden oder eine ausdrücklich gewählte neue Spurversion entsteht. `ReplaceClipsSource` setzt aktuell dieselbe neue Quelle auf mehrere Platzierungen; nach Teilung können dadurch neue Überlappungen/Längen entstehen. Mit geteilten und verschobenen Clips gezielt reproduzieren; kein stilles Überschreiben der Audiobearbeitung. |
@@ -183,9 +201,8 @@ Automatische Nachweise und menschliche Hör-/Sichtabnahme getrennt führen.
   spätere Nachträge und konkrete Nutzerbestätigungen haben Vorrang.
 - Aktueller Code, [Clip-Ablauf](ClipWorkflow.md), [Hardware](AudioHardware.md),
   [Projektformat](ProjectFormat.md), [Lizenzstatus](LicenseStatus.md) und die
-  Testdateien sind die technischen Nachweise. Diese Dokumentationsrunde führt
-  keine neuen Hardware-/GUI-/Langzeittests und keine neue Rechtsprüfung durch.
+  Testdateien sind die technischen Nachweise. Der P0-01-Nachtrag enthält neue GUI-Prüfungen; Hardware-/Langzeittests und eine neue Rechtsprüfung wurden dabei nicht durchgeführt.
 
 **Gesamtstatus:** Teilfunktionen implementiert und geprüft; die vollständige
 Produktabnahme und der Auftrag A01–A19 bleiben offen. Der zuletzt gemeldete
-Trennfehler ist laut Nutzer behoben; Menülesbarkeit bleibt als U01 offen.
+Trennfehler ist laut Nutzer behoben; U01 ist gestalterisch umgesetzt, die vollständige Skalierungsabnahme bleibt offen.

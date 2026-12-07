@@ -126,3 +126,13 @@ After cleanup timeout, let the old worker finish before restarting. Resources re
 ## Problems
 
 Report [Issues](https://github.com/radioman82/WaveBenchPro/issues) with version, Windows, device, steps, format/rate/channels and engine selection. Prefer synthetic audio. Check screenshots/logs for private recordings, account paths and plugin keys before sharing.
+
+## P0-01: Datei oder Clip bearbeiten
+
+- EditView ohne Projekt: Datei öffnen, Bereich bearbeiten, speichern/unter anderem Namen speichern. Es entsteht kein Mehrspurprojekt.
+- Mehrspur: Clip anklicken, Cursor setzen und im Kontextmenü trennen; zum Verschieben mit gehaltener Maus ziehen (Alt: Beat-Snap). Quellfenster trimmen, Gain/Fades und lineare Überblendung sind direkte Clipbefehle.
+- Nur einen Clip präzise bearbeiten: doppelklicken oder In EditView bearbeiten. Die Kontextzeile nennt Projekt/Spur/Clip; die Quelle bleibt geschützt. Übernehmen ersetzt genau diese Platzierung, Verwerfen behält das Projekt, Weiterbearbeiten bleibt in der Kopie.
+- Übernehmen lässt sich in Mehrspur als ein Projektschritt rückgängig machen. Eine unveränderte oder vollständig zurückgenommene Kopie erzeugt keine neue Medienfassung.
+- Instrumentenspuren: EditView bearbeitet das gerenderte Audio. MIDI, Preset und Instrument bleiben an der Spur. Erneutes Rendern fragt nach neuer Version oder ausdrücklichem Verwerfen der bisherigen Audiobearbeitung.
+
+Details und verbleibende Abnahme: [P0-01-Bericht](P001-Ergebnis.md).

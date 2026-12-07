@@ -209,3 +209,7 @@ Das öffentliche Portable-ZIP auf GitHub wird bewusst mit **`-p:BetaProfile=true
 Reproduzierbare Probleme bitte über [GitHub Issues](https://github.com/radioman82/WaveBenchPro/issues) melden (mit Version, Windows-/Audiogerät, Schritten und möglichst einem synthetischen Beispiel; private Pfade/Aufnahmen weglassen).
 
 Der eigene Projektcode steht unter der [MIT-Lizenz](LICENSE). Für Drittanbieterkomponenten gelten deren jeweilige Lizenzen; Details unter [Lizenzstatus](docs/LicenseStatus.md) und [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md).
+
+### P0-01 development update · 2026-12-07
+
+Independent EditView copies, clip source-window trim, explicit crossfades, protected VSTi audio versions and shared GUI/MCP clip operations are available on the development branch. [Verified scope and remaining tests](docs/P001-Ergebnis.md). Internal test build; no new public release.

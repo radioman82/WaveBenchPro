@@ -7,7 +7,7 @@ namespace WellenEditor;
 /// <summary>Strict, bounded on-disk representation of a WaveBench multitrack project.</summary>
 internal static class ProjectFileFormat
 {
-    internal const int Version = 4;
+    internal const int Version = 5;
     internal const int LegacyVersion = 2;
     internal const int MaximumBytes = 4 * 1024 * 1024;
     internal const int MaximumPluginStateBytes = 1024 * 1024;
@@ -88,7 +88,7 @@ internal static class ProjectFileFormat
 
     private static void Validate(Manifest value)
     {
-        if (value.FormatVersion is not (Version or 3 or LegacyVersion)) throw new InvalidDataException("Nicht unterstützte Projektversion.");
+        if (value.FormatVersion is not (Version or 4 or 3 or LegacyVersion)) throw new InvalidDataException("Nicht unterstützte Projektversion.");
         if (string.IsNullOrWhiteSpace(value.Name) || value.Name.Length > 256 || value.SampleRate is < 8000 or > 384000 ||
             !double.IsFinite(value.Bpm) || value.Bpm is < 30 or > 300 || value.BeatsPerBar is < 1 or > 32 ||
             value.BeatUnit is not (1 or 2 or 4 or 8 or 16) || value.Sources is null || value.Tracks is null ||
@@ -114,7 +114,8 @@ internal static class ProjectFileFormat
             clips = checked(clips + track.Clips.Length); if (clips > 100000) throw new InvalidDataException("Zu viele Clips.");
             foreach (var clip in track.Clips)
                 if (clip is null || clip.Id == Guid.Empty || !ids.Add(clip.Id) || !sourceIds.Contains(clip.SourceId) || clip.StartFrame < 0 ||
-                    clip.SourceOffsetFrames != 0 || clip.SourceLengthFrames is not null || !double.IsFinite(clip.DurationScale) || clip.DurationScale is <= 0 or > 100 ||
+                    (value.FormatVersion < 5 && (clip.SourceOffsetFrames != 0 || clip.SourceLengthFrames is not null)) ||
+                    clip.SourceOffsetFrames < 0 || clip.SourceLengthFrames is <= 0 || !double.IsFinite(clip.DurationScale) || clip.DurationScale is <= 0 or > 100 ||
                     !double.IsFinite(clip.GainDb) || clip.GainDb is < -60 or > 24 ||
                     !double.IsFinite(clip.FadeInMs) || clip.FadeInMs is < 0 or > 600000 ||
                     !double.IsFinite(clip.FadeOutMs) || clip.FadeOutMs is < 0 or > 600000 || clip.Name is { Length: > 256 } ||

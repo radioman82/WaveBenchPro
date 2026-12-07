@@ -191,6 +191,7 @@ public sealed class MultitrackProject
             target.Muted = track.Muted; target.Solo = track.Solo;
             target.EffectsBypassed = track.EffectsBypassed;
             target.Instrument = track.Instrument;
+            target.MissingInstrument = track.MissingInstrument;
             target.InstrumentState = track.InstrumentState?.ToArray();
             target.InstrumentPattern = track.InstrumentPattern;
             target.InstrumentCustomNotes = track.InstrumentCustomNotes;
@@ -201,6 +202,8 @@ public sealed class MultitrackProject
                 target.SetClip(clip.Source, clip.StartFrame);
                 target.Clips[^1].Id = clip.Id;
                 target.Clips[^1].DurationScale = clip.DurationScale;
+                target.Clips[^1].SourceOffsetFrames = clip.SourceOffsetFrames;
+                target.Clips[^1].SourceLengthFrames = clip.SourceLengthFrames;
                 target.Clips[^1].GainDb = clip.GainDb;
                 target.Clips[^1].FadeInMs = clip.FadeInMs;
                 target.Clips[^1].FadeOutMs = clip.FadeOutMs;
@@ -280,18 +283,20 @@ public sealed class MultitrackTrack
     public double Pan { get; set; }
     public bool Expanded { get; set; }
     public Vst3InstrumentDescriptor? Instrument { get; set; }
+    // Identification only, never a project-supplied executable path.
+    internal ProjectFileFormat.Vst? MissingInstrument { get; set; }
     public byte[]? InstrumentState { get; set; }
     public InstrumentPattern? InstrumentPattern { get; set; }
     public string? InstrumentCustomNotes { get; set; }
     public double? InstrumentBpm { get; set; }
-    public bool IsInstrumentTrack => Instrument is not null;
+    public bool IsInstrumentTrack => Instrument is not null || MissingInstrument is not null;
     private TrackEffectSlot[] effects = Array.Empty<TrackEffectSlot>();
     internal TrackEffectSlot[] Effects => Volatile.Read(ref effects);
     public bool EffectsBypassed { get; set; }
     internal TrackEffectSlot[] EffectiveEffects => EffectsBypassed ? Array.Empty<TrackEffectSlot>() : Effects;
     internal void SetEffects(IEnumerable<TrackEffectSlot> value) => Volatile.Write(ref effects, value.ToArray());
     public bool HasClip => Clips.Count > 0;
-    public long EndFrame => Clips.Count == 0 ? 0 : Clips.Max(clip => checked(clip.StartFrame + (long)Math.Ceiling(clip.Source.FrameCount * clip.DurationScale * ProjectSampleRate / clip.Source.SampleRate)));
+    public long EndFrame => Clips.Count == 0 ? 0 : Clips.Max(clip => checked(clip.StartFrame + (long)Math.Ceiling(clip.SourceFrameCount * clip.DurationScale * ProjectSampleRate / clip.Source.SampleRate)));
     public string StartText => TimeSpan.FromSeconds(StartFrame / (double)Math.Max(1, ProjectSampleRate)).ToString(@"m\:ss\.fff");
     public double ClipLeft { get; private set; }
     public double ClipWidth { get; private set; } = 36;
@@ -360,6 +365,25 @@ public sealed class MultitrackClip
     public Guid Id { get; internal set; } = Guid.NewGuid();
     public long StartFrame { get; set; }
     public double DurationScale { get; internal set; } = 1;
+    public long SourceOffsetFrames { get; internal set; }
+    public long? SourceLengthFrames { get; internal set; }
+    public long SourceFrameCount
+    {
+        get
+        {
+            var count = SourceLengthFrames ?? Source.FrameCount - SourceOffsetFrames;
+            if (SourceOffsetFrames < 0 || count < 0 || SourceOffsetFrames > Source.FrameCount || count > Source.FrameCount - SourceOffsetFrames)
+                throw new System.IO.InvalidDataException("Clip-Quellbereich liegt außerhalb der Audiodatei.");
+            return count;
+        }
+    }
+    internal TimeSpan SourceDuration => TimeSpan.FromSeconds(SourceFrameCount / (double)Source.SampleRate);
+    internal IAudioSource OpenClipSource(bool snapshot = false)
+    {
+        var count = SourceFrameCount;
+        var source = snapshot ? Source.CaptureProjectSource() : Source.OpenBlockSource();
+        return new AudioSliceSource(source, SourceOffsetFrames, count);
+    }
     public string? Name { get; set; }
     public string? ColorHex { get; set; }
     public double? SourceBpm { get; internal set; }
@@ -368,6 +392,7 @@ public sealed class MultitrackClip
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Source.DisplayName : Name;
     internal MultitrackClip CopyAt(long startFrame) => new(Source, startFrame)
     {
+        SourceOffsetFrames = SourceOffsetFrames, SourceLengthFrames = SourceLengthFrames,
         DurationScale = DurationScale, GainDb = GainDb, FadeInMs = FadeInMs, FadeOutMs = FadeOutMs,
         Name = Name, ColorHex = ColorHex, SourceBpm = SourceBpm, TargetBpm = TargetBpm, FollowProjectTempo = FollowProjectTempo
     };
