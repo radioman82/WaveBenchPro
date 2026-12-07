@@ -23,7 +23,7 @@ fehlend; vor einer Umsetzung ist der tatsächliche Produktionspfad zu prüfen.
 - Rest P001-G1: eigene WPF-Dialoge mit Eingaben praktisch abnehmen; Computer-Use-Eingabefokus dort nicht zuverlässig steuerbar. Keine erfolgreiche Bedienung vortäuschen.
 - Rest P001-G2: vollständige I04-Sprachpausen-/Snap-Bedienmatrix sowie I05 mit echtem Plugin erneut rendern und hören.
 - Rest P001-DPI: I07 bei tatsächlichen 125/150/200 % abnehmen.
-- Rest P001-R1: Recovery nach echtem Prozessabsturz im laufenden UI noch abnehmen; portable Generationen und Konflikte automatisch geprüft.
+- Rest P001-R1: Standalone nach tatsächlichem Prozessabbruch über GUI wiederhergestellt (0,974 s), bestanden; offene Clipkopie nach Prozessabbruch noch praktisch abnehmen. Portable Generationen und Konflikte automatisch geprüft.
 - Keine 60-Minuten-Läufe, keine öffentliche Freigabe und kein Merge allein durch P0-01. Alle folgenden A-/T-/TS-/Hardware-Aufgaben bleiben erhalten.
 
 ## 1. Verbindlicher Ausgangsstand

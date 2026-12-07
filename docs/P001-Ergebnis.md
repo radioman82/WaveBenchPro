@@ -31,14 +31,14 @@ Alle Nachweise beziehen sich auf den Entwicklungscommit und die unten aufgeführ
 
 | Test | Erwartet | Tatsächlicher Nachweis am 07.12.2026 | Status / verbleibend |
 |---|---|---|---|
-| I01 | WAV eigenständig bearbeiten, Undo/Redo, Save/Close/Open und Recovery | Reale EXE: synthetische Stereo-WAV 48 kHz mit 288.000 Frames geöffnet; 48.160 Frames entfernt; Undo/Redo; 24-Bit-WAV mit 239.840 Frames gespeichert und nach Schließen wieder geöffnet (4,996 s). Original bleibt 288.000 Frames. Recovery automatisch im Produktionspfad geprüft. | Funktional geprüft; echter UI-Absturz/Recovery-Dialog noch offen. |
+| I01 | WAV eigenständig bearbeiten, Undo/Redo, Save/Close/Open und Recovery | Reale EXE: synthetische Stereo-WAV 48 kHz mit 288.000 Frames geöffnet; 48.160 Frames entfernt; Undo/Redo; 24-Bit-WAV mit 239.840 Frames gespeichert und nach Schließen wieder geöffnet (4,996 s). Original bleibt 288.000 Frames. Recovery automatisch im Produktionspfad geprüft. Zusätzlich tatsächliche Testinstanz nach Autosave beendet, neue finale EXE gestartet und im Recovery-Dialog die eigenständige Fassung wiederhergestellt: 0,974 s und geänderte Wellenform erhalten. | Einschließlich tatsächlichem Prozessabbruch und GUI-Wiederherstellung geprüft; weitere Formate nicht in dieser GUI-Sequenz. |
 | I02 | Nur eine von mehreren Platzierungen ändern; zweite und Original unverändert; No-op/Discard/Fehler | Produktions-Tests für isolierte Arbeitskopien, Teilfenster, Version/Konflikt, gemeinsames Quellmedium und atomare Persistenz bestehen. Reale EXE: private Kopie auf 3,994 s gekürzt, nur Platzierung übernommen, Projekt-Undo stellt die 4,996-s-Fassung wieder her. Zusätzlich per Kontextmenü geöffnete 1,219-s-Clipkopie um 10.795 Frames auf 0,974 s gekürzt und Verwerfen betätigt: die Projektplatzierung behält 1,219 s. | Automatisch geprüft; komplette Mehrfachplatzierungs-Bedienmatrix noch offen. |
 | I03 | Rückkehr mit Kontext, Position, Auswahl/Viewport, Parametern; Save/Reload | Session erfasst Projekt/Spur/Clip, Quellfenster, Cursor, Auswahl, Zoom/Scroll und Loop. UI-Doppelklick/Edit/Apply/Return/Undo sowie Projekt speichern/schließen/erneut öffnen bedient. Zustands-/Persistenztests bestehen. | Teilweise praktisch geprüft; sämtliche Parameter und Viewportkombinationen nicht visuell vollständig abgenommen. |
 | I04 | Direkte Cliparbeiten, kein Ansichtswechsel; Snap und Sprachpausen | Reale EXE: Drag&Drop erzeugt Spur, Clipauswahl/Cursor und Trennen über Spurkontextmenü erzeugen zwei Platzierungen ohne EditView-Wechsel. Trim/Crossfade/Move/Gain/Fades, Source-Windows und Undo automatisch geprüft. | Das volle Clip-Kontextmenü samt Trim/Crossfade und deaktivierten Befehlen wurde nach Korrektur sichtbar geöffnet, ebenso der EditView-Menübefehl. Volle Mausbedienung mit 150/500/2000-ms-Sprachpausen und allen Snapfällen noch offen. |
 | I05 | Reales VSTi teilen/verschieben, Audiokopie, geschütztes Neurendern, Missing Plugin | Reales Projekt durch Schnitt-/Klang-/Undo-/Persistenztest bestanden. Neue-Version/Verwerfen-Modell und Missing-Plugin-Identität/Preset/MIDI mehrfach automatisch geprüft. | Tatsächlicher Plugin-Neurender- und Hörablauf nach Audio-Edit noch offen. |
 | I06 | GUI/MCP dieselben Ergebnisse, Fehler, Undo/Persistenz; kein Fensterstart | Äquivalenztest für Trim/Move/Split/Undo/Redo/Save/Reload mit echtem JSON-RPC bestanden. Prozessstart/EOF geprüft. Clip-MCP am GUI-Workspace angebunden. | Clipvertrag geprüft; ältere Projekt-/Spur-/FX-MCP-Befehle als P001-E1 offen. |
 | I07 | Dunkles Theme und 100/125/150/200 % | Kontext und hell/fett gegenüber grau/kursiv im tatsächlichen Fenster geprüft; Menüfehler mit Separatoren gefunden und behoben. | Das finale Clipmenü zeigte aktive helle/fette und deaktivierte graue/kursive Einträge mit Zusatzstrich korrekt. Native Skalierungsstufen wurden nicht umgestellt; vollständige Vier-DPI-Matrix offen. |
-| I08 | Konflikt/Speicherfehler/fehlende Quellen/Recovery ohne Medienverlust | Bestehende atomare Speicher-/Relink-/Abbruchtests und neue Konflikt-/portable Recoverytests bestehen; Originalschutz und Generationenauflösung geprüft. | Echter UI-Absturz mit anschließendem Recovery-Ablauf noch offen. |
+| I08 | Konflikt/Speicherfehler/fehlende Quellen/Recovery ohne Medienverlust | Bestehende atomare Speicher-/Relink-/Abbruchtests und neue Konflikt-/portable Recoverytests bestehen; Originalschutz und Generationenauflösung geprüft. | Standalone-Prozessabbruch und GUI-Recovery zusätzlich bestanden; offene isolierte Clipkopie nach Prozessabbruch noch separat praktisch prüfen. |
 
 Eigene WPF-Dialoge werden vom Computer-Use-Werkzeug als untergeordnetes Fenster dargestellt, aber nicht als eigenes Eingabeziel angeboten. Texteingaben richteten sich beim Versuch an das Hauptfenster; der Test wurde abgebrochen, ohne falsche Werte als Erfolg zu melden. Native Datei-Öffnen-/Speichern-Dialoge konnten bedient werden. Die fehlenden Dialogeingaben sind **P001-G1**, kein bestandener UI-Test.
 
@@ -46,7 +46,7 @@ Eigene WPF-Dialoge werden vom Computer-Use-Werkzeug als untergeordnetes Fenster 
 
 - Ziel: `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\WaveBenchPro.exe` samt vorhandenen Begleitdateien.
 - Vollprofil, self-contained win-x64, `BetaProfile=false`, `PublishReadyToRun=false`; .NET SDK 9.0.321 aus `.tooling/dotnet`.
-- Endgültiger EXE-SHA-256: `8663904395b7d4c9c8bf6c33f90fb8b26a7e5612ff290dda9926c85afdf125e2` (Publish und Desktopkopie müssen übereinstimmen).
+- Endgültiger EXE-SHA-256: `8663904395b7d4c9c8bf6c33f90fb8b26a7e5612ff290dda9926c85afdf125e2` (Publish und Desktopkopie stimmen überein).
 - Frühere tatsächliche UI-Phasen (vor der letzten MCP-ID-Validierung): `8f4a1242981589f216c0ca536b11487f4a61097f2fafba13ae173119ba352f62` für das funktionierende vollständige Clipmenü, Kontextmenü-EditView, Verwerfen und unabhängige Quelle;  `edb6da1850614dac804170018bd529c5a8c5d590b1a7b72150d9c2395c8e4b77` für Standalone/Clip-Apply/Undo; `3d2c200863141fb279db106b5e05de9c92037ad0a7e7f4449f7c2911e2b6749b` für direkten Split/Save/Reload. Diese älteren EXEs werden nicht als finale EXE ausgegeben.
 - Lokale UI-Belege: `.tooling/p001-ui-20261207/observations.json` und benannte PNGs; MCP-Prozessbeleg `mcp-process.json`. Sie enthalten ausschließlich die getesteten Projekt-/Appzustände und werden nicht pauschal veröffentlicht.
 - Eigene Testmedien/Projekt: `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\Projekte\Abnahme-P001-20261207`.
@@ -57,7 +57,18 @@ Eigene WPF-Dialoge werden vom Computer-Use-Werkzeug als untergeordnetes Fenster 
 1. **P001-E1:** älteren MCP-Projekt-/Spur-/Effektbestand auf den vollständigen gemeinsamen Transaktionsvertrag bringen, einschließlich gemischter GUI/MCP-Historie und vollständiger Operationsparameter-/Versionsnachweise.
 2. **P001-G1/G2:** eigene Dialogeingaben, vollständige direkte Clip-/Snap-/Sprachpausenmatrix und echtes Plugin-Neurendern mit Hörabnahme.
 3. **P001-DPI:** reale Skalierungen 100/125/150/200 % vollständig prüfen.
-4. **P001-R1:** tatsächlichen UI-Absturz mit offener Clipkopie/Standalone-Datei und anschließender Wiederherstellung abnehmen.
+4. **P001-R1:** tatsächlichen UI-Absturz mit offener Clipkopie und anschließender Wiederherstellung abnehmen. Standalone-Prozessabbruch/Recovery wurde inzwischen am finalen EXE-Hash erfolgreich bedient.
 5. Folgepakete P0-02 bis P0-05 und der bisherige A-/T-/TS-/Hardware-Katalog bleiben gültig; siehe [vollständige To-do-Liste](TODO-und-Testabnahme.md). Kein 60-Minuten-Test durchgeführt.
 
-Remote-Nachweis und Commit-/Tree-SHAs werden nach dem Push gesondert ergänzt. Kein Merge, Tag, Release oder `BUILD.json`-Freigabestand durch diesen Auftrag.
+Der nachgewiesene Produktcommit ist unten aufgeführt. Kein Merge, Tag, Release oder `BUILD.json`-Freigabestand durch diesen Auftrag.
+
+## Remote-Nachweis des Implementierungsstands
+
+- Zustand: REMOTE_VERIFIED auf Entwicklungsbranch; P0-01-Gesamtabnahme bleibt teilweise/offen wie oben.
+- Commit: 362487884a19982c0f2209c1b0e3fcdbd2f089b3.
+- Tree: e95d0cd01c6259c9ddba57dfebf6d2e166bff7c0.
+- GitHub-Branch-Ref nach Push abgefragt; unabhängiger HTTPS-Checkout aktualisiert, Commit/Tree und alle 216 getrackten Blob-Einträge stimmen überein.
+- main bleibt cc8c63f21153f6bd9c3fb93c90b4f97cd65e3eb3. Draft-PR #1; keine Merge-/Releasefreigabe.
+- Dieser Abschnitt wird mit einem separaten Dokumentationscommit ergänzt; er verändert weder den oben geprüften Produktcode noch die EXE.
+
+Nachtrag GUI-Recovery: Wiederhergestellte Fassung anschließend über Speichern unter als Projekte/Abnahme-P001-20261207/I01-Recovery.wav gespeichert. Sichtbarer Kontext wurde auf den neuen Dateinamen und unverändert aktualisiert. Der alte Menüfehler erzeugt seit der Korrektur keinen neuen Crashlog-Eintrag. Ein probeweises merge-tree gegen origin/main ergab am 07.12.2026 keine Konflikte; es wurde kein Merge vorgenommen.
