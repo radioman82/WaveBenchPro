@@ -569,23 +569,22 @@ public partial class MainWindow : Window
                     }
                     catch { }
                 }
-                var rowName = isCurrent ? $"{name} (Aktuell)" : name;
-                items.Add(new ProjectListItem(full, rowName, name, isCurrent));
+                items.Add(new ProjectListItem(full, name, name, isCurrent));
             }
             catch { }
         }
 
         var currentProjectPath = multitrackProjectPath;
-        if (!string.IsNullOrWhiteSpace(currentProjectPath))
-            AddFile(currentProjectPath, multitrack.Name, isCurrent: true);
         foreach (var path in appSettings.ProjectLibrary ?? new List<string>())
         {
             var isCurrent = !string.IsNullOrWhiteSpace(currentProjectPath) &&
                 string.Equals(Path.GetFullPath(path), Path.GetFullPath(currentProjectPath), StringComparison.OrdinalIgnoreCase);
             AddFile(path, isCurrent ? multitrack.Name : null, isCurrent);
         }
+        if (!string.IsNullOrWhiteSpace(currentProjectPath) && !seen.Contains(Path.GetFullPath(currentProjectPath)))
+            AddFile(currentProjectPath, multitrack.Name, isCurrent: true);
         if (string.IsNullOrWhiteSpace(currentProjectPath) && !suppressEmptyProjectAfterRemove && showUnsavedProjectInList)
-            items.Insert(0, new ProjectListItem(null, $"{multitrack.Name} (ungespeichert)", multitrack.Name, isCurrent: true));
+            items.Add(new ProjectListItem(null, $"{multitrack.Name} (ungespeichert)", multitrack.Name, isCurrent: true));
 
         if (items.Count > 0)
         {
