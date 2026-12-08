@@ -569,8 +569,8 @@ public partial class MainWindow : Window
                     }
                     catch { }
                 }
-                var folder = Path.GetFileName(Path.GetDirectoryName(full));
-                items.Add(new ProjectListItem(full, displayName is not null || string.IsNullOrWhiteSpace(folder) ? name : $"{name} ({folder})", name, isCurrent));
+                var rowName = isCurrent ? $"{name} (Aktuell)" : name;
+                items.Add(new ProjectListItem(full, rowName, name, isCurrent));
             }
             catch { }
         }
