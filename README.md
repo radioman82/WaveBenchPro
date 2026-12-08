@@ -68,10 +68,30 @@ Download the **Windows x64 ZIP** from the [latest release](https://github.com/ra
 
 ## Key features at a glance
 
-- **Light-blue multitrack studio, VSTi & MIDI:** Manage projects cleanly, arrange multi-colored tracks, host your VST3 instruments (VSTi) and effects, and connect a MIDI keyboard in the transport bar (`🎹`). *Live VSTi recording alongside audio tracks is currently being refined.*
-- **Loop slicing & sample creation:** Analyze tempo and downbeats and batch-export bar-aligned WAV sections as a starting point for your sample library.
-
-*(Screenshots will follow once the UI update is complete.)*
+<table>
+<tbody>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/editview2.png" alt="Waveform Editor in light-blue design" width="100%" />
+<p><strong>Waveform Editor (Edit View).</strong> Sample-accurate cutting, splitting, normalization, and effects in the light-blue studio interface.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/projektview.png" alt="Multitrack project with colored tracks" width="100%" />
+<p><strong>Multitrack Projects.</strong> Arrange WAV loops and tracks with multi-colored waveforms, track/master effects, and clear project switching.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/editview.png" alt="Instrument track with MIDI recording" width="100%" />
+<p><strong>Live MIDI &amp; Instrument Tracks.</strong> Select your MIDI keyboard in the transport bar (<code>Arturia MiniLab mkII</code>) to play and record VSTi tracks. <em>Live audio stability &amp; live waveform drawing are actively being refined.</em></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/vsti.png" alt="VST3 Instruments Organizer" width="100%" />
+<p><strong>VST3 Instruments (VSTi).</strong> Browse and host your installed VST3 synths and instruments with native plugin GUIs and track controls.</p>
+</td>
+</tr>
+</tbody>
+</table>
 
 ---
 

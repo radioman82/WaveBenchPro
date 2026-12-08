@@ -72,10 +72,30 @@ Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radi
 
 ## Die wichtigsten Funktionen im Überblick
 
-- **Hellblaues Mehrspur-Studio, VSTi & MIDI:** Projekte übersichtlich verwalten, mehrfarbige Spuren arrangieren, eigene VST3-Instrumente (VSTi) und Effekte einbinden und ein MIDI-Keyboard direkt in der Transportleiste (`🎹`) nutzen. *An der Live-VSTi-Aufnahme zu laufenden Audiospuren wird noch gearbeitet.*
-- **Loop-Slicing & Sample-Erstellung:** Tempo und Downbeat analysieren und taktgenaue WAV-Abschnitte als Unterstützung für eigene Sample-Bibliotheken exportieren.
-
-*(Screenshots folgen nach Abschluss der Umstellung.)*
+<table>
+<tbody>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/editview2.png" alt="Wellenform-Editor im hellblauen Design" width="100%" />
+<p><strong>Wellenform-Editor (Edit View).</strong> Samplegenauer Schnitt, Teilen, Normalisieren und Effekte im neuen hellblauen Studio-Design.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/projektview.png" alt="Mehrspurprojekt mit mehrfarbigen Spuren" width="100%" />
+<p><strong>Mehrspurprojekte.</strong> WAV-Loops und Spuren mit mehrfarbigen Wellenformen, Spur-/Master-Effekten und übersichtlichem Projektwechsel arrangieren.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/editview.png" alt="Instrumentenspur mit MIDI-Aufnahme" width="100%" />
+<p><strong>Live-MIDI &amp; Instrumentenspuren.</strong> MIDI-Keyboard direkt in der Transportleiste auswählen (z. B. <code>Arturia MiniLab mkII</code>) und Instrumentenspuren einspielen. <em>An der Live-Klangstabilität &amp; Live-Wellenform wird noch gearbeitet.</em></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/vsti.png" alt="VST3-Instrumente Organizer" width="100%" />
+<p><strong>VST3-Instrumente (VSTi).</strong> Installierte VST3-Synths und Instrumente samt originaler Plugin-Oberfläche und Spurreglern einbinden.</p>
+</td>
+</tr>
+</tbody>
+</table>
 
 ---
 
