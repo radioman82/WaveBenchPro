@@ -259,6 +259,7 @@ internal sealed class ProjectWorkspace : IDisposable
         try
         {
             var loaded = await ProjectStorage.LoadReferenceAsync(path, token, relink);
+            loaded.Project.Name = ProjectFileFormat.ResolveDisplayName(loaded.Project.Name, path);
             Project = loaded.Project; Path = System.IO.Path.GetFullPath(path); Mode = loaded.Portable ? ProjectSaveMode.Portable : ProjectSaveMode.Reference;
             savedSources = Versions(Project); IsDirty = loaded.Relinked; revision++; ResetHistory(); return loaded;
         }

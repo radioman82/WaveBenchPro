@@ -27,6 +27,27 @@ public sealed class Project09ATests
     }
     private static void Dispose(ProjectStorage.LoadedProject loaded) { foreach (var document in loaded.Documents) document.Dispose(); }
 
+    [Theory]
+    [InlineData("Unbenanntes Projekt")]
+    [InlineData("Unbenanntes Objekt")]
+    [InlineData("Unbenannt")]
+    public async Task OpeningPlaceholderNamedProjectUsesItsFileName(string placeholder)
+    {
+        using var f = new Files(); using var workspace = f.Workspace();
+        var path = Path.Combine(f.Root, "tol2l.wbproj");
+        workspace.Project.Name = placeholder;
+        await workspace.SaveAsync(path, ProjectSaveMode.Reference, default);
+
+        using var reopened = new ProjectWorkspace();
+        var loaded = await reopened.OpenAsync(path, null, default);
+        try
+        {
+            Assert.Equal("tol2l", reopened.Project.Name);
+            Assert.Equal("tol2l", ProjectFileFormat.ResolveDisplayName(placeholder, path));
+        }
+        finally { Dispose(loaded); }
+    }
+
     [Fact]
     public async Task CustomProjectNamePersistsAcrossSaveAndReopen()
     {

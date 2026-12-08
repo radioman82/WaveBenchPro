@@ -25,6 +25,20 @@ internal static class ProjectFileFormat
         Effect[]? MasterEffects = null, bool MasterEffectsBypassed = false,
         Marker[]? Markers = null, Metadata? Metadata = null);
 
+    internal static string ResolveDisplayName(string? name, string projectPath)
+    {
+        var clean = name?.Trim();
+        if (string.IsNullOrWhiteSpace(clean) ||
+            clean.Equals("Unbenannt", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("Unbenanntes Projekt", StringComparison.OrdinalIgnoreCase) ||
+            clean.Equals("Unbenanntes Objekt", StringComparison.OrdinalIgnoreCase))
+        {
+            var fileName = Path.GetFileNameWithoutExtension(projectPath).Trim();
+            return string.IsNullOrWhiteSpace(fileName) ? "Unbenanntes Projekt" : fileName;
+        }
+        return clean;
+    }
+
     internal sealed record Metadata(string Title = "", string Artist = "", string Album = "", string Genre = "", string Comment = "");
 
     internal sealed record Marker(Guid Id, string Name, long Frame);

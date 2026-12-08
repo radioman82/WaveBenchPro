@@ -553,7 +553,7 @@ public partial class MainWindow : Window
                     try
                     {
                         if (new FileInfo(full).Length <= ProjectFileFormat.MaximumBytes)
-                            name = ProjectFileFormat.Parse(File.ReadAllBytes(full)).Name;
+                            name = ProjectFileFormat.ResolveDisplayName(ProjectFileFormat.Parse(File.ReadAllBytes(full)).Name, full);
                     }
                     catch { }
                 }
