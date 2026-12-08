@@ -72,20 +72,10 @@ Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radi
 
 ## Die wichtigsten Funktionen im Überblick
 
-<table>
-<tbody>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/light-blue-midi-studio.png" alt="Hellblaues Mehrspur-Studio und MIDI-Workflow" width="100%" />
-<p><strong>Hellblaues Mehrspur-Studio, VSTi &amp; MIDI.</strong> Projekte übersichtlich verwalten, mehrfarbige Spuren arrangieren, eigene VST3-Instrumente (VSTi) und Effekte einbinden und ein MIDI-Keyboard direkt in der Transportleiste (<code>🎹</code>) nutzen. <em>An der Live-VSTi-Aufnahme zu laufenden Audiospuren wird noch gearbeitet.</em></p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/loop-slicing-workflow.png" alt="Beatgenaues Loop-Schneiden und Batch-WAV-Export" width="100%" />
-<p><strong>Loop-Slicing &amp; Sample-Erstellung.</strong> Tempo und Downbeat analysieren und taktgenaue WAV-Abschnitte als Unterstützung für eigene Sample-Bibliotheken exportieren.</p>
-</td>
-</tr>
-</tbody>
-</table>
+- **Hellblaues Mehrspur-Studio, VSTi & MIDI:** Projekte übersichtlich verwalten, mehrfarbige Spuren arrangieren, eigene VST3-Instrumente (VSTi) und Effekte einbinden und ein MIDI-Keyboard direkt in der Transportleiste (`🎹`) nutzen. *An der Live-VSTi-Aufnahme zu laufenden Audiospuren wird noch gearbeitet.*
+- **Loop-Slicing & Sample-Erstellung:** Tempo und Downbeat analysieren und taktgenaue WAV-Abschnitte als Unterstützung für eigene Sample-Bibliotheken exportieren.
+
+*(Screenshots folgen nach Abschluss der Umstellung.)*
 
 ---
 
@@ -124,8 +114,6 @@ WaveBench Pro lässt sich über **Optionen → KI / MCP-Server** mit einem Klick
 - **Klare Orientierung:** Auf Auswahl zoomen, über den **Zoom-Verlauf (*Vorheriger Zoom*)** zurückspringen, zwischen Wellenform und **Spektrogramm** umschalten und **benannte Marker** setzen (`F2` / `Umschalt+F2`), die direkt im Projekt gespeichert werden.
 - **Eigene Studio-Effekte & deine VST3-Plugins:** Verstärken, Normalisieren, Ein-/Ausblenden, EQ, Hoch-/Tiefpass, Kompressor und Peak-Clipper — ergänzt durch deine installierten **VST3-Effekte** und **VST3-Instrumente (VSTi)** samt originaler Plugin-Oberfläche.
 - **Übersichtliches Mehrspur-Mixing & Live-MIDI-Spuraufnahme:** WAVs oder VST3-Instrumente per Drag-and-drop auf Spuren ziehen, Clips über das Griff-Viereck vervielfältigen (`×N`-Vorschau), Lautstärke, Panorama, Mute, Solo, **Spur- und Master-Effektketten** einstellen und mit dem **globalen Ketten-Bypass** direkt A/B-vergleichen. Wähle dein MIDI-Keyboard direkt in der Transportleiste (`🎹`), spiele die aktive Instrumentenspur im hellblauen Studio-Design live zu vorhandenen WAV-Spuren über einen gemeinsamen Audio-Stream und nimm mit `●` direkt auf die Spur auf.
-
-![Hellblaues Studio-Design & Live-MIDI-Spuraufnahme](docs/images/light-blue-midi-studio.png)
 - **Sichere Projekte & saubere Exporte:** Transaktionales Speichern als `.wbproj` (als Referenz oder portabel mit `.assets`-Ordner), automatische Wiederherstellungs-Generationen und eine Medienprüfung vor dem Export, die fehlende Dateien sofort meldet.
 - **Ruhige, flüssige Darstellung auch im Vollbild:** Hardware-synchronisierte horizontale Stereo-Pegelanzeige und ruckelfreier Abspielcursor selbst bei komplexen 16-Spur-Projekten im Vollbild.
 - **Beatgenaues Sample-Schneiden & Batch-WAV-Export (Unterstützung):** Als zusätzliches Hilfswerkzeug beim Aufbau eigener Samples kann WaveBench Pro eine einzelne Aufnahme oder einen ganzen Song auf Tempo (BPM), Downbeat und Takt-Raster (`1 / 2 / 4 / 8 / 16` Takte) analysieren, alle Abschnitte als Marker (`L1`, `L2`, …) markieren und in einem Schritt **viele einzelne WAV-Dateien** in einen Zielordner exportieren — inklusive manueller BPM-/Downbeat-Korrektur und Validierungsstatus. *Wichtig: Diese Funktion versteht sich bewusst als Unterstützung und erster Schritt bei der Sample-Erzeugung, nicht als vollautomatischer Ersatz für das eigene Gehör und den Feinschliff.*

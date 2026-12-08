@@ -68,20 +68,10 @@ Download the **Windows x64 ZIP** from the [latest release](https://github.com/ra
 
 ## Key features at a glance
 
-<table>
-<tbody>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/light-blue-midi-studio.png" alt="Light-blue multitrack studio and MIDI workflow" width="100%" />
-<p><strong>Light-blue multitrack studio, VSTi &amp; MIDI.</strong> Manage projects cleanly, arrange multi-colored tracks, host your VST3 instruments (VSTi) and effects, and connect a MIDI keyboard in the transport bar (<code>🎹</code>). <em>Live VSTi recording alongside audio tracks is currently being refined.</em></p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/loop-slicing-workflow.png" alt="Beat-accurate loop slicing and batch WAV export" width="100%" />
-<p><strong>Loop slicing &amp; sample creation.</strong> Analyze tempo and downbeats and batch-export bar-aligned WAV sections as a starting point for your sample library.</p>
-</td>
-</tr>
-</tbody>
-</table>
+- **Light-blue multitrack studio, VSTi & MIDI:** Manage projects cleanly, arrange multi-colored tracks, host your VST3 instruments (VSTi) and effects, and connect a MIDI keyboard in the transport bar (`🎹`). *Live VSTi recording alongside audio tracks is currently being refined.*
+- **Loop slicing & sample creation:** Analyze tempo and downbeats and batch-export bar-aligned WAV sections as a starting point for your sample library.
+
+*(Screenshots will follow once the UI update is complete.)*
 
 ---
 
@@ -122,8 +112,6 @@ Instead of writing code or clicking through endless tracks yourself, you simply 
 - **Effortless navigation:** Zoom to selection, jump back through your **zoom history**, switch to **spectrogram view**, and drop **named markers** (`F2` / `Shift+F2`) that stay saved with your project.
 - **Built-in studio tools + your VST3s:** Gain, normalization, fades, EQ, high/low-pass, compressor, peak clipper — plus full support for your installed **VST3 effects** and **VST3 instruments (VSTi)** with their original plugin GUIs.
 - **Clean multitrack mixing & live MIDI track recording:** Drag & drop WAVs or VST3 instruments onto tracks, duplicate clips with a single drag handle (`×N` preview), dial in volume, pan, mute, solo, **track & master effect chains**, and toggle a **global chain bypass** for instant A/B comparison without losing individual slot settings. Select your MIDI keyboard right in the transport bar (`🎹`) to play and record live onto any instrument track in a single shared audio stream alongside existing WAV tracks.
-
-![Light-blue studio theme & live MIDI track workflow](docs/images/light-blue-midi-studio.png)
 - **Reliable project safety:** Transactional `.wbproj` saving (referenced or portable `.assets` mode), automatic recovery generations, and pre-export media checks so missing files never cause silent partial exports.
 - **Accurate metering & smooth fullscreen performance:** Hardware-synchronized horizontal stereo peak/RMS meter and lag-free playhead rendering even in fullscreen 16-track projects.
 - **Beat-accurate loop slicing & batch WAV export (helper tool):** As an additional workflow aid for creating your own sample library, WaveBench Pro can analyze an audio file or an entire song for tempo (BPM), downbeat, and bar alignment (`1 / 2 / 4 / 8 / 16` bars), place named loop markers (`L1`, `L2`, …) across the track, and **batch-export many individual WAV files** into a target folder in one step — with manual BPM/downbeat override and post-export validation. *Note: This feature is intentionally designed as a supportive first step when building samples, not a blind replacement for your own ears and fine-tuning.*
