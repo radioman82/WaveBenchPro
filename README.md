@@ -16,25 +16,9 @@
 
 <p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User Guide</a> · <a href="docs/MCP-Anbindung.md">Connect an AI (German)</a> · <a href="docs/McpTools.md">MCP Tools</a> · <a href="docs/Architecture.md">Architecture</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
-## New source changes: clip workflow (unreleased)
+## Current Development Status
 
-Split audio in EditView into separate documents without switching views or
-changing an open project. Explicitly drag documents to multitrack to arrange them.
-Drag freely with the hand cursor (hold Alt for beat snapping). The clip context
-menu adds names, colors, copy/cut/paste, duplication, deletion, splitting and
-explicit tempo adaptation. Delete a selected range on the active track with
-Delete; later clips stay in place. Stop retains the cursor position, and the
-transport controls end with the loop toggle.
-
-See [Clip workflow](docs/ClipWorkflow.md) for instructions, tests and limits.
-See the [complete outstanding work and acceptance plan](docs/TODO-und-Testabnahme.md)
-(German) for menu readability, editing context, requirements A01–A19, practical
-tests T01–T04 / TS01–TS03, hardware and publication gates.
-Project format 4 persists the new clip data and reads formats 2/3. Double-click a
-multitrack clip for isolated EditView editing with Apply/Discard. Delete removes
-the selected clip; project clip undo/redo is available in multitrack. Visual and
-listening acceptance remain open. These source changes do
-not replace the existing release ZIP; some screenshots show the earlier UI.
+> **Work in progress:** WaveBench Pro is actively being developed. The interface is currently transitioning to the new light-blue studio design, and live VSTi MIDI recording is still being refined. Source-branch details are tracked internally and do not replace the existing public release ZIP.
 
 ## Vision: A learning, locally AI-powered audio studio
 
@@ -88,42 +72,12 @@ Download the **Windows x64 ZIP** from the [latest release](https://github.com/ra
 <tbody>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/images/editor.png" alt="Waveform editor" width="100%" />
-<p><strong>Precise audio editing.</strong> Select, cut, split and refine audio in the waveform editor.</p>
+<img src="docs/images/light-blue-midi-studio.png" alt="Light-blue multitrack studio and MIDI workflow" width="100%" />
+<p><strong>Light-blue multitrack studio.</strong> Manage projects cleanly, arrange multi-colored tracks, and use your installed VST3 instruments and effects.</p>
 </td>
 <td width="50%" valign="top">
-<img src="docs/images/multitrack.png" alt="Multitrack view" width="100%" />
-<p><strong>Multitrack arrangement.</strong> Arrange audio clips and instruments on separate tracks and build your mix.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/sample_ident.png" alt="Audio analysis" width="100%" />
-<p><strong>Analyze audio.</strong> Inspect audio properties and estimated tempo and key as a starting point for sample creation.</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/sample_download.png" alt="Waveform selection" width="100%" />
-<p><strong>Create samples.</strong> Select and refine sections from longer recordings. Loop analysis and WAV export assist the workflow; check and adjust cuts by ear.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/fx-rack.png" alt="Effects rack" width="100%" />
-<p><strong>Effects and mixing.</strong> Shape individual tracks and the master with built-in tools and your VST3 effects.</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/vsti-organizer.png" alt="VST3 instruments" width="100%" />
-<p><strong>Your instruments.</strong> Use your installed VST3 instruments and their plugin interfaces in your projects.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/spectrogram.png" alt="Spectrogram" width="100%" />
-<p><strong>Spectral view.</strong> Inspect audio in the spectrogram alongside the waveform editor.</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/italo-multitrack.png" alt="Multitrack music project" width="100%" />
-<p><strong>Music production with AI.</strong> Use the MCP connection with an AI assistant to work on editable multitrack projects.</p>
+<img src="docs/images/loop-slicing-workflow.png" alt="Beat-accurate loop slicing and batch WAV export" width="100%" />
+<p><strong>Loop slicing &amp; sample creation.</strong> Analyze tempo and downbeats and batch-export bar-aligned WAV sections as a starting point for your sample library.</p>
 </td>
 </tr>
 </tbody>

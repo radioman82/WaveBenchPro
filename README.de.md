@@ -16,26 +16,9 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
-## Neuer Quellstand: Clip-Bedienung (noch nicht veröffentlicht)
+## Aktueller Entwicklungsstand
 
-EditView teilt Audio am Cursor in getrennte Dokumente und bleibt dabei in EditView.
-Ein geöffnetes Mehrspurprojekt bleibt unverändert. Dokumente lassen sich bewusst
-aus dem Organizer nach Mehrspur ziehen. Dort gibt es Hand-Ziehen (frei; Alt für Beat-Raster),
-ein Clip-Kontextmenü für Namen, Farben, Kopieren/Ausschneiden/Einfügen,
-Duplizieren, Löschen, Teilen und bestätigte Tempoanpassung. Markierte Bereiche
-lassen sich auf der aktiven Spur mit Entf entfernen; die Lücke bleibt erhalten.
-Stopp behält die Cursorposition, und die Transportgruppe endet mit dem Loop-Schalter.
-
-Details, Tests und Einschränkungen: [Clip-Bedienung](docs/ClipWorkflow.md).
-**Aktuelle Restarbeiten und vollständiger Abnahmeplan:**
-[To-do- und Testliste](docs/TODO-und-Testabnahme.md) – einschließlich Menülesbarkeit,
-Bearbeitungskontext, A01–A19, T01–T04, TS01–TS03 und Hardware-/Release-Grenzen.
-Projektformat 4 speichert die neuen Clipdaten und liest bestehende Formate 2/3.
-Doppelklick auf einen Mehrspurclip öffnet eine isolierte EditView-Bearbeitung
-mit Übernehmen/Verwerfen. Entf löscht den ausgewählten Clip; Rückgängig und
-Wiederholen arbeiten in Mehrspur auf dem Projekt. Visuelle/hörbare Abnahme bleibt offen.
-Diese Änderungen gehören zum Entwicklungszweig; das bisherige Release-ZIP
-wird dadurch nicht ersetzt. Ältere Screenshots zeigen teilweise die bisherige Bedienung.
+> **In Arbeit:** An WaveBench Pro wird laufend weitergearbeitet. Die Oberfläche wird aktuell auf das neue hellblaue Studio-Design umgestellt, und auch an der Live-VSTi-Aufnahme (Klangstabilität & Live-Wellenform) wird noch gearbeitet. Interne Quellstand-Details bleiben im Repository dokumentiert und ersetzen nicht das bestehende öffentliche Release-ZIP.
 
 ## Vision: Eine lernende Audioumgebung mit lokaler KI
 
@@ -93,42 +76,12 @@ Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radi
 <tbody>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/images/editor.png" alt="Wellenform-Editor" width="100%" />
-<p><strong>Präziser Audioschnitt.</strong> Audio in der Wellenform auswählen, schneiden, teilen und bearbeiten.</p>
+<img src="docs/images/light-blue-midi-studio.png" alt="Hellblaues Mehrspur-Studio und MIDI-Workflow" width="100%" />
+<p><strong>Hellblaues Mehrspur-Studio.</strong> Projekte übersichtlich verwalten, mehrfarbige Spuren arrangieren sowie eigene VST3-Instrumente und -Effekte nutzen.</p>
 </td>
 <td width="50%" valign="top">
-<img src="docs/images/multitrack.png" alt="Mehrspuransicht" width="100%" />
-<p><strong>Mehrspur-Arrangement.</strong> Audioclips und Instrumente auf einzelnen Spuren arrangieren und abmischen.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/sample_ident.png" alt="Audioanalyse" width="100%" />
-<p><strong>Audio analysieren.</strong> Audioeigenschaften sowie geschätztes Tempo und Tonart als Ausgangspunkt für die Samplegenerierung prüfen.</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/sample_download.png" alt="Wellenform mit Auswahl" width="100%" />
-<p><strong>Samples erstellen.</strong> Abschnitte aus längeren Aufnahmen auswählen und bearbeiten. Loop-Analyse und WAV-Export unterstützen dabei; Schnitte nach Gehör prüfen und anpassen.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/fx-rack.png" alt="Effekt-Rack" width="100%" />
-<p><strong>Effekte und Mixing.</strong> Spuren und Master mit integrierten Werkzeugen und eigenen VST3-Effekten bearbeiten.</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/vsti-organizer.png" alt="VST3-Instrumente" width="100%" />
-<p><strong>Deine Instrumente.</strong> Installierte VST3-Instrumente samt Plugin-Oberfläche in Projekten verwenden.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/spectrogram.png" alt="Spektrogramm" width="100%" />
-<p><strong>Spektralansicht.</strong> Audio neben der Wellenform auch im Spektrogramm untersuchen.</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/italo-multitrack.png" alt="Mehrspur-Musikprojekt" width="100%" />
-<p><strong>Musikproduktion mit KI.</strong> Über die MCP-Verbindung mit einem KI-Assistenten an editierbaren Mehrspurprojekten arbeiten.</p>
+<img src="docs/images/loop-slicing-workflow.png" alt="Beatgenaues Loop-Schneiden und Batch-WAV-Export" width="100%" />
+<p><strong>Loop-Slicing &amp; Sample-Erstellung.</strong> Tempo und Downbeat analysieren und taktgenaue WAV-Abschnitte als Unterstützung für eigene Sample-Bibliotheken exportieren.</p>
 </td>
 </tr>
 </tbody>

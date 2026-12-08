@@ -27,6 +27,8 @@ Status: `MAIN_VERIFIED` (automatisierte Tests bestanden; Build lokal unter `C:\U
 - **`WaveBench.Mcp.Tests`**: **19 / 19 bestanden** (0 fehlgeschlagen, 0 übersprungen).
 - **Gesamt**: **485 / 485 automatisierte Tests bestanden**.
 
-## 3. Nächste Schritte für die nächste Sitzung
-1. Kurze Hör-/GUI-Abnahme des letzten Builds (`17:26`): flüssiger Klang bei schnellem DX7-Spiel + mitlaufender Aufnahme-Cursor.
-2. Weiter mit **U04 / U05 Instrumenten-Rundlauf** (geteilte/verschobene VSTi-Spur neu rendern & Roundtrip bei fehlendem Plugin) sowie **A07 / P001-E1** und **A01–A06** gemäß [TODO-und-Testabnahme.md](TODO-und-Testabnahme.md).
+## 3. Nächste Schritte für die nächste Sitzung (09.12.2026)
+1. **VSTi-Aufnahme grundlegend verbessern (P0):**
+   - **Aussetzer & Klangqualität beheben:** Bei Live-VSTi-Aufnahme mit vorhandenen WAV-Spuren treten weiterhin deutliche Aussetzer und schlechter Klang auf (Puffer-/Threading-Architektur für Live-VSTi im laufenden Stream überarbeiten, z. B. dedizierter Echtzeit-Audio-Ringpuffer / Lock-freiheit gegenüber UI & Plugin-Thread).
+   - **Live-Wellenform während der Aufnahme:** Bisher erscheint die Wellenform erst nach dem Stoppen; während der Aufnahme soll die aufgenommene Spur live als wachsende Wellenform bzw. Vorschau mitgezeichnet werden.
+2. Weiter mit **U04 / U05 Instrumenten-Rundlauf**, **A07 / P001-E1** und **A01–A06** gemäß [TODO-und-Testabnahme.md](TODO-und-Testabnahme.md).
