@@ -73,7 +73,7 @@ Download the **Windows x64 ZIP** from the [latest release](https://github.com/ra
 <tr>
 <td width="50%" valign="top">
 <img src="docs/images/light-blue-midi-studio.png" alt="Light-blue multitrack studio and MIDI workflow" width="100%" />
-<p><strong>Light-blue multitrack studio.</strong> Manage projects cleanly, arrange multi-colored tracks, and use your installed VST3 instruments and effects.</p>
+<p><strong>Light-blue multitrack studio, VSTi &amp; MIDI.</strong> Manage projects cleanly, arrange multi-colored tracks, host your VST3 instruments (VSTi) and effects, and connect a MIDI keyboard in the transport bar (<code>🎹</code>). <em>Live VSTi recording alongside audio tracks is currently being refined.</em></p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/loop-slicing-workflow.png" alt="Beat-accurate loop slicing and batch WAV export" width="100%" />

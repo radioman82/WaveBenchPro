@@ -77,7 +77,7 @@ Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radi
 <tr>
 <td width="50%" valign="top">
 <img src="docs/images/light-blue-midi-studio.png" alt="Hellblaues Mehrspur-Studio und MIDI-Workflow" width="100%" />
-<p><strong>Hellblaues Mehrspur-Studio.</strong> Projekte übersichtlich verwalten, mehrfarbige Spuren arrangieren sowie eigene VST3-Instrumente und -Effekte nutzen.</p>
+<p><strong>Hellblaues Mehrspur-Studio, VSTi &amp; MIDI.</strong> Projekte übersichtlich verwalten, mehrfarbige Spuren arrangieren, eigene VST3-Instrumente (VSTi) und Effekte einbinden und ein MIDI-Keyboard direkt in der Transportleiste (<code>🎹</code>) nutzen. <em>An der Live-VSTi-Aufnahme zu laufenden Audiospuren wird noch gearbeitet.</em></p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/loop-slicing-workflow.png" alt="Beatgenaues Loop-Schneiden und Batch-WAV-Export" width="100%" />
