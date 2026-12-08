@@ -560,7 +560,12 @@ public partial class MainWindow : Window
                     try
                     {
                         if (new FileInfo(full).Length <= ProjectFileFormat.MaximumBytes)
-                            name = ProjectFileFormat.ResolveDisplayName(ProjectFileFormat.Parse(File.ReadAllBytes(full)).Name, full);
+                        {
+                            var manifest = ProjectFileFormat.Parse(File.ReadAllBytes(full));
+                            name = ProjectFileFormat.ResolveDisplayName(manifest.Name, full);
+                            if (ProjectFileFormat.NameMismatch(manifest.Name, full) is not null)
+                                name = $"{name} [Dateiname: {Path.GetFileNameWithoutExtension(full)} · gesperrt]";
+                        }
                     }
                     catch { }
                 }
@@ -618,25 +623,78 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ProjectName_LostKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+    private async void ProjectName_LostKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
     {
-        if (sender is TextBox { DataContext: ProjectListItem item }) CommitProjectName(item);
+        if (sender is TextBox { DataContext: ProjectListItem item }) await CommitProjectNameAsync(item);
     }
 
-    private void CommitProjectName(ProjectListItem item)
+    private async void CommitProjectName(ProjectListItem item) => await CommitProjectNameAsync(item);
+
+    private async Task CommitProjectNameAsync(ProjectListItem item)
     {
         if (!item.IsEditing) return;
         var name = item.ProjectName.Trim();
         item.IsEditing = false;
         if (string.IsNullOrWhiteSpace(name)) { item.ProjectName = multitrack.Name; return; }
         if (string.Equals(name, multitrack.Name, StringComparison.Ordinal)) return;
+        if (!string.Equals(SanitizeFileName(name), name, StringComparison.Ordinal) || name.EndsWith('.') || name.EndsWith(' '))
+        {
+            item.ProjectName = multitrack.Name;
+            HintText.Content = "Der Projektname muss zugleich ein gültiger Dateiname sein.";
+            return;
+        }
         showUnsavedProjectInList = true;
         suppressEmptyProjectAfterRemove = false;
-        multitrack.Name = name;
-        multitrackDirty = true;
+        var oldPath = multitrackProjectPath;
+        if (string.IsNullOrWhiteSpace(oldPath))
+        {
+            multitrack.Name = name;
+            multitrackDirty = true;
+        }
+        else
+        {
+            if (!await StopForProjectAsync()) { item.ProjectName = multitrack.Name; return; }
+            if (multitrackDirty && !await SaveProjectAsync(false)) { item.ProjectName = multitrack.Name; return; }
+            var newPath = Path.Combine(Path.GetDirectoryName(oldPath)!, name + ".wbproj");
+            if (File.Exists(newPath) && !string.Equals(Path.GetFullPath(newPath), Path.GetFullPath(oldPath), StringComparison.OrdinalIgnoreCase))
+            {
+                item.ProjectName = multitrack.Name;
+                MessageBox.Show(this, $"'{Path.GetFileName(newPath)}' ist bereits vorhanden. Das Projekt wurde nicht umbenannt.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            try
+            {
+                await RunProjectIoAsync(async token => { await projectWorkspace.RenameAsync(newPath, name, token); return true; });
+                appSettings.RenameProjectPath(oldPath, newPath);
+                appSettings.Save();
+                RenameRecentProjectEntry(oldPath, newPath);
+                RefreshRecentMenu();
+            }
+            catch (Exception exception)
+            {
+                item.ProjectName = multitrack.Name;
+                MessageBox.Show(this, "Projekt konnte nicht passend zu seinem Namen umbenannt werden.\n\n" + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+        }
         RefreshMultitrack();
         RefreshProjectsList();
-        HintText.Content = $"Projektname geändert: {name}. Bitte das Projekt speichern, damit die Änderung erhalten bleibt.";
+        HintText.Content = $"Projekt und Projektdatei wurden in '{name}' umbenannt.";
+    }
+
+    private static void RenameRecentProjectEntry(string oldPath, string newPath)
+    {
+        try
+        {
+            var entries = File.Exists(RecentProjectsFilePath) ? File.ReadAllLines(RecentProjectsFilePath) : Array.Empty<string>();
+            var replacement = entries.Select(path => string.Equals(Path.GetFullPath(path), Path.GetFullPath(oldPath), StringComparison.OrdinalIgnoreCase) ? Path.GetFullPath(newPath) : path)
+                .Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToArray();
+            if (replacement.Length == 0) replacement = [Path.GetFullPath(newPath)];
+            Directory.CreateDirectory(Path.GetDirectoryName(RecentProjectsFilePath)!);
+            File.WriteAllLines(RecentProjectsFilePath, replacement);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private void AddProjects_Click(object sender, RoutedEventArgs e)
@@ -656,7 +714,7 @@ public partial class MainWindow : Window
             {
                 var info = new FileInfo(path);
                 if (info.Length > ProjectFileFormat.MaximumBytes) throw new InvalidDataException($"Projektdatei ist zu groß: {info.Name}");
-                _ = ProjectFileFormat.Parse(File.ReadAllBytes(path));
+                ProjectStorage.ValidateNameMatchesPath(path);
             }
             var oldCount = (appSettings.ProjectLibrary ?? new()).Count;
             appSettings.AddProjects(dialog.FileNames);
@@ -766,6 +824,17 @@ public partial class MainWindow : Window
                 if (dialog.ShowDialog(this) != true) return false;
                 path = dialog.FileName;
             }
+        }
+        var targetName = Path.GetFileNameWithoutExtension(path!);
+        if (!string.Equals(targetName, multitrack.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!saveAs && !string.IsNullOrWhiteSpace(multitrackProjectPath))
+            {
+                HintText.Content = "Projektname und Dateiname weichen ab. Benenne das Projekt in der Liste um, damit Datei und Assets gemeinsam angepasst werden.";
+                return false;
+            }
+            multitrack.Name = targetName;
+            multitrackDirty = true;
         }
         try
         {

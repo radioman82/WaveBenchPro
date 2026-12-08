@@ -49,18 +49,69 @@ public sealed class Project09ATests
     }
 
     [Fact]
+    public async Task OpeningProjectWithDifferentStoredNameAndFileNameIsRejected()
+    {
+        using var f = new Files(); using var workspace = f.Workspace();
+        var path = Path.Combine(f.Root, "tol2l.wbproj");
+        workspace.Project.Name = "toll5";
+        await workspace.SaveAsync(path, ProjectSaveMode.Reference, default);
+
+        using var reopened = new ProjectWorkspace();
+        var original = reopened.Project;
+        await Assert.ThrowsAsync<InvalidDataException>(() => reopened.OpenAsync(path, null, default));
+        Assert.Same(original, reopened.Project);
+        Assert.Null(reopened.Path);
+    }
+
+    [Fact]
+    public async Task RenamingProjectRenamesFileAssetsAndKeepsSourcesOpenable()
+    {
+        using var f = new Files(); using var initial = f.Workspace();
+        initial.Project.Name = "alt";
+        var oldPath = Path.Combine(f.Root, "alt.wbproj");
+        var newPath = Path.Combine(f.Root, "neu.wbproj");
+        var oldAssets = Path.Combine(f.Root, "alt.assets");
+        var newAssets = Path.Combine(f.Root, "neu.assets");
+        await initial.SaveAsync(oldPath, ProjectSaveMode.Portable, default);
+        var expected = initial.Project.RenderMixdown();
+
+        using var workspace = new ProjectWorkspace();
+        var loaded = await workspace.OpenAsync(oldPath, null, default);
+        try
+        {
+            await workspace.RenameAsync(newPath, "neu", default);
+            Assert.False(File.Exists(oldPath));
+            Assert.True(File.Exists(newPath));
+            Assert.False(Directory.Exists(oldAssets));
+            Assert.True(Directory.Exists(newAssets));
+            var manifest = ProjectFileFormat.Parse(File.ReadAllBytes(newPath));
+            Assert.Equal("neu", manifest.Name);
+            Assert.All(manifest.Sources, source => Assert.StartsWith("neu.assets", source.Path, StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(newPath, workspace.Path);
+            Assert.Equal("neu", workspace.Project.Name);
+        }
+        finally { Dispose(loaded); }
+
+        using var reopened = new ProjectWorkspace();
+        var reopenedProject = await reopened.OpenAsync(newPath, null, default);
+        try { Assert.Equal(expected, reopened.Project.RenderMixdown()); }
+        finally { Dispose(reopenedProject); }
+    }
+
+    [Fact]
     public async Task CustomProjectNamePersistsAcrossSaveAndReopen()
     {
         using var f = new Files(); using var workspace = f.Workspace();
         workspace.Project.Name = "Gesang - Haupttake";
         workspace.MarkDirty();
+        var path = Path.Combine(f.Root, "Gesang - Haupttake.wbproj");
 
-        await workspace.SaveAsync(f.Project, ProjectSaveMode.Reference, default);
-        Assert.Equal("Gesang - Haupttake", ProjectFileFormat.Parse(File.ReadAllBytes(f.Project)).Name);
+        await workspace.SaveAsync(path, ProjectSaveMode.Reference, default);
+        Assert.Equal("Gesang - Haupttake", ProjectFileFormat.Parse(File.ReadAllBytes(path)).Name);
         Assert.Equal("Gesang - Haupttake", workspace.Project.Name);
 
-        await workspace.SaveAsync(f.Project, ProjectSaveMode.Reference, default);
-        var loaded = await ProjectStorage.LoadReferenceAsync(f.Project, default);
+        await workspace.SaveAsync(path, ProjectSaveMode.Reference, default);
+        var loaded = await ProjectStorage.LoadReferenceAsync(path, default);
         try { Assert.Equal("Gesang - Haupttake", loaded.Project.Name); }
         finally { Dispose(loaded); }
     }

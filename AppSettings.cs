@@ -35,6 +35,16 @@ public sealed class AppSettings
         }
     }
     public void RemoveProject(string path) => ProjectLibrary?.RemoveAll(item => string.Equals(item, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
+    public void RenameProjectPath(string oldPath, string newPath)
+    {
+        var oldFull = Path.GetFullPath(oldPath);
+        var newFull = Path.GetFullPath(newPath);
+        ProjectLibrary ??= new();
+        for (var index = 0; index < ProjectLibrary.Count; index++)
+            if (string.Equals(ProjectLibrary[index], oldFull, StringComparison.OrdinalIgnoreCase)) ProjectLibrary[index] = newFull;
+        ShowProject(oldFull);
+        ShowProject(newFull);
+    }
 
     public static string DefaultFilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "settings.json");

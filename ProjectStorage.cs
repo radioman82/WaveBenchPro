@@ -58,6 +58,88 @@ internal static class ProjectStorage
     internal static Task SaveReferenceAsync(string path, MultitrackProject project, CancellationToken cancellationToken) =>
         SaveAsync(path, project, ProjectSaveMode.Reference, cancellationToken);
 
+    internal static void ValidateNameMatchesPath(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        EnsureNoReparse(fullPath);
+        var info = new FileInfo(fullPath);
+        if (info.Length > ProjectFileFormat.MaximumBytes) throw new InvalidDataException("Projektdatei ist zu groß.");
+        var manifest = ProjectFileFormat.Parse(File.ReadAllBytes(fullPath));
+        var mismatch = ProjectFileFormat.NameMismatch(manifest.Name, fullPath);
+        if (mismatch is not null) throw new InvalidDataException(mismatch);
+    }
+
+    internal static async Task RenameProjectAsync(string oldPath, string newPath, string newName, CancellationToken token)
+    {
+        var oldFullPath = Path.GetFullPath(oldPath);
+        var newFullPath = Path.GetFullPath(newPath);
+        var directory = Path.GetDirectoryName(oldFullPath)!;
+        if (!string.Equals(directory, Path.GetDirectoryName(newFullPath), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Ein Projekt kann beim Umbenennen nicht in einen anderen Ordner verschoben werden.");
+        if (!string.Equals(Path.GetFileNameWithoutExtension(newFullPath), newName, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Projektname und neuer Dateiname müssen übereinstimmen.");
+        if (!File.Exists(oldFullPath)) throw new FileNotFoundException("Projektdatei wurde nicht gefunden.", oldFullPath);
+        var samePath = string.Equals(oldFullPath, newFullPath, StringComparison.OrdinalIgnoreCase);
+        if (!samePath && File.Exists(newFullPath)) throw new IOException("Eine Projektdatei mit diesem Namen ist bereits vorhanden.");
+
+        var entered = false;
+        string? temporary = null;
+        var oldAssets = Path.Combine(directory, Path.GetFileNameWithoutExtension(oldFullPath) + ".assets");
+        var newAssets = Path.Combine(directory, Path.GetFileNameWithoutExtension(newFullPath) + ".assets");
+        var assetsMoved = false;
+        var newProjectCreated = false;
+        try
+        {
+            await SaveGate.WaitAsync(token).ConfigureAwait(false); entered = true;
+            EnsureNoReparse(oldFullPath);
+            var oldBytes = await File.ReadAllBytesAsync(oldFullPath, token).ConfigureAwait(false);
+            var manifest = ProjectFileFormat.Parse(oldBytes);
+            var mismatch = ProjectFileFormat.NameMismatch(manifest.Name, oldFullPath);
+            if (mismatch is not null) throw new InvalidDataException(mismatch);
+
+            var renameAssets = !samePath && Directory.Exists(oldAssets);
+            if (renameAssets)
+            {
+                EnsureNoReparse(oldAssets);
+                if (Directory.Exists(newAssets) || File.Exists(newAssets))
+                    throw new IOException("Der Zielordner für die Projektassets ist bereits vorhanden.");
+            }
+
+            var sources = manifest.Sources.Select(source =>
+            {
+                if (!renameAssets) return source;
+                var resolved = Path.GetFullPath(source.Path, directory);
+                if (!IsDescendant(oldAssets, resolved)) return source;
+                var relative = Path.GetRelativePath(oldAssets, resolved);
+                return source with { Path = Path.Combine(Path.GetFileName(newAssets), relative) };
+            }).ToArray();
+            var updated = ProjectFileFormat.Serialize(manifest with { Name = newName, Sources = sources });
+            temporary = Path.Combine(directory, $".{Path.GetFileName(newFullPath)}.{Guid.NewGuid():N}.tmp");
+            await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough))
+            {
+                await stream.WriteAsync(updated, token).ConfigureAwait(false);
+                await stream.FlushAsync(token).ConfigureAwait(false); stream.Flush(true);
+            }
+            token.ThrowIfCancellationRequested();
+            if (renameAssets) { Directory.Move(oldAssets, newAssets); assetsMoved = true; }
+            if (samePath) File.Move(temporary, oldFullPath, true);
+            else { File.Move(temporary, newFullPath); newProjectCreated = true; }
+            temporary = null;
+            if (!samePath) File.Delete(oldFullPath);
+        }
+        catch
+        {
+            if (newProjectCreated && File.Exists(newFullPath)) { try { File.Delete(newFullPath); } catch (IOException) { } }
+            if (assetsMoved && Directory.Exists(newAssets) && !Directory.Exists(oldAssets)) { try { Directory.Move(newAssets, oldAssets); } catch (IOException) { } }
+            throw;
+        }
+        finally
+        {
+            if (temporary is not null && File.Exists(temporary)) File.Delete(temporary);
+            if (entered) SaveGate.Release();
+        }
+    }
+
     internal static async Task SaveAsync(string path, MultitrackProject project, ProjectSaveMode mode, CancellationToken cancellationToken, IoHooks? hooks = null)
     {
         ArgumentNullException.ThrowIfNull(project);

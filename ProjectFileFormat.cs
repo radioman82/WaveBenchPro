@@ -39,6 +39,15 @@ internal static class ProjectFileFormat
         return clean;
     }
 
+    internal static string? NameMismatch(string? name, string projectPath)
+    {
+        var storedName = ResolveDisplayName(name, projectPath);
+        var fileName = Path.GetFileNameWithoutExtension(projectPath).Trim();
+        return string.Equals(storedName, fileName, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : $"Projektdatei '{Path.GetFileName(projectPath)}' enthält den Projektnamen '{storedName}'. Der Dateiname und der gespeicherte Projektname müssen übereinstimmen. Das Projekt wurde nicht geöffnet.";
+    }
+
     internal sealed record Metadata(string Title = "", string Artist = "", string Album = "", string Genre = "", string Comment = "");
 
     internal sealed record Marker(Guid Id, string Name, long Frame);

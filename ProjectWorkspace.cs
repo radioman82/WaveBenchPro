@@ -255,6 +255,7 @@ internal sealed class ProjectWorkspace : IDisposable
     }
     internal async Task<ProjectStorage.LoadedProject> OpenAsync(string path, ProjectStorage.RelinkSources? relink, CancellationToken token)
     {
+        ProjectStorage.ValidateNameMatchesPath(path);
         Begin();
         try
         {
@@ -262,6 +263,38 @@ internal sealed class ProjectWorkspace : IDisposable
             loaded.Project.Name = ProjectFileFormat.ResolveDisplayName(loaded.Project.Name, path);
             Project = loaded.Project; Path = System.IO.Path.GetFullPath(path); Mode = loaded.Portable ? ProjectSaveMode.Portable : ProjectSaveMode.Reference;
             savedSources = Versions(Project); IsDirty = loaded.Relinked; revision++; ResetHistory(); return loaded;
+        }
+        finally { IsBusy = false; }
+    }
+
+    internal async Task RenameAsync(string newPath, string newName, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(Path)) throw new InvalidOperationException("Ein ungespeichertes Projekt erhält den Dateinamen beim ersten Speichern.");
+        var oldPath = Path;
+        Begin();
+        try
+        {
+            await ProjectStorage.RenameProjectAsync(oldPath, newPath, newName, token);
+            var oldAssets = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(oldPath)!, System.IO.Path.GetFileNameWithoutExtension(oldPath) + ".assets");
+            var newAssets = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(newPath)!, System.IO.Path.GetFileNameWithoutExtension(newPath) + ".assets");
+            if (Directory.Exists(newAssets))
+            {
+                var prefix = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(oldAssets)) + System.IO.Path.DirectorySeparatorChar;
+                foreach (var source in Project.Tracks.SelectMany(track => track.Clips).Select(clip => clip.Source).Distinct())
+                {
+                    if (string.IsNullOrWhiteSpace(source.SourcePath)) continue;
+                    var fullSource = System.IO.Path.GetFullPath(source.SourcePath);
+                    if (!fullSource.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    var displayName = source.DisplayName;
+                    source.UpdateSourcePath(System.IO.Path.Combine(newAssets, System.IO.Path.GetRelativePath(oldAssets, fullSource)));
+                    source.DisplayName = displayName;
+                }
+            }
+            Project.Name = newName;
+            Path = System.IO.Path.GetFullPath(newPath);
+            savedSources = Versions(Project);
+            IsDirty = false;
+            revision++;
         }
         finally { IsBusy = false; }
     }
