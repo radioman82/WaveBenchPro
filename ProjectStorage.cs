@@ -126,7 +126,7 @@ internal static class ProjectStorage
                 track.InstrumentCustomNotes,
                 track.InstrumentBpm,
                 track.EffectsBypassed)).ToArray();
-            var manifest = new ProjectFileFormat.Manifest(ProjectFileFormat.Version, Path.GetFileNameWithoutExtension(fullPath), snapshot.SampleRate, snapshot.Bpm,
+            var manifest = new ProjectFileFormat.Manifest(ProjectFileFormat.Version, snapshot.Name, snapshot.SampleRate, snapshot.Bpm,
                 sources.ToArray(), tracks, View: ToManifestView(snapshot), ProjectId: snapshot.Id, Portable: mode == ProjectSaveMode.Portable,
                 MasterEffects: snapshot.MasterEffects.Select(ToManifestEffect).ToArray(),
                 MasterEffectsBypassed: snapshot.MasterEffectsBypassed,

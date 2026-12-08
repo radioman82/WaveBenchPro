@@ -21,6 +21,8 @@ internal sealed class PreparedMultitrackSession : IPreparedPlaybackSession
 {
     private sealed record TrackFile(MultitrackTrack Controls, string Path, long Frames);
     private readonly List<TrackFile> files = new();
+    private readonly TrackEffectSlot[] masterEffects;
+    private readonly BlockVstTrackRenderer.VstFactory? masterVstFactory;
     private readonly VstCacheLease lease;
     private readonly object gate = new();
     private int readers;
@@ -32,10 +34,12 @@ internal sealed class PreparedMultitrackSession : IPreparedPlaybackSession
     internal long PreparedBytes => files.Sum(file => new FileInfo(file.Path).Length);
 
     public PreparedMultitrackSession(MultitrackProject snapshot, IReadOnlyList<MultitrackTrack> controls,
-        CancellationToken token = default)
+        CancellationToken token = default, BlockVstTrackRenderer.VstFactory? masterVstFactory = null)
     {
         if (snapshot.Tracks.Count != controls.Count) throw new ArgumentException("Ungültiger Spur-Snapshot.");
         SampleRate = snapshot.SampleRate;
+        masterEffects = snapshot.EffectiveMasterEffects.Select(effect => effect with { VstState = effect.VstState?.ToArray() }).ToArray();
+        this.masterVstFactory = masterVstFactory;
         FrameCount = snapshot.TimelineFrames;
         if (FrameCount <= 0) throw new InvalidOperationException("Keine Audioclips vorhanden.");
         lease = VstCacheLease.Open();
@@ -53,7 +57,7 @@ internal sealed class PreparedMultitrackSession : IPreparedPlaybackSession
                 // Build ALL tracks, including muted tracks, so live controls never
                 // need to decode or prepare an insert from the audio callback.
                 track.Gain = 1; track.Pan = 0; track.Muted = false; track.Solo = false;
-                BlockMixdownRenderer.WriteWave(snapshot.IsolateTrack(track), path, token);
+                BlockMixdownRenderer.WriteWave(snapshot.IsolateTrack(track), path, token, deferMaster: true);
                 files.Add(new TrackFile(controls[index], path, track.EndFrame));
             }
         }
@@ -110,6 +114,11 @@ internal sealed class PreparedMultitrackSession : IPreparedPlaybackSession
         private readonly PreparedMultitrackSession session;
         private readonly List<(TrackFile File, WavFileAudioSource Source)> tracks = new();
         private readonly float[] scratch;
+        private readonly float[] masterInputBuffer;
+        private readonly float[] masterOutput;
+        private readonly BlockInputSampleProvider masterInput;
+        private readonly ISampleProvider masterChain;
+        private readonly List<IDisposable> masterResources = new();
         private readonly long start, end;
         private readonly bool loop;
         private long position;
@@ -126,11 +135,46 @@ internal sealed class PreparedMultitrackSession : IPreparedPlaybackSession
             this.loop = loop; position = initialFrame ?? start; BlockFrames = blockFrames;
             if (position < start || position >= end) throw new ArgumentOutOfRangeException(nameof(initialFrame));
             scratch = new float[blockFrames * 2];
+            masterInputBuffer = new float[blockFrames * 2];
+            masterOutput = new float[blockFrames * 2];
+            masterInput = new BlockInputSampleProvider(session.SampleRate);
+            try
+            {
+                masterChain = BlockVstTrackRenderer.CreateChain(masterInput, session.masterEffects, session.SampleRate,
+                    CancellationToken.None, masterResources, session.masterVstFactory, live: true);
+            }
+            catch
+            {
+                for (var i = masterResources.Count - 1; i >= 0; i--) masterResources[i].Dispose();
+                throw;
+            }
             try
             {
                 foreach (var file in session.files) tracks.Add((file, new WavFileAudioSource(file.Path)));
             }
-            catch { foreach (var track in tracks) track.Source.Dispose(); throw; }
+            catch
+            {
+                foreach (var track in tracks) track.Source.Dispose();
+                for (var i = masterResources.Count - 1; i >= 0; i--) masterResources[i].Dispose();
+                throw;
+            }
+            try
+            {
+                long primed = 0;
+                while (primed < position)
+                {
+                    var primingFrames = (int)Math.Min(blockFrames, position - primed);
+                    Mix(primed, primingFrames);
+                    ProcessMaster(primingFrames);
+                    primed += primingFrames;
+                }
+            }
+            catch
+            {
+                foreach (var track in tracks) track.Source.Dispose();
+                for (var i = masterResources.Count - 1; i >= 0; i--) masterResources[i].Dispose();
+                throw;
+            }
         }
         public int Read(float[] output, int frames) => Read(output, frames, CancellationToken.None);
         public int Read(float[] output, int frames, CancellationToken token)
@@ -145,30 +189,43 @@ internal sealed class PreparedMultitrackSession : IPreparedPlaybackSession
                 position = start;
             }
             var count = (int)Math.Min(frames, end - position);
-            Array.Clear(output, 0, count * 2);
+            Mix(position, count, token);
+            ProcessMaster(count);
+            Array.Copy(masterOutput, output, count * 2);
+            // Expose the NEXT block's start before the queue captures it.
+            position += count;
+            if (loop && position == end) position = start;
+            return count;
+        }
+        private void Mix(long frame, int count, CancellationToken token = default)
+        {
+            Array.Clear(masterInputBuffer, 0, count * 2);
             var solo = tracks.Any(track => track.File.Controls.Solo);
             foreach (var (file, source) in tracks)
             {
                 token.ThrowIfCancellationRequested();
                 var controls = file.Controls;
                 if (controls.Muted || (solo && !controls.Solo)) continue;
-                var wanted = (int)Math.Min(count, Math.Max(0, file.Frames - position));
+                var wanted = (int)Math.Min(count, Math.Max(0, file.Frames - frame));
                 if (wanted == 0) continue;
-                if (source.ReadFrames(position, scratch, 0, wanted) != wanted) throw new EndOfStreamException("Vorbereitete Spur endete vorzeitig.");
+                if (source.ReadFrames(frame, scratch, 0, wanted) != wanted) throw new EndOfStreamException("Vorbereitete Spur endete vorzeitig.");
                 var gain = (float)controls.Gain;
                 var pan = (float)controls.Pan;
                 var left = gain * (pan > 0 ? 1 - pan : 1);
                 var right = gain * (pan < 0 ? 1 + pan : 1);
                 for (var i = 0; i < wanted * 2; i += 2)
                 {
-                    output[i] += scratch[i] * left;
-                    output[i + 1] += scratch[i + 1] * right;
+                    masterInputBuffer[i] += scratch[i] * left;
+                    masterInputBuffer[i + 1] += scratch[i + 1] * right;
                 }
             }
-            // Expose the NEXT block's start before the queue captures it.
-            position += count;
-            if (loop && position == end) position = start;
-            return count;
+        }
+        private void ProcessMaster(int count)
+        {
+            masterInput.Set(masterInputBuffer, count * 2);
+            var processed = masterChain.Read(masterOutput.AsSpan(0, count * 2));
+            if (processed != count * 2)
+                throw new EndOfStreamException("Die Master-Effektkette lieferte eine unvollständige Live-Ausgabe.");
         }
         public void Dispose()
         {
@@ -177,8 +234,35 @@ internal sealed class PreparedMultitrackSession : IPreparedPlaybackSession
             List<Exception>? errors = null;
             foreach (var track in tracks)
                 try { track.Source.Dispose(); } catch (Exception error) { (errors ??= new()).Add(error); }
+            for (var i = masterResources.Count - 1; i >= 0; i--)
+                try { masterResources[i].Dispose(); } catch (Exception error) { (errors ??= new()).Add(error); }
             try { session.Release(); } catch (Exception error) { (errors ??= new()).Add(error); }
             if (errors is not null) throw new AggregateException(errors);
+        }
+    }
+
+    private sealed class BlockInputSampleProvider(int sampleRate) : ISampleProvider
+    {
+        private float[] samples = Array.Empty<float>();
+        private int count;
+        private int position;
+        public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 2);
+        public void Set(float[] block, int sampleCount) { samples = block; count = sampleCount; position = 0; }
+        public int Read(float[] buffer, int offset, int requested)
+        {
+            var read = Math.Min(requested, count - position);
+            if (read <= 0) return 0;
+            Array.Copy(samples, position, buffer, offset, read);
+            position += read;
+            return read;
+        }
+        public int Read(Span<float> buffer)
+        {
+            var read = Math.Min(buffer.Length, count - position);
+            if (read <= 0) return 0;
+            samples.AsSpan(position, read).CopyTo(buffer);
+            position += read;
+            return read;
         }
     }
 }

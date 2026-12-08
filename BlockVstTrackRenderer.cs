@@ -16,34 +16,8 @@ internal static class BlockVstTrackRenderer
         Exception? primaryError = null;
         try
         {
-            ISampleProvider chain = new TrackSource(clips, frames, rate);
-            foreach (var effect in effects)
-            {
-                cancellation.ThrowIfCancellationRequested();
-                if (!effect.Enabled) continue;
-                if (effect.Vst is null)
-                {
-                    chain = new NativeStage(chain, effect, rate);
-                    continue;
-                }
-                if (factory is not null) chain = factory(effect, chain);
-                else
-                {
-                    var module = Vst3Module.Load(effect.Vst.Path);
-                    resources.Add(module);
-                    var info = Vst3EffectCatalog.ResolveClassInfo(module, effect.Vst.ClassInfo.ClassId);
-                    var plugin = module.CreatePlugin(info, rate, 4096);
-                    resources.Add(plugin);
-                    if (effect.VstState is { Length: > 0 }) plugin.LoadState(effect.VstState);
-                    chain = new Vst3EffectSampleProvider(chain, plugin)
-                    {
-                        RenderTail = true, MaxTailDuration = TimeSpan.FromSeconds(2), CompensateLatency = true
-                    };
-                }
-                if (chain.WaveFormat.Channels != 2 || chain.WaveFormat.SampleRate != rate)
-                    throw new NotSupportedException($"VST3 '{effect.Vst.DisplayName}' unterstützt dieses Stereoformat nicht.");
-                chain = new LengthLimitedStage(chain, frames);
-            }
+            ISampleProvider chain = CreateChain(new TrackSource(clips, frames, rate), effects, rate, cancellation, resources,
+                factory, live: false, outputLimitFrames: frames);
             using var writer = new WaveFileWriter(path, WaveFormat.CreateIeeeFloatWaveFormat(rate, 2));
             var block = new float[4096 * 2];
             var bytes = new byte[block.Length * sizeof(float)];
@@ -77,6 +51,41 @@ internal static class BlockVstTrackRenderer
                 primaryError.Data["MixdownCleanupError"] = cleanup.Message + " " + string.Join("; ", errors.Select(error => error.Message));
             }
         }
+    }
+
+    internal static ISampleProvider CreateChain(ISampleProvider source, IReadOnlyList<TrackEffectSlot> effects, int rate,
+        CancellationToken cancellation, List<IDisposable> resources, VstFactory? factory = null, bool live = false,
+        long? outputLimitFrames = null)
+    {
+        ISampleProvider chain = source;
+        foreach (var effect in effects)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (!effect.Enabled) continue;
+            if (effect.Vst is null) { chain = new NativeStage(chain, effect, rate); continue; }
+            if (factory is not null) chain = factory(effect, chain);
+            else
+            {
+                var module = Vst3Module.Load(effect.Vst.Path);
+                resources.Add(module);
+                var info = Vst3EffectCatalog.ResolveClassInfo(module, effect.Vst.ClassInfo.ClassId);
+                var plugin = module.CreatePlugin(info, rate, 4096);
+                resources.Add(plugin);
+                if (effect.VstState is { Length: > 0 }) plugin.LoadState(effect.VstState);
+                chain = new Vst3EffectSampleProvider(chain, plugin)
+                {
+                    RenderTail = !live, MaxTailDuration = TimeSpan.FromSeconds(2), CompensateLatency = !live
+                };
+            }
+            if (chain.WaveFormat.Channels != 2 || chain.WaveFormat.SampleRate != rate)
+                throw new NotSupportedException($"VST3 '{effect.Vst.DisplayName}' unterstützt dieses Stereoformat nicht.");
+            if (!live)
+            {
+                if (outputLimitFrames is null or < 0) throw new ArgumentOutOfRangeException(nameof(outputLimitFrames));
+                chain = new LengthLimitedStage(chain, outputLimitFrames.Value);
+            }
+        }
+        return chain;
     }
 
     private sealed class TrackSource(IReadOnlyList<Clip> clips, long frames, int rate) : ISampleProvider

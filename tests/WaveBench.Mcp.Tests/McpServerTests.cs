@@ -115,6 +115,11 @@ namespace WaveBench.Mcp.Tests
             using var added = await ToolAsync(server, "add_track", new { name = "Original" });
             using var addedPayload = Payload(added.RootElement);
             var id = addedPayload.RootElement.GetProperty("track_id").GetString();
+            using var invalidClip = await ToolAsync(server, "add_clip", new { track_id = id, audio_path = Sample("clip.wav"), start_bar = 1, duration_scale = 0 });
+            Assert.True(IsError(invalidClip.RootElement));
+            using (var unchanged = await ToolAsync(server, "get_project_summary", new { }))
+            using (var unchangedPayload = Payload(unchanged.RootElement))
+                Assert.Equal(0, unchangedPayload.RootElement.GetProperty("tracks")[0].GetProperty("clip_count").GetInt32());
             using var clip = await ToolAsync(server, "add_clip", new { track_id = id, audio_path = Sample("clip.wav"), start_bar = 1 });
             Assert.False(IsError(clip.RootElement));
             using var edit = await ToolAsync(server, "update_track", new { track_index = 0, name = "Edited" });

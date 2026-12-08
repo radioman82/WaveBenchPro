@@ -27,12 +27,29 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
     private readonly TrackEffectChainRenderer.VstRenderer? vstRenderer;
     private readonly bool failOnVstPreparationError;
     private TrackEffectProcessor masterEffects;
+    private float[]? masterProcessedSamples;
     public IReadOnlyList<string> PreparationWarnings => preparationWarnings.ToArray();
     public void UpdateMasterEffects(MultitrackProject project)
     {
         var effective = project.EffectiveMasterEffects;
-        EnsureSupportedMasterEffects(effective);
-        Volatile.Write(ref masterEffects, new TrackEffectProcessor(effective.Where(e => e.Vst is null), WaveFormat.SampleRate));
+        if (effective.Any(effect => effect.Enabled && effect.Vst is not null))
+        {
+            try
+            {
+                masterProcessedSamples = null;
+                masterProcessedSamples = PrepareMaster(effective);
+                masterEffects = new TrackEffectProcessor(Array.Empty<TrackEffectSlot>(), WaveFormat.SampleRate);
+            }
+            catch (Exception exception)
+            {
+                // Kein stiller Fallback: Fehler werden an den Aufrufer weitergegeben.
+                masterProcessedSamples = null;
+                throw new InvalidOperationException($"VST3-Mastereffekte konnten nicht vorbereitet werden: {exception.Message}", exception);
+            }
+            return;
+        }
+        masterProcessedSamples = null;
+        masterEffects = new TrackEffectProcessor(effective, WaveFormat.SampleRate);
     }
     public Task UpdateTrackEffects(MultitrackTrack track)
     {
@@ -152,7 +169,19 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         var preparedClipCache = new Dictionary<(AudioDocument Source, long ScaleKey, long Offset, long Length), float[]>();
         trackMixes = tracks.Select(track => new TrackMix { Track = track, State = PrepareTrack(track, track.EffectiveEffects, SnapshotClips(track), CancellationToken.None, preparationWarnings.Enqueue, preparedClipCache) }).ToArray();
         if (trackMixes.All(mix => mix.State.Voices.Length == 0)) throw new InvalidOperationException("Bitte zuerst ein Sample in die Mehrspuransicht ziehen.");
-        masterEffects = new TrackEffectProcessor(project.EffectiveMasterEffects.Where(e => e.Vst is null), WaveFormat.SampleRate);
+        masterEffects = new TrackEffectProcessor(Array.Empty<TrackEffectSlot>(), WaveFormat.SampleRate);
+        if (project.EffectiveMasterEffects.Any(effect => effect.Enabled && effect.Vst is not null))
+        {
+            try
+            {
+                masterProcessedSamples = PrepareMaster(project.EffectiveMasterEffects);
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException($"VST3-Mastereffekte konnten nicht vorbereitet werden: {exception.Message}", exception);
+            }
+        }
+        else masterEffects = new TrackEffectProcessor(project.EffectiveMasterEffects, WaveFormat.SampleRate);
         FrameCount = trackMixes.SelectMany(mix => mix.State.Voices).Max(v => v.Start + v.Samples.Length / 2);
         rangeEnd = FrameCount;
         pendingWindow = activeWindow = new PlaybackWindow(0, FrameCount, false);
@@ -162,6 +191,41 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
     {
         if (effects.Any(effect => effect.Enabled && effect.Vst is not null))
             throw new NotSupportedException("Aktive VST3-Mastereffekte werden in diesem Signalweg noch nicht zuverlässig verarbeitet. Bitte den Mastereffekt umgehen oder entfernen.");
+    }
+
+    /// <summary>Renders the whole-project premaster through the full master chain (native + VST, in slot order).</summary>
+    private float[] PrepareMaster(IReadOnlyList<TrackEffectSlot> slots)
+    {
+        if (masterProcessedSamples is not null) return masterProcessedSamples;
+        var frames = checked((int)FrameCount);
+        var premaster = new float[checked(frames * 2)];
+        var anySolo = trackMixes.Any(mix => mix.Track.Solo && Volatile.Read(ref mix.State).Voices.Length > 0);
+        foreach (var mix in trackMixes)
+        {
+            var track = mix.Track;
+            if (track.Muted || (anySolo && !track.Solo)) continue;
+            var state = Volatile.Read(ref mix.State);
+            var gain = (float)track.Gain;
+            var pan = (float)track.Pan;
+            var left = gain * (pan > 0 ? 1 - pan : 1);
+            var right = gain * (pan < 0 ? 1 + pan : 1);
+            foreach (var voice in state.Voices)
+            {
+                var voiceFrames = voice.Samples.Length / 2;
+                for (var frame = 0; frame < voiceFrames; frame++)
+                {
+                    var target = checked((int)(voice.Start + frame)) * 2;
+                    if (target + 1 >= premaster.Length) break;
+                    premaster[target] += voice.Samples[frame * 2] * left;
+                    premaster[target + 1] += voice.Samples[frame * 2 + 1] * right;
+                }
+            }
+        }
+        var warnings = new ConcurrentQueue<string>();
+        var processed = TrackEffectChainRenderer.Process(premaster, slots, WaveFormat.SampleRate,
+            warning => warnings.Enqueue($"Master: {warning}"), vstRenderer, failOnVstPreparationError);
+        foreach (var warning in warnings) preparationWarnings.Enqueue(warning);
+        return masterProcessedSamples = processed;
     }
 
     public void SetPlaybackRange(long startFrame, long frameCount)
@@ -381,6 +445,18 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
     {
         var output = MemoryMarshal.Cast<byte, float>(buffer[..(frames * 8)]);
         output.Clear();
+        if (masterProcessedSamples is not null)
+        {
+            var from = Math.Max(0, (int)position);
+            var to = Math.Min(from + frames, masterProcessedSamples.Length / 2);
+            var count = Math.Max(0, to - from);
+            if (count > 0)
+            {
+                var sourceSpan = new Span<float>(masterProcessedSamples, from * 2, count * 2);
+                sourceSpan.CopyTo(output[..(count * 2)]);
+            }
+            return;
+        }
         var anySolo = false;
         foreach (var mix in trackMixes) anySolo |= mix.Track.Solo && Volatile.Read(ref mix.State).Voices.Length > 0;
         foreach (var mix in trackMixes)

@@ -1,6 +1,6 @@
 # WaveBench Pro – vollständige To-do- und Testabnahme-Liste
 
-Stand: **07.12.2026**. Der Ausgangsstand vom 06.12. bleibt unten als historische Basis erhalten; der neue P0-01-Nachweis steht im folgenden Nachtrag.
+Stand: **08.12.2026**. Der Ausgangsstand vom 06.12. bleibt unten als historische Basis erhalten; der neue P0-01-Nachweis steht im folgenden Nachtrag.
 
 Diese Liste führt die bekannten Restarbeiten aus dem Audio-/Sprachauftrag A01–A19,
 den verbindlichen Tests T01–T04 und TS01–TS03, dem Anforderungskatalog sowie den
@@ -10,7 +10,7 @@ fehlend; vor einer Umsetzung ist der tatsächliche Produktionspfad zu prüfen.
 
 ## P0-01-Nachtrag · 07.12.2026
 
-[Ergebnisbericht mit I01–I08-Matrix](P001-Ergebnis.md). 446 Editor- und 17 MCP-Tests bestehen; tatsächliche Bedienprüfungen liefen an der veröffentlichten internen Test-EXE. Das ist noch keine vollständige P0-01-Abnahme.
+[Ergebnisbericht mit I01–I08-Matrix](P001-Ergebnis.md). Aktueller Branchstand: 470 Editor- und 19 MCP-Tests bestanden; Release-Build ohne Warnungen/Fehler. Historische Nachweise im P001-Bericht bleiben datiert und getrennt. Das ist noch keine vollständige P0-01-Abnahme.
 
 - U01: Menügestaltung umgesetzt; aktuelle Skalierung visuell geprüft, 125/150/200 % noch offen.
 - U02: Kontextanzeigen in beiden Ansichten umgesetzt, isolierter Workflow sichtbar bedient.
@@ -19,12 +19,19 @@ fehlend; vor einer Umsetzung ist der tatsächliche Produktionspfad zu prüfen.
 - U05: Fehlende Plugin-Identität, Preset und MIDI im wiederholten Roundtrip automatisch geprüft.
 - U07: MCP startet standardmäßig ohne Fenster; Prozess-/EOF-Prüfung siehe Bericht. Autostartursachen aus alten Aufträgen dadurch nicht pauschal erledigt.
 - Neues Format 5 speichert nichtdestruktive Quellfenster; Trim und Stretch sind getrennte Befehle.
-- Rest P001-E1: **implementiert** — `ProjectWorkspace.ExecuteProject` koordiniert atomare Mutationen (`AddTrack`, `SetTrackEffects`, `SetMasterEffects`, `SetBpm`, `SetTrackProps`, `ReorderTracks`) mit einheitlicher History, Dirty-Flag und Undo/Redo. Ältere MCP-Projekt-/Spur-/Effekt-Tools in `McpServer.cs` wurden noch nicht auf diese Pipeline umgelegt, um `PrepareSharedEditAsync`/`RefreshSharedEdit` nicht zu destabilisieren; das ist Folgearbeit.
+- Rest P001-E1: **Produktionspfade migriert** — MCP-Spur-, Clip-, Effekt- und Instrumenteinfügungen verwenden nun `ProjectWorkspace`-Transaktionen und die gemeinsame GUI/MCP-History. `add_clip` validiert Quelle, Frame und Dauerfaktor vor der Mutation. Neue E1-Regressionen prüfen atomare Fehler, Undo/Redo und Instrumentenclips; echte GUI/MCP-Gemischabnahme bleibt offen.
 - Rest P001-G1: eigene WPF-Dialoge mit Eingaben praktisch abnehmen; Computer-Use-Eingabefokus dort nicht zuverlässig steuerbar. Keine erfolgreiche Bedienung vortäuschen.
 - Rest P001-G2: vollständige I04-Sprachpausen-/Snap-Bedienmatrix sowie I05 mit echtem Plugin erneut rendern und hören.
 - Rest P001-DPI: I07 bei tatsächlichen 125/150/200 % abnehmen.
 - Rest P001-R1: Standalone nach tatsächlichem Prozessabbruch über GUI wiederhergestellt (0,974 s), bestanden; offene Clipkopie nach Prozessabbruch noch praktisch abnehmen. Portable Generationen und Konflikte automatisch geprüft.
 - Keine 60-Minuten-Läufe, keine öffentliche Freigabe und kein Merge allein durch P0-01. Alle folgenden A-/T-/TS-/Hardware-Aufgaben bleiben erhalten.
+
+
+## Projektverwaltung · Stand 08.12.2026
+
+- Rückmeldung des Betreibers: drei bestehende Projekte werden angezeigt und lassen sich aus der Liste entfernen; Einfügen von Samples/VSTi in Multitrack und Bearbeiten in EditView funktionieren. Diese Arbeitsabläufe sollen bei weiteren Änderungen erhalten bleiben.
+- „Neu“ erzeugt nun ein ungespeichertes Projekt, das unmittelbar in der linken Projektliste erscheinen soll. „Name ändern“ benennt es um; der Name wird im Manifest gespeichert und bleibt nach Speichern/Wiederöffnen erhalten. Dafür bestehen automatisierte Save/Reopen-Tests; neue UI-Abläufe warten noch auf manuelle Bestätigung. Entfernen eines Listeneintrags löscht keine gespeicherte Projektdatei.
+- Noch manuell zu prüfen: Neu → sofort sichtbarer Eintrag → Umbenennen → Speichern → Wechsel/Neustart → richtiger Name nach Wiederöffnen; Abbrechen/Verwerfen eines umbenannten leeren Projekts; Entfernen eines gespeicherten Eintrags und Bestätigung, dass Datei/Assets erhalten bleiben. Zusätzlich Sample- und VSTi-Einfügen in Multitrack sowie EditView-Workflow als Regression erneut kurz durchspielen.
 
 ## 1. Verbindlicher Ausgangsstand
 
@@ -81,10 +88,10 @@ vorhanden; **Bestand prüfen** = nicht vorschnell neu implementieren;
 | A09 / P0 | Atomare Projektdatei, Assets, Referenz/portabel, Relink, Projekt-Recovery; Speichern vor Projektwechsel wird abgewartet. | Eindeutiges Strg+S je Kontext; Einzeldatei-/unbenanntes Dokument-Autosave, offene Clipkopie und Aufnahmejournal, mehrere Recovery-Generationen und tatsächlich gemessenes Intervall. Crash-/Datenträgerfälle praktisch testen. U05; sämtliche Schließen/Fehlerpfade. |
 | A10 / P1 | Zoom, Marker, numerische Auswahl, Cursor/Playback-Follow und Peak-/Spektralansicht vorhanden. Nutzer bestätigt Cursor/Pegel-Synchronität in seiner Konfiguration. | Gesamt/Auswahl/Cursor, vorheriger/nächster Zoom, Mausanker, horizontale/vertikale Navigation und Erhaltung bei Wechseln systematisch prüfen. Sekunden-/Beatlineal, lange Dateien, Sampleansicht und Marker-Roundtrip; objektive Anzeigeabweichung bei verschiedenen Puffern messen. |
 | A11 / P1 | Clip-/Spur-Gain, Pan, Peak/RMS und Fades vorhanden. | Nichtdestruktive Clip-/Spurhüllkurve mit Punkten, numerischer Bearbeitung, Interpolation, Undo/Persistenz; korrekte Zeitbasis nach Bewegung/Stretch; geeignete Crossfade-Kurven; Ducking als bearbeitbare Hüllkurve; Peak-/LUFS-Abnahme. |
-| A12 / P0 | Native-/VST-Spurketten, Bypass und Export vorhanden; Master-Export verarbeitet die Reihenfolge. Aktive Master-VST-Wiedergabe wird ausdrücklich abgelehnt. | **Master-VST-Live-Wiedergabe implementieren**, dann echte Playback-/Export-Parität. Track-/Clip-/Master-Scope, Liveparameter, Bypass-Rückkehr, Plugin-GUI/-State, Latenzkompensation, Tail und Fehlerverhalten testen. Keine stillen Fallbacks/veralteten Rendercaches. In-process-Hosting bleibt eine bekannte Grenze. |
+| A12 / P0 | Native-/VST-Spurketten und Master-Export vorhanden. Die blockvorbereitete Wiedergabe wendet Mastereffekte nach dem Spurensummen an; Reihenfolge, Bypass und Cursorzustand automatisiert geprüft. Kurzer manueller Hörtest mit DHDL Demo.wav und TAL Reverb 4 sowie Cursor-/Pegelanzeige vom Betreiber als sauber bestätigt. | Playback/Export-Parität, Plugin-Latenz und Tail, GUI-Parameteränderung während des Spielens und Langprojekt-Vorbereitung messen. Siehe [A12-Arbeitsstand](MasterVst-Arbeitsstand.md). |
 | A13 / P1 | Native Effekte und Analyse vorhanden; Bestand vor Ergänzung prüfen. | Rauschprofil/-minderung mit Vorschau, Hoch-/Tiefpass, parametrischer EQ, Kompressor/Limiter, De-Esser, Gate, DC-Korrektur, Klick-/Clipping-Reparatur mit Grenzen, Peak/LUFS und Pausenkürzung vollständig gegen Sprachmaterial abnehmen. Nicht bereits vorhandene Funktionen doppelt bauen. Selektive spektrale Reparatur P2; Spektrogramm selbst vorhanden. |
 | A14 / P1 | Vollprofil besitzt komprimierte Formate; öffentlicher Beta-Pfad beschränkt WAV/WASAPI. Exportqualität ist einstellbar. | WAV/FLAC/MP3/OGG/Opus-Matrix; zusätzlich vorhandene AAC/M4A/AIFF-Pfade inventarisieren. Auswahl/Spur/Mix, Samplerate, Mono/Stereo, Bit-Tiefe, CBR/VBR/Qualität, Resampling, Dither, Metadaten/Cover, Stapel, RF64, Abbruch und große Dateien prüfen. Fehlende/unlesbare Medien vor Export klar melden. |
-| A15 / P1 | Kompakte klassische Oberfläche, Kontextmenüs und MCP vorhanden. | U01/U02/U06; alle Bearbeitungsoperationen über dieselben Regeln für Undo/Speichern/Validierung in GUI und MCP führen. Keine dauerhaften Zusatzpanels oder doppelte Signalwege. Vollständigen Funktions-/Menü-/MCP-Abgleich dokumentieren. |
+| A15 / P1 | Kompakte klassische Oberfläche, Kontextmenüs und MCP vorhanden; zentrale MCP-Projekt-/Clip-/Instrumentmutationen nutzen die gemeinsame Transaktionspipeline. | U01/U02/U06; noch nicht inventarisierte Tools und die GUI/MCP-Gemischabnahme vollständig vergleichen. Keine dauerhaften Zusatzpanels oder doppelte Signalwege. |
 | A16 / P0 | Dateiname dehnt nicht automatisch; Projekt-BPM und Quelltempo getrennt. Manuelle Anpassung, WSOLA und optionales Tempo-Folgen. 130→120 entspricht 130/120; gewöhnliche Clips werden nicht ungewollt verschoben. | Engine-/Cache-/Pitch-/Stereo-/Längenmessungen und Grenzen vollständig nachweisen. Zeitabhängige Parameter über Stretch prüfen; große Dateien ohne Vollkopien. |
 | A17 / P0 | Manueller Quell-BPM-Dialog im Clipmenü; Ziel aktuelles Projekt; Metadaten und Follow-Flag im Format 4; Projekt-Undo. | Vollständiger Import-/Kontextdialog mit automatischer Erkennung und Konfidenz, manueller Korrektur, wählbarem Ziel, Halb-/Doppeltempo, Tonhöhe-an/aus, Originaltempo, Vorher/Nachher-Vorschau, Rückgängig/Abbrechen. Erkennung allein ist noch kein vollständiger Dialog. |
 | A18 / P0 | Downbeat-/Loopanalyse und optionale Beatpositionierung vorhanden. | Einsatz/Downbeat separat setzen/erkennen; Auftakt/Vorlauf erhalten; Sample-/Rasterkonsistenz ohne Drift. Parameter, andere Spuren, Wiedergabe/Export/Reopen und Cache-Invalidierung messen. |

@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private AudioDeviceMonitor? hardwareMonitor;
     private bool recordingStopPending;
     private bool closeAfterRecording;
+    private bool showUnsavedProjectInList;
     private AudioDocument? recordingTargetDocument;
     private int recordingTargetFrame;
     private IReadOnlyList<Vst3EffectDescriptor> vstEffects = Array.Empty<Vst3EffectDescriptor>();
@@ -434,13 +435,14 @@ public partial class MainWindow : Window
     {
         if (!await ConfirmProjectDiscardAsync()) return;
         if (!await StopForProjectAsync()) return;
+        showUnsavedProjectInList = true;
         projectWorkspace.New(); selectedTrack = null;
         ResetOpenDocumentsForProject();
-        RefreshMultitrack(); MultitrackView_Click(this, new RoutedEventArgs());
+        RefreshMultitrack(); RefreshProjectsList(); MultitrackView_Click(this, new RoutedEventArgs());
         HintText.Content = "Neues Mehrspurprojekt erstellt.";
     }
 
-    private sealed record ProjectListItem(string FullPath, string DisplayName)
+    private sealed record ProjectListItem(string? FullPath, string DisplayName, bool IsCurrent = false)
     {
         public override string ToString() => DisplayName;
     }
@@ -521,18 +523,33 @@ public partial class MainWindow : Window
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var items = new List<ProjectListItem>();
-        void AddFile(string file)
+        void AddFile(string file, string? displayName = null, bool isCurrent = false)
         {
             try
             {
                 var full = Path.GetFullPath(file);
                 if (!File.Exists(full) || appSettings.IsProjectHidden(full) || !seen.Add(full)) return;
-                var name = Path.GetFileNameWithoutExtension(full);
+                var name = displayName ?? Path.GetFileNameWithoutExtension(full);
+                if (displayName is null)
+                {
+                    try
+                    {
+                        if (new FileInfo(full).Length <= ProjectFileFormat.MaximumBytes)
+                            name = ProjectFileFormat.Parse(File.ReadAllBytes(full)).Name;
+                    }
+                    catch { }
+                }
                 var folder = Path.GetFileName(Path.GetDirectoryName(full));
-                items.Add(new ProjectListItem(full, string.IsNullOrWhiteSpace(folder) ? name : $"{name} ({folder})"));
+                items.Add(new ProjectListItem(full, displayName is not null || string.IsNullOrWhiteSpace(folder) ? name : $"{name} ({folder})", isCurrent));
             }
             catch { }
         }
+
+        var currentProjectPath = multitrackProjectPath;
+        if (!string.IsNullOrWhiteSpace(currentProjectPath))
+            AddFile(currentProjectPath, multitrack.Name, isCurrent: true);
+        else if (showUnsavedProjectInList || multitrackDirty || multitrack.Tracks.Count > 0)
+            items.Add(new ProjectListItem(null, $"{multitrack.Name} (ungespeichert)", IsCurrent: true));
 
         if (File.Exists(RecentProjectsFilePath))
         {
@@ -564,16 +581,60 @@ public partial class MainWindow : Window
         }
 
         if (items.Count > 0)
+        {
             ReplaceItemsSource(ProjectsList, items);
+            ProjectsList.SelectedItem = items.FirstOrDefault(item => item.IsCurrent);
+        }
         else
             ReplaceItemsSource(ProjectsList, new[] { new ListBoxItem { Content = "Keine Projekte gefunden", Foreground = (Brush)FindResource("Muted") } });
+    }
+
+    private void RenameProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ProjectIoAvailable()) return;
+        var dialog = new Window
+        {
+            Owner = this, Title = "Projektname ändern", Width = 390, SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize,
+            Background = (Brush)FindResource("Surface"), Foreground = (Brush)FindResource("Text")
+        };
+        var panel = new StackPanel { Margin = new Thickness(14) };
+        panel.Children.Add(new TextBlock { Text = "Name des aktuellen Mehrspurprojekts:" , Margin = new Thickness(0, 0, 0, 7) });
+        var nameBox = new TextBox { Text = multitrack.Name, MaxLength = 128, MinWidth = 340, Margin = new Thickness(0, 0, 0, 12) };
+        panel.Children.Add(nameBox);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var apply = new Button { Content = "Übernehmen", IsDefault = true, MinWidth = 95, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Abbrechen", IsCancel = true, MinWidth = 85 };
+        apply.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(nameBox.Text)) dialog.DialogResult = true; };
+        buttons.Children.Add(apply); buttons.Children.Add(cancel); panel.Children.Add(buttons); dialog.Content = panel;
+        dialog.Loaded += (_, _) => { nameBox.Focus(); nameBox.SelectAll(); };
+        if (dialog.ShowDialog() != true) return;
+        var name = nameBox.Text.Trim();
+        if (string.Equals(name, multitrack.Name, StringComparison.Ordinal)) return;
+        showUnsavedProjectInList = true;
+        multitrack.Name = name;
+        multitrackDirty = true;
+        RefreshMultitrack();
+        RefreshProjectsList();
+        HintText.Content = $"Projektname geändert: {name}. Bitte das Projekt speichern, damit die Änderung erhalten bleibt.";
     }
 
     private void RefreshProjectsList_Click(object sender, RoutedEventArgs e) => RefreshProjectsList();
 
     private async void ProjectsListRemove_Click(object sender, RoutedEventArgs e)
     {
-        var path = (ProjectsList.SelectedItem as ProjectListItem)?.FullPath ?? multitrackProjectPath;
+        var selected = ProjectsList.SelectedItem as ProjectListItem;
+        if (selected is { IsCurrent: true, FullPath: null })
+        {
+            if (!await ConfirmProjectDiscardAsync() || !await StopForProjectAsync()) return;
+            showUnsavedProjectInList = false;
+            projectWorkspace.New(); selectedTrack = null;
+            ResetOpenDocumentsForProject();
+            RefreshMultitrack(); RefreshProjectsList();
+            HintText.Content = "Ungespeichertes Projekt verworfen.";
+            return;
+        }
+        var path = selected?.FullPath ?? multitrackProjectPath;
         if (string.IsNullOrWhiteSpace(path)) { HintText.Content = "Bitte ein Projekt in der Liste auswählen."; return; }
         if (!ProjectIoAvailable()) return;
         try
@@ -581,6 +642,7 @@ public partial class MainWindow : Window
             if (string.Equals(multitrackProjectPath, path, StringComparison.OrdinalIgnoreCase))
             {
                 if (!await ConfirmProjectDiscardAsync() || !await StopForProjectAsync()) return;
+                showUnsavedProjectInList = false;
                 projectWorkspace.New(); selectedTrack = null;
                 ResetOpenDocumentsForProject();
                 loopPlaybackEnabled = false; LoopButton.IsChecked = false;
@@ -601,13 +663,13 @@ public partial class MainWindow : Window
     private async void ProjectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (ProjectsList.SelectedItem is not ProjectListItem item) return;
-        if (string.Equals(multitrackProjectPath, item.FullPath, StringComparison.OrdinalIgnoreCase))
+        if (item.IsCurrent || (!string.IsNullOrWhiteSpace(item.FullPath) && string.Equals(multitrackProjectPath, item.FullPath, StringComparison.OrdinalIgnoreCase)))
         {
             MultitrackView_Click(this, new RoutedEventArgs());
             return;
         }
         if (!await ConfirmProjectDiscardAsync()) return;
-        await OpenProjectPathAsync(item.FullPath);
+        if (item.FullPath is { } path) await OpenProjectPathAsync(path);
     }
 
     private async void OpenProject_Click(object sender, RoutedEventArgs e)
@@ -655,6 +717,7 @@ public partial class MainWindow : Window
             HintText.Content = "Projekt wird gespeichert …";
             await RunProjectIoAsync(async token => { await projectWorkspace.SaveAsync(path!, mode, token); return true; });
             RecordRecentProject(multitrackProjectPath);
+            RefreshEditingContext();
             HintText.Content = "Projekt gespeichert: " + Path.GetFileName(multitrackProjectPath); return true;
         }
         catch (OperationCanceledException) { HintText.Content = "Projektspeichern abgebrochen; bisherige Datei bleibt erhalten."; return false; }
@@ -665,7 +728,7 @@ public partial class MainWindow : Window
     {
         if (clipEditSession is not null && !await ResolveClipSessionAsync(null, false)) return false;
         if (!ProjectIoAvailable()) return false;
-        if (!multitrackDirty || (multitrack.Tracks.Count == 0 && multitrackProjectPath is null)) return true;
+        if (!multitrackDirty) return true;
         var answer = MessageBox.Show(this, "Das Mehrspurprojekt enthält ungespeicherte Änderungen.\n\nSpeichern?", "WaveBench Pro", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.Yes) return await SaveProjectAsync(false) && !multitrackDirty;
@@ -1402,6 +1465,8 @@ public partial class MainWindow : Window
     private void RefreshMultitrack()
     {
         Sequencer.SetProject(multitrack);
+        if (!BpmText.IsKeyboardFocusWithin)
+            BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
         MultitrackInfo.Text = multitrack.Tracks.Count == 0
             ? "Noch keine Spuren"
             : $"{multitrack.Tracks.Count} Spur(en) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz";

@@ -39,6 +39,51 @@ public sealed class P001E1TransactionTests
     }
 
     [Fact]
+    public void AddClipRejectsInvalidPayloadAtomicallyAndSupportsUndoRedo()
+    {
+        using var source = AudioDocument.FromSamples(new float[256], 1, 44100);
+        using var ws = new ProjectWorkspace();
+        ws.SetProject(NewProject());
+        ws.ExecuteProject(new("add_track", Payload: new ProjectWorkspace.AddTrackPayload("Audio")));
+        var track = ws.Project.Tracks[^1];
+        ws.MarkClean();
+        var canUndoBefore = ws.CanUndo;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ws.ExecuteProject(new("add_clip", track.Id,
+            Payload: new ProjectWorkspace.AddClipPayload(source, 0, 0))));
+        Assert.Empty(track.Clips);
+        Assert.Equal(canUndoBefore, ws.CanUndo);
+        Assert.False(ws.IsDirty);
+
+        ws.ExecuteProject(new("add_clip", track.Id, Payload: new ProjectWorkspace.AddClipPayload(source, 44100, 1.5)));
+        Assert.Single(track.Clips);
+        Assert.Equal(44100, track.Clips[0].StartFrame);
+        Assert.Equal(1.5, track.Clips[0].DurationScale);
+        Assert.True(ws.IsDirty);
+        ws.Undo(); Assert.Empty(ws.Project.Tracks[0].Clips);
+        ws.Redo(); Assert.Single(ws.Project.Tracks[0].Clips);
+    }
+
+    [Fact]
+    public void AddInstrumentClipSharesProjectUndoRedoHistory()
+    {
+        using var source = AudioDocument.FromSamples(new float[256], 1, 44100);
+        using var ws = new ProjectWorkspace();
+        ws.SetProject(NewProject());
+        var info = new NAudio.Vst3.Vst3ClassInfo("fake", "Audio Module Class", "Synth", "Tests", "1", "", "Instrument");
+        var instrument = new Vst3InstrumentDescriptor("Synth", "Tests", "missing.vst3", info, "Instrument");
+        ws.ExecuteProject(new("add_instrument_clip", Payload: new ProjectWorkspace.AddInstrumentClipPayload(
+            "Rendered Synth", source, 22050, instrument, 120, "CustomNotes", "[]")));
+        Assert.Single(ws.Project.Tracks);
+        Assert.Same(instrument, ws.Project.Tracks[0].Instrument);
+        Assert.Single(ws.Project.Tracks[0].Clips);
+        Assert.Equal(22050, ws.Project.Tracks[0].Clips[0].StartFrame);
+        ws.Undo(); Assert.Empty(ws.Project.Tracks);
+        ws.Redo(); Assert.Single(ws.Project.Tracks);
+        Assert.Equal("CustomNotes", ws.Project.Tracks[0].InstrumentPattern?.ToString());
+    }
+
+    [Fact]
     public void SetBpmRejectsOutOfRangeWithoutHistoryEntry()
     {
         using var ws = new ProjectWorkspace();

@@ -174,7 +174,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
         if (errors is not null) throw new AggregateException("Mehrspur-Ressourcen konnten nicht vollständig freigegeben werden.", errors);
     }
 
-    public static void WriteWave(MultitrackProject project, string path, CancellationToken cancellationToken, IProgress<double>? progress = null, Func<string, Stream>? openOutput = null, BlockVstTrackRenderer.VstFactory? vstFactory = null, string? cacheDirectory = null, Action<string>? deleteTemp = null)
+    public static void WriteWave(MultitrackProject project, string path, CancellationToken cancellationToken, IProgress<double>? progress = null, Func<string, Stream>? openOutput = null, BlockVstTrackRenderer.VstFactory? vstFactory = null, string? cacheDirectory = null, Action<string>? deleteTemp = null, bool deferMaster = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var target = Path.GetFullPath(path);
@@ -190,8 +190,8 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
         if (audible.Max(t => t.EndFrame) > (uint.MaxValue - 1024L) / 8)
             throw new NotSupportedException("Der Mixdown überschreitet das RIFF-WAV-Limit; RF64 wird noch nicht unterstützt.");
         var hasVst = audible.Any(t => t.EffectiveEffects.Any(f => f.Enabled && f.Vst is not null));
-        var masterVst = project.EffectiveMasterEffects.Where(f => f.Enabled && f.Vst is not null).ToArray();
-        var renderer = new BlockMixdownRenderer(project, cancellationToken: cancellationToken, vstFactory: vstFactory, progress: progress, cacheDirectory: cacheDirectory, deferMaster: masterVst.Length > 0);
+        var masterVst = deferMaster ? Array.Empty<TrackEffectSlot>() : project.EffectiveMasterEffects.Where(f => f.Enabled && f.Vst is not null).ToArray();
+        var renderer = new BlockMixdownRenderer(project, cancellationToken: cancellationToken, vstFactory: vstFactory, progress: progress, cacheDirectory: cacheDirectory, deferMaster: deferMaster || masterVst.Length > 0);
         var temp = Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.tmp");
         var preMasterTemp = masterVst.Length > 0 ? Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.premaster.{Guid.NewGuid():N}.tmp") : null;
         var writePath = preMasterTemp ?? temp;

@@ -15,7 +15,7 @@ public sealed class BlockVstTrackTests
     }
 
     [Fact]
-    public void ActiveMasterVstIsNotSilentlySkippedInPlaybackOrMixdown()
+    public void LegacyWaveProviderStillRejectsActiveMasterVst()
     {
         using var sound = AudioDocument.FromSamples(new float[1024], 1, 48000);
         var project = new MultitrackProject(); project.Add(sound);
@@ -25,6 +25,74 @@ public sealed class BlockVstTrackTests
         project.MasterEffectsBypassed = true;
         using var renderer = new BlockMixdownRenderer(project);
         Assert.NotNull(renderer);
+    }
+
+    [Fact]
+    public void PreparedLivePlaybackProcessesMasterVstAfterTrackSumming()
+    {
+        using var sound = AudioDocument.FromSamples(Enumerable.Repeat(.3f, 256).ToArray(), 1, 48000);
+        var project = new MultitrackProject(); project.Add(sound); project.Add(sound);
+        project.SetMasterEffects(new[] { Vst() });
+        using var session = new PreparedMultitrackSession(project.Snapshot(), project.Tracks,
+            masterVstFactory: (_, source) => new ClampProvider(source));
+        using var renderer = session.OpenRenderer(0, session.FrameCount, loop: false, blockFrames: 128);
+        var output = new float[256];
+        Assert.Equal(128, renderer.Read(output, 128));
+        Assert.InRange(Math.Abs(output[0] - .4f), 0, .00001f);
+        Assert.InRange(Math.Abs(output[1] - .4f), 0, .00001f);
+    }
+
+    [Fact]
+    public void PreparedLivePlaybackHonorsMasterBypass()
+    {
+        using var sound = AudioDocument.FromSamples(Enumerable.Repeat(.3f, 256).ToArray(), 1, 48000);
+        var project = new MultitrackProject(); project.Add(sound); project.Add(sound);
+        project.SetMasterEffects(new[] { Vst() });
+        project.MasterEffectsBypassed = true;
+        var factoryCalled = false;
+        using var session = new PreparedMultitrackSession(project.Snapshot(), project.Tracks,
+            masterVstFactory: (_, source) => { factoryCalled = true; return new ClampProvider(source); });
+        using var renderer = session.OpenRenderer(0, session.FrameCount, loop: false, blockFrames: 128);
+        var output = new float[256];
+        Assert.Equal(128, renderer.Read(output, 128));
+        Assert.False(factoryCalled);
+        Assert.InRange(Math.Abs(output[0] - .6f), 0, .00001f);
+    }
+
+    [Theory]
+    [InlineData(true, .4f)]
+    [InlineData(false, .4f * 1.9952623f)]
+    public void PreparedLivePlaybackPreservesNativeAndVstMasterInsertOrder(bool gainFirst, float expected)
+    {
+        using var sound = AudioDocument.FromSamples(Enumerable.Repeat(.3f, 256).ToArray(), 1, 48000);
+        var project = new MultitrackProject(); project.Add(sound); project.Add(sound);
+        var gain = new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.Gain, new EffectSettings { GainDb = 6 });
+        var vst = Vst();
+        project.SetMasterEffects(gainFirst ? new[] { gain, vst } : new[] { vst, gain });
+        using var session = new PreparedMultitrackSession(project.Snapshot(), project.Tracks,
+            masterVstFactory: (_, source) => new ClampProvider(source));
+        using var renderer = session.OpenRenderer(0, session.FrameCount, loop: false, blockFrames: 128);
+        var output = new float[256];
+        Assert.Equal(128, renderer.Read(output, 128));
+        Assert.InRange(Math.Abs(output[0] - expected), 0, .00001f);
+    }
+
+    [Fact]
+    public void PreparedLivePlaybackPrimesStatefulMasterVstWhenStartingAtCursor()
+    {
+        using var sound = AudioDocument.FromSamples(Enumerable.Range(1, 512).Select(i => i / 1024f).ToArray(), 1, 48000);
+        var project = new MultitrackProject(); project.Add(sound); project.SetMasterEffects(new[] { Vst() });
+        BlockVstTrackRenderer.VstFactory factory = (_, source) => new HistoryProvider(source);
+        using var session = new PreparedMultitrackSession(project.Snapshot(), project.Tracks, masterVstFactory: factory);
+        using var fromStart = session.OpenRenderer(0, session.FrameCount, loop: false, blockFrames: 128);
+        var firstBlock = new float[256];
+        var secondBlock = new float[256];
+        Assert.Equal(128, fromStart.Read(firstBlock, 128));
+        Assert.Equal(128, fromStart.Read(secondBlock, 128));
+        using var fromCursor = session.OpenRenderer(128, 128, loop: false, blockFrames: 128);
+        var cursorBlock = new float[256];
+        Assert.Equal(128, fromCursor.Read(cursorBlock, 128));
+        Assert.Equal(secondBlock, cursorBlock);
     }
 
     [Theory]
@@ -163,6 +231,24 @@ public sealed class BlockVstTrackTests
         {
             var read = source.Read(buffer);
             for (var i = 0; i < read; i++) buffer[i] = Math.Clamp(buffer[i], -.4f, .4f);
+            return read;
+        }
+    }
+    private sealed class HistoryProvider(ISampleProvider source) : ISampleProvider
+    {
+        private readonly float[] previous = new float[2];
+        public WaveFormat WaveFormat => source.WaveFormat;
+        public int Read(float[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+        public int Read(Span<float> buffer)
+        {
+            var read = source.Read(buffer);
+            for (var i = 0; i < read; i++)
+            {
+                var channel = i % 2;
+                var input = buffer[i];
+                buffer[i] = (input + previous[channel]) * .5f;
+                previous[channel] = input;
+            }
             return read;
         }
     }

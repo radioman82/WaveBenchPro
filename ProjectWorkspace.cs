@@ -69,6 +69,12 @@ internal sealed class ProjectWorkspace : IDisposable
             case "add_track":
                 AddTrack(request.Payload as AddTrackPayload);
                 break;
+            case "add_clip":
+                AddClip(request.TargetId!.Value, request.Payload as AddClipPayload);
+                break;
+            case "add_instrument_clip":
+                AddInstrumentClip(request.Payload as AddInstrumentClipPayload);
+                break;
             case "remove_track":
                 RemoveTrack(request.TargetId!.Value);
                 break;
@@ -110,6 +116,21 @@ internal sealed class ProjectWorkspace : IDisposable
                 if (request.TargetId is null || !Project.Tracks.Any(t => t.Id == request.TargetId.Value))
                     throw new KeyNotFoundException($"Spur {request.TargetId} ist nicht im Projekt.");
                 break;
+            case "add_clip":
+                var clipPayload = request.Payload as AddClipPayload;
+                if (request.TargetId is null || !Project.Tracks.Any(t => t.Id == request.TargetId.Value))
+                    throw new KeyNotFoundException($"Spur {request.TargetId} ist nicht im Projekt.");
+                if (clipPayload?.Source is null || clipPayload.StartFrame < 0 ||
+                    !double.IsFinite(clipPayload.DurationScale) || clipPayload.DurationScale <= 0 || clipPayload.DurationScale > 100)
+                    throw new ArgumentOutOfRangeException(nameof(request), "Clipquelle, Startposition oder Dauerfaktor ist ungültig.");
+                break;
+            case "add_instrument_clip":
+                var instrumentClip = request.Payload as AddInstrumentClipPayload;
+                if (instrumentClip?.Source is null || string.IsNullOrWhiteSpace(instrumentClip.Name) ||
+                    instrumentClip.Instrument is null || instrumentClip.StartFrame < 0 ||
+                    instrumentClip.InstrumentBpm is { } instrumentBpm && (!double.IsFinite(instrumentBpm) || instrumentBpm is < 30 or > 300))
+                    throw new ArgumentException("Instrumentenspur oder Clipdaten sind ungültig.", nameof(request));
+                break;
             case "remove_marker":
                 if (request.TargetId is null || !Project.Markers.Any(m => m.Id == request.TargetId.Value))
                     throw new KeyNotFoundException($"Marker {request.TargetId} ist nicht im Projekt.");
@@ -131,6 +152,9 @@ internal sealed class ProjectWorkspace : IDisposable
 
     // --- Payload types ---
     internal sealed record AddTrackPayload(string? Name = null, double? Gain = null, double? Pan = null);
+    internal sealed record AddClipPayload(AudioDocument Source, long StartFrame, double DurationScale = 1);
+    internal sealed record AddInstrumentClipPayload(string Name, AudioDocument Source, long StartFrame,
+        Vst3InstrumentDescriptor Instrument, double? InstrumentBpm, string? PatternName, string? CustomNotesJson);
     internal sealed record SetTrackEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool? Bypassed = null);
     internal sealed record SetMasterEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool Bypassed);
     internal sealed record SetBpmPayload(double Bpm);
@@ -145,6 +169,28 @@ internal sealed class ProjectWorkspace : IDisposable
         if (p?.Gain.HasValue == true) track.Gain = p.Gain.Value;
         if (p?.Pan.HasValue == true) track.Pan = p.Pan.Value;
         return track;
+    }
+
+    private void AddClip(Guid trackId, AddClipPayload? payload)
+    {
+        var track = Project.Tracks.FirstOrDefault(t => t.Id == trackId)
+            ?? throw new KeyNotFoundException($"Spur {trackId} ist nicht im Projekt.");
+        if (payload is null) throw new ArgumentException("Clipdaten fehlen.", nameof(payload));
+        track.InsertClip(new MultitrackClip(payload.Source, payload.StartFrame) { DurationScale = payload.DurationScale });
+    }
+
+    private void AddInstrumentClip(AddInstrumentClipPayload? payload)
+    {
+        if (payload is null) throw new ArgumentException("Instrumentendaten fehlen.", nameof(payload));
+        var track = AddTrack(new AddTrackPayload(payload.Name));
+        track.Instrument = payload.Instrument;
+        track.InstrumentBpm = payload.InstrumentBpm;
+        if (Enum.TryParse<InstrumentPattern>(payload.PatternName, out var pattern))
+            track.InstrumentPattern = pattern;
+        else if (!string.IsNullOrWhiteSpace(payload.CustomNotesJson))
+            track.InstrumentPattern = InstrumentPattern.CustomNotes;
+        track.InstrumentCustomNotes = payload.CustomNotesJson;
+        track.InsertClip(new MultitrackClip(payload.Source, payload.StartFrame));
     }
 
     private void RemoveTrack(Guid trackId)
@@ -225,7 +271,7 @@ internal sealed class ProjectWorkspace : IDisposable
         {
             await ProjectStorage.SaveAsync(path, Project, mode, token, hooks);
             Path = System.IO.Path.GetFullPath(path.EndsWith(".wbproj", StringComparison.OrdinalIgnoreCase) ? path : path + ".wbproj");
-            Mode = mode; Project.Name = System.IO.Path.GetFileNameWithoutExtension(Path); savedSources = sourceVersions; IsDirty = revision != savedRevision;
+            Mode = mode; savedSources = sourceVersions; IsDirty = revision != savedRevision;
             try { await ProjectRecovery.ResolveAsync(Project.Id, CancellationToken.None); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         finally { IsBusy = false; }

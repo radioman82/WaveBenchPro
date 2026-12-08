@@ -28,6 +28,23 @@ public sealed class Project09ATests
     private static void Dispose(ProjectStorage.LoadedProject loaded) { foreach (var document in loaded.Documents) document.Dispose(); }
 
     [Fact]
+    public async Task CustomProjectNamePersistsAcrossSaveAndReopen()
+    {
+        using var f = new Files(); using var workspace = f.Workspace();
+        workspace.Project.Name = "Gesang - Haupttake";
+        workspace.MarkDirty();
+
+        await workspace.SaveAsync(f.Project, ProjectSaveMode.Reference, default);
+        Assert.Equal("Gesang - Haupttake", ProjectFileFormat.Parse(File.ReadAllBytes(f.Project)).Name);
+        Assert.Equal("Gesang - Haupttake", workspace.Project.Name);
+
+        await workspace.SaveAsync(f.Project, ProjectSaveMode.Reference, default);
+        var loaded = await ProjectStorage.LoadReferenceAsync(f.Project, default);
+        try { Assert.Equal("Gesang - Haupttake", loaded.Project.Name); }
+        finally { Dispose(loaded); }
+    }
+
+    [Fact]
     public async Task ViewAndLoopRoundTripPreservesIdentityAnd64BitFrames()
     {
         using var f = new Files(); using var w = f.Workspace(); var p = w.Project;
