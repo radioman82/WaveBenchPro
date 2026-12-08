@@ -386,6 +386,9 @@
         <Button Style="{StaticResource ToolButton}" Content="⏭" ToolTip="Zum Ende springen (Wiedergabe stoppen)" Click="JumpToEnd_Click"/>
         <Button x:Name="RecordButton" Style="{StaticResource ToolButton}" Content="●" ToolTip="Aufnahme starten/stoppen (Strg+R)" Click="Record_Click"/>
         <ToggleButton x:Name="LoopButton" Style="{StaticResource LoopToolButton}" Content="⟳" ToolTip="Endlosschleife ein/aus" Click="LoopToggle_Click"/>
+        <Rectangle Width="1" Height="22" Fill="{StaticResource Line}" Margin="5,1"/>
+        <TextBlock Text="🎹" VerticalAlignment="Center" Margin="2,0,4,0" ToolTip="MIDI-Keyboard für die aktive Instrumentenspur"/>
+        <ComboBox x:Name="LiveMidiCombo" Width="175" Height="24" VerticalAlignment="Center" SelectionChanged="LiveMidiCombo_SelectionChanged" ToolTip="MIDI-Keyboard auswählen (spielt direkt auf der aktiven Instrumentenspur mit)"/>
       </StackPanel>
     </Border>
 

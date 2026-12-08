@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 — 2026-12-08 — Hellblaues Studio-Design, Projektliste & Live-MIDI-Spuraufnahme
+
+- **Oberfläche & Projektverwaltung (`MainWindow`, `App.xaml`, `WaveformView`, `SequencerView`):**
+  - Komplettes Studio-Design von Türkis-Grün auf **Hellblau** (`#56B6E8` / `#8AD4FA` / `#1E4968`) umgestellt; 6 klar unterscheidbare Spurfarben in der Multitrack View.
+  - **Speichern-Button (`💾`, `Strg+S`)** direkt in der oberen Symbolleiste ergänzt.
+  - **Projektliste links:** startet beim Öffnen leer, zeigt saubere Projektnamen ohne Ordnerzusatz, behält die Reihenfolge beim Anklicken bei, wechselt per Klick direkt in die TrackView und hebt das aktive Projekt dauerhaft blau hervor; *„Neu“* fragt nach einem Projektnamen und legt das neue Projekt zusätzlich an.
+- **Live-VSTi & MIDI-Aufnahme in der Multitrack-Spur (`InteractiveVstPreview`, `MultitrackWaveProvider`, `VstPluginDialog`):**
+  - Gefundene MIDI-Keyboards stehen an erster Stelle; `InteractiveVstPreview` implementiert direkt `IWaveProvider` + `IHardwareReadyWaveProvider` (ohne `DispatcherTimer` und ohne 185-ms-`HardwareReadAhead`-Latenz) mit `1024`-Float-Blöcken (512 Stereo-Frames).
+  - Gemeinsamer Ein-Stream-Mixer (`MultitrackWaveProvider.SetLiveOverlay`): Live-VSTi und vorhandene WAV-/Instrumentenspuren laufen über denselben Audio-Stream; `●` nimmt auf einer Instrumentenspur taktsynchron MIDI-Noten zur laufenden Musik auf und rendert sie bei `■` direkt auf die Spur.
+
 ## Unreleased — 2026-12-06 — Clip workflow and transport
 
 - User confirmed rendered VSTi splitting works. Active/disabled menu commands

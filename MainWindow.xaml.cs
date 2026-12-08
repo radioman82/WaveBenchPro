@@ -115,7 +115,7 @@ public partial class MainWindow : Window
         PreviewMouseMove += FileList_PreviewMouseMove;
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
         RefreshRecentMenu();
-        Sequencer.TrackSelected += track => { selectedTrack = track; RefreshEditingContext(); };
+        Sequencer.TrackSelected += track => { selectedTrack = track; RefreshEditingContext(); if (!isPlaying && !preparingMultitrack) ArmLiveTrackInstrument(); };
         Sequencer.ClipEditStarting += () => Stop_Click(this, new RoutedEventArgs());
         Sequencer.SelectionDeleteRequested += track => { selectedTrack = track; DeleteSelection(); };
         Sequencer.ClipOpenRequested += async (track, clip) => await OpenClipEditorAsync(track, clip);
@@ -239,6 +239,9 @@ public partial class MainWindow : Window
         {
             if (closeAfterRecording) return;
             e.Cancel = true;
+            DisposeLiveTrackInstrument();
+            StopPlayback();
+            hardwareLifetime.Retry();
             if (projectWorkspace.IsBusy || recoverySaving)
             {
                 HintText.Content = "Projekt wird noch gespeichert — bitte einen Moment warten.";
@@ -360,6 +363,7 @@ public partial class MainWindow : Window
             }
             // Projektliste startet beim Öffnen der EXE bewusst leer; sie füllt sich beim Öffnen/Neu oder per ↻.
             ClearProjectsListToEmpty();
+            RefreshLiveMidiDevices();
         };
     }
 
@@ -434,11 +438,85 @@ public partial class MainWindow : Window
     private async void NewProject_Click(object sender, RoutedEventArgs e)
     {
         if (!await ConfirmProjectDiscardAsync()) return;
+        if (!ProjectIoAvailable()) return;
+
+        var targetDir = !string.IsNullOrWhiteSpace(multitrackProjectPath) && Directory.Exists(Path.GetDirectoryName(multitrackProjectPath))
+            ? Path.GetDirectoryName(multitrackProjectPath)!
+            : (!string.IsNullOrWhiteSpace(appSettings.ProjectsDirectory)
+                ? appSettings.ProjectsDirectory
+                : Path.Combine(AppContext.BaseDirectory, "Projekte"));
+        Directory.CreateDirectory(targetDir);
+
+        var idx = 1;
+        string defaultName;
+        string candidatePath;
+        do
+        {
+            defaultName = $"Neues Projekt {idx++}";
+            candidatePath = Path.Combine(targetDir, defaultName + ".wbproj");
+        }
+        while (File.Exists(candidatePath));
+
+        var win = new Window
+        {
+            Title = "Neues Projekt erstellen",
+            Width = 360,
+            Height = 145,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+            Foreground = Brushes.White
+        };
+        var panel = new StackPanel { Margin = new Thickness(12) };
+        panel.Children.Add(new TextBlock { Text = "Projektname:", Margin = new Thickness(0, 0, 0, 6) });
+        var nameBox = new TextBox { Text = defaultName, Margin = new Thickness(0, 0, 0, 12) };
+        nameBox.SelectAll();
+        panel.Children.Add(nameBox);
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var ok = new Button { Content = "Erstellen", Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
+        btns.Children.Add(ok); btns.Children.Add(cancel);
+        panel.Children.Add(btns);
+        win.Content = panel;
+        nameBox.Focus();
+        if (win.ShowDialog() != true) return;
+
+        var projectName = string.IsNullOrWhiteSpace(nameBox.Text) ? defaultName : nameBox.Text.Trim();
+        var fileBase = SanitizeFileName(projectName);
+        if (string.IsNullOrWhiteSpace(fileBase)) fileBase = SanitizeFileName(defaultName);
+        var newPath = Path.Combine(targetDir, fileBase + ".wbproj");
+        var suffix = 2;
+        while (File.Exists(newPath))
+            newPath = Path.Combine(targetDir, $"{fileBase}_{suffix++}.wbproj");
+
         if (!await StopForProjectAsync()) return;
-        projectWorkspace.New(); selectedTrack = null;
+        if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
+        {
+            var prevFull = Path.GetFullPath(multitrackProjectPath);
+            if (!sessionProjectPaths.Contains(prevFull, StringComparer.OrdinalIgnoreCase))
+                sessionProjectPaths.Add(prevFull);
+        }
+
+        projectWorkspace.New();
+        multitrack.Name = projectName;
+        selectedTrack = null;
         ResetOpenDocumentsForProject();
-        RefreshMultitrack(); MultitrackView_Click(this, new RoutedEventArgs());
-        HintText.Content = "Neues Mehrspurprojekt erstellt.";
+
+        try
+        {
+            await RunProjectIoAsync(async token => { await projectWorkspace.SaveAsync(newPath, ProjectSaveMode.Reference, token); return true; });
+            RecordRecentProject(newPath);
+            RefreshMultitrack();
+            MultitrackView_Click(this, new RoutedEventArgs());
+            RefreshEditingContext();
+            HintText.Content = $"Neues Mehrspurprojekt '{projectName}' erstellt.";
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, $"Neues Projekt konnte nicht erstellt werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private sealed record ProjectListItem(string FullPath, string DisplayName, bool IsActiveInTrackView = false)
@@ -962,6 +1040,7 @@ public partial class MainWindow : Window
 
     private async void EditView_Click(object sender, RoutedEventArgs e)
     {
+        DisposeLiveTrackInstrument();
         StopPlayback();
         if (document == null && openDocuments.Count > 0)
         {
@@ -991,6 +1070,7 @@ public partial class MainWindow : Window
         MultitrackViewButton.Style = (Style)FindResource("ViewTabActiveButton");
         RefreshMultitrack();
         RefreshEditingContext();
+        if (!isPlaying && !preparingMultitrack) ArmLiveTrackInstrument();
     }
 
     private async Task ActivateStandaloneAsync(AudioDocument candidate)
@@ -1034,7 +1114,7 @@ public partial class MainWindow : Window
         ProjectContextText.ToolTip = ProjectContextText.Text;
     }
 
-    private async void FileList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void FileList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
         var index = item is null ? -1 : FileList.ItemContainerGenerator.IndexFromContainer(item);
@@ -1271,19 +1351,24 @@ public partial class MainWindow : Window
             BpmText.IsEnabled = false;
             var version = ++playbackPreparationVersion;
             HintText.Content = "Mehrspur-Wiedergabe wird vorbereitet…";
-            var provider = await Task.Run(() => new MultitrackWaveProvider(multitrack));
+            var activeOverlay = liveTrackPreview;
+            var provider = await Task.Run(() => new MultitrackWaveProvider(multitrack, liveOverlay: activeOverlay));
             if (version != playbackPreparationVersion) return;
+            StopPreview();
             var range = Sequencer.GetPlaybackRange();
             var cursorFrame = (long)Math.Max(0, Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate));
-            var start = range?.Start ?? (cursorFrame < provider.FrameCount ? cursorFrame : 0);
-            if (range.HasValue && start >= provider.FrameCount) throw new InvalidOperationException("Die Auswahl liegt hinter dem letzten Sample. Bitte einen Bereich mit Audio markieren.");
-            var count = Math.Min(range?.Count ?? (provider.FrameCount - start), provider.FrameCount - start);
-            if (range.HasValue)
-                provider.ConfigurePlayback(start, count, loopPlaybackEnabled);
-            else
+            var start = provider.FrameCount == 0 ? 0 : (range?.Start ?? (cursorFrame < provider.FrameCount ? cursorFrame : 0));
+            if (range.HasValue && start >= provider.FrameCount && activeOverlay is null) throw new InvalidOperationException("Die Auswahl liegt hinter dem letzten Sample. Bitte einen Bereich mit Audio markieren.");
+            var count = Math.Max(0, Math.Min(range?.Count ?? (provider.FrameCount - start), provider.FrameCount - start));
+            if (provider.FrameCount > 0)
             {
-                provider.ConfigurePlayback(0, provider.FrameCount, loopPlaybackEnabled);
-                if (start > 0) provider.Seek(start);
+                if (range.HasValue)
+                    provider.ConfigurePlayback(start, count, loopPlaybackEnabled);
+                else
+                {
+                    provider.ConfigurePlayback(0, provider.FrameCount, loopPlaybackEnabled);
+                    if (start > 0) provider.Seek(start);
+                }
             }
             multitrackMixer = provider;
             multitrackPlaybackDocument = AudioDocument.FromSamples(new float[2], 2, multitrack.SampleRate);
@@ -2106,12 +2191,21 @@ public partial class MainWindow : Window
         catch (Exception exception) { StopPlayback(); MessageBox.Show(this, $"Die Wiedergabe konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
-    private IWavePlayer CreatePlayer()
+    private IWavePlayer CreatePlayer(int? maxBufferMilliseconds = null, bool preferEventSync = false)
     {
         hardwareLifetime.EnsureReady();
         if (AudioHardwareSettings.OutputReselectionRequired)
             throw new InvalidOperationException("Das Ausgabegerät muss unter Optionen → Audio-Hardware erneut ausgewählt werden.");
-        return AudioHardwareBackend.Default.CreatePlayback(AudioHardwareSettings.Output);
+        var config = maxBufferMilliseconds.HasValue || preferEventSync
+            ? AudioHardwareSettings.Output with
+            {
+                BufferMilliseconds = maxBufferMilliseconds.HasValue
+                    ? Math.Min(AudioHardwareSettings.Output.BufferMilliseconds, maxBufferMilliseconds.Value)
+                    : AudioHardwareSettings.Output.BufferMilliseconds,
+                PreferEventSync = preferEventSync
+            }
+            : AudioHardwareSettings.Output;
+        return AudioHardwareBackend.Default.CreatePlayback(config);
     }
 
     private void Player_PlaybackStopped(object? sender, StoppedEventArgs e)
@@ -2141,7 +2235,12 @@ public partial class MainWindow : Window
                     if (!Waveform.GetSelection().HasValue)
                         Waveform.SetCursor((int)Math.Clamp(finalFrame, 0, document?.FrameCount ?? 0), notifySelectionChanged: false);
                 }
+                var finishingMidiRec = isMidiTrackRecording;
                 StopPlayback();
+                if (finishingMidiRec)
+                    _ = FinishMidiTrackRecordingAsync();
+                else if (MultitrackPanel.Visibility == Visibility.Visible && liveTrackPreview is not null && previewPlayer is null)
+                    StartStandaloneLiveTrackPreview();
                 HintText.Content = "Wiedergabe beendet.";
             }
         });
@@ -2153,7 +2252,12 @@ public partial class MainWindow : Window
         var inMultitrack = MultitrackPanel.Visibility == Visibility.Visible;
         var frame = wasPlaying && source is not null ? CurrentAudibleFrame() : 0;
         var sequencerPosition = Sequencer.PositionSeconds;
+        var finishingMidiRec = isMidiTrackRecording;
         StopPlayback();
+        if (finishingMidiRec)
+            _ = FinishMidiTrackRecordingAsync();
+        else if (inMultitrack && liveTrackPreview is not null && previewPlayer is null)
+            StartStandaloneLiveTrackPreview();
         if (inMultitrack)
         {
             Sequencer.PositionSeconds = wasPlaying && source is not null ? frame / (double)source.SampleRate : sequencerPosition;
@@ -2239,6 +2343,29 @@ public partial class MainWindow : Window
         if (recordingStopPending) return;
         try
         {
+            if (isMidiTrackRecording)
+            {
+                Stop_Click(sender, e);
+                return;
+            }
+            if (MultitrackPanel.Visibility == Visibility.Visible && selectedTrack?.Instrument is not null && !recorder.IsRecording)
+            {
+                ArmLiveTrackInstrument();
+                if (liveTrackPreview is null)
+                {
+                    HintText.Content = "Bitte oben rechts ein MIDI-Keyboard für die Instrumentenspur auswählen.";
+                    return;
+                }
+                isMidiTrackRecording = true;
+                midiRecordStartFrame = Math.Max(0, (long)Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate));
+                midiRecordTrack = selectedTrack;
+                liveTrackPreview.StartMidiRecording(anchorToFirstNote: false);
+                RecordButton.Content = "■";
+                RecordButton.ToolTip = "MIDI-Aufnahme beenden und als Clip übernehmen";
+                HintText.Content = $"MIDI-Aufnahme auf '{selectedTrack.Name}' läuft – spiele jetzt zum Projekt!";
+                PlayMultitrack_Click(sender, e);
+                return;
+            }
             if (recorder.IsRecording)
             {
                 recordingStopPending = true;
@@ -2350,7 +2477,7 @@ public partial class MainWindow : Window
         playbackSeekBaseOffset = 0;
         if (ReferenceEquals(targetDocument, document))
             Waveform.SetPlaybackCursor(Math.Clamp(start, 0, targetDocument.FrameCount));
-        player = CreatePlayer();
+        player = CreatePlayer(maxBufferMilliseconds: liveTrackPreview is not null ? 30 : null, preferEventSync: false);
         var sourceProvider = preparedProvider ?? targetDocument.CreateWaveProvider((int)Math.Clamp(start, 0, targetDocument.FrameCount), (int)Math.Clamp(count, 0, targetDocument.FrameCount - Math.Clamp(start, 0, targetDocument.FrameCount)));
         var provider = loopSelection && sourceProvider is IRewindableWaveProvider rewindable
             ? new LoopingWaveProvider(rewindable)
@@ -3510,6 +3637,8 @@ public partial class MainWindow : Window
         finally
         {
             StopPreview();
+            if (MultitrackPanel.Visibility == Visibility.Visible && !isPlaying && !preparingMultitrack)
+                ArmLiveTrackInstrument();
         }
     }
 
@@ -3585,7 +3714,18 @@ public partial class MainWindow : Window
         try
         {
             HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' für Spur '{track.Name}' geöffnet.";
-            if (dialog.ShowDialog() != true) return;
+            if (dialog.ShowDialog() != true)
+            {
+                if (dialog.ResultState is { Length: > 0 } chosenState)
+                {
+                    track.Instrument = descriptor;
+                    track.MissingInstrument = null;
+                    track.InstrumentState = chosenState;
+                    multitrackDirty = true;
+                    RefreshMultitrack();
+                }
+                return;
+            }
             StopPreview();
             if (dialog.RenderedAudio != null)
             {
@@ -3631,11 +3771,159 @@ public partial class MainWindow : Window
         finally
         {
             StopPreview();
+            selectedTrack = track;
+            if (MultitrackPanel.Visibility == Visibility.Visible && !isPlaying && !preparingMultitrack)
+                ArmLiveTrackInstrument();
+        }
+    }
+
+    private Vst3Module? liveTrackModule;
+    private Vst3Plugin? liveTrackPlugin;
+    private InteractiveVstPreview? liveTrackPreview;
+    private MultitrackTrack? liveTrackTarget;
+    private bool isMidiTrackRecording;
+    private long midiRecordStartFrame;
+    private MultitrackTrack? midiRecordTrack;
+    private bool suppressLiveMidiCombo;
+
+    private void RefreshLiveMidiDevices()
+    {
+        if (LiveMidiCombo is null) return;
+        suppressLiveMidiCombo = true;
+        try
+        {
+            LiveMidiCombo.Items.Clear();
+            for (var i = 0; i < NAudio.Midi.MidiIn.NumberOfDevices; i++)
+                LiveMidiCombo.Items.Add(new ComboBoxItem { Content = NAudio.Midi.MidiIn.DeviceInfo(i).ProductName, Tag = i });
+            LiveMidiCombo.Items.Add(new ComboBoxItem { Content = "MIDI Aus" });
+            LiveMidiCombo.SelectedIndex = 0;
+        }
+        catch { }
+        finally { suppressLiveMidiCombo = false; }
+    }
+
+    private void LiveMidiCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (suppressLiveMidiCombo) return;
+        var device = (LiveMidiCombo.SelectedItem as ComboBoxItem)?.Tag as int?;
+        if (liveTrackPreview is not null)
+        {
+            try { liveTrackPreview.SetInput(device); } catch { }
+            if (!device.HasValue) DisposeLiveTrackInstrument();
+        }
+        else if (!isPlaying && !preparingMultitrack)
+        {
+            ArmLiveTrackInstrument();
+        }
+    }
+
+    private void StartStandaloneLiveTrackPreview()
+    {
+        if (liveTrackPreview is null || isPlaying || previewPlayer is not null) return;
+        try
+        {
+            previewPlayer = CreatePlayer(maxBufferMilliseconds: 30, preferEventSync: false);
+            previewPlayer.Init((IWaveProvider)liveTrackPreview);
+            previewPlayer.Play();
+        }
+        catch { StopPreview(); }
+    }
+
+    private void DisposeLiveTrackInstrument()
+    {
+        isMidiTrackRecording = false;
+        midiRecordTrack = null;
+        multitrackMixer?.SetLiveOverlay(null);
+        if (previewPlayer is not null && liveTrackPreview is not null)
+            StopPreview();
+        try { liveTrackPreview?.Dispose(); } catch { }
+        liveTrackPreview = null;
+        try { liveTrackPlugin?.Dispose(); } catch { }
+        liveTrackPlugin = null;
+        liveTrackModule = null;
+        liveTrackTarget = null;
+    }
+
+    private void ArmLiveTrackInstrument()
+    {
+        if (MultitrackPanel.Visibility != Visibility.Visible || selectedTrack?.Instrument is not { } desc)
+        {
+            DisposeLiveTrackInstrument();
+            return;
+        }
+        var device = (LiveMidiCombo?.SelectedItem as ComboBoxItem)?.Tag as int?;
+        if (!device.HasValue)
+        {
+            DisposeLiveTrackInstrument();
+            return;
+        }
+        if (ReferenceEquals(liveTrackTarget, selectedTrack) && liveTrackPreview is not null)
+        {
+            try { liveTrackPreview.SetInput(device); } catch { }
+            StartStandaloneLiveTrackPreview();
+            return;
+        }
+        DisposeLiveTrackInstrument();
+        try
+        {
+            var rate = multitrack.SampleRate > 0 ? multitrack.SampleRate : 44100;
+            liveTrackModule = Vst3ModulePool.GetOrLoad(desc.Path);
+            var classInfo = Vst3EffectCatalog.ResolveClassInfo(liveTrackModule, desc.ClassInfo.ClassId);
+            liveTrackPlugin = liveTrackModule.CreatePlugin(classInfo, rate, 512);
+            if (selectedTrack.InstrumentState is { Length: > 0 } st)
+                try { liveTrackPlugin.LoadState(st); } catch { }
+            liveTrackPreview = new InteractiveVstPreview(new Vst3MidiInstrument(liveTrackPlugin), Dispatcher);
+            liveTrackPreview.SetInput(device);
+            liveTrackTarget = selectedTrack;
+            StartStandaloneLiveTrackPreview();
+            HintText.Content = $"Spur '{selectedTrack.Name}' spielbereit über MIDI-Keyboard (● nimmt zum Projekt auf).";
+        }
+        catch (Exception ex)
+        {
+            DisposeLiveTrackInstrument();
+            HintText.Content = $"Live-VSTi für Spur nicht bereit: {ex.Message}";
+        }
+    }
+
+    private async Task FinishMidiTrackRecordingAsync()
+    {
+        isMidiTrackRecording = false;
+        RecordButton.Content = "●";
+        RecordButton.ToolTip = "Aufnahme starten/stoppen (Strg+R)";
+        var target = midiRecordTrack ?? selectedTrack;
+        midiRecordTrack = null;
+        if (liveTrackPreview is null || liveTrackPlugin is null || target is null) return;
+        var notes = liveTrackPreview.StopMidiRecording();
+        if (notes.Count == 0)
+        {
+            StartStandaloneLiveTrackPreview();
+            HintText.Content = "MIDI-Aufnahme leer – keine Noten aufgenommen.";
+            return;
+        }
+        try
+        {
+            var rate = multitrack.SampleRate > 0 ? multitrack.SampleRate : 44100;
+            var lenSec = (float)(notes.Max(n => n.StartSeconds + n.DurationSeconds) + 0.5);
+            var samples = await Task.Run(() => Vst3OfflineRenderer.RenderInstrumentNotes(liveTrackPlugin, rate, notes, lenSec));
+            var doc = AudioDocument.FromSamples(samples, 2, rate, $"{target.Name} (MIDI).wav");
+            var beat = midiRecordStartFrame * (multitrack.Bpm / 60.0) / rate;
+            multitrack.PutClipOnBeat(target, doc, Math.Max(0, beat));
+            target.InstrumentCustomNotes = System.Text.Json.JsonSerializer.Serialize(notes);
+            multitrackDirty = true;
+            RefreshMultitrack();
+            StartStandaloneLiveTrackPreview();
+            HintText.Content = $"{notes.Count} aufgenommene MIDI-Noten auf Spur '{target.Name}' gerendert.";
+        }
+        catch (Exception ex)
+        {
+            StartStandaloneLiveTrackPreview();
+            MessageBox.Show(this, $"MIDI-Aufnahme konnte nicht gerendert werden: {ex.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private void ConnectInteractivePreview(VstPluginDialog dialog)
     {
+        DisposeLiveTrackInstrument();
         dialog.InteractivePreviewRequested += source =>
         {
             StopPreview();
@@ -3643,10 +3931,11 @@ public partial class MainWindow : Window
             try
             {
                 StopPlayback();
-                previewPlayer = CreatePlayer();
-                previewPlayer.Init(source);
+                previewPlayer = CreatePlayer(maxBufferMilliseconds: 30, preferEventSync: false);
+                if (source is IWaveProvider waveProvider) previewPlayer.Init(waveProvider);
+                else previewPlayer.Init(source);
                 previewPlayer.Play();
-                HintText.Content = "VSTi spielbereit – Plugin-Tasten oder ausgewählten MIDI-Eingang verwenden.";
+                HintText.Content = "VSTi-Vorhören aktiv – Sound wählen und danach übernehmen.";
                 return true;
             }
             catch { StopPreview(); throw; }

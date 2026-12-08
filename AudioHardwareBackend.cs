@@ -133,8 +133,9 @@ internal sealed class WasapiPlayback : IAudioPlayback
         deviceId = device.ID; deviceName = device.FriendlyName;
         try
         {
-            var builder = new WasapiPlayerBuilder().WithDevice(device).WithLatency(configuration.BufferMilliseconds)
-                .WithPollingSync().WithMmcssThreadPriority("Pro Audio");
+            var builder = new WasapiPlayerBuilder().WithDevice(device).WithLatency(configuration.BufferMilliseconds);
+            if (configuration.PreferEventSync) builder.WithEventSync(); else builder.WithPollingSync();
+            builder.WithMmcssThreadPriority("Pro Audio");
             if (configuration.Backend == AudioBackendKind.WasapiExclusive) builder.WithExclusiveMode(); else builder.WithSharedMode();
             player = builder.Build();
             mixDescription = player.DeviceMixFormat.ToString();

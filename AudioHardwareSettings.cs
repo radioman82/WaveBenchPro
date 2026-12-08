@@ -14,6 +14,7 @@ public sealed record AudioDeviceConfiguration
     public string? DeviceId { get; init; }
     public int SampleRate { get; init; }
     public int BufferMilliseconds { get; init; } = 50;
+    public bool PreferEventSync { get; init; }
     public int? AsioBufferFrames { get; init; }
     public int[] Channels { get; init; } = [];
     public AudioSampleEncoding Encoding { get; init; } = AudioSampleEncoding.Source;

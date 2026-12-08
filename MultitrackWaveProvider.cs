@@ -27,6 +27,10 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
     private readonly TrackEffectChainRenderer.VstRenderer? vstRenderer;
     private readonly bool failOnVstPreparationError;
     private TrackEffectProcessor masterEffects;
+    private ISampleProvider? liveOverlay;
+    private readonly float[] liveOverlayBuffer = new float[4096 * 2];
+
+    public void SetLiveOverlay(ISampleProvider? overlay) => Volatile.Write(ref liveOverlay, overlay);
     public IReadOnlyList<string> PreparationWarnings => preparationWarnings.ToArray();
     public void UpdateMasterEffects(MultitrackProject project)
     {
@@ -118,19 +122,24 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         if (window is null) return 0;
         var frame = Volatile.Read(ref position) - latencyFrames;
         if (Volatile.Read(ref totalFramesRead) <= latencyFrames) return window.Start;
-        if (!window.Loop) return Math.Clamp(frame, window.Start, window.End);
+        if (!window.Loop)
+            return Volatile.Read(ref liveOverlay) is not null
+                ? Math.Max(window.Start, frame)
+                : Math.Clamp(frame, window.Start, window.End);
         var length = window.End - window.Start;
+        if (length <= 0) return window.Start;
         return window.Start + ((frame - window.Start) % length + length) % length;
     }
     public long FrameCount { get; }
     public WaveFormat WaveFormat { get; }
 
-    public MultitrackWaveProvider(MultitrackProject project, TrackEffectChainRenderer.VstRenderer? vstRenderer = null, bool failOnVstPreparationError = false)
+    public MultitrackWaveProvider(MultitrackProject project, TrackEffectChainRenderer.VstRenderer? vstRenderer = null, bool failOnVstPreparationError = false, ISampleProvider? liveOverlay = null)
     {
         EnsureSupportedMasterEffects(project.EffectiveMasterEffects);
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(project.SampleRate, 2);
         this.vstRenderer = vstRenderer;
         this.failOnVstPreparationError = failOnVstPreparationError;
+        this.liveOverlay = liveOverlay;
         tracks = project.Tracks.ToArray();
         var estimatedProjectBytes = 0L;
         var seenSources = new HashSet<(AudioDocument Source, long ScaleKey, long Offset, long Length)>();
@@ -151,9 +160,10 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
             throw new NotSupportedException("Die Mehrspurvorbereitung überschreitet das Projekt-Speicherlimit von 512 MiB.");
         var preparedClipCache = new Dictionary<(AudioDocument Source, long ScaleKey, long Offset, long Length), float[]>();
         trackMixes = tracks.Select(track => new TrackMix { Track = track, State = PrepareTrack(track, track.EffectiveEffects, SnapshotClips(track), CancellationToken.None, preparationWarnings.Enqueue, preparedClipCache) }).ToArray();
-        if (trackMixes.All(mix => mix.State.Voices.Length == 0)) throw new InvalidOperationException("Bitte zuerst ein Sample in die Mehrspuransicht ziehen.");
+        if (trackMixes.All(mix => mix.State.Voices.Length == 0) && this.liveOverlay is null) throw new InvalidOperationException("Bitte zuerst ein Sample in die Mehrspuransicht ziehen.");
         masterEffects = new TrackEffectProcessor(project.EffectiveMasterEffects.Where(e => e.Vst is null), WaveFormat.SampleRate);
-        FrameCount = trackMixes.SelectMany(mix => mix.State.Voices).Max(v => v.Start + v.Samples.Length / 2);
+        var allVoices = trackMixes.SelectMany(mix => mix.State.Voices).ToArray();
+        FrameCount = allVoices.Length == 0 ? 0 : allVoices.Max(v => v.Start + v.Samples.Length / 2);
         rangeEnd = FrameCount;
         pendingWindow = activeWindow = new PlaybackWindow(0, FrameCount, false);
     }
@@ -364,12 +374,23 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
         var requested = buffer.Length / 8;
         while (written < requested)
         {
+            var hasOverlay = Volatile.Read(ref liveOverlay) is not null;
             if (position >= window.End)
             {
-                if (!window.Loop) break;
-                position = window.Start;
+                if (window.Loop && window.End > window.Start)
+                {
+                    position = window.Start;
+                }
+                else if (!hasOverlay)
+                {
+                    break;
+                }
             }
-            var frames = (int)Math.Min(4096, Math.Min(requested - written, window.End - position));
+            var maxStep = hasOverlay && position >= window.End
+                ? requested - written
+                : Math.Min(requested - written, window.End - position);
+            var frames = (int)Math.Max(1, Math.Min(4096, maxStep));
+            if (frames > requested - written) frames = requested - written;
             RenderFrames(buffer.Slice(written * 8, frames * 8), frames);
             written += frames;
             position += frames;
@@ -413,6 +434,16 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
                 output[i] += trackBuffer[i] * left;
                 output[i + 1] += trackBuffer[i + 1] * right;
             }
+        }
+        var overlay = Volatile.Read(ref liveOverlay);
+        if (overlay is not null)
+        {
+            var ovSpan = liveOverlayBuffer.AsSpan(0, frames * 2);
+            ovSpan.Clear();
+            var read = overlay.Read(ovSpan);
+            var n = Math.Min(output.Length, Math.Max(0, read));
+            for (var i = 0; i < n; i++)
+                output[i] += liveOverlayBuffer[i];
         }
         Volatile.Read(ref masterEffects).Process(output);
         // Keep internal mix headroom. Hard clipping here would permanently distort

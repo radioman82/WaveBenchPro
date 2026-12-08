@@ -254,13 +254,13 @@ internal sealed class VstPluginDialog : Window
         try { interactivePreview?.SetInput(null); }
         catch (Exception ex) { if (playStatus is not null) playStatus.Text = $"MIDI-Freigabe: {ex.Message}"; }
         midiDevices.Items.Clear();
-        midiDevices.Items.Add(new ComboBoxItem { Content = "Kein MIDI-Keyboard" });
         try
         {
             for (int i = 0; i < MidiIn.NumberOfDevices; i++)
                 midiDevices.Items.Add(new ComboBoxItem { Content = MidiIn.DeviceInfo(i).ProductName, Tag = i });
         }
         catch (Exception ex) { if (playStatus is not null) playStatus.Text = $"MIDI-Geräteliste: {ex.Message}"; }
+        midiDevices.Items.Add(new ComboBoxItem { Content = "Kein MIDI-Keyboard" });
         midiDevices.SelectedIndex = 0;
     }
 
@@ -503,11 +503,17 @@ internal sealed class VstPluginDialog : Window
         {
             var playBar = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
             topStack.Children.Insert(topStack.Children.IndexOf(toolbar), playBar);
-            directPlayBox = new CheckBox { Content = "Selbst spielen", IsChecked = true,
-                Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
-                ToolTip = "Plugin-Tasten oder MIDI-Keyboard spielen, ohne ein Notenmuster zu starten." };
+            directPlayBox = new CheckBox
+            {
+                Content = "Vorhören (MIDI)",
+                IsChecked = true,
+                Foreground = Brushes.White,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 0),
+                ToolTip = "Live-Vorhören zum Sound-Auswählen über MIDI-Keyboard oder Plugin-Tasten."
+            };
             midiDevices = new ComboBox { MinWidth = 180, MaxWidth = 300, Margin = new Thickness(0, 0, 6, 0) };
-            var refreshMidi = new Button { Content = "MIDI aktualisieren", Margin = new Thickness(0, 0, 6, 0) };
+            var refreshMidi = new Button { Content = "↻ MIDI", Margin = new Thickness(0, 0, 6, 0) };
             var panic = new Button { Content = "Alle Noten aus", Margin = new Thickness(0, 0, 6, 0) };
             playStatus = new TextBlock { Foreground = Brushes.LightGray, Text = "Instrument wird vorbereitet…", TextWrapping = TextWrapping.Wrap };
             playBar.Children.Add(directPlayBox); playBar.Children.Add(midiDevices);
@@ -1272,6 +1278,8 @@ internal sealed class VstPluginDialog : Window
     protected override void OnClosed(EventArgs e)
     {
         closing = true;
+        if (ResultState is null && plugin is not null)
+            try { ResultState = plugin.SaveState(); } catch { }
         try { StopInteractive(); } catch { }
         toggleLivePreviewAction = null;
         ComponentDispatcher.ThreadFilterMessage -= OnThreadFilterMessage;
