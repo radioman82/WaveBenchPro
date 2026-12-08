@@ -264,6 +264,31 @@ public sealed class ProjectStorageTests
     }
 
     [Fact]
+    public void ProjectLibraryStartsEmptyAndPersistsMultipleDeduplicatedEntries()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"wb-project-library-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        var settingsPath = Path.Combine(dir, "settings.json");
+        var first = Path.Combine(dir, "first.wbproj");
+        var second = Path.Combine(dir, "second.wbproj");
+        try
+        {
+            Assert.Empty(new AppSettings().ProjectLibrary);
+            File.WriteAllText(first, "first"); File.WriteAllText(second, "second");
+            var settings = new AppSettings();
+            settings.AddProjects([first, second, first.ToUpperInvariant()]);
+            Assert.Equal(2, settings.ProjectLibrary.Count);
+            settings.Save(settingsPath);
+
+            var restored = AppSettings.Load(settingsPath);
+            Assert.Equal(new[] { Path.GetFullPath(first), Path.GetFullPath(second) }, restored.ProjectLibrary);
+            restored.RemoveProject(first.ToUpperInvariant());
+            Assert.Equal(new[] { Path.GetFullPath(second) }, restored.ProjectLibrary);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void RemovingProjectFromOrganizerPersistsAndReopeningRestoresVisibilityWithoutDeletingFile()
     {
         var dir = Path.Combine(Path.GetTempPath(), $"wb-organizer-{Guid.NewGuid():N}");

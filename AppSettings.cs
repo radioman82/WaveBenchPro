@@ -14,6 +14,7 @@ public sealed class AppSettings
     public string LastOpenedAudioDirectory { get; set; } = "";
     public string LastOpenedProjectDirectory { get; set; } = "";
     public List<string> HiddenProjects { get; set; } = new();
+    public List<string> ProjectLibrary { get; set; } = new();
 
     public bool IsProjectHidden(string path) => (HiddenProjects ?? new()).Contains(Path.GetFullPath(path), StringComparer.OrdinalIgnoreCase);
     public void HideProject(string path)
@@ -23,6 +24,17 @@ public sealed class AppSettings
         if (!IsProjectHidden(full)) HiddenProjects.Add(full);
     }
     public void ShowProject(string path) => HiddenProjects?.RemoveAll(item => string.Equals(item, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
+    public void AddProjects(IEnumerable<string> paths)
+    {
+        ProjectLibrary ??= new();
+        foreach (var path in paths)
+        {
+            var full = Path.GetFullPath(path);
+            if (!ProjectLibrary.Contains(full, StringComparer.OrdinalIgnoreCase)) ProjectLibrary.Add(full);
+            ShowProject(full);
+        }
+    }
+    public void RemoveProject(string path) => ProjectLibrary?.RemoveAll(item => string.Equals(item, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
 
     public static string DefaultFilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "settings.json");

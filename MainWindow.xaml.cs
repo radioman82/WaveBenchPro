@@ -58,6 +58,7 @@ public partial class MainWindow : Window
     private bool closeAfterRecording;
     private bool showUnsavedProjectInList;
     private bool suppressEmptyProjectAfterRemove;
+    private bool addNewProjectToLibraryOnSave;
     private AudioDocument? recordingTargetDocument;
     private int recordingTargetFrame;
     private IReadOnlyList<Vst3EffectDescriptor> vstEffects = Array.Empty<Vst3EffectDescriptor>();
@@ -438,6 +439,7 @@ public partial class MainWindow : Window
         if (!await StopForProjectAsync()) return;
         showUnsavedProjectInList = true;
         suppressEmptyProjectAfterRemove = false;
+        addNewProjectToLibraryOnSave = true;
         projectWorkspace.New(); selectedTrack = null;
         ResetOpenDocumentsForProject();
         RefreshMultitrack(); RefreshProjectsList(); MultitrackView_Click(this, new RoutedEventArgs());
@@ -530,6 +532,11 @@ public partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(path))
         {
             appSettings.ShowProject(path);
+            if (addNewProjectToLibraryOnSave)
+            {
+                appSettings.AddProjects([path]);
+                addNewProjectToLibraryOnSave = false;
+            }
             appSettings.Save();
         }
         RecordRecentEntry(RecentProjectsFilePath, path);
@@ -564,39 +571,14 @@ public partial class MainWindow : Window
         }
 
         var currentProjectPath = multitrackProjectPath;
-        if (!string.IsNullOrWhiteSpace(currentProjectPath))
-            AddFile(currentProjectPath, multitrack.Name, isCurrent: true);
-        else if (!suppressEmptyProjectAfterRemove && (showUnsavedProjectInList || multitrackDirty || multitrack.Tracks.Count > 0))
-            items.Add(new ProjectListItem(null, $"{multitrack.Name} (ungespeichert)", multitrack.Name, isCurrent: true));
-
-        if (File.Exists(RecentProjectsFilePath))
+        foreach (var path in appSettings.ProjectLibrary ?? new List<string>())
         {
-            try { foreach (var line in File.ReadAllLines(RecentProjectsFilePath)) AddFile(line); } catch { }
+            var isCurrent = !string.IsNullOrWhiteSpace(currentProjectPath) &&
+                string.Equals(Path.GetFullPath(path), Path.GetFullPath(currentProjectPath), StringComparison.OrdinalIgnoreCase);
+            AddFile(path, isCurrent ? multitrack.Name : null, isCurrent);
         }
-        var dirs = new List<string>
-        {
-            Path.Combine(AppContext.BaseDirectory, "Projekte"),
-            Path.Combine(Environment.CurrentDirectory, "Projekte"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WaveBench Pro")
-        };
-        if (!string.IsNullOrWhiteSpace(appSettings.ProjectsDirectory))
-            dirs.Insert(0, appSettings.ProjectsDirectory);
-        if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
-        {
-            var currentDir = Path.GetDirectoryName(multitrackProjectPath);
-            if (!string.IsNullOrWhiteSpace(currentDir)) dirs.Insert(0, currentDir);
-        }
-        foreach (var dir in dirs.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            if (!Directory.Exists(dir)) continue;
-            try
-            {
-                foreach (var f in Directory.EnumerateFiles(dir, "*.wbproj", SearchOption.TopDirectoryOnly)
-                    .OrderByDescending(File.GetLastWriteTimeUtc))
-                    AddFile(f);
-            }
-            catch { }
-        }
+        if (string.IsNullOrWhiteSpace(currentProjectPath) && !suppressEmptyProjectAfterRemove && showUnsavedProjectInList)
+            items.Insert(0, new ProjectListItem(null, $"{multitrack.Name} (ungespeichert)", multitrack.Name, isCurrent: true));
 
         if (items.Count > 0)
         {
@@ -655,6 +637,37 @@ public partial class MainWindow : Window
         HintText.Content = $"Projektname geändert: {name}. Bitte das Projekt speichern, damit die Änderung erhalten bleibt.";
     }
 
+    private void AddProjects_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "WaveBench-Projekt|*.wbproj",
+            Multiselect = true,
+            Title = "Projekte zur Projektliste hinzufügen"
+        };
+        if (Directory.Exists(appSettings.LastOpenedProjectDirectory)) dialog.InitialDirectory = appSettings.LastOpenedProjectDirectory;
+        else if (Directory.Exists(appSettings.ProjectsDirectory)) dialog.InitialDirectory = appSettings.ProjectsDirectory;
+        if (dialog.ShowDialog(this) != true || dialog.FileNames.Length == 0) return;
+        try
+        {
+            foreach (var path in dialog.FileNames)
+            {
+                var info = new FileInfo(path);
+                if (info.Length > ProjectFileFormat.MaximumBytes) throw new InvalidDataException($"Projektdatei ist zu groß: {info.Name}");
+                _ = ProjectFileFormat.Parse(File.ReadAllBytes(path));
+            }
+            var oldCount = (appSettings.ProjectLibrary ?? new()).Count;
+            appSettings.AddProjects(dialog.FileNames);
+            appSettings.Save();
+            RefreshProjectsList();
+            HintText.Content = $"{(appSettings.ProjectLibrary?.Count ?? 0) - oldCount} Projekt(e) zur Liste hinzugefügt.";
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, "Projektliste konnte nicht aktualisiert werden.\n\n" + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void RefreshProjectsList_Click(object sender, RoutedEventArgs e) => RefreshProjectsList();
 
     private async void ProjectsListRemove_Click(object sender, RoutedEventArgs e)
@@ -665,6 +678,7 @@ public partial class MainWindow : Window
             if (!await ConfirmProjectDiscardAsync() || !await StopForProjectAsync()) return;
             showUnsavedProjectInList = false;
             suppressEmptyProjectAfterRemove = true;
+            addNewProjectToLibraryOnSave = false;
             projectWorkspace.New(); selectedTrack = null;
             ResetOpenDocumentsForProject();
             RefreshMultitrack(); RefreshProjectsList();
@@ -681,13 +695,14 @@ public partial class MainWindow : Window
                 if (!await ConfirmProjectDiscardAsync() || !await StopForProjectAsync()) return;
                 showUnsavedProjectInList = false;
                 suppressEmptyProjectAfterRemove = true;
+                addNewProjectToLibraryOnSave = false;
                 projectWorkspace.New(); selectedTrack = null;
                 ResetOpenDocumentsForProject();
                 loopPlaybackEnabled = false; LoopButton.IsChecked = false;
                 Sequencer.ClearPlaybackRange(); Sequencer.PositionSeconds = 0;
                 RefreshMultitrack();
             }
-            appSettings.HideProject(path);
+            appSettings.RemoveProject(path);
             appSettings.Save();
             RefreshProjectsList(); RefreshRecentMenu();
             HintText.Content = "Projekt entfernt. Die Projektdatei bleibt gespeichert und kann erneut geöffnet werden.";
@@ -846,6 +861,8 @@ public partial class MainWindow : Window
         {
             if (!await StopForProjectAsync()) return;
             var loaded = await RunProjectIoAsync(token => projectWorkspace.OpenAsync(path, RelinkProjectSourcesAsync, token));
+            addNewProjectToLibraryOnSave = false;
+            showUnsavedProjectInList = false;
             ActivateLoadedProject(loaded);
             RecordRecentProject(path);
             var projDir = Path.GetDirectoryName(Path.GetFullPath(path));
