@@ -571,6 +571,8 @@ public partial class MainWindow : Window
         }
 
         var currentProjectPath = multitrackProjectPath;
+        if (!string.IsNullOrWhiteSpace(currentProjectPath))
+            AddFile(currentProjectPath, multitrack.Name, isCurrent: true);
         foreach (var path in appSettings.ProjectLibrary ?? new List<string>())
         {
             var isCurrent = !string.IsNullOrWhiteSpace(currentProjectPath) &&
