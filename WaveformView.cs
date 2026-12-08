@@ -608,9 +608,9 @@ public sealed class WaveformView : FrameworkElement
     private void DrawMarkers(DrawingContext context, Rect plot)
     {
         if (markers.Count == 0 || FrameCount == 0) return;
-        var markerPen = new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1.2) { DashStyle = DashStyles.Dash };
+        var markerPen = new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1.2) { DashStyle = DashStyles.Dash };
         markerPen.Freeze();
-        var tagBrush = new SolidColorBrush(Color.FromRgb(15, 118, 110));
+        var tagBrush = new SolidColorBrush(Color.FromRgb(24, 90, 140));
         tagBrush.Freeze();
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var typeface = new Typeface("Segoe UI");
@@ -659,7 +659,7 @@ public sealed class WaveformView : FrameworkElement
 
     private void DrawWaveform(DrawingContext context, Rect bounds)
     {
-        var pen = new Pen(new SolidColorBrush(Color.FromRgb(73, 214, 191)), 1);
+        var pen = new Pen(new SolidColorBrush(Color.FromRgb(86, 182, 232)), 1);
         var visibleEnd = Math.Min(FrameCount, viewportStart + viewportFrames);
         var framesPerPixel = Math.Max(1.0, (visibleEnd - viewportStart) / Math.Max(1, bounds.Width));
         for (var channel = 0; channel < channels; channel++)
@@ -740,8 +740,8 @@ public sealed class WaveformView : FrameworkElement
             geometry.Freeze();
             rmsGeometry.Freeze();
             context.PushClip(new RectangleGeometry(new Rect(bounds.Left, top, bounds.Width, bounds.Height / channels)));
-            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(80, 73, 214, 191)), pen, geometry);
-            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(195, 94, 234, 212)), null, rmsGeometry);
+            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(80, 86, 182, 232)), pen, geometry);
+            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(195, 126, 206, 252)), null, rmsGeometry);
             // Bei extremem Zoom zusätzlich die tatsächlichen Abtastpunkte hervorheben.
             if (framesPerPixel <= 2)
             {

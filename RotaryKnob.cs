@@ -159,7 +159,7 @@ public sealed class RotaryKnob : FrameworkElement
         // 2b. Aktiver Bogen (vom Startwinkel bis zum aktuellen Wert)
         if (normVal > 0.002)
         {
-            var activePen = new Pen(new SolidColorBrush(Color.FromRgb(73, 214, 191)), 3.2)
+            var activePen = new Pen(new SolidColorBrush(Color.FromRgb(86, 182, 232)), 3.2)
             {
                 StartLineCap = PenLineCap.Round,
                 EndLineCap = PenLineCap.Round
@@ -214,7 +214,7 @@ public sealed class RotaryKnob : FrameworkElement
             FlowDirection.LeftToRight,
             typeface,
             9.0,
-            new SolidColorBrush(Color.FromRgb(73, 214, 191)),
+            new SolidColorBrush(Color.FromRgb(86, 182, 232)),
             dpi)
         {
             MaxTextWidth = Math.Max(10, ActualWidth - 4),

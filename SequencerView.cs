@@ -398,7 +398,15 @@ public sealed class SequencerView : UserControl
     }
 
     private double TrackHeight(MultitrackTrack track) => (track.Expanded ? 128 : 62) * scale.VerticalScale;
-    private static Color TrackColor(int row) => new[] { Color.FromRgb(76, 191, 176), Color.FromRgb(103, 153, 215), Color.FromRgb(207, 174, 97), Color.FromRgb(171, 132, 194) }[row % 4];
+    private static Color TrackColor(int row) => new[]
+    {
+        Color.FromRgb(86, 182, 232),
+        Color.FromRgb(207, 162, 78),
+        Color.FromRgb(171, 132, 194),
+        Color.FromRgb(224, 122, 95),
+        Color.FromRgb(103, 153, 215),
+        Color.FromRgb(100, 223, 223)
+    }[row % 6];
     public int RowAt(double y)
     {
         var top = 28d;
@@ -979,12 +987,12 @@ public sealed class SequencerView : UserControl
             {
                 var left = owner.scale.BeatToX(Math.Min(anchor, edge));
                 var width = owner.scale.BeatToX(Math.Abs(edge - anchor));
-                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(28, 13, 148, 136)), null, new Rect(left, 28, width, Math.Max(0, ActualHeight - 28)));
-                dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(15, 118, 110)), new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1.5), new Rect(left, 2, width, 23), 3, 3);
-                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(94, 234, 212)), null, new Rect(left, 2, 6, 23));
-                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(94, 234, 212)), null, new Rect(left + width - 6, 2, 6, 23));
-                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1), new Point(left, 25), new Point(left, ActualHeight));
-                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1), new Point(left + width, 25), new Point(left + width, ActualHeight));
+                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(28, 56, 152, 224)), null, new Rect(left, 28, width, Math.Max(0, ActualHeight - 28)));
+                dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(24, 90, 140)), new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1.5), new Rect(left, 2, width, 23), 3, 3);
+                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(126, 206, 252)), null, new Rect(left, 2, 6, 23));
+                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(126, 206, 252)), null, new Rect(left + width - 6, 2, 6, 23));
+                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1), new Point(left, 25), new Point(left, ActualHeight));
+                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1), new Point(left + width, 25), new Point(left + width, ActualHeight));
 
                 var bStart = (int)(Math.Min(anchor, edge) / 4) + 1;
                 var bEnd = (int)Math.Ceiling(Math.Max(anchor, edge) / 4);
@@ -996,8 +1004,8 @@ public sealed class SequencerView : UserControl
             {
                 var startX = X(resizing.StartFrame);
                 var clipWidthPx = Math.Max(3, resizing.SourceDuration.TotalSeconds * resizing.DurationScale * PixelsPerSecond);
-                var ghostFill = new SolidColorBrush(Color.FromArgb(45, 94, 234, 212));
-                var ghostPen = new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1.2) { DashStyle = DashStyles.Dash };
+                var ghostFill = new SolidColorBrush(Color.FromArgb(45, 126, 206, 252));
+                var ghostPen = new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1.2) { DashStyle = DashStyles.Dash };
                 for (var k = 1; k < duplicateCount; k++)
                 {
                     var gx = startX + k * clipWidthPx;
@@ -1069,7 +1077,7 @@ public sealed class SequencerView : UserControl
                     var brush = new SolidColorBrush(track.Muted ? Colors.Gray : clip.ColorHex is { } hex ? (Color)ColorConverter.ConvertFromString(hex) : TrackColor(row));
                     dc.PushClip(new RectangleGeometry(new Rect(x, top + 5, width, height - 10)));
                     var selected = ReferenceEquals(clip, owner.ActiveClip);
-                    dc.DrawRoundedRectangle(new SolidColorBrush(selected ? Color.FromRgb(29, 55, 62) : Color.FromRgb(19, 34, 39)), new Pen(selected ? Brushes.Gold : brush, selected ? 2 : 1), new Rect(x, top + 5, width, height - 10), 3, 3);
+                    dc.DrawRoundedRectangle(new SolidColorBrush(selected ? Color.FromRgb(26, 46, 68) : Color.FromRgb(18, 30, 44)), new Pen(selected ? Brushes.Gold : brush, selected ? 2 : 1), new Rect(x, top + 5, width, height - 10), 3, 3);
                     var samples = clip.Source.WaveformSamples; var channels = clip.Source.Channels; var count = samples.Length / channels;
                     if (count > 0 && width > 1)
                     {
@@ -1138,9 +1146,9 @@ public sealed class SequencerView : UserControl
                 dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(47, 61, 71)), .8), new Point(0, y), new Point(ActualWidth, y));
             if (project.Markers.Count > 0)
             {
-                var markerPen = new Pen(new SolidColorBrush(Color.FromRgb(94, 234, 212)), 1.1) { DashStyle = DashStyles.Dash };
+                var markerPen = new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1.1) { DashStyle = DashStyles.Dash };
                 markerPen.Freeze();
-                var tagBrush = new SolidColorBrush(Color.FromRgb(15, 118, 110));
+                var tagBrush = new SolidColorBrush(Color.FromRgb(24, 90, 140));
                 tagBrush.Freeze();
                 foreach (var marker in project.Markers)
                 {

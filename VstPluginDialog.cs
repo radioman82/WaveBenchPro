@@ -1206,7 +1206,7 @@ internal sealed class VstPluginDialog : Window
             {
                 Text = param.DisplayValue,
                 FontSize = 9.0,
-                Foreground = new SolidColorBrush(Color.FromRgb(73, 214, 191)),
+                Foreground = new SolidColorBrush(Color.FromRgb(86, 182, 232)),
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Margin = new Thickness(2, 4, 2, 0)

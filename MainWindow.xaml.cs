@@ -358,7 +358,8 @@ public partial class MainWindow : Window
                 vstInstruments = cachedInstruments;
                 ReplaceItemsSource(VstInstrumentsList, cachedInstruments);
             }
-            RefreshProjectsList();
+            // Projektliste startet beim Öffnen der EXE bewusst leer; sie füllt sich beim Öffnen/Neu oder per ↻.
+            ClearProjectsListToEmpty();
         };
     }
 
@@ -440,9 +441,27 @@ public partial class MainWindow : Window
         HintText.Content = "Neues Mehrspurprojekt erstellt.";
     }
 
-    private sealed record ProjectListItem(string FullPath, string DisplayName)
+    private sealed record ProjectListItem(string FullPath, string DisplayName, bool IsActiveInTrackView = false)
     {
         public override string ToString() => DisplayName;
+    }
+
+    private readonly List<string> sessionProjectPaths = new();
+    private bool projectsListScanned;
+    private bool suppressProjectsSelectionChanged;
+
+    private void ClearProjectsListToEmpty()
+    {
+        suppressProjectsSelectionChanged = true;
+        try
+        {
+            ReplaceItemsSource(ProjectsList, new[]
+            {
+                new ListBoxItem { Content = "Keine Projekte geöffnet", Foreground = (Brush)FindResource("Muted"), IsEnabled = false }
+            });
+            ProjectsList.SelectedItem = null;
+        }
+        finally { suppressProjectsSelectionChanged = false; }
     }
 
     private static string RecentProjectsFilePath =>
@@ -513,6 +532,12 @@ public partial class MainWindow : Window
             appSettings.Save();
         }
         RecordRecentEntry(RecentProjectsFilePath, path);
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            var full = Path.GetFullPath(path);
+            if (!sessionProjectPaths.Contains(full, StringComparer.OrdinalIgnoreCase))
+                sessionProjectPaths.Add(full);
+        }
         RefreshProjectsList();
         RefreshRecentMenu();
     }
@@ -528,54 +553,67 @@ public partial class MainWindow : Window
                 var full = Path.GetFullPath(file);
                 if (!File.Exists(full) || appSettings.IsProjectHidden(full) || !seen.Add(full)) return;
                 var name = Path.GetFileNameWithoutExtension(full);
-                var folder = Path.GetFileName(Path.GetDirectoryName(full));
-                items.Add(new ProjectListItem(full, string.IsNullOrWhiteSpace(folder) ? name : $"{name} ({folder})"));
+                var isActive = !string.IsNullOrWhiteSpace(multitrackProjectPath)
+                    && string.Equals(full, Path.GetFullPath(multitrackProjectPath), StringComparison.OrdinalIgnoreCase);
+                items.Add(new ProjectListItem(full, name, isActive));
             }
             catch { }
         }
 
-        if (File.Exists(RecentProjectsFilePath))
-        {
-            try { foreach (var line in File.ReadAllLines(RecentProjectsFilePath)) AddFile(line); } catch { }
-        }
-        var dirs = new List<string>
-        {
-            Path.Combine(AppContext.BaseDirectory, "Projekte"),
-            Path.Combine(Environment.CurrentDirectory, "Projekte"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WaveBench Pro")
-        };
-        if (!string.IsNullOrWhiteSpace(appSettings.ProjectsDirectory))
-            dirs.Insert(0, appSettings.ProjectsDirectory);
+        foreach (var p in sessionProjectPaths)
+            AddFile(p);
         if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
+            AddFile(multitrackProjectPath);
+
+        if (projectsListScanned)
         {
-            var currentDir = Path.GetDirectoryName(multitrackProjectPath);
-            if (!string.IsNullOrWhiteSpace(currentDir)) dirs.Insert(0, currentDir);
-        }
-        foreach (var dir in dirs.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            if (!Directory.Exists(dir)) continue;
-            try
+            var dirs = new List<string>
             {
-                foreach (var f in Directory.EnumerateFiles(dir, "*.wbproj", SearchOption.TopDirectoryOnly)
-                    .OrderByDescending(File.GetLastWriteTimeUtc))
-                    AddFile(f);
+                Path.Combine(AppContext.BaseDirectory, "Projekte"),
+                Path.Combine(Environment.CurrentDirectory, "Projekte"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WaveBench Pro")
+            };
+            if (!string.IsNullOrWhiteSpace(appSettings.ProjectsDirectory))
+                dirs.Insert(0, appSettings.ProjectsDirectory);
+            if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
+            {
+                var currentDir = Path.GetDirectoryName(multitrackProjectPath);
+                if (!string.IsNullOrWhiteSpace(currentDir)) dirs.Insert(0, currentDir);
             }
-            catch { }
+            foreach (var dir in dirs.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!Directory.Exists(dir)) continue;
+                try
+                {
+                    foreach (var f in Directory.EnumerateFiles(dir, "*.wbproj", SearchOption.TopDirectoryOnly)
+                        .OrderByDescending(File.GetLastWriteTimeUtc))
+                        AddFile(f);
+                }
+                catch { }
+            }
         }
 
-        if (items.Count > 0)
-            ReplaceItemsSource(ProjectsList, items);
-        else
-            ReplaceItemsSource(ProjectsList, new[] { new ListBoxItem { Content = "Keine Projekte gefunden", Foreground = (Brush)FindResource("Muted") } });
-
-        // Keep the visual selection tied to the project shown in the multitrack view.
-        // Replacing ItemsSource clears the old selection; restore exactly one current row.
-        if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
-            ProjectsList.SelectedItem = items.FirstOrDefault(item =>
-                string.Equals(item.FullPath, multitrackProjectPath, StringComparison.OrdinalIgnoreCase));
+        suppressProjectsSelectionChanged = true;
+        try
+        {
+            if (items.Count > 0)
+            {
+                ReplaceItemsSource(ProjectsList, items);
+                ProjectsList.SelectedItem = items.FirstOrDefault(item => item.IsActiveInTrackView);
+            }
+            else
+            {
+                ClearProjectsListToEmpty();
+            }
+        }
+        finally { suppressProjectsSelectionChanged = false; }
     }
 
-    private void RefreshProjectsList_Click(object sender, RoutedEventArgs e) => RefreshProjectsList();
+    private void RefreshProjectsList_Click(object sender, RoutedEventArgs e)
+    {
+        projectsListScanned = true;
+        RefreshProjectsList();
+    }
 
     private async void ProjectsListRemove_Click(object sender, RoutedEventArgs e)
     {
@@ -602,6 +640,30 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(this, "Projekt konnte nicht entfernt werden.\n\n" + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private async void ProjectsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (suppressProjectsSelectionChanged) return;
+        if (ProjectsList.SelectedItem is not ProjectListItem item) return;
+        if (string.Equals(multitrackProjectPath, item.FullPath, StringComparison.OrdinalIgnoreCase))
+        {
+            if (MultitrackPanel.Visibility != Visibility.Visible)
+                MultitrackView_Click(this, new RoutedEventArgs());
+            return;
+        }
+        if (!await ConfirmProjectDiscardAsync())
+        {
+            suppressProjectsSelectionChanged = true;
+            try
+            {
+                ProjectsList.SelectedItem = ProjectsList.Items.OfType<ProjectListItem>()
+                    .FirstOrDefault(x => string.Equals(x.FullPath, multitrackProjectPath, StringComparison.OrdinalIgnoreCase));
+            }
+            finally { suppressProjectsSelectionChanged = false; }
+            return;
+        }
+        await OpenProjectPathAsync(item.FullPath);
     }
 
     private async void ProjectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -945,7 +1007,11 @@ public partial class MainWindow : Window
             var version = candidate.ContentVersion;
             var copy = await RunProjectIoAsync(token => AudioWorkingCopy.CreateAsync(candidate, token));
             if (candidate.ContentVersion != version) { copy.Dispose(); throw new InvalidOperationException("Quelle wurde beim Kopieren geändert."); }
-            copy.DetachFileIdentity(candidate.DisplayName + " – unabhängige Kopie");
+            var instTrack = multitrack.Tracks.FirstOrDefault(t => t.IsInstrumentTrack && t.Clips.Any(c => ReferenceEquals(c.Source, candidate)));
+            var copyName = instTrack is not null
+                ? $"Instrument ({instTrack.Name})"
+                : $"{candidate.DisplayName} (Kopie)";
+            copy.DetachFileIdentity(copyName);
             independentCopies[candidate] = copy;
             ActivateDocument(copy);
             HintText.Content = "Unabhängige Dateikopie geöffnet. Änderungen wirken nicht auf das geöffnete Projekt; Speichern fragt nach einem Ziel.";
@@ -980,10 +1046,6 @@ public partial class MainWindow : Window
             isDocumentDragging = false;
             System.Windows.Input.Mouse.Capture(this, System.Windows.Input.CaptureMode.SubTree);
             e.Handled = true;
-        }
-        else if (index >= 0 && index < openDocuments.Count && MultitrackPanel.Visibility != Visibility.Visible)
-        {
-            await ActivateStandaloneAsync(openDocuments[index]);
         }
     }
 
@@ -1844,6 +1906,14 @@ public partial class MainWindow : Window
     }
 
     private void Save_Click(object sender, RoutedEventArgs e) => SaveCurrent();
+
+    private void ToolbarSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (MultitrackPanel.Visibility == Visibility.Visible)
+            SaveProject_Click(sender, e);
+        else
+            SaveCurrent();
+    }
 
     private async void ResolveDocumentRecovery(AudioDocument savedOrClosed)
     {
@@ -3929,13 +3999,13 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(selected, document)) await ActivateStandaloneAsync(selected);
     }
 
-    private void FileList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private async void FileList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
         var index = item is null ? -1 : FileList.ItemContainerGenerator.IndexFromContainer(item);
         if (index >= 0 && index < openDocuments.Count)
         {
-            ActivateDocument(openDocuments[index]);
+            await ActivateStandaloneAsync(openDocuments[index]);
             EditView_Click(this, new RoutedEventArgs());
         }
     }

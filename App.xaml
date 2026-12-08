@@ -8,12 +8,12 @@
     <SolidColorBrush x:Key="Raised" Color="#FF222D3A" />
     <SolidColorBrush x:Key="Hover" Color="#FF2B3A4A" />
     <SolidColorBrush x:Key="Line" Color="#FF33414F" />
-    <SolidColorBrush x:Key="Accent" Color="#FF39BCA8" />
-    <SolidColorBrush x:Key="AccentLight" Color="#FF7BE0D0" />
-    <SolidColorBrush x:Key="AccentDark" Color="#FF245A52" />
+    <SolidColorBrush x:Key="Accent" Color="#FF56B6E8" />
+    <SolidColorBrush x:Key="AccentLight" Color="#FF8AD4FA" />
+    <SolidColorBrush x:Key="AccentDark" Color="#FF1E4968" />
     <SolidColorBrush x:Key="Text" Color="#FFE6EDF3" />
-    <SolidColorBrush x:Key="Muted" Color="#FF93BEB1" />
-    <SolidColorBrush x:Key="WaveSurface" Color="#FF0E1A1C" />
+    <SolidColorBrush x:Key="Muted" Color="#FF95B3C9" />
+    <SolidColorBrush x:Key="WaveSurface" Color="#FF0E161E" />
 
     <Style TargetType="Button">
       <Setter Property="Padding" Value="9,4" />
