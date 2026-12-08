@@ -567,6 +567,12 @@ public partial class MainWindow : Window
             ReplaceItemsSource(ProjectsList, items);
         else
             ReplaceItemsSource(ProjectsList, new[] { new ListBoxItem { Content = "Keine Projekte gefunden", Foreground = (Brush)FindResource("Muted") } });
+
+        // Keep the visual selection tied to the project shown in the multitrack view.
+        // Replacing ItemsSource clears the old selection; restore exactly one current row.
+        if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
+            ProjectsList.SelectedItem = items.FirstOrDefault(item =>
+                string.Equals(item.FullPath, multitrackProjectPath, StringComparison.OrdinalIgnoreCase));
     }
 
     private void RefreshProjectsList_Click(object sender, RoutedEventArgs e) => RefreshProjectsList();
@@ -655,6 +661,7 @@ public partial class MainWindow : Window
             HintText.Content = "Projekt wird gespeichert …";
             await RunProjectIoAsync(async token => { await projectWorkspace.SaveAsync(path!, mode, token); return true; });
             RecordRecentProject(multitrackProjectPath);
+            RefreshEditingContext();
             HintText.Content = "Projekt gespeichert: " + Path.GetFileName(multitrackProjectPath); return true;
         }
         catch (OperationCanceledException) { HintText.Content = "Projektspeichern abgebrochen; bisherige Datei bleibt erhalten."; return false; }
@@ -1402,6 +1409,8 @@ public partial class MainWindow : Window
     private void RefreshMultitrack()
     {
         Sequencer.SetProject(multitrack);
+        if (!BpmText.IsKeyboardFocusWithin)
+            BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
         MultitrackInfo.Text = multitrack.Tracks.Count == 0
             ? "Noch keine Spuren"
             : $"{multitrack.Tracks.Count} Spur(en) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz";
@@ -2079,7 +2088,8 @@ public partial class MainWindow : Window
         {
             Sequencer.PositionSeconds = wasPlaying && source is not null ? frame / (double)source.SampleRate : sequencerPosition;
             multitrack.CursorPosition = (long)Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate);
-            multitrackDirty = true;
+            // Playback stop only updates the transient playhead position. It does not
+            // change project content and must not trigger a save prompt on project switch.
         }
         else if (wasPlaying && ReferenceEquals(source, document) && document is not null)
             Waveform.SetStoppedCursor((int)Math.Clamp(frame, 0, document.FrameCount));
