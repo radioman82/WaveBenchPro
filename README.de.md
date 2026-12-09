@@ -4,7 +4,7 @@
 
 <h1 align="center">WaveBench Pro</h1>
 
-<p align="center"><strong>Aufgeräumtes Windows-Tonstudio für präzisen Audioschnitt, VST3-Produktion und KI-gestütztes Arbeiten.</strong></p>
+<p align="center"><strong>Einfaches Windows-Tonstudio für präzisen Audioschnitt, VST3-Produktion und KI-gestütztes Arbeiten.</strong></p>
 
 <p align="center">
   <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&amp;logoColor=white" alt="Windows x64" /></a>
