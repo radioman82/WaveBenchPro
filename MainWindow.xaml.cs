@@ -2281,8 +2281,12 @@ public partial class MainWindow : Window
             StartStandaloneLiveTrackPreview();
         if (inMultitrack)
         {
-            Sequencer.PositionSeconds = wasPlaying && source is not null ? frame / (double)source.SampleRate : sequencerPosition;
-            multitrack.CursorPosition = (long)Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate);
+            if (finishingMidiRec) Sequencer.ResetCursorToStart();
+            else
+            {
+                Sequencer.PositionSeconds = wasPlaying && source is not null ? frame / (double)source.SampleRate : sequencerPosition;
+                multitrack.CursorPosition = (long)Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate);
+            }
             // Playback stop only updates the transient playhead position. It does not
             // change project content and must not trigger a save prompt on project switch.
         }
@@ -3985,6 +3989,7 @@ public partial class MainWindow : Window
             Sequencer.EndRecordingPreview();
             recorded?.Dispose();
             if (take is not null) await take.DisposeAsync();
+            Sequencer.ResetCursorToStart();
             midiFinalizing = false;
             Sequencer.IsEnabled = true; FileList.IsEnabled = true; BpmText.IsEnabled = true;
             StartStandaloneLiveTrackPreview();

@@ -290,6 +290,33 @@ public sealed class LiveInstrumentRecordingTests
     }
 
     [Fact]
+    public void RecordingStopResetsImportPositionWithoutMovingRecordedClip()
+    {
+        using var recorded = AudioDocument.FromSamples(new float[1000 * 2], 2, 44100, "VSTi-Aufnahme.wav");
+        using var imported = AudioDocument.FromSamples(new float[2000 * 2], 2, 44100, "Neue WAV.wav");
+        using var ui = new AudioControlThread();
+        ui.Invoke(() =>
+        {
+            using var workspace = new ProjectWorkspace();
+            var project = new MultitrackProject(); project.Add(recorded);
+            project.Tracks[0].Clips[0].StartFrame = 12345;
+            workspace.SetProject(project);
+            workspace.MarkClean();
+            var view = new SequencerView(); view.SetProject(project);
+            view.PositionSeconds = 8; project.CursorPosition = 8 * 44100;
+            view.ResetCursorToStart();
+            Assert.Equal(0, view.PositionSeconds); Assert.Equal(0, project.CursorPosition);
+            Assert.False(workspace.IsDirty); Assert.False(workspace.CanUndo);
+            var insertAt = (long)Math.Round(view.PositionSeconds * project.SampleRate);
+            workspace.ExecuteProject(new("import_audio", Payload:
+                new ProjectWorkspace.ImportAudioPayload(new[] { imported }, null, insertAt)));
+            Assert.Equal(0, project.Tracks[1].Clips[0].StartFrame);
+            Assert.Equal(12345, project.Tracks[0].Clips[0].StartFrame);
+            Assert.Same(recorded, project.Tracks[0].Clips[0].Source);
+        });
+    }
+
+    [Fact]
     public void NormalPlaybackAlsoReachesEofThroughLowLatencyOutputResampler()
     {
         using var audio = AudioDocument.FromSamples(new float[1000 * 2], 2, 44100);

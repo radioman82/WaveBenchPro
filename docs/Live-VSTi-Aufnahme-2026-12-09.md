@@ -117,3 +117,10 @@ bleibt stehen. Nur ein eingeschalteter Loop wiederholt den Bereich. Eine laufend
 Liveaufnahme darf weiterhin über das bisherige Clipende hinausgehen. Leere Projekte
 starten keinen endlosen Transport. Regression: 497 Editor-Tests bestanden; reale
 GUI-Bedienung wurde für diese kleine Korrektur nicht übernommen.
+
+Auch der manuelle Stopp einer VSTi-Aufnahme setzt den sichtbaren und gespeicherten
+Projektcursor jetzt sofort und nach dem asynchronen Aufnahmeabschluss auf 0.
+Der nächste Audioimport über Öffnen/Audio einfügen beginnt dadurch am Projektanfang.
+Der aufgenommene Clip behält seine ursprüngliche Startposition. Der manuelle Stopp
+normaler Wiedergabe behält weiterhin die gewählte Position. Regression einschließlich
+Aufnahmestopp → WAV-Import: 498 Editor-Tests, headless ohne Desktopübernahme.

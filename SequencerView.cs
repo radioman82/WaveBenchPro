@@ -263,6 +263,12 @@ public sealed class SequencerView : UserControl
                 horizontal.ScrollToHorizontalOffset(Math.Max(0, x - viewport * .2));
         }
     }
+
+    internal void ResetCursorToStart()
+    {
+        PositionSeconds = 0;
+        if (project is not null) project.CursorPosition = 0;
+    }
     public void ZoomHorizontal(double factor)
     {
         if (project is null) return;
