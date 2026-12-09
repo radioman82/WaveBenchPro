@@ -1,67 +1,86 @@
-# WaveBench Pro mit einem KI-Programm verbinden
+# Deine erste Session mit einem KI-Co-Produzenten
 
-WaveBench Pro bietet einen lokalen MCP-Server. Ein **MCP-kompatibles KI-Programm** kann darüber WaveBench-Werkzeuge aufrufen, zum Beispiel Projekte erstellen, Audio analysieren und WAV-Loops exportieren. Das KI-Modell und dessen Zugang richtest du im jeweiligen KI-Programm ein; WaveBench stellt weder ein Modell noch einen Cloud-Zugang bereit. Nicht jede KI-App unterstützt lokale MCP-Server.
+[English](AI_SETUP.md) · [Zurück zu WaveBench Pro](../README.de.md)
 
-## Vorbereitung
+Fang mit einer kleinen Idee an: eine Basslinie skizzieren, ein paar Loops arrangieren oder den Mix prüfen lassen. Du bringst die Idee und die Klänge mit; WaveBench gibt deinem Assistenten Werkzeuge für ein echtes Projekt.
 
-1. Das WaveBench-ZIP vollständig in einen festen, beschreibbaren Ordner entpacken. `WaveBenchPro.exe` und der Ordner `skills/music` müssen zusammenbleiben.
-2. WaveBench starten und **Optionen → KI / MCP-Server** öffnen. Für einige Programme gibt es dort eigene Einrichtungsmenüpunkte. Unter **Erweiterte Einstellungen / Befehle** zeigt WaveBench seinen Pfad und ein allgemeines Beispiel.
-3. Im KI-Programm die MCP-Verbindung aktivieren und das Programm gegebenenfalls neu starten. Wie das geht, hängt von diesem Programm ab. Bei einer Verschiebung des WaveBench-Ordners muss der eingetragene Pfad angepasst werden.
+## 1. Dein Studio vorbereiten
 
-## Allgemeine Verbindung für eigene MCP-Clients
+Entpacke den vollständigen [Windows-Download](https://github.com/radioman82/WaveBenchPro/releases/latest) in einen beschreibbaren Ordner. `WaveBenchPro.exe` und `skills/music` bleiben zusammen. Außerdem brauchst du ein KI-Programm, das lokale MCP-Server unterstützt, und einen dort eingerichteten Modellzugang. WaveBench enthält weder ein Modell noch ein Anbieter-Abo.
 
-Der Transport heißt **stdio**: Das KI-Programm startet den lokalen Prozess und kommuniziert über dessen Standardeingabe und -ausgabe. Es ist kein HTTP-Port erforderlich.
+## 2. Deinen Assistenten verbinden
+
+Öffne WaveBench und wähle **Optionen → KI / MCP-Server**. Gibt es dort einen Einrichtungsmenüpunkt für dein KI-Programm, nutze ihn und folge den Hinweisen. Starte danach das KI-Programm beziehungsweise seine MCP-Verbindung neu.
+
+Für andere passende Clients findest du unter **Erweiterte Einstellungen / Befehle…** den tatsächlichen Programmpfad. Trage WaveBench in deinem KI-Programm als lokalen MCP-Server ein:
 
 | Einstellung | Wert |
-|---|---|
+| --- | --- |
 | Name | `wavebench` |
 | Programm | Vollständiger Pfad zu `WaveBenchPro.exe` |
 | Argument | `--mcp` |
-| Transport | `stdio` / lokaler Prozess |
+| Verbindung | Lokaler Prozess / `stdio` |
 
-Bei `--mcp` öffnet WaveBench eine Oberfläche. Für reinen Hintergrundbetrieb kann `--headless` als **zweites Argument** ergänzt werden. Dann steht die GUI-Wiedergabesteuerung über `play_project` nicht zur Verfügung. Beim Starten und Beenden einer MCP-Verbindung können WaveBench-Prozesse entstehen und wieder verschwinden.
+Das KI-Programm startet einen eigenen WaveBench-Prozess. Du musst keinen Port freischalten; die Verbindung übernimmt auch kein bereits geöffnetes Studiofenster. Standardmäßig läuft sie im Hintergrund. Lass die KI ein bestehendes `.wbproj` über seinen vollständigen Pfad öffnen, bevor sie daran arbeitet.
 
-Einige KI-Programme verwenden JSON in dieser Form. Der konkrete Speicherort und die genaue Struktur unterscheiden sich je nach Client. Windows-Pfade in JSON mit doppelten Rückstrichen schreiben. Wenn bereits weitere Server eingetragen sind, nur den `wavebench`-Eintrag unter dem vorhandenen `mcpServers` ergänzen:
+**Du möchtest beim Arbeiten zusehen?** Ergänze `--show-ui` als zweites Argument. Dann öffnet diese Verbindung ein eigenes WaveBench-Fenster und kann dessen Wiedergabe steuern. Speichere Änderungen in einer anderen Instanz vorher und bearbeite dieselbe Projektdatei nicht gleichzeitig in beiden Fenstern.
+
+### JSON-Beispiel für Clients mit `mcpServers`
+
+Ersetze den Beispielpfad durch deinen entpackten Ordner. Ergänze bei einer vorhandenen Konfiguration nur den Eintrag `wavebench`; andere Server bleiben erhalten. Manche Clients verwenden ein anderes Format. Nutze dann deren Einstellungen für lokale Server.
 
 ```json
 {
   "mcpServers": {
     "wavebench": {
-      "command": "C:\\Programme\\WaveBench Pro\\WaveBenchPro.exe",
+      "command": "C:\\Audio\\WaveBench Pro\\WaveBenchPro.exe",
       "args": ["--mcp"]
     }
   }
 }
 ```
 
-Der Pfad ist ein Beispiel und muss durch den tatsächlichen Pfad ersetzt werden. Manche Programme verwenden ein anderes Format; etwa benötigt Codex TOML statt dieses JSON. Bestehende Einstellungen anderer MCP-Server nicht überschreiben.
+Für ein sichtbares Studiofenster lautet die Argumentliste `"args": ["--mcp", "--show-ui"]`. `--headless` fordert ausdrücklich Hintergrundbetrieb an und hat Vorrang vor `--show-ui`. Für Hintergrund-Clients steht auch `WaveBench.Mcp.exe` ohne diese Argumente bereit.
 
-## Verbindung prüfen
+## 3. Die erste Idee ausprobieren
 
-Bitte den KI-Client nach seinen verfügbaren WaveBench-Werkzeugen zu schauen und mit `get_music_skill` und `skill: "list"` die vorhandenen Musik-Stile aufzulisten. Anschließend kann er z. B. `italo-disco` und `arrangement-mixing` laden. Die vollständige Übersicht steht in [McpTools.md](McpTools.md). Ob und wie ein KI-Programm Werkzeuge ausführt, hängt von seinen eigenen Einstellungen und Freigaben ab.
+Lass dir zuerst die Musik-Stile und verfügbaren Instrumente zeigen:
 
-Der MCP-Server arbeitet mit lokalen Dateien und Werkzeugen. Welche Inhalte ein KI-Programm an seinen Modellanbieter weitergibt, richtet sich nach dem verwendeten Programm und Anbieter.
+> „Liste die WaveBench-Musikstile und meine verfügbaren VST3-Instrumente auf. Lade die Synthwave- und Arrangement-Vorlagen und schlage mir einen warmen Bass-Sound vor.“
 
-## Eigene Musik-Stile
+Danach kommt ein kleiner, konkreter Auftrag:
 
-Die Dateien in `skills/music` sind Beispiele und lassen sich mit einem Texteditor lesen und bearbeiten. Eigene Stile können als UTF-8-Textdatei mit der Endung `.md` im selben Ordner ergänzt werden, zum Beispiel `mein-stil.md`. Der Client kann sie dann mit `get_music_skill` und `skill: "mein-stil"` laden. Dateinamen einfach halten; keine Unterordner angeben. Bereits bestehende Dateien vor größeren Änderungen sichern.
+> „Erstelle ein Projekt mit 110 BPM. Spiele mit dem ausgewählten Instrument eine Bass-Idee über acht Takte auf einer eigenen Spur ein. Speichere sie als portables Projekt unter dem Pfad, den ich dir angebe.“
 
-Beispiel für `mein-stil.md`:
+Oder starte mit einer eigenen Aufnahme:
+
+> „Öffne dieses Projekt, zeig mir die enthaltenen Spuren und prüfe den Mix auf Übersteuerung. Frag mich, bevor du etwas änderst.“
+
+Gib vollständige Pfade für Projekt und Sample-Ordner an. Der öffentliche Download unterstützt WAV. VST3-Instrumente und Effekte installierst du selbst; sie müssen im WaveBench-Plugin-Katalog gefunden worden sein. Dein KI-Programm bestimmt, wann Werkzeuge ausgeführt werden und welche Freigaben es verlangt.
+
+## Dein Studio, dein Geschmack
+
+Dein Assistent kann die Genre- und Produktionsvorlagen aus `skills/music` lesen. Eine eigene Datei `mein-stil.md` könnte so anfangen:
 
 ```markdown
-# Mein Stil
+# Mein Sound
 
-## Charakter
-Warmer, tanzbarer Synth-Pop mit klarer Melodie.
-
-## Tempo und Rhythmus
-Etwa 110–120 BPM; gerader Groove mit zurückhaltender Kick und Snare.
-
-## Instrumente und Arrangement
-Eigene VST3-Synthesizer und WAV-Samples verwenden. Intro, Strophe, Refrain und Schluss aufbauen.
-
-## Mix
-Bass und Kick kontrollieren, ausreichend Headroom lassen und auf Clipping prüfen.
+Warmer Synth-Pop um 110 BPM. Runde Bässe, klare Melodien und dezenter Hall.
+Meine installierten VST3-Instrumente und WAV-Samples verwenden. Bass, Drums
+und Melodie auf eigenen Spuren halten. Headroom lassen und vor größeren
+Änderungen eine neue Projektversion speichern.
 ```
 
-Stilvorlagen sind Anweisungen und Beispiele, keine garantierten Klangergebnisse. Welche Instrumente, Samples und Programme verfügbar sind, hängt von der jeweiligen Installation ab. Die automatische Loop-Erkennung unterstützt die Samplegenerierung; Ergebnisse mit Gehör und bei Bedarf manuell nachbearbeiten.
+Speichere die Datei als UTF-8 in `skills/music` und bitte die KI, vor dem Komponieren `mein-stil` zu laden. Ergänze nach dem Anhören, was gut funktioniert hat. Du kannst die Datei selbst bearbeiten oder einen Client mit Schreibzugriff dabei helfen lassen. Das WaveBench-Werkzeug `get_music_skill` liest diese Dateien; es speichert Vorlieben nicht automatisch und trainiert kein Modell.
+
+Lokale Modelle lassen sich über kompatible Clients nutzen. Ob dein Assistent Projektinformationen an einen Cloud-Anbieter überträgt, hängt von deinem KI-Programm und dessen Modelleinstellungen ab.
+
+## Wenn etwas hakt
+
+- **Keine WaveBench-Werkzeuge sichtbar:** Prüfe den Programmpfad und lade die Verbindung im KI-Programm neu. Nach dem Verschieben des Studioordners muss der Pfad angepasst werden. Für den Hintergrundbetrieb brauchst du kein zusätzlich geöffnetes WaveBench-Fenster.
+- **Die KI sieht ein anderes Projekt:** Jede Verbindung hat einen eigenen Prozess. Lass das gespeicherte Projekt über den vollständigen Pfad öffnen oder nutze `--show-ui`, um den Arbeitsbereich zu sehen.
+- **Wiedergabe nicht verfügbar:** Im Hintergrund kann die KI Audio analysieren und rendern. Die GUI-Wiedergabe benötigt `WaveBenchPro.exe --mcp --show-ui`.
+- **Ein Instrument fehlt:** Prüfe den Plugin-Scan in WaveBench und lass die KI danach die Instrumente auflisten. Welche Presets und Parameter steuerbar sind, unterscheidet sich je nach Plugin.
+- **Musik-Stile fehlen:** Halte den Ordner `skills/music` neben der EXE und lass die Stile erneut auflisten.
+
+Weitere Details: [MCP-Werkzeuge](McpTools.md) · [Musik-Stile](../skills/music/README.md) · [Bedienungsanleitung](UserGuide.md).

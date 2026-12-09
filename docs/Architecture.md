@@ -40,7 +40,7 @@ Recording uses a dedicated writer and preallocated bounded packet queue. Native 
 
 ## Hardware backends
 
-AudioHardwareBackend centralizes endpoint enumeration, capability queries and playback/capture adapters. NAudio 3.3.0 WasapiPlayerBuilder / WasapiRecorderBuilder replace obsolete WASAPI constructors. The ordinary development build has an ASIO adapter with optional input monitoring. The beta.3 publish profile disables ASIO and compressed formats pending hardware and codec licensing review. Shared remains the default. Exclusive playback validates the explicit source/output format without an implicit backend fallback.
+AudioHardwareBackend centralizes endpoint enumeration, capability queries and playback/capture adapters. NAudio 3.3.0 WasapiPlayerBuilder / WasapiRecorderBuilder replace obsolete WASAPI constructors. The ordinary development build has an ASIO adapter with optional input monitoring. The public WAV-only publish profile disables ASIO and compressed formats. Shared remains the default. Exclusive playback validates the explicit source/output format without an implicit backend fallback.
 
 Both previous and prepared multitrack engines feed the same hardware abstraction. File-backed and live-plugin providers use HardwareReadAhead: the producer runs file IO/plugin processing and the native callback copies bounded blocks. Memory-backed previous-engine audio and already buffered prepared playback avoid an additional queue. No cross-session cache reuse or mixer architecture change was added.
 
@@ -50,19 +50,27 @@ Stable endpoint IDs/driver names and modes persist independently for input/outpu
 
 ## Build and packaging
 
-Version: v0.4.1. global.json pins the SDK; packages.lock.json pins application dependency resolution.
+The application version is defined in [WellenEditor.csproj](../WellenEditor.csproj). global.json pins the SDK; packages.lock.json pins application dependency resolution.
 
 ```powershell
+dotnet restore .\WellenEditor.csproj --locked-mode
+dotnet test .\tests\WellenEditor.Tests\WellenEditor.Tests.csproj
+dotnet test .\tests\WaveBench.Mcp.Tests\WaveBench.Mcp.Tests.csproj
+dotnet build .\WellenEditor.csproj -c Release --no-restore
 powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Portable.ps1
 ```
 
-The script performs locked restore/self-contained win-x64 Release publish into a fresh ignored directory, copies public instructions/notices, creates a ZIP and computes SHA256SUMS.txt. It rejects existing directories rather than deleting them. Keep the ZIP intact, including native companion DLLs.
+The script requires a clean committed source tree, performs locked restore/self-contained win-x64 Release publish into a fresh ignored directory, copies public instructions/notices, creates a ZIP and computes SHA256SUMS.txt. It packages both the studio and standalone MCP executable with matching versions and source commit. BUILD.json records source identity and binary hashes. It rejects existing directories rather than deleting them. Extract the complete ZIP, keeping the files together.
+
+Public packages use `BetaProfile=true`: WAV and WASAPI are available; MP3, FLAC, OGG, Opus and ASIO are disabled. They cannot be enabled by dropping codec DLLs beside the EXE. Ordinary source builds omit that property; the relevant packages are restored through NuGet, with additional project-local codec sidecars used where configured.
 
 Deterministic compiler paths are enabled. This is a repeatable procedure, not a claim of byte-identical output across toolchains/ZIP timestamps.
 
 Tests include simulated failures. Benchmarks are separate; playback/device-check modes really use audio hardware. Short success does not establish long-session reliability.
 
-RF64 and out-of-process native plugin isolation are not included.
+RF64 and WASAPI Exclusive capture are not supported. Standard RIFF/WAV size limits apply. Live VST3 processing and plugin editors run in-process; scanning, offline rendering and preset/effect auditioning use isolated workers. A faulty live plugin can still hang or crash the host. Device buffer sizes do not establish acoustic roundtrip latency or glitch-free operation on every system.
+
+The peak clipper is not a lookahead limiter. `scan_samples` reads BPM hints from filenames; `analyze_audio` estimates tempo from audio with confidence scores. Loop extraction assists sample preparation and still needs listening and manual adjustment when appropriate.
 
 ## P0-01 workflow services
 
@@ -70,4 +78,4 @@ AudioWorkingCopy writes isolated float WAVs in blocks; ClipEditSession validates
 
 ClipOperations supplies shared clip validation/mutation semantics to the sequencer and MCP edit_clip; ProjectWorkspace owns their history. ProjectStorage is the common atomic persistence path. InstrumentAudioVersions explicitly preserves the previous track as a muted version or replaces its audio only after confirmation; missing instrument descriptors remain serializable.
 
-Legacy MCP project/track/effect mutations still require migration to the complete transaction contract. No automatic learning/training, replacement DAW interface or MIDI-live expansion is part of this package.
+Legacy MCP project/track/effect mutations still require migration to the complete transaction contract. Music skills are readable Markdown instructions; they do not automatically train a model or save user feedback. More persistent musical learning and autonomous production remain development goals.

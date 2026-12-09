@@ -4,175 +4,88 @@
 
 <h1 align="center">WaveBench Pro</h1>
 
-<p align="center"><strong>Audioeditor und Mehrspur-Studio für Windows – für präzisen Schnitt, VST3-Mixing und KI-gestützte Musikproduktion.</strong></p>
+<p align="center"><strong>Dein Windows-Tonstudio für die Musik in deinem Kopf. Spielen, formen und gestalten — mit deinen Instrumenten und deiner KI.</strong></p>
 
 <p align="center">
   <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&amp;logoColor=white" alt="Windows x64" /></a>
-  <a href="docs/UserGuide.md"><img src="https://img.shields.io/badge/audio-sample--accurate-15a4c7" alt="Sample-accurate audio editing" /></a>
+  <a href="docs/UserGuide.md"><img src="https://img.shields.io/badge/play-MIDI-15a4c7" alt="Live MIDI" /></a>
   <a href="docs/UserGuide.md"><img src="https://img.shields.io/badge/plugins-VST3-744bc2" alt="VST3 plugins" /></a>
-  <a href="docs/McpTools.md"><img src="https://img.shields.io/badge/AI-MCP-109c85" alt="MCP integration" /></a>
+  <a href="docs/McpTools.md"><img src="https://img.shields.io/badge/AI-optional-109c85" alt="Optional AI assistant" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/latest">Download</a></p>
 
-## Aktueller Release: 0.6.2 — Live-MIDI und VSTi
+> **Eine Melodie auf deinem Keyboard. Eine Aufnahme, die bleiben soll. Eine Idee, die du endlich hören willst. Hier ist Platz dafür.**
 
-VST-Instrument direkt in Multitrack hinzufügen, MIDI-Keyboard auswählen und aufnehmen: Die Wellenform wächst während des Spielens in der Spur. Nach Stopp bleiben das tatsächlich gespielte Audio, MIDI-Noten und der Instrumenten-Klangzustand im Projekt erhalten. Neu sind außerdem direkter WAV-Import, benannte Projekterstellung mit Eintrag links und die Rückkehr des Cursors an den Anfang nach einer VSTi-Aufnahme. [Release herunterladen](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.6.2) · [Details zur Liveaufnahme](docs/Live-VSTi-Aufnahme-2026-12-09.md).
+Spiel deinen Lieblingssynth, bau einen Track darum herum oder mach aus einer rohen Aufnahme etwas, das du teilen möchtest. WaveBench Pro bringt Audioschnitt, Live-Instrumente und die Zusammenarbeit mit deiner KI in ein aufgeräumtes Windows-Tonstudio.
 
-## Vision: Eine lernende Audioumgebung mit lokaler KI
+![Das Mehrspur-Studio von WaveBench Pro mit farbigen Wellenformen](docs/images/projektview.png)
 
-**WaveBench Pro ist eine eigenständige Windows-Umgebung für Audiobearbeitung, Klanggestaltung, Samplebibliotheken und mehrspurige Musikproduktion.** Langfristig soll eine lokale KI zum kreativen Partner werden: Sie analysiert Audiomaterial, plant und erledigt Bearbeitungsschritte, nutzt Instrumente und Effekte, erstellt vollständige Arrangements und verbessert ihre Arbeit anhand von Rückmeldungen.
+**[Für Windows herunterladen](https://github.com/radioman82/WaveBenchPro/releases/latest)** · [Deine KI verbinden](docs/MCP-Anbindung.md) · [Was ist neu?](CHANGELOG.md)
 
-**Minimalismus in der Bedienung. Maximalismus bei der Audioqualität.**
+Im ZIP stecken das Studio, eingebaute Effekte und Musik-Stilvorlagen. Deine VST3-Instrumente, Aufnahmen und bei Bedarf dein KI-Programm bringst du mit. Eine separate .NET-Installation brauchst du nicht. Der öffentliche Download arbeitet mit WAV und WASAPI; komprimierte Audioformate und ASIO sind darin deaktiviert.
 
-Zuverlässige Grundfunktionen sind das Fundament, aber nicht das Endziel. Aufnehmen, schneiden, trimmen, zeitlich anpassen, mischen, speichern und exportieren sollen selbstverständlich und übersichtlich funktionieren. Die besondere Entwicklungsrichtung ist die **tiefe KI-Integration mit voller Kontrolle durch den Anwender, editierbaren Projekten und einem wachsenden lokalen Wissensspeicher**.
+## Eine Idee. Ein paar Worte. Und dein Track nimmt Gestalt an.
 
-### Entwicklungs-Roadmap
+**Wie wäre es, wenn deine nächste Studiosession mit einem Gespräch beginnt?** Verbinde einen passenden KI-Assistenten und beschreibe, welche Musik du im Kopf hast. Über die WaveBench-Werkzeuge kann er Projekte anlegen, deine WAV-Loops arrangieren, installierte Instrumente ausprobieren, MIDI-Passagen aufbauen und einen Mixdown vorbereiten, an dem du weiterarbeiten kannst.
 
-| Phase | Schwerpunkt | Ziel |
-| --- | --- | --- |
-| **1. Solide Audiobasis** | Zuverlässige Wellenform- und Mehrspurbearbeitung; nahtloser Austausch zwischen EditView und MultitrackView; Aufnahme, nichtdestruktive Bearbeitung, Undo/Redo, Time-Stretching, Effekte, Wiederherstellung und Praxistests | Ein verlässlicher Editor für alltägliche Audioaufgaben |
-| **2. Durch KI steuerbare Arbeitsumgebung** | Einheitliche Schnittstellen für Schnitt, Analyse, Spuren, Plugins und Projektfunktionen; nachvollziehbare und rückgängig zu machende KI-Aktionen | Lokale KI-Agenten können praktische Audioaufgaben sicher direkt in WaveBench Pro ausführen |
-| **3. Lokales Musikwissen und Lernen** | Rhythmik, Harmonik, Instrumentierung, Arrangements und Produktionstechniken analysieren; Samples und Stilwissen organisieren; erfolgreiche Abläufe und ausdrückliche Korrekturen speichern | Ein Assistent, der Erfahrungen wiederverwendet, statt bei null zu beginnen |
-| **4. KI-gestützte Mehrspurproduktion** | Kompositionen planen, MIDI- und Audiospuren erzeugen und arrangieren, installierte VST-Instrumente und Samples auswählen, mischen, bewerten und verbessern | Vollständig editierbare Songs mit vielen Einzelspuren in Zusammenarbeit mit der KI |
-| **Langfristige Forschung** | Optionales Anpassen oder Nachtrainieren von Modellen mit rechtmäßig nutzbarem Material und vom Anwender freigegebenen Beispielen | Eine leistungsfähigere, personalisierte lokale Musikproduktions-KI |
+> „Starte ein Synthwave-Projekt mit 110 BPM. Zeig mir, welche meiner Instrumente einen warmen Bass hinbekommen, und bau daraus eine Idee über acht Takte auf einer eigenen Spur.“
 
-### Was „Lernen“ konkret bedeutet
+> „Skizziere mit den Drum-Loops aus diesem Ordner einen House-Groove. Lass den Bass auf einer eigenen Spur, damit ich ihn später ändern kann.“
 
-Der erste sinnvolle Schritt ist ein **dauerhafter lokaler Wissens- und Erfahrungsspeicher**, nicht das automatische Verändern von Modellgewichten nach jedem Arbeitsschritt. Mit Zustimmung des Anwenders soll WaveBench Pro festhalten können, welche Aufgabe gestellt wurde, welche Werkzeuge und Einstellungen verwendet wurden, welches Ergebnis entstand und ob es angenommen, korrigiert oder verworfen wurde. Bei späteren Projekten kann die KI passende Erfahrungen wieder abrufen.
+> „Prüfe den Mix auf Übersteuerung, senke zu laute Spuren ab und speichere eine neue Projektversion.“
 
-Bei musikalischen Stilen geht es darum, **allgemeine musikalische Merkmale** wie Groove, Harmonik, Instrumentierung, Arrangement, Phrasierung und Produktionsästhetik aus rechtmäßig nutzbarem Referenzmaterial zu erkennen und für **neue, eigenständige Werke** zu verwenden. Ziel ist nicht das Kopieren einer bestimmten Aufnahme oder der unverwechselbaren Stimme eines Künstlers.
+**Deine Klänge. Deine Entscheidungen. Ein Projekt zum Weiterbauen.** Die KI arbeitet mit deinen Plugins und Samples. Du hörst hinein, änderst das Arrangement, spielst selbst eine Melodie ein und lässt dir eine weitere Variante bauen. Welche Klänge vorhanden sind und welchen Assistenten du verbindest, prägt das Ergebnis.
 
-Lokale Datenhoheit, transparente KI-Aktionen, Undo/Redo, der Schutz von Originalaufnahmen und die Kontrolle darüber, was gespeichert oder wieder entfernt wird, sind grundlegende Entwicklungsprinzipien.
+### Gib deinem Assistenten ein Gefühl für deinen Sound
 
-**Entwicklungsstand:** Diese Roadmap beschreibt Ziele, nicht ausschließlich bereits verfügbare Funktionen. Die vorhandene MCP-Anbindung, bearbeitbare Stildefinitionen, VST3/VSTi-Integration, Audioanalyse und Mehrspurprojekte bilden den Ausgangspunkt. Weitergehendes Lernen, autonome Musikproduktion und erweiterte Bearbeitungsabläufe bleiben Entwicklungsziele, die vor einer Freigabe getestet werden müssen.
+Warme Bässe, dezenter Hall oder ein bestimmter Groove? Halte das in deinen eigenen Produktionsnotizen fest. WaveBench bringt lesbare Stilvorlagen für **Synthwave, Italo-Disco, House, Techno, Pop, Hip-Hop und Schlager/Discofox** mit, dazu Anregungen für Arrangement und Drum-Sounds.
 
----
+Dein Assistent kann diese Vorlagen vor einer Session lesen. Ergänze deine Vorlieben im Texteditor oder lass dir von einer KI mit Dateizugriff beim Aktualisieren helfen. So startet die nächste Session schon ein Stück näher an deinem Geschmack. [Deine eigene Stilvorlage anlegen →](docs/MCP-Anbindung.md#dein-studio-dein-geschmack)
 
-## Download: Was ist dabei und was brauche ich noch?
+## Anschließen. Sound wählen. Losspielen.
 
-Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radioman82/WaveBenchPro/releases/latest) und entpacke es vollständig. Starte anschließend `WaveBenchPro.exe` im entpackten Ordner. Eine separate .NET-Installation ist nicht nötig.
+Die Basslinie, die du gerade gespielt hast, gehört in deinen Track. Füge im Mehrspurfenster ein VST3-Instrument hinzu, wähle dein MIDI-Keyboard und starte die Aufnahme. **Während du spielst, wächst die Wellenform direkt auf der Spur mit.**
 
-**Im ZIP enthalten:**
+- **Spiel deine eigenen Instrumente.** Nutze installierte Synthesizer, Sampler und Effekte mit ihren gewohnten Plugin-Fenstern.
+- **Behalte deine Performance.** Das Projekt speichert das aufgenommene Audio, deine MIDI-Noten und die Instrumenteneinstellungen für die nächste Session.
+- **Mach mehr aus deiner Idee.** Ergänze Drums, lege eine zweite Melodie darüber und bring die Spuren mit Lautstärke, Panorama und Effekten zusammen.
 
-- WaveBench Pro mit Audioeditor, Mehrspur-Sequenzer, integrierten Audioeffekten und lokalem MCP-Server.
-- Beispiele für Musik-Stile und Produktionsanweisungen im Ordner `skills/music`. Du kannst sie lesen, bearbeiten und eigene `.md`-Dateien ergänzen.
-- Dokumentation, Lizenzhinweise und eine kleine Stille-Datei für das Beispielprojekt.
+Live-MIDI und die mitwachsende Wellenform sind neu in **0.6.2**. [Zum Release →](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.6.2)
 
-**Das bringst du bei Bedarf selbst mit:**
+![Installierte VST3-Instrumente in WaveBench Pro](docs/images/vsti.png)
 
-- **Instrumente und Effekte:** Eigene installierte VST3-Instrumente und VST3-Effekte; Plugins anderer Hersteller sind nicht enthalten. Die integrierten Effekte von WaveBench sind bereits dabei.
-- **Samples und Aufnahmen:** Eigene WAV-Dateien, Loops oder Aufnahmen. Eine fertige Sample- oder Songbibliothek ist nicht enthalten. Die Loop-Analyse unterstützt dich beim Erstellen eigener Samples; überprüfe die Ergebnisse nach Gehör und schneide bei Bedarf nach.
-- **KI-Anbindung:** Ein KI-Programm, das lokale MCP-Server unterstützt, und gegebenenfalls dessen eigener Modellzugang. WaveBench bringt kein KI-Modell und kein Anbieter-Abo mit. Die [Anleitung zur KI-Verbindung](docs/MCP-Anbindung.md) erklärt Einrichtung und eigene Stilvorlagen.
+## Hol die beste Fassung aus deiner Aufnahme
 
-**Formatgrenze des öffentlichen ZIPs:** WAV wird unterstützt. MP3, FLAC, OGG, Opus und ASIO sind in diesem Paket deaktiviert. Für VST3-Plugins gelten die Systemvoraussetzungen und Lizenzen der jeweiligen Hersteller.
+Ein Podcast-Satz, der etwas Straffung braucht. Eine Gesangsspur mit einer störenden Pause. Ein Sample, dessen Anfang genau sitzen soll. Öffne die Aufnahme im EditView, zoome hinein und forme die Stelle, auf die es ankommt.
 
----
+- Schneide, teile und kürze präzise; mit Fades werden Übergänge weich.
+- Bring Pegel mit Normalisierung, Equalizer und Kompressor zusammen. Deine VST3-Effekte liefern weitere Klangfarben.
+- Wechsle zwischen Wellenform und Spektrogramm, um mehr vom Klang zu sehen.
+- Geh vom einzelnen Audioschnitt zurück ins ganze Mehrspur-Arrangement, während deine Idee wächst.
 
-## Die wichtigsten Funktionen im Überblick
+![Der Audioeditor von WaveBench Pro](docs/images/editview2.png)
 
-<table>
-<tbody>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/editview2.png" alt="Wellenform-Editor im hellblauen Design" width="100%" />
-<p><strong>Wellenform-Editor (Edit View).</strong> Samplegenauer Schnitt, Teilen, Normalisieren und Effekte im neuen hellblauen Studio-Design.</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/projektview.png" alt="Mehrspurprojekt mit mehrfarbigen Spuren" width="100%" />
-<p><strong>Mehrspurprojekte.</strong> WAV-Loops und Spuren mit mehrfarbigen Wellenformen, Spur-/Master-Effekten und übersichtlichem Projektwechsel arrangieren.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/editview.png" alt="Instrumentenspur mit MIDI-Aufnahme" width="100%" />
-<p><strong>Live-MIDI &amp; Instrumentenspuren.</strong> MIDI-Keyboard in der Transportleiste auswählen und VSTi mit laufender Wellenform direkt in eine Mehrspuraufnahme einspielen. Audio, Noten und Preset bleiben im Projekt erhalten.</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/vsti.png" alt="VST3-Instrumente Organizer" width="100%" />
-<p><strong>VST3-Instrumente (VSTi).</strong> Installierte VST3-Synths und Instrumente samt originaler Plugin-Oberfläche und Spurreglern einbinden.</p>
-</td>
-</tr>
-</tbody>
-</table>
+## Aus einem guten Moment wird dein nächster Loop
 
----
+Du hast einen Groove in einer Aufnahme oder eine schöne Phrase beim Spielen gefunden? Tempo- und Taktanalyse helfen dir, passende Abschnitte zu finden und als WAV-Loops für deine eigene Sound-Bibliothek zu exportieren. Hör hinein, passe den Schnitt an und mach deinen Loop daraus: Die Analyse hilft beim Einstieg, deine Ohren machen den Feinschliff.
 
-## Was ist WaveBench Pro — und für wen ist es gedacht?
+## Deine erste Session in drei Schritten
 
-Viele moderne DAWs sind mit hunderten Menüs, winzigen Reglern und gigabytegroßen Zusatzpaketen überladen. **WaveBench Pro** geht bewusst den anderen Weg: Es ist ein **schmal gehaltener, auf das Wesentliche konzentrierter Audioeditor mit Mehrspur-Sequenzer** für Windows in einer ruhigen, dunklen Studio-Oberfläche.
+1. **Herunterladen und öffnen.** Entpacke das vollständige [Windows-ZIP](https://github.com/radioman82/WaveBenchPro/releases/latest) in einen beschreibbaren Ordner und starte `WaveBenchPro.exe`.
+2. **Einen Klang mitbringen.** Öffne eine WAV-Datei oder füge im Mehrspurfenster ein installiertes VST3-Instrument hinzu und wähle dein MIDI-Keyboard.
+3. **Wenn du möchtest: KI dazuholen.** Folge der [Anleitung zur KI-Anbindung](docs/MCP-Anbindung.md) und probiere eine kleine musikalische Idee aus. Du kannst das Studio auch ganz für sich nutzen.
 
-**Ziel und Absicht:** Alles bereitstellen, was man im Alltag für saubere Audiobearbeitung, mehrspuriges Arrangieren, VST3-Mixing und moderne KI-Musikproduktion wirklich braucht — direkt, übersichtlich und ohne Ballast.
+Instrumente, Sample-Bibliotheken, KI-Modell und Anbieter-Abo sind nicht enthalten. Für deine Plugins gelten deren eigene Voraussetzungen. Halte die verwendeten Plugins verfügbar, wenn du ein entsprechendes Projekt wieder öffnest.
 
-**Für wen ist WaveBench Pro gemacht?**
-- **Podcaster, Creator & Sounddesigner**, die Audiodateien schnell öffnen, samplegenau schneiden, teilen, kürzen, normalisieren, mit Fades oder VST3-Effekten veredeln und sauber exportieren möchten.
-- **Musiker & Hobby-Produzenten**, die WAV-Loops arrangieren, Audio aufnehmen, ihre installierten **VST3-Instrumente (VSTi)** und **VST3-Effekte** einbinden und Spuren über eine klare Effekt- und Master-Kette abmischen wollen.
-- **Nutzer mit KI-Assistent (Antigravity, Claude, Codex u. a.)**, die komplette Songs direkt in einem echten Mehrspurprojekt entstehen lassen möchten — auf Basis **eigener VST3-Plugins, eigener WAV-Samples und editierbarer Stildefinitionen**.
+## Hier geht es weiter
 
----
+- [Bedienungsanleitung](docs/UserGuide.md) — Schnitt, Aufnahme und Projekte.
+- [KI verbinden](docs/MCP-Anbindung.md) · [English AI setup](docs/AI_SETUP.md) · [Musik-Stilvorlagen](skills/music/README.md).
+- [Alle Neuerungen](CHANGELOG.md) · [Release-Notizen](docs/Release-0.6.2.md).
+- [Architektur und selbst bauen](docs/Architecture.md#build-and-packaging) · [MCP-Werkzeuge](docs/McpTools.md) · [Audio-Hardware](docs/AudioHardware.md).
 
-## Ganze Songs mit KI & Stildefinitionen erstellen (VSTi & Samples)
+WaveBench Pro wird aktiv weiterentwickelt. Plugin-Verträglichkeit und Live-Latenz hängen von deinem System ab. Behalte beim Ausprobieren neuer Versionen eine Kopie wichtiger Projekte. [Melde Probleme](https://github.com/radioman82/WaveBenchPro/issues) mit Versionsnummer und nachvollziehbaren Schritten.
 
-WaveBench Pro lässt sich über **Optionen → KI / MCP-Server** mit einem Klick an deinen KI-Assistenten anbinden. Statt unzählige Spuren manuell zusammenzuklicken, beschreibst du einfach deine musikalische Idee:
-
-> *„Produziere mir einen treibenden 80er-Italo-Disco-Song mit 120 BPM mit meinen Arturia-VSTi-Synths, setze eine saubere Master-Effektkette und erstelle den Mixdown.“*  
-> *„Baue aus meinem WAV-Sample-Ordner einen 126-BPM-House-Track, stimme die Pegel ab und prüfe auf Clipping.“*
-
-**So entsteht Schritt für Schritt dein fertiger Song:**
-1. **Stildefinition als Leitplanke:** WaveBench Pro bringt anpassbare **Stil-Skills** mit (`skills/music/` — z. B. *Italo-Disco*, *Synthwave*, *House*, *Techno*, *Pop*, *Schlager/Discofox*, *Hip-Hop* sowie Guides für Arrangement und Drum-Design). Dadurch kennt die KI das passende Tempo, die Harmonik, den Groove und die richtige Mix-Balance.
-2. **Deine VSTi-Instrumente oder deine WAV-Samples:** Die KI scannt auf Wunsch deinen lokalen Sample-Ordner und deine installierten VST3-Instrumente/Effekte, hört Presets automatisch vor, rendert MIDI-Basslines, Pads und Leads über deine VSTis oder arrangiert deine WAV-Loops taktsynchron im Sequenzer.
-3. **Volle Kontrolle im Editor:** Jede KI-Produktion landet als ganz normales, editierbares **`.wbproj`-Mehrspurprojekt** mit einzelnen Spuren, Clips, Spur-Effekten und Master-Effekten. Du kannst das Projekt sofort in WaveBench Pro öffnen, anhören, einzelne Spuren stummschalten, Sounds tauschen, Clips schneiden und jederzeit neu exportieren.
-
-*(Alle technischen Details und die Übersicht der 27 MCP-Tools stehen in der [MCP-Tool-Referenz](docs/McpTools.md).)*
-
----
-
-## Was WaveBench Pro im Alltag bietet
-
-- **Schneller, präziser Audioschnitt:** Ausschneiden, Kopieren, Einfügen, Löschen, **Am Cursor teilen** (in der Wellenform-Ansicht und direkt am Multitrack-Clip), **Auf Auswahl kürzen**, **Neue Datei aus Auswahl** sowie **Letzte Auswahl wiederherstellen** (unabhängig vom Audio-Undo).
-- **Klare Orientierung:** Auf Auswahl zoomen, über den **Zoom-Verlauf (*Vorheriger Zoom*)** zurückspringen, zwischen Wellenform und **Spektrogramm** umschalten und **benannte Marker** setzen (`F2` / `Umschalt+F2`), die direkt im Projekt gespeichert werden.
-- **Eigene Studio-Effekte & deine VST3-Plugins:** Verstärken, Normalisieren, Ein-/Ausblenden, EQ, Hoch-/Tiefpass, Kompressor und Peak-Clipper — ergänzt durch deine installierten **VST3-Effekte** und **VST3-Instrumente (VSTi)** samt originaler Plugin-Oberfläche.
-- **Übersichtliches Mehrspur-Mixing & Live-MIDI-Spuraufnahme:** WAVs oder VST3-Instrumente per Drag-and-drop auf Spuren ziehen, Clips über das Griff-Viereck vervielfältigen (`×N`-Vorschau), Lautstärke, Panorama, Mute, Solo, **Spur- und Master-Effektketten** einstellen und mit dem **globalen Ketten-Bypass** direkt A/B-vergleichen. Wähle dein MIDI-Keyboard direkt in der Transportleiste (`🎹`), spiele die aktive Instrumentenspur im hellblauen Studio-Design live zu vorhandenen WAV-Spuren über einen gemeinsamen Audio-Stream und nimm mit `●` direkt auf die Spur auf.
-- **Sichere Projekte & saubere Exporte:** Transaktionales Speichern als `.wbproj` (als Referenz oder portabel mit `.assets`-Ordner), automatische Wiederherstellungs-Generationen und eine Medienprüfung vor dem Export, die fehlende Dateien sofort meldet.
-- **Ruhige, flüssige Darstellung auch im Vollbild:** Hardware-synchronisierte horizontale Stereo-Pegelanzeige und ruckelfreier Abspielcursor selbst bei komplexen 16-Spur-Projekten im Vollbild.
-- **Beatgenaues Sample-Schneiden & Batch-WAV-Export (Unterstützung):** Als zusätzliches Hilfswerkzeug beim Aufbau eigener Samples kann WaveBench Pro eine einzelne Aufnahme oder einen ganzen Song auf Tempo (BPM), Downbeat und Takt-Raster (`1 / 2 / 4 / 8 / 16` Takte) analysieren, alle Abschnitte als Marker (`L1`, `L2`, …) markieren und in einem Schritt **viele einzelne WAV-Dateien** in einen Zielordner exportieren — inklusive manueller BPM-/Downbeat-Korrektur und Validierungsstatus. *Wichtig: Diese Funktion versteht sich bewusst als Unterstützung und erster Schritt bei der Sample-Erzeugung, nicht als vollautomatischer Ersatz für das eigene Gehör und den Feinschliff.*
-
----
-
-## Download und Start
-
-Lade **`WaveBenchPro-0.5.1-win-x64.zip`** unter [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases/latest) herunter. Das Windows-x64-Paket enthält das Programm, Musik-Stildefinitionen, Dokumentation und Lizenzhinweise; eine separate .NET-Installation ist nicht nötig.
-
-1. Das gesamte ZIP in einen beschreibbaren Ordner entpacken und die enthaltenen Dateien und Ordner zusammenlassen.
-2. **`WaveBenchPro.exe`** für die Studio-Oberfläche starten — oder **`WaveBenchPro.exe --mcp`** für die KI-Kopplung.
-
-Das öffentliche Paket unterstützt WAV. MP3, FLAC, OGG, Opus und ASIO sind in diesem Paket deaktiviert; Details stehen direkt darunter.
-
-### Portable-Release vs. eigener Build aus dem Quellcode
-
-Das öffentliche Portable-ZIP auf GitHub wird bewusst mit **`-p:BetaProfile=true`** gebaut, um keine fremden LGPL-Codec-Binaries mitzuliefern und nur verifizierte Audiopfade zu aktivieren:
-- **Im Portable-ZIP enthalten:** Vollständiger **WAV**-Import/-Export, Schnitt, Effekte, Mehrspur-Sequenzer, `.wbproj`-Projekte, **VST3-Effekte & VSTi-Instrumente**, **WASAPI**-Wiedergabe/Aufnahme sowie der **MCP-Server**.
-- **Im Portable-ZIP deaktiviert:** MP3, FLAC, OGG Vorbis, Opus und ASIO (lassen sich nicht durch nachträgliches Kopieren von DLLs freischalten).
-- **MP3, FLAC, OGG, Opus & ASIO aktivieren:** Projekt einfach selbst ohne `BetaProfile=true` aus dem Quellcode kompilieren (siehe [Build and Test](README.md#build-and-test)) — NuGet lädt die Codec-Pakete automatisch herunter.
-
----
-
-## Bekannte Grenzen
-
-- **Experimentelle vorbereitete Mehrspur-Wiedergabe:** Unter *Optionen → Mehrspur: neue Wiedergabe (experimentell)* werden belegte Spuren bei Clip- oder Effektänderungen in temporäre WAV-Dateien vorgerendert (bei großen Projekten dauert das länger und braucht zusätzlichen Speicherplatz; die Standard-Engine bleibt als Rückfall wählbar).
-- **Audio-Limits & Hardware:** Es gelten die Standard-RIFF/WAV-Größenlimits (~4 GB); RF64 und WASAPI-Exclusive-Aufnahme werden nicht unterstützt. Eine vollständige Langzeit-Abnahme über alle Audio-Interfaces steht noch aus; Startzeit, RAM-Bedarf, Latenz und durchgehend störungsfreie Wiedergabe sind daher nicht pauschal zugesichert.
-- **VST3-Stabilität:** Live-VST3-Plugin-Editoren und Echtzeit-Wiedergabe laufen im Programmprozess und können die Anwendung bei fehlerhaften Plugins aufhängen oder zum Absturz bringen; VST3-Scanning, Preset-/Effekt-Auditioning und das Offline-MCP-Instrumenten-Rendering laufen hingegen in absturzisolierten Worker-Prozessen. Nicht jedes VST3-Plugin ist deterministisch.
-- **Integrierter Clipper & Analyse:** Der eingebaute Peak-Clipper arbeitet frameweise ohne Lookahead-Limiter. `scan_samples` liest BPM-Hinweise aus Dateinamen; `analyze_audio` schätzt BPM und Tonart signalbasiert samt Konfidenzwert.
-
----
-
-## Support & Lizenz
-
-Reproduzierbare Probleme bitte über [GitHub Issues](https://github.com/radioman82/WaveBenchPro/issues) melden (mit Version, Windows-/Audiogerät, Schritten und möglichst einem synthetischen Beispiel; private Pfade/Aufnahmen weglassen).
-
-Der eigene Projektcode steht unter der [MIT-Lizenz](LICENSE). Für Drittanbieterkomponenten gelten deren jeweilige Lizenzen; Details unter [Lizenzstatus](docs/LicenseStatus.md) und [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md).
-
-### P0-01 development update · 2026-12-07
-
-Independent EditView copies, clip source-window trim, explicit crossfades, protected VSTi audio versions and shared GUI/MCP clip operations are available on the development branch. [Verified scope and remaining tests](docs/P001-Ergebnis.md). Internal test build; no new public release.
+Der eigene Programmcode von WaveBench Pro steht unter der [MIT-Lizenz](LICENSE). Für Fremdkomponenten gelten eigene Lizenzen: [Hinweise](THIRD-PARTY-NOTICES.md) · [Lizenzdetails](docs/LicenseStatus.md).
