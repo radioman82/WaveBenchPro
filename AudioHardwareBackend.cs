@@ -135,6 +135,8 @@ internal sealed class WasapiPlayback : IAudioPlayback
         {
             var builder = new WasapiPlayerBuilder().WithDevice(device).WithLatency(configuration.BufferMilliseconds);
             if (configuration.PreferEventSync) builder.WithEventSync(); else builder.WithPollingSync();
+            if (configuration.Backend == AudioBackendKind.WasapiShared && configuration.PreferEventSync && configuration.BufferMilliseconds <= 20)
+                builder.WithLowLatency(required: false);
             builder.WithMmcssThreadPriority("Pro Audio");
             if (configuration.Backend == AudioBackendKind.WasapiExclusive) builder.WithExclusiveMode(); else builder.WithSharedMode();
             player = builder.Build();
@@ -147,6 +149,8 @@ internal sealed class WasapiPlayback : IAudioPlayback
     private void OnStopped(object? sender, StoppedEventArgs args) => PlaybackStopped?.Invoke(this,
         args.Exception is null && SourceError is { } failure ? new StoppedEventArgs(failure) : args);
     public long ReadAheadUnderruns => readAhead?.Underruns ?? 0;
+    internal bool LowLatencyActive => player.LowLatencyActive;
+    internal string? LowLatencyUnavailableReason => player.LowLatencyUnavailableReason;
     public Exception? SourceError => readAhead?.Error;
     public PlaybackState PlaybackState => player.PlaybackState;
     public float Volume { get => player.Volume; set => player.Volume = value; }
@@ -193,6 +197,7 @@ internal sealed class WasapiPlayback : IAudioPlayback
             readAhead.PrefillAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult();
             source = readAhead;
         }
+        source = LiveOutputFormat.Adapt(source, player.DeviceMixFormat, configuration);
         var adapted = AudioOutputConversion.Adapt(source, configuration.Encoding);
         if (configuration.Backend == AudioBackendKind.WasapiExclusive)
         {

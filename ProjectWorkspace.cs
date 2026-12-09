@@ -66,6 +66,15 @@ internal sealed class ProjectWorkspace : IDisposable
 
         switch (request.OperationName)
         {
+            case "record_instrument_take":
+                var take = (InstrumentTakePayload)request.Payload!;
+                var recordingTrack = Project.Tracks.First(t => t.Id == request.TargetId);
+                recordingTrack.SetClip(take.Source, take.StartFrame);
+                recordingTrack.InstrumentCustomNotes = take.Notes;
+                recordingTrack.InstrumentPattern = InstrumentPattern.CustomNotes;
+                recordingTrack.InstrumentState = take.State ?? recordingTrack.InstrumentState;
+                recordingTrack.InstrumentBpm = Project.Bpm;
+                break;
             case "import_audio":
                 ImportAudio((ImportAudioPayload)request.Payload!);
                 break;
@@ -118,6 +127,12 @@ internal sealed class ProjectWorkspace : IDisposable
     {
         switch (request.OperationName)
         {
+            case "record_instrument_take":
+                if (request.Payload is not InstrumentTakePayload take || take.Source.FrameCount == 0 || take.StartFrame < 0 ||
+                    take.Source.SampleRate != Project.SampleRate || !Project.Tracks.Any(t => t.Id == request.TargetId && t.IsInstrumentTrack))
+                    throw new InvalidOperationException("Kein gültiges Instrumenten-Aufnahmeziel.");
+                _ = checked(take.StartFrame + take.Source.FrameCount);
+                break;
             case "import_audio":
                 if (request.Payload is not ImportAudioPayload audio || audio.Sources.Count == 0 ||
                     audio.Sources.Any(source => source is null || source.FrameCount == 0) || audio.StartFrame < 0)
@@ -164,6 +179,7 @@ internal sealed class ProjectWorkspace : IDisposable
     internal sealed record AddTrackPayload(string? Name = null, double? Gain = null, double? Pan = null);
     internal sealed record ImportAudioPayload(IReadOnlyList<AudioDocument> Sources, Guid? TrackId, long StartFrame);
     internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor);
+    internal sealed record InstrumentTakePayload(AudioDocument Source, long StartFrame, string Notes, byte[]? State);
     internal sealed record SetTrackEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool? Bypassed = null);
     internal sealed record SetMasterEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool Bypassed);
     internal sealed record SetBpmPayload(double Bpm);

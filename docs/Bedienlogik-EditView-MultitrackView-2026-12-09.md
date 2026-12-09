@@ -3,6 +3,9 @@
 Entwicklungsstand vom 09.12.2026 auf `codex/context-edit-multitrack-2026-12-09`.
 Kein öffentliches Release und keine Freigabe als stabile Version. Praktische Windows-GUI- und Audio-/MIDI-Hardwareabnahme stehen aus.
 
+Nachfolgender, separater Auftrag: [VSTi-Liveaufnahme und Knackser](Live-VSTi-Aufnahme-2026-12-09.md).
+Dieser setzt die hier noch ausgeklammerten Live-Audiothemen fort.
+
 ## Bestand und Umsetzung
 
 Vor Änderungen geprüft: `Open_Click`, Strg+O, Explorer- und Dateilisten-Drops,

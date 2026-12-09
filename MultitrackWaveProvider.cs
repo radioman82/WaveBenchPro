@@ -5,9 +5,10 @@ using System.Runtime.InteropServices;
 namespace WellenEditor;
 
 /// <summary>Prepared clip audio; only summing and reading atomic mixer controls happen in Read.</summary>
-internal sealed class MultitrackWaveProvider : IRewindableWaveProvider
+internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwareReadyWaveProvider
 {
     private const long MaxPreparedTrackBytes = 256L * 1024 * 1024;
+    public bool HardwareReady => true;
     private const long MaxPreparedProjectBytes = 512L * 1024 * 1024;
     private sealed record Voice(MultitrackTrack Track, long Start, float[] Samples);
     private readonly MultitrackTrack[] tracks;

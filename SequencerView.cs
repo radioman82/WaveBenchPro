@@ -20,6 +20,29 @@ public sealed class SequencerView : UserControl
     private double? rangeAnchor;
     private double? rangeEdge;
     private bool restoringView;
+    private LiveInstrumentTake? recordingTake;
+    private Guid recordingTrackId;
+    private long recordingStartFrame, recordingVisibleFrames;
+    internal long RecordingPreviewFrames => recordingVisibleFrames;
+
+    internal void BeginRecordingPreview(Guid trackId, long startFrame, LiveInstrumentTake take)
+    {
+        recordingTrackId = trackId; recordingStartFrame = startFrame; recordingTake = take; recordingVisibleFrames = 0;
+        timeline.InvalidateVisual();
+    }
+
+    internal void UpdateRecordingPreview(long audibleFrame)
+    {
+        if (recordingTake is null || project is null) return;
+        recordingVisibleFrames = Math.Clamp(audibleFrame - recordingStartFrame, 0, recordingTake.FrameCount);
+        var requiredWidth = (recordingStartFrame + recordingVisibleFrames) / (double)project.SampleRate * timeline.PixelsPerSecond;
+        if (requiredWidth + 32 > timeline.Width) timeline.Width = requiredWidth + 160;
+        // Only the live overlay is redrawn. Existing clip waveforms keep their bitmap cache.
+        timeline.InvalidateVisual();
+    }
+
+    internal void EndRecordingPreview()
+    { recordingTake = null; recordingVisibleFrames = 0; timeline.InvalidateVisual(); }
     private readonly Dictionary<MultitrackTrack, Border> trackHeaders = new();
     internal MultitrackTrack? ActiveTrack { get; private set; }
     internal MultitrackClip? ActiveClip { get; private set; }
@@ -526,6 +549,7 @@ public sealed class SequencerView : UserControl
         private RangeDrag rangeDrag;
         private double originalStart, originalEnd, dragBeat;
         private Point? dropPreview;
+        private readonly float[] recordingMinima = new float[8192], recordingMaxima = new float[8192];
         internal void ShowDropPreview(Point? point) { dropPreview = point; InvalidateVisual(); }
         public double PixelsPerSecond => owner.scale.PixelsPerSecond(owner.project?.Bpm ?? 120);
         public SequencerTimeline(SequencerView owner)
@@ -1055,6 +1079,7 @@ public sealed class SequencerView : UserControl
                 dc.DrawImage(cachedBackgroundBitmap, new Rect(new Point(), RenderSize));
             else
                 dc.DrawDrawing(background);
+            DrawRecording(dc);
             if (dropPreview is { } drop && owner.project is { } dropProject)
             {
                 var target = owner.TimelineInsertionTarget(drop);
@@ -1112,6 +1137,43 @@ public sealed class SequencerView : UserControl
             rtb.Render(visual);
             rtb.Freeze();
             return rtb;
+        }
+
+        private void DrawRecording(DrawingContext dc)
+        {
+            if (owner.recordingTake is not { } take || owner.project is not { } project) return;
+            var row = project.Tracks.ToList().FindIndex(track => track.Id == owner.recordingTrackId);
+            if (row < 0) return;
+            var top = 28 + project.Tracks.Take(row).Sum(owner.TrackHeight);
+            var height = owner.TrackHeight(project.Tracks[row]);
+            var x = X(owner.recordingStartFrame);
+            var end = X(owner.recordingStartFrame + owner.recordingVisibleFrames);
+            var left = Math.Max(x, owner.horizontal.HorizontalOffset);
+            var right = Math.Min(end, owner.horizontal.HorizontalOffset + Math.Max(1, owner.horizontal.ViewportWidth));
+            if (right <= left) return;
+            var bounds = new Rect(left, top + 5, right - left, height - 10);
+            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(210, 70, 24, 30)), new Pen(Brushes.Salmon, 1), bounds);
+            var columns = Math.Clamp((int)Math.Ceiling(right - left), 1, recordingMinima.Length);
+            var startFrame = (long)((left - x) / PixelsPerSecond * project.SampleRate);
+            var endFrame = (long)((right - x) / PixelsPerSecond * project.SampleRate);
+            take.ReadPeaks(startFrame, Math.Max(startFrame + 1, endFrame), recordingMinima.AsSpan(0, columns), recordingMaxima.AsSpan(0, columns));
+            var middle = top + height / 2;
+            var amplitude = Math.Max(1, (height - 28) / 2);
+            var geometry = new StreamGeometry();
+            using (var ctx = geometry.Open())
+            {
+                for (var column = 0; column < columns; column++)
+                {
+                    var px = left + column * (right - left) / columns;
+                    ctx.BeginFigure(new Point(px, middle - Math.Min(1, recordingMaxima[column]) * amplitude), false, false);
+                    ctx.LineTo(new Point(px, middle - Math.Max(-1, recordingMinima[column]) * amplitude), true, false);
+                }
+            }
+            geometry.Freeze();
+            dc.DrawGeometry(null, new Pen(Brushes.Salmon, 1), geometry);
+            dc.PushClip(new RectangleGeometry(bounds));
+            Text(dc, "● Liveaufnahme", left + 6, top + 7, Brushes.White, 10);
+            dc.Pop();
         }
 
         private void DrawBackground(DrawingContext dc)
