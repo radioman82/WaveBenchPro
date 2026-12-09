@@ -1065,21 +1065,6 @@ internal sealed class VstPluginDialog : Window
                 HintTextBlockCompat(toolbar, "⚠ Spur hat keine gespeicherten MIDI-Noten – nutzt gewähltes Muster.");
             }
             if (!isEditingTrack) toolbar.Children.Add(editViewBtn);
-
-            var presets = new InstrumentPresetPanel(new InstrumentPresetLibrary(descriptor.ClassInfo.ClassId),
-                CaptureInstrumentState, RestoreInstrumentState,
-                () =>
-                {
-                    UpdateLiveButton(false);
-                    LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
-                    StopInteractive();
-                },
-                preview =>
-                {
-                    if (preview) ToggleLivePreview();
-                    else StartInteractive();
-                });
-            topStack.Children.Insert(topStack.Children.IndexOf(toolbar), presets);
         }
         else
         {
@@ -1297,22 +1282,8 @@ internal sealed class VstPluginDialog : Window
 
     private byte[]? CaptureInstrumentState()
     {
-        byte[]? Capture()
-        {
-            if (plugin is not null) lock (plugin) return plugin.SaveState();
-            return multiOutSession?.SaveState();
-        }
+        byte[]? Capture() => plugin?.SaveState() ?? multiOutSession?.SaveState();
         return interactivePreview is { } preview ? preview.WithRenderGate(Capture) : Capture();
-    }
-
-    private void RestoreInstrumentState(byte[] state)
-    {
-        // The preset panel stops pattern and MIDI preview before invoking this.
-        if (plugin is not null) lock (plugin) plugin.LoadState(state);
-        else if (multiOutSession is not null) multiOutSession.LoadState(state);
-        else throw new InvalidOperationException("Das Instrument ist nicht geladen.");
-        currentState = state.ToArray();
-        foreach (var update in updaters) update();
     }
 
     private void UpdateState() => currentState = CaptureInstrumentState();
