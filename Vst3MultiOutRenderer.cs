@@ -120,7 +120,9 @@ public static unsafe partial class Vst3MultiOutRenderer
         public IntPtr processContext;
     }
 
-    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    // Windows x64 VST3 Event: the pointer-bearing union is aligned to byte 24.
+    // NoteOff has a different payload layout from NoteOn (ivstevents.h).
+    [StructLayout(LayoutKind.Explicit, Size = 48)]
     internal struct VstMidiEvent
     {
         [FieldOffset(0)] public int busIndex;
@@ -128,12 +130,26 @@ public static unsafe partial class Vst3MultiOutRenderer
         [FieldOffset(8)] public double ppqPosition;
         [FieldOffset(16)] public ushort flags;
         [FieldOffset(18)] public ushort type; // 0 = NoteOn, 1 = NoteOff
-        [FieldOffset(20)] public short channel;
-        [FieldOffset(22)] public short pitch;
-        [FieldOffset(24)] public float tuning;
-        [FieldOffset(28)] public float velocity;
-        [FieldOffset(32)] public int length;
-        [FieldOffset(36)] public int noteId;
+        [FieldOffset(24)] public short channel;
+        [FieldOffset(26)] public short pitch;
+        [FieldOffset(28)] public float tuning;
+        [FieldOffset(32)] public float velocity;
+        [FieldOffset(36)] public int length;
+        [FieldOffset(40)] public int noteId;
+        [FieldOffset(28)] public float offVelocity;
+        [FieldOffset(32)] public int offNoteId;
+        [FieldOffset(36)] public float offTuning;
+
+        internal static VstMidiEvent CreateNote(int bus, int channel, int pitch, float velocity,
+            bool on, int noteId, int offset = 0, double ppq = 0, bool live = false)
+        {
+            var result = new VstMidiEvent { busIndex = bus, sampleOffset = offset,
+                ppqPosition = ppq, flags = (ushort)(live ? 1 : 0), type = (ushort)(on ? 0 : 1),
+                channel = (short)Math.Clamp(channel, 0, 15), pitch = (short)Math.Clamp(pitch, 0, 127) };
+            if (on) { result.velocity = Math.Clamp(velocity, 0, 1); result.noteId = noteId; }
+            else { result.offVelocity = Math.Clamp(velocity, 0, 1); result.offNoteId = noteId; }
+            return result;
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -773,7 +789,7 @@ public static unsafe partial class Vst3MultiOutRenderer
 
             var sorted = notes.OrderBy(n => n.StartSeconds).ToList();
             int nextIdx = 0;
-            var activeOffs = new List<(long Frame, int Pitch)>();
+            var activeOffs = new List<(long Frame, int Pitch, int NoteId)>();
             var output = new float[totalFrames * 2];
 
             var pctx = new ProcessContext
@@ -826,13 +842,10 @@ public static unsafe partial class Vst3MultiOutRenderer
                             int offset = (int)Math.Clamp(startFrame - currentFrame, 0, nSamples - 1);
                             var n = sorted[nextIdx];
                             int nid = noteIdSeq++;
-                            evList.Events.Add(new VstMidiEvent
-                            {
-                                busIndex = 0, sampleOffset = offset, ppqPosition = pctx.projectTimeMusic,
-                                type = 0, channel = (short)midiChannel, pitch = (short)Math.Clamp(n.Pitch, 0, 127),
-                                velocity = Math.Clamp(n.Velocity, 0f, 1f), noteId = nid
-                            });
-                            activeOffs.Add(((long)Math.Round((n.StartSeconds + n.DurationSeconds) * sampleRate), n.Pitch));
+                            evList.Events.Add(VstMidiEvent.CreateNote(0, midiChannel, n.Pitch, n.Velocity,
+                                true, nid, offset, pctx.projectTimeMusic));
+                            activeOffs.Add((Math.Max(startFrame + 1,
+                                (long)Math.Round((n.StartSeconds + n.DurationSeconds) * sampleRate)), n.Pitch, nid));
                             nextIdx++;
                         }
 
@@ -841,16 +854,14 @@ public static unsafe partial class Vst3MultiOutRenderer
                             if (activeOffs[i].Frame < currentFrame + nSamples)
                             {
                                 int offset = (int)Math.Clamp(activeOffs[i].Frame - currentFrame, 0, nSamples - 1);
-                                evList.Events.Add(new VstMidiEvent
-                                {
-                                    busIndex = 0, sampleOffset = offset, ppqPosition = pctx.projectTimeMusic,
-                                    type = 1, channel = (short)midiChannel, pitch = (short)Math.Clamp(activeOffs[i].Pitch, 0, 127),
-                                    velocity = 0f, noteId = -1
-                                });
+                                evList.Events.Add(VstMidiEvent.CreateNote(0, midiChannel, activeOffs[i].Pitch,
+                                    0, false, activeOffs[i].NoteId, offset, pctx.projectTimeMusic));
                                 activeOffs.RemoveAt(i);
                             }
                         }
 
+                        evList.Events.Sort((a, b) => a.sampleOffset != b.sampleOffset
+                            ? a.sampleOffset.CompareTo(b.sampleOffset) : b.type.CompareTo(a.type));
                         pctx.projectTimeSamples = currentFrame;
                         pctx.projectTimeMusic = (currentFrame / (double)sampleRate) * (bpm / 60.0);
 

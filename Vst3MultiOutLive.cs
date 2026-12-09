@@ -90,10 +90,8 @@ public static unsafe partial class Vst3MultiOutRenderer
             }
             private void Note(int channel, int pitch, int velocity, bool on)
             {
-                events.Events.Add(new VstMidiEvent { busIndex = 0, sampleOffset = 0, flags = 1,
-                    ppqPosition = context.projectTimeMusic,
-                    type = (ushort)(on ? 0 : 1), channel = (short)channel, pitch = (short)pitch,
-                    velocity = velocity / 127f, noteId = on ? channel * 128 + pitch : -1 });
+                events.Events.Add(VstMidiEvent.CreateNote(0, channel, pitch, velocity / 127f,
+                    on, on ? channel * 128 + pitch : -1, ppq: context.projectTimeMusic, live: true));
             }
             public void ProcessMidiEvent(MidiEvent message)
             {

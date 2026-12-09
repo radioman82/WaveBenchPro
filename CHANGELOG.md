@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — MIDI und Instrumentenzustände
+
+- Zuverlässigere MIDI-Verarbeitung für VST3-Instrumente mit mehreren Audioausgängen; Note-on und Note-off werden im nativen Windows-x64-Format übertragen.
+- Instrumentenzustände werden auch auf dem Mehrkanal-Pfad beim Vorhören, Übernehmen und bei Live-Aufnahmen gesichert und wiederhergestellt.
+- Klarere Hinweise bei stummen Instrumenten; der dauerhafte Hinweis auf fehlende gespeicherte MIDI-Noten entfällt.
+- Die kompakte Klangwahl im Plugin bleibt erhalten.
+
+
 ## 0.6.2 — 2026-12-09 — Live-MIDI, VSTi und direkter Mehrspur-Workflow
 
 - VSTi direkt in Multitrack hinzufügen und per MIDI aufnehmen; die Wellenform wächst während der Aufnahme aus den tatsächlich gespielten Audiodaten. Nach Stopp kein ersetzendes Offline-Rendern.
