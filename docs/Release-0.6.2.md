@@ -1,14 +1,18 @@
-# WaveBench Pro 0.6.2 — Live-MIDI und VSTi
+# WaveBench Pro 0.6.2 — Live-Aufnahme mit VST-Instrumenten
 
-**Anschließen. Sound wählen. Losspielen. Deine nächste Melodie gehört in deinen Track.**
+**Aufgeräumtes Windows-Tonstudio für präzisen Audioschnitt, VST3-Produktion und KI-gestütztes Arbeiten.**
 
-Lade deinen Lieblingssynth ins Mehrspur-Studio, wähle dein MIDI-Keyboard und drücke Aufnahme. Während du spielst, wächst die Wellenform direkt auf der Spur mit. Drum-Loop dazu, eine zweite Melodie darüber — und aus dem ersten Einfall wird deine nächste musikalische Idee.
+WaveBench Pro verbindet einen schnellen Einzelspur-Audioeditor mit einer Mehrspur-Umgebung für eigene Musikprojekte. Du kannst Audio auf Sample-Ebene schneiden, deine vorhandenen VST3-Instrumente und -Effekte nutzen und bei Bedarf eine lokale KI einbinden, die im Projekt mitarbeitet.
 
-- **Halte den Moment fest.** Das Projekt behält dein aufgenommenes Audio, die MIDI-Noten und die Instrumenteneinstellungen für die nächste Session.
-- **Arbeite mit deinen Sounds.** Nutze deine installierten VST3-Instrumente und Effekte mit ihren gewohnten Plugin-Fenstern.
-- **Hol deine KI ins Studio.** Lass einen verbundenen Assistenten eine Bass-Idee skizzieren, deine WAV-Loops arrangieren oder den Mix prüfen. Du hörst hinein und entscheidest, wie es weitergeht.
+### Neu in Version 0.6.2
 
-[Deine KI verbinden](MCP-Anbindung.md) · [English AI setup](AI_SETUP.md) · [Alle Änderungen](../CHANGELOG.md)
+* **Direktes Einspielen:** VST3-Instrumente im Mehrspurfenster laden und über ein MIDI-Keyboard aufnehmen, während die Wellenform live mitläuft.
+* **Speicherung deiner Aufnahme:** Audio, MIDI-Noten und bei unterstützten Instrumenten die Klangeinstellungen bleiben im Projekt erhalten. Die Plugin-Verträglichkeit wird weiter ausgebaut.
+* **Bessere Projektverwaltung:** Neue Projekte direkt beim Anlegen benennen, sofort in der Projektübersicht finden und WAV-Dateien ohne Umwege einfügen.
+
+WaveBench funktioniert auch ohne KI. Mit einem passenden KI-Client kann der Assistent Spuren anlegen, Instrumente laden, Schnitte setzen und erste Arrangements aufbauen. Eigene Stilvorlagen helfen, deine Arbeitsweise bei späteren Aufgaben wieder aufzugreifen.
+
+[Deutsche README](../README.de.md) · [KI verbinden](MCP-Anbindung.md) · [English AI setup](AI_SETUP.md) · [Changelog](../CHANGELOG.md)
 
 <details>
 <summary>Was sich außerdem verbessert hat</summary>
