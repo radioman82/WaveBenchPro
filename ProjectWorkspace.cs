@@ -66,6 +66,20 @@ internal sealed class ProjectWorkspace : IDisposable
 
         switch (request.OperationName)
         {
+            case "import_audio":
+                ImportAudio((ImportAudioPayload)request.Payload!);
+                break;
+            case "assign_instrument":
+                var instrument = (AssignInstrumentPayload)request.Payload!;
+                var instrumentTrack = request.TargetId is { } id
+                    ? Project.Tracks.First(t => t.Id == id) : Project.AddEmptyTrack();
+                instrumentTrack.Instrument = instrument.Descriptor;
+                instrumentTrack.MissingInstrument = null;
+                instrumentTrack.InstrumentState = null;
+                instrumentTrack.InstrumentCustomNotes = null;
+                instrumentTrack.InstrumentBpm = Project.Bpm;
+                if (request.TargetId is null) instrumentTrack.Name = instrument.Descriptor.Name;
+                break;
             case "add_track":
                 AddTrack(request.Payload as AddTrackPayload);
                 break;
@@ -104,6 +118,23 @@ internal sealed class ProjectWorkspace : IDisposable
     {
         switch (request.OperationName)
         {
+            case "import_audio":
+                if (request.Payload is not ImportAudioPayload audio || audio.Sources.Count == 0 ||
+                    audio.Sources.Any(source => source is null || source.FrameCount == 0) || audio.StartFrame < 0)
+                    throw new ArgumentException("Keine gültigen Audiodaten zum Einfügen.", nameof(request));
+                if (audio.TrackId is { } audioTrackId && !Project.Tracks.Any(t => t.Id == audioTrackId && !t.IsInstrumentTrack))
+                    throw new InvalidOperationException("Audio bitte auf eine Audiospur oder freie Fläche ziehen.");
+                // Check the whole batch before changing any track.
+                var end = audio.StartFrame;
+                foreach (var source in audio.Sources)
+                    end = checked(end + (long)Math.Ceiling(source.FrameCount * (double)Project.SampleRate / source.SampleRate));
+                break;
+            case "assign_instrument":
+                if (request.Payload is not AssignInstrumentPayload { Descriptor: not null })
+                    throw new ArgumentException("Kein Instrument ausgewählt.", nameof(request));
+                if (request.TargetId is { } instrumentId && !Project.Tracks.Any(t => t.Id == instrumentId && t.Clips.Count == 0 && !t.IsInstrumentTrack))
+                    throw new InvalidOperationException("Für ein neues Instrument eine leere Spur verwenden.");
+                break;
             case "remove_track":
             case "set_track_effects":
             case "set_track_props":
@@ -131,6 +162,8 @@ internal sealed class ProjectWorkspace : IDisposable
 
     // --- Payload types ---
     internal sealed record AddTrackPayload(string? Name = null, double? Gain = null, double? Pan = null);
+    internal sealed record ImportAudioPayload(IReadOnlyList<AudioDocument> Sources, Guid? TrackId, long StartFrame);
+    internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor);
     internal sealed record SetTrackEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool? Bypassed = null);
     internal sealed record SetMasterEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool Bypassed);
     internal sealed record SetBpmPayload(double Bpm);
@@ -138,6 +171,19 @@ internal sealed class ProjectWorkspace : IDisposable
     internal sealed record ReorderTracksPayload(IReadOnlyList<Guid> TrackIdsInNewOrder);
 
     // --- Actual mutators (called only via Execute) ---
+    private void ImportAudio(ImportAudioPayload payload)
+    {
+        var target = payload.TrackId is { } id ? Project.Tracks.First(t => t.Id == id) : null;
+        var frame = payload.StartFrame;
+        foreach (var source in payload.Sources)
+        {
+            var track = target ?? Project.AddEmptyTrack();
+            if (target is null) track.Name = source.DisplayName;
+            track.SetClip(source, frame);
+            if (target is not null)
+                frame = checked(frame + (long)Math.Ceiling(source.FrameCount * (double)Project.SampleRate / source.SampleRate));
+        }
+    }
     private MultitrackTrack AddTrack(AddTrackPayload? p)
     {
         var track = Project.AddEmptyTrack();

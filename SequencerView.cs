@@ -23,6 +23,8 @@ public sealed class SequencerView : UserControl
     private readonly Dictionary<MultitrackTrack, Border> trackHeaders = new();
     internal MultitrackTrack? ActiveTrack { get; private set; }
     internal MultitrackClip? ActiveClip { get; private set; }
+    internal double VerticalOffset => vertical.VerticalOffset;
+    internal void RestoreVerticalOffset(double offset) => Dispatcher.BeginInvoke(new Action(() => vertical.ScrollToVerticalOffset(offset)));
 
     internal void SelectTrack(MultitrackTrack? track, MultitrackClip? clip = null)
     {
@@ -155,6 +157,65 @@ public sealed class SequencerView : UserControl
     public event Action<Vst3InstrumentDescriptor, Point>? InstrumentDropped;
     public event Action<MultitrackTrack, MultitrackClip>? ClipOpenRequested;
     public event Action<AudioDocument>? DocumentCreated;
+    public event Action<Guid?, long>? AudioInsertRequested;
+    public event Action<Guid?>? InstrumentInsertRequested;
+    public event Action<Guid?, long>? RecordingTrackRequested;
+    public event Action? EmptyTrackRequested;
+    public event Action<string[], Guid?, long>? FilesInsertRequested;
+    public event Action<IReadOnlyList<AudioDocument>, Guid?, long>? DocumentsInsertRequested;
+
+    internal (Guid? TrackId, long Frame) InsertionTarget(Point point)
+    {
+        var location = TranslatePoint(point, timeline);
+        return TimelineInsertionTarget(location);
+    }
+
+    private (Guid? TrackId, long Frame) TimelineInsertionTarget(Point location)
+    {
+        var row = RowAt(location.Y);
+        var track = project is not null && row >= 0 && row < project.Tracks.Count ? project.Tracks[row] : null;
+        var beat = Math.Max(0, Math.Round(scale.XToBeat(Math.Max(0, location.X))));
+        return (track?.Id, (long)Math.Round(beat * (project?.FramesPerBeat ?? 22050)));
+    }
+
+    internal void UpdateDocumentDropPreview(Point? point) => timeline.ShowDropPreview(point is { } p ? TranslatePoint(p, timeline) : null);
+
+    internal MenuItem[] CreateInsertionCommands(MultitrackTrack? track, long frame)
+    {
+        var audio = new MenuItem { Header = "Audiodatei einfügen…", IsEnabled = track?.IsInstrumentTrack != true };
+        audio.Click += (_, _) => AudioInsertRequested?.Invoke(track?.Id, frame);
+        var instrument = new MenuItem { Header = "VST-Instrument hinzufügen…" };
+        instrument.Click += (_, _) => InstrumentInsertRequested?.Invoke(track?.Id);
+        var record = new MenuItem { Header = "Aufnahmespur vorbereiten", IsEnabled = track?.IsInstrumentTrack != true };
+        record.Click += (_, _) => RecordingTrackRequested?.Invoke(track?.Id, frame);
+        var empty = new MenuItem { Header = "Leere Spur hinzufügen" };
+        empty.Click += (_, _) => EmptyTrackRequested?.Invoke();
+        var paste = new MenuItem { Header = "Einfügen", IsEnabled = copiedClip is not null && track?.IsInstrumentTrack != true };
+        paste.Click += (_, _) => PasteCopiedClip(track, frame);
+        return new[] { audio, instrument, record, empty, paste };
+    }
+
+    internal void PasteCopiedClip(MultitrackTrack? track, long frame)
+    {
+        if (project is null || copiedClip is null || track?.IsInstrumentTrack == true || track is not null && !project.Tracks.Contains(track)) return;
+        ClipEditStarting?.Invoke();
+        track ??= project.AddEmptyTrack();
+        track.InsertClip(copiedClip.CopyAt(frame));
+        SetProject(project); SelectTrack(track, track.Clips.Last()); ProjectChanged?.Invoke();
+    }
+
+    internal bool CopySelectedClip(bool cut = false)
+    {
+        if (project is null || ActiveTrack is not { } track || ActiveClip is not { } clip || !project.Tracks.Contains(track) || !track.Clips.Contains(clip)) return false;
+        copiedClip = clip.CopyAt(0);
+        if (cut)
+        {
+            ClipEditStarting?.Invoke();
+            ClipOperations.Execute(project, new("delete", track.Id, clip.Id));
+            SetProject(project); SelectTrack(track); ProjectChanged?.Invoke();
+        }
+        return true;
+    }
     internal void CaptureProjectView()
     {
         if (project is null) return;
@@ -348,12 +409,31 @@ public sealed class SequencerView : UserControl
             if (track.Expanded) panel.Children.Add(sliders);
             var border = new Border { Height = TrackHeight(track), BorderBrush = new SolidColorBrush(color), BorderThickness = new Thickness(3, 0, 0, 1), Child = panel, Background = new SolidColorBrush(Color.FromRgb(23, 31, 37)) };
             border.PreviewMouseLeftButtonDown += (_, _) => SelectTrack(track);
+            border.AllowDrop = true;
+            border.DragOver += (_, e) =>
+            {
+                e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("WaveBench.Vst3Instrument") || e.Data.GetDataPresent("WaveBench.AudioDocument")
+                    ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+            };
+            border.Drop += (_, e) =>
+            {
+                e.Handled = true;
+                var frame = (long)Math.Round(PositionSeconds * value.SampleRate);
+                if (e.Data.GetData(DataFormats.FileDrop) is string[] files) FilesInsertRequested?.Invoke(files, track.Id, frame);
+                else if (e.Data.GetData("WaveBench.Vst3Instrument") is Vst3InstrumentDescriptor instrument)
+                    InstrumentDropped?.Invoke(instrument, new Point(0, 28 + value.Tracks.TakeWhile(t => t != track).Sum(TrackHeight) + 1));
+                else if (e.Data.GetData("WaveBench.AudioDocument") is AudioDocument source)
+                    DocumentsInsertRequested?.Invoke(new[] { source }, track.Id, frame);
+            };
             border.ContextMenu = new ContextMenu();
             name.ContextMenu = border.ContextMenu;
             border.ContextMenuOpening += (_, _) =>
             {
                 SelectTrack(track, ReferenceEquals(ActiveTrack, track) ? ActiveClip : null);
                 border.ContextMenu.Items.Clear();
+                foreach (var command in CreateInsertionCommands(track, (long)Math.Round(PositionSeconds * value.SampleRate))) border.ContextMenu.Items.Add(command);
+                border.ContextMenu.Items.Add(new Separator());
                 border.ContextMenu.Items.Add(CreateSplitCommand(track, ActiveClip));
                 border.ContextMenu.Items.Add(CreateEditCommand(track, ActiveClip));
                 StyleContextMenu(border.ContextMenu);
@@ -378,13 +458,8 @@ public sealed class SequencerView : UserControl
     public void PlaceDocument(AudioDocument source, Point point)
     {
         if (project is null) return;
-        var location = TranslatePoint(point, timeline);
-        var row = RowAt(location.Y);
-        var track = row < project.Tracks.Count ? project.Tracks[row] : project.AddEmptyTrack();
-        project.PutClipOnBeat(track, source, scale.XToBeat(Math.Max(0, location.X)));
-        SelectTrack(track, track.Clips[^1]);
-        SetProject(project);
-        ProjectChanged?.Invoke();
+        var target = InsertionTarget(point);
+        DocumentsInsertRequested?.Invoke(new[] { source }, target.TrackId, target.Frame);
     }
 
     private void UpdateExtent()
@@ -450,18 +525,29 @@ public sealed class SequencerView : UserControl
         private enum RangeDrag { Create, Left, Right, Move }
         private RangeDrag rangeDrag;
         private double originalStart, originalEnd, dragBeat;
+        private Point? dropPreview;
+        internal void ShowDropPreview(Point? point) { dropPreview = point; InvalidateVisual(); }
         public double PixelsPerSecond => owner.scale.PixelsPerSecond(owner.project?.Bpm ?? 120);
         public SequencerTimeline(SequencerView owner)
         {
             this.owner = owner; AllowDrop = true; Focusable = true;
             DragOver += (_, e) =>
             {
-                e.Effects = (e.Data.GetDataPresent("WaveBench.AudioDocument") || e.Data.GetDataPresent("WaveBench.Vst3Instrument"))
+                e.Effects = (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("WaveBench.AudioDocument") || e.Data.GetDataPresent("WaveBench.Vst3Instrument"))
                     ? DragDropEffects.Copy : DragDropEffects.None;
+                ShowDropPreview(e.Effects == DragDropEffects.Copy ? e.GetPosition(this) : null);
                 e.Handled = true;
             };
+            DragLeave += (_, _) => ShowDropPreview(null);
             Drop += (_, e) =>
             {
+                ShowDropPreview(null);
+                var target = owner.TimelineInsertionTarget(e.GetPosition(this));
+                if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+                {
+                    owner.FilesInsertRequested?.Invoke(files, target.TrackId, target.Frame);
+                    e.Handled = true; return;
+                }
                 if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") && e.Data.GetData("WaveBench.Vst3Instrument") is Vst3InstrumentDescriptor vsti)
                 {
                     var p = e.GetPosition(this);
@@ -469,12 +555,9 @@ public sealed class SequencerView : UserControl
                     e.Handled = true;
                     return;
                 }
-                if (owner.project is not { } project || e.Data.GetData("WaveBench.AudioDocument") is not AudioDocument source) return;
-                var point = e.GetPosition(this);
-                var row = owner.RowAt(point.Y);
-                var track = row < project.Tracks.Count ? project.Tracks[row] : project.AddEmptyTrack();
-                project.PutClipOnBeat(track, source, owner.scale.XToBeat(Math.Max(0, point.X)));
-                owner.SelectTrack(track, track.Clips[^1]); owner.SetProject(project); owner.ProjectChanged?.Invoke(); e.Handled = true;
+                if (e.Data.GetData("WaveBench.AudioDocument") is not AudioDocument source) return;
+                owner.DocumentsInsertRequested?.Invoke(new[] { source }, target.TrackId, target.Frame);
+                e.Handled = true;
             };
             MouseLeftButtonDown += (_, e) =>
             {
@@ -758,6 +841,9 @@ public sealed class SequencerView : UserControl
 
                 var menu = ContextMenu!;
                 menu.Items.Clear();
+                var insertion = owner.TimelineInsertionTarget(p);
+                foreach (var command in owner.CreateInsertionCommands(row < project.Tracks.Count ? project.Tracks[row] : null, insertion.Frame)) menu.Items.Add(command);
+                menu.Items.Add(new Separator());
                 if (p.Y >= 28 && row >= 0 && row < project.Tracks.Count)
                 {
                     menu.Items.Add(owner.CreateSplitCommand(project.Tracks[row], clickedClip));
@@ -769,20 +855,6 @@ public sealed class SequencerView : UserControl
                     var removeRange = new MenuItem { Header = "Markierten Bereich entfernen (Lücke behalten)" };
                     removeRange.Click += (_, _) => { owner.HasEditRangeSelection = true; owner.SelectionDeleteRequested?.Invoke(selectionTrack); };
                     menu.Items.Add(removeRange);
-                }
-                if (row >= 0 && row < project.Tracks.Count)
-                {
-                    var pasteTrack = project.Tracks[row];
-                    var pasteFrame = (long)Math.Round(Math.Max(0, p.X) / PixelsPerSecond * project.SampleRate);
-                    var paste = new MenuItem { Header = "Einfügen", IsEnabled = owner.copiedClip is not null };
-                    paste.Click += (_, _) =>
-                    {
-                        if (owner.copiedClip is not { } copy) return;
-                        owner.ClipEditStarting?.Invoke();
-                        pasteTrack.InsertClip(copy.CopyAt(pasteFrame));
-                        owner.SetProject(project); owner.ProjectChanged?.Invoke();
-                    };
-                    menu.Items.Add(paste);
                 }
                 if (clickedClip != null)
                 {
@@ -811,7 +883,7 @@ public sealed class SequencerView : UserControl
                     var cutItem = new MenuItem { Header = "Ausschneiden" };
                     cutItem.Click += (_, _) => { owner.copiedClip = editClip.CopyAt(0); ClipOperations.Execute(project, new("delete", editTrack.Id, editClip.Id)); Changed(); };
                     menu.Items.Add(cutItem);
-                    var deleteItem = new MenuItem { Header = "Löschen" };
+                    var deleteItem = new MenuItem { Header = "Clip entfernen (Originaldatei behalten)" };
                     deleteItem.Click += (_, _) => { ClipOperations.Execute(project, new("delete", editTrack.Id, editClip.Id)); Changed(); };
                     menu.Items.Add(deleteItem);
                     var trim = new MenuItem { Header = "Clipränder trimmen (nichtdestruktiv)…",
@@ -983,6 +1055,17 @@ public sealed class SequencerView : UserControl
                 dc.DrawImage(cachedBackgroundBitmap, new Rect(new Point(), RenderSize));
             else
                 dc.DrawDrawing(background);
+            if (dropPreview is { } drop && owner.project is { } dropProject)
+            {
+                var target = owner.TimelineInsertionTarget(drop);
+                var x = X(target.Frame);
+                var row = owner.RowAt(drop.Y);
+                var top = 28 + dropProject.Tracks.Take(row).Sum(owner.TrackHeight);
+                var height = row < dropProject.Tracks.Count ? owner.TrackHeight(dropProject.Tracks[row]) : 62;
+                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(45, 80, 190, 250)), new Pen(Brushes.DeepSkyBlue, 1), new Rect(0, top, ActualWidth, height));
+                dc.DrawLine(new Pen(Brushes.DeepSkyBlue, 2), new Point(x, top), new Point(x, top + height));
+                Text(dc, $"Einfügen · Beat {target.Frame / dropProject.FramesPerBeat + 1:0}", x + 5, top + 4, Brushes.White);
+            }
             if (owner.rangeAnchor is { } anchor && owner.rangeEdge is { } edge && anchor != edge)
             {
                 var left = owner.scale.BeatToX(Math.Min(anchor, edge));

@@ -63,6 +63,7 @@ internal sealed class ProjectHistory
             sb.Append(t.Id).Append(',').Append(t.Name).Append(',').Append(t.Gain).Append(',').Append(t.Pan).Append(',')
               .Append(t.Muted ? '1' : '0').Append(',').Append(t.Solo ? '1' : '0').Append(',')
               .Append(t.EffectsBypassed ? '1' : '0').Append(',').Append(t.Instrument?.Path).Append(',')
+              .Append(t.InstrumentState is null ? 0 : Fnv(t.InstrumentState)).Append(',')
               .Append(t.InstrumentPattern).Append(',').Append(t.InstrumentBpm).Append(',')
               .Append(t.InstrumentCustomNotes is null ? 0 : Fnv(t.InstrumentCustomNotes)).Append(',')
               .Append(t.Effects.Length).Append('[');

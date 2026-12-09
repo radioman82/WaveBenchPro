@@ -53,7 +53,7 @@ non-destructive clip source windows are supported independently of these copies.
 
 A single left click inside a multitrack clip sets the cursor without moving
 the clip. Movement begins only after crossing the system drag threshold with
-the button held. Right-click then offers **Trennen am Cursor** first; it uses
+the button held. Right-click offers direct insertion actions and **Trennen am Cursor**; splitting uses
 the visible cursor and freezes playback while choosing an edit command.
 Clicking a track header or lane explicitly selects the editing track. The
 active header/lane is highlighted and its name appears after **AKTIV:**. A
