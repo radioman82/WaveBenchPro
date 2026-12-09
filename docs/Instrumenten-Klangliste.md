@@ -7,6 +7,8 @@ Im VST-Instrumentenfenster gibt es die Zeile **Eigene Klänge**. Sie ist eine pe
 3. Den Klang später aus der Liste auswählen. Er wird geladen; mit **Bei Auswahl vorhören** startet dabei das gewählte WaveBench-Notenmuster. Der vorhandene Vorhören/Stopp-Knopf beendet es.
 4. Bei ausgeschaltetem automatischen Vorhören wird der Sound geladen und kann direkt per MIDI-Keyboard gespielt werden.
 
+**Laden** lädt auch den bereits ausgewählten Eintrag erneut, zum Beispiel wenn du Regler im Plugin verändert hast und zum gemerkten Klang zurückkehren möchtest.
+
 **Importieren…** fügt eine einzelne passende `.vstpreset`-Datei hinzu. `.vstsound`-Container werden weiterhin im HALion-Browser geladen. Danach kann ihr gewählter Klang mit **Klang merken** in die persönliche Liste aufgenommen werden.
 
 **Umbenennen** verwendet den Namen aus dem Textfeld. **Entfernen** entfernt den gewählten Listeneintrag; ein bereits gespeichertes Projekt behält seine eigene Kopie des Instrumentenzustands. Gleiche Namen beim Merken bekommen einen Zusatz, sodass vorhandene Klänge erhalten bleiben. Die Anfangsbuchstaben im Auswahlfeld helfen beim Suchen.

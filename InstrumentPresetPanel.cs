@@ -45,7 +45,9 @@ internal sealed class InstrumentPresetPanel : StackPanel
         Margin = new Thickness(0, 0, 0, 8);
         var row = new WrapPanel();
         row.Children.Add(new TextBlock { Text = "Eigene Klänge:", Foreground = Brushes.White, Margin = new Thickness(0, 4, 6, 4) });
-        row.Children.Add(choices); row.Children.Add(name);
+        row.Children.Add(choices);
+        AddButton(row, "Laden", () => Try(() => Load(Selected())), "Ausgewählten Klang erneut laden, auch nach Änderungen im Plugin.");
+        row.Children.Add(name);
         AddButton(row, "Klang merken", Remember, "Speichert den aktuellen Instrumentenzustand als neuen Listeneintrag; bei HALion einschließlich der belegten Slots.");
         AddButton(row, "Importieren…", Import, "Einzelne .vstpreset-Datei für dieses Instrument hinzufügen.");
         AddButton(row, "Umbenennen", Rename);

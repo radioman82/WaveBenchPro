@@ -58,9 +58,12 @@ internal sealed class InstrumentPresetLibrary
         }
         var entry = new InstrumentPresetEntry(Guid.NewGuid(), name, Convert.ToHexString(SHA256.HashData(state)));
         var path = StatePath(entry.Id);
-        using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-        { stream.Write(state); stream.Flush(flushToDisk: true); }
-        try { entries.Add(entry); WriteIndex(entries); }
+        try
+        {
+            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            { stream.Write(state); stream.Flush(flushToDisk: true); }
+            entries.Add(entry); WriteIndex(entries);
+        }
         catch { File.Delete(path); throw; }
         return entry;
     }

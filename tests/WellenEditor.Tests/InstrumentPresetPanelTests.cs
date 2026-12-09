@@ -40,12 +40,14 @@ public sealed class InstrumentPresetPanelTests
                 name.Text = "Mein Pad"; Click("Klang merken");
                 Assert.Equal(3, library.List().Count);
                 Assert.Equal(2, playback.Count); // Saving/refreshing must not reload or play.
+                current = bass; Click("Laden"); // Reloading the already selected favourite must also work.
+                Assert.Equal(pad, current); Assert.Equal(3, playback.Count);
                 name.Text = "Weiches Pad"; Click("Umbenennen");
                 Assert.Contains(library.List(), e => e.Name == "Weiches Pad");
                 Click("Entfernen"); Assert.Equal(2, library.List().Count); Assert.Equal(pad, current);
                 var reopened = CreatePanel();
                 Assert.Equal(2, ((WrapPanel)reopened.Children[0]).Children.OfType<ComboBox>().Single().Items.Count);
-                Assert.Equal(2, playback.Count);
+                Assert.Equal(3, playback.Count);
 
                 var render = Environment.GetEnvironmentVariable("WAVEBENCH_PRESET_RENDER");
                 if (!string.IsNullOrEmpty(render))
