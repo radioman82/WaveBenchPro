@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using NAudio.CoreAudioApi;
+using NAudio.Midi;
 using NAudio.Vst3;
 using NAudio.Wave;
 using System.Diagnostics;
@@ -3832,6 +3833,7 @@ public partial class MainWindow : Window
 
     private Vst3Module? liveTrackModule;
     private Vst3Plugin? liveTrackPlugin;
+    private Vst3MultiOutRenderer.MultiOutSession? liveTrackMultiOut;
     private InteractiveVstPreview? liveTrackPreview;
     private MultitrackTrack? liveTrackTarget;
     private bool isMidiTrackRecording;
@@ -3896,6 +3898,8 @@ public partial class MainWindow : Window
         liveTrackPreview = null;
         try { liveTrackPlugin?.Dispose(); } catch { }
         liveTrackPlugin = null;
+        try { liveTrackMultiOut?.Dispose(); } catch { }
+        liveTrackMultiOut = null;
         liveTrackModule = null;
         liveTrackTarget = null;
     }
@@ -3923,12 +3927,24 @@ public partial class MainWindow : Window
         try
         {
             var rate = multitrack.SampleRate > 0 ? multitrack.SampleRate : 44100;
-            liveTrackModule = Vst3ModulePool.GetOrLoad(desc.Path);
-            var classInfo = Vst3EffectCatalog.ResolveClassInfo(liveTrackModule, desc.ClassInfo.ClassId);
-            liveTrackPlugin = liveTrackModule.CreatePlugin(classInfo, rate, 512);
-            if (selectedTrack.InstrumentState is { Length: > 0 } st)
-                try { liveTrackPlugin.LoadState(st); } catch { }
-            liveTrackPreview = new InteractiveVstPreview(new Vst3MidiInstrument(liveTrackPlugin), Dispatcher)
+            IMidiInstrument instrument;
+            var info = Vst3MultiOutRenderer.Inspect(desc.Path, desc.ClassInfo.ClassId);
+            if (info.AudioOutputBuses > 1)
+            {
+                liveTrackMultiOut = Vst3MultiOutRenderer.OpenSession(desc.Path, desc.ClassInfo.ClassId);
+                if (selectedTrack.InstrumentState is { Length: > 0 } st) liveTrackMultiOut.LoadState(st);
+                instrument = liveTrackMultiOut.CreateLiveInstrument(rate, multitrack.Bpm);
+            }
+            else
+            {
+                liveTrackModule = Vst3ModulePool.GetOrLoad(desc.Path);
+                var classInfo = Vst3EffectCatalog.ResolveClassInfo(liveTrackModule, desc.ClassInfo.ClassId);
+                liveTrackPlugin = liveTrackModule.CreatePlugin(classInfo, rate, 512);
+                if (selectedTrack.InstrumentState is { Length: > 0 } st)
+                    liveTrackPlugin.LoadState(st);
+                instrument = new Vst3MidiInstrument(liveTrackPlugin);
+            }
+            liveTrackPreview = new InteractiveVstPreview(instrument, Dispatcher)
             { MonitorTrack = selectedTrack, MonitorProject = multitrack };
             liveTrackPreview.SetInput(device);
             liveTrackTarget = selectedTrack;
@@ -3964,7 +3980,7 @@ public partial class MainWindow : Window
             { HintText.Content = "Liveaufnahme leer – keine Audiodaten übernommen."; return; }
             if (!ReferenceEquals(project, multitrack) || !project.Tracks.Contains(target))
                 throw new InvalidOperationException("Das Aufnahmeziel ist nicht mehr geöffnet. Audio gesichert unter: " + take.Path);
-            var state = liveTrackPreview?.WithRenderGate(() => liveTrackPlugin?.SaveState());
+            var state = liveTrackPreview?.WithRenderGate(() => liveTrackPlugin?.SaveState() ?? liveTrackMultiOut?.SaveState());
             var allNotes = new List<MidiNoteEvent>();
             if (!string.IsNullOrWhiteSpace(target.InstrumentCustomNotes))
             {

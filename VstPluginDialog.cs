@@ -142,6 +142,17 @@ internal sealed class VstPluginDialog : Window
             plugin = null; view = null; module = null;
         }
 
+        if (multiOutSession is not null)
+        {
+            try
+            {
+                initialState = multiOutSession.SaveState();
+                if (existingState is { Length: > 0 }) multiOutSession.LoadState(existingState);
+                currentState = existingState ?? initialState;
+            }
+            catch (Exception ex) { LoadErrorText = BuildErrorText(ex, descriptor); }
+        }
+
         Title = $"{descriptor.DisplayName} – VST3";
         ComponentDispatcher.ThreadFilterMessage += OnThreadFilterMessage;
         PreviewKeyDown += (sender, e) =>
@@ -710,7 +721,7 @@ internal sealed class VstPluginDialog : Window
                     if (previewSamples.Length > 0 && previewSamples.Max(Math.Abs) < 1e-6f)
                     {
                         setLiveBtnState?.Invoke(false);
-                        MessageBox.Show(this, "Das Instrument hat nur Stille geliefert. Bitte im Plugin-Fenster zuerst ein Kit oder Preset laden (z. B. in Groove Agent oder HALion).", "Vorschau", MessageBoxButton.OK, MessageBoxImage.Information);
+                        MessageBox.Show(this, "Keine hörbare Ausgabe auf die gesendeten MIDI-Noten. Bitte den geladenen Sound und seinen MIDI-Eingang prüfen: erster Port, Kanal 1 (bei Drum-Kits gegebenenfalls Kanal 10).", "Vorschau", MessageBoxButton.OK, MessageBoxImage.Information);
                         return;
                     }
                     LiveSamplesPreviewRequested?.Invoke(previewSamples, sampleRate);
@@ -926,14 +937,14 @@ internal sealed class VstPluginDialog : Window
                     var samples = RenderInstrumentSelection(pat);
                     if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
                     {
-                        var res = MessageBox.Show(this, "Das Instrument hat nur Stille geliefert (z. B. noch kein Drum-Kit / Preset im Plugin geladen).\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                        var res = MessageBox.Show(this, "Die MIDI-Vorschau bleibt stumm. Bitte geladenen Sound sowie MIDI-Port und Kanal im Instrument prüfen.\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                         if (res != MessageBoxResult.Yes) return;
                     }
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = !isEditingTrack;
                     UpdateExistingTrack = isEditingTrack;
-                    ResultState = plugin?.SaveState() ?? currentState ?? initialState;
+                    ResultState = CaptureInstrumentState() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
                 }
@@ -973,14 +984,14 @@ internal sealed class VstPluginDialog : Window
                     var samples = RenderInstrumentSelection(pat);
                     if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
                     {
-                        var res = MessageBox.Show(this, "Das Instrument hat nur Stille geliefert (z. B. noch kein Drum-Kit / Preset im Plugin geladen).\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                        var res = MessageBox.Show(this, "Die MIDI-Vorschau bleibt stumm. Bitte geladenen Sound sowie MIDI-Port und Kanal im Instrument prüfen.\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                         if (res != MessageBoxResult.Yes) return;
                     }
 
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = false;
                     UpdateExistingTrack = false;
-                    ResultState = plugin?.SaveState() ?? currentState ?? initialState;
+                    ResultState = CaptureInstrumentState() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
                 }
@@ -1083,7 +1094,7 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(37, 99, 235)),
                 Foreground = Brushes.White
             };
-            okBtn.Click += (_, _) => { ResultState = plugin?.SaveState() ?? currentState ?? initialState; DialogResult = true; };
+            okBtn.Click += (_, _) => { ResultState = CaptureInstrumentState() ?? currentState ?? initialState; DialogResult = true; };
             toolbar.Children.Add(liveBtn);
             toolbar.Children.Add(okBtn);
         }
@@ -1269,17 +1280,19 @@ internal sealed class VstPluginDialog : Window
         panel.Children.Add(card);
     }
 
-    private void UpdateState()
+    private byte[]? CaptureInstrumentState()
     {
-        if (plugin != null)
-            currentState = plugin.SaveState();
+        byte[]? Capture() => plugin?.SaveState() ?? multiOutSession?.SaveState();
+        return interactivePreview is { } preview ? preview.WithRenderGate(Capture) : Capture();
     }
+
+    private void UpdateState() => currentState = CaptureInstrumentState();
 
     protected override void OnClosed(EventArgs e)
     {
         closing = true;
-        if (ResultState is null && plugin is not null)
-            try { ResultState = plugin.SaveState(); } catch { }
+        if (ResultState is null)
+            try { ResultState = CaptureInstrumentState(); } catch { }
         try { StopInteractive(); } catch { }
         toggleLivePreviewAction = null;
         ComponentDispatcher.ThreadFilterMessage -= OnThreadFilterMessage;
