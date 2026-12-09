@@ -127,27 +127,27 @@ public partial class MainWindow : Window
             if (!openDocuments.Contains(doc)) openDocuments.Add(doc);
             RefreshFileList(); RefreshDocumentTabs();
         };
-        Sequencer.InstrumentRequested += track =>
+        Sequencer.InstrumentRequested += async track =>
         {
             if (track.IsInstrumentTrack) OpenOrEditTrackInstrument(track);
-            else AddInstrument(track.Id);
+            else await AddInstrumentAsync(track.Id);
         };
         Sequencer.AudioInsertRequested += async (trackId, frame) => await ShowContextOpenAsync(trackId, frame);
-        Sequencer.InstrumentInsertRequested += trackId => AddInstrument(trackId);
-        Sequencer.RecordingTrackRequested += PrepareRecordingTrack;
+        Sequencer.InstrumentInsertRequested += async trackId => await AddInstrumentAsync(trackId);
+        Sequencer.RecordingTrackRequested += async (trackId, frame) => await PrepareRecordingTrackAsync(trackId, frame);
         Sequencer.EmptyTrackRequested += () => AddTrack_Click(this, new RoutedEventArgs());
         Sequencer.FilesInsertRequested += async (files, trackId, frame) => await OpenContextFilesAsync(files, trackId, frame);
         Sequencer.DocumentsInsertRequested += async (sources, trackId, frame) =>
         {
-            if (!ProjectIoAvailable() || !EnsureImportProject()) return;
+            if (!ProjectIoAvailable() || !await EnsureImportProjectAsync()) return;
             var project = multitrack;
             try { if (await StopForProjectAsync() && ReferenceEquals(project, multitrack)) ImportDocuments(sources, trackId, frame); }
             catch (Exception exception) { MessageBox.Show(this, exception.Message, "Audio einfügen"); }
         };
-        Sequencer.InstrumentDropped += (descriptor, point) =>
+        Sequencer.InstrumentDropped += async (descriptor, point) =>
         {
             var row = Sequencer.RowAt(point.Y);
-            AddInstrument(row >= 0 && row < multitrack.Tracks.Count ? multitrack.Tracks[row].Id : null, descriptor);
+            await AddInstrumentAsync(row >= 0 && row < multitrack.Tracks.Count ? multitrack.Tracks[row].Id : null, descriptor);
         };
         Waveform.InstrumentDropped += descriptor => OpenVstInstrument(descriptor);
         Sequencer.EffectsRequested += track =>
@@ -227,7 +227,7 @@ public partial class MainWindow : Window
             {
                 if (MultitrackPanel.Visibility == Visibility.Visible)
                 {
-                    AddInstrument(null, vsti);
+                    await AddInstrumentAsync(null, vsti);
                 }
                 else
                 {
@@ -427,17 +427,17 @@ public partial class MainWindow : Window
     private async void Open_Click(object sender, RoutedEventArgs e) =>
         await ShowContextOpenAsync(MultitrackPanel.Visibility == Visibility.Visible && selectedTrack?.IsInstrumentTrack == false ? selectedTrack.Id : null);
 
-    private async void NewProject_Click(object sender, RoutedEventArgs e)
+    private async void NewProject_Click(object sender, RoutedEventArgs e) => await CreateNewProjectAsync();
+
+    private async Task<bool> CreateNewProjectAsync(bool keepOpenDocuments = false)
     {
-        if (!await ConfirmProjectDiscardAsync()) return;
-        if (!ProjectIoAvailable()) return;
+        if (!ProjectIoAvailable()) return false;
 
         var targetDir = !string.IsNullOrWhiteSpace(multitrackProjectPath) && Directory.Exists(Path.GetDirectoryName(multitrackProjectPath))
             ? Path.GetDirectoryName(multitrackProjectPath)!
             : (!string.IsNullOrWhiteSpace(appSettings.ProjectsDirectory)
                 ? appSettings.ProjectsDirectory
                 : Path.Combine(AppContext.BaseDirectory, "Projekte"));
-        Directory.CreateDirectory(targetDir);
 
         var idx = 1;
         string defaultName;
@@ -462,7 +462,7 @@ public partial class MainWindow : Window
         };
         var panel = new StackPanel { Margin = new Thickness(12) };
         panel.Children.Add(new TextBlock { Text = "Projektname:", Margin = new Thickness(0, 0, 0, 6) });
-        var nameBox = new TextBox { Text = defaultName, Margin = new Thickness(0, 0, 0, 12) };
+        var nameBox = new TextBox { Text = defaultName, MaxLength = 200, Margin = new Thickness(0, 0, 0, 12) };
         nameBox.SelectAll();
         panel.Children.Add(nameBox);
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -473,7 +473,8 @@ public partial class MainWindow : Window
         panel.Children.Add(btns);
         win.Content = panel;
         nameBox.Focus();
-        if (win.ShowDialog() != true) return;
+        win.Loaded += (_, _) => { nameBox.Focus(); nameBox.SelectAll(); };
+        if (win.ShowDialog() != true) return false;
 
         var projectName = string.IsNullOrWhiteSpace(nameBox.Text) ? defaultName : nameBox.Text.Trim();
         var fileBase = SanitizeFileName(projectName);
@@ -483,31 +484,35 @@ public partial class MainWindow : Window
         while (File.Exists(newPath))
             newPath = Path.Combine(targetDir, $"{fileBase}_{suffix++}.wbproj");
 
-        if (!await StopForProjectAsync()) return;
-        if (!string.IsNullOrWhiteSpace(multitrackProjectPath))
-        {
-            var prevFull = Path.GetFullPath(multitrackProjectPath);
-            if (!sessionProjectPaths.Contains(prevFull, StringComparer.OrdinalIgnoreCase))
-                sessionProjectPaths.Add(prevFull);
-        }
-
-        projectWorkspace.New();
-        multitrack.Name = projectName;
-        selectedTrack = null;
-        ResetOpenDocumentsForProject();
+        if (!keepOpenDocuments && !await ConfirmProjectDiscardAsync()) return false;
+        if (!await StopForProjectAsync()) return false;
+        var previousPath = multitrackProjectPath;
 
         try
         {
-            await RunProjectIoAsync(async token => { await projectWorkspace.SaveAsync(newPath, ProjectSaveMode.Reference, token); return true; });
+            await RunProjectIoAsync(async token => { await projectWorkspace.CreateAsync(newPath, token); return true; });
+            if (!string.IsNullOrWhiteSpace(previousPath) && !sessionProjectPaths.Contains(previousPath, StringComparer.OrdinalIgnoreCase))
+                sessionProjectPaths.Add(previousPath);
+            selectedTrack = null;
+            if (!keepOpenDocuments) ResetOpenDocumentsForProject();
+            loopPlaybackEnabled = false; LoopButton.IsChecked = false; loopStartFrame = 0; loopFrameCount = 0;
             RecordRecentProject(newPath);
             RefreshMultitrack();
             MultitrackView_Click(this, new RoutedEventArgs());
+            OrganizerTabs.SelectedIndex = 1; // Existing horizontal "Projekte" category.
             RefreshEditingContext();
-            HintText.Content = $"Neues Mehrspurprojekt '{projectName}' erstellt.";
+            HintText.Content = $"Neues Mehrspurprojekt '{multitrack.Name}' erstellt.";
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            HintText.Content = "Projekterstellung abgebrochen; bisheriges Projekt bleibt erhalten.";
+            return false;
         }
         catch (Exception exception)
         {
             MessageBox.Show(this, $"Neues Projekt konnte nicht erstellt werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
         }
     }
 
@@ -1181,9 +1186,9 @@ public partial class MainWindow : Window
         DragDrop.DoDragDrop(VstInstrumentsList, data, DragDropEffects.Copy);
     }
 
-    private void AddTrack_Click(object sender, RoutedEventArgs e)
+    private async void AddTrack_Click(object sender, RoutedEventArgs e)
     {
-        if (!ProjectIoAvailable() || !EnsureImportProject()) return;
+        if (!ProjectIoAvailable() || !await EnsureImportProjectAsync()) return;
         projectWorkspace.ExecuteProject(new("add_track"));
         selectedTrack = multitrack.Tracks.Last();
         RefreshMultitrack();
@@ -2446,7 +2451,7 @@ public partial class MainWindow : Window
 
             var recordingInProject = MultitrackPanel.Visibility == Visibility.Visible;
             var projectFrame = CurrentInsertFrame;
-            if (recordingInProject && !EnsureImportProject()) return;
+            if (recordingInProject && !await EnsureImportProjectAsync()) return;
             StopPlayback();
             if (AudioHardwareSettings.Input.DeviceId is null || AudioHardwareSettings.InputReselectionRequired)
             {

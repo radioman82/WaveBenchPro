@@ -45,10 +45,10 @@ public partial class MainWindow
                 foreach (var file in request.Files) OpenAudio(file);
                 return;
             }
-            var project = multitrack;
             var previousPosition = Sequencer.PositionSeconds;
             var insertAt = frame ?? CurrentInsertFrame;
-            if (!EnsureImportProject()) return;
+            if (!await EnsureImportProjectAsync()) return;
+            var project = multitrack;
             // Decode all files before the single project transaction. A failed file leaves no partial import.
             var loaded = new List<AudioDocument>();
             var adopted = false;
@@ -81,9 +81,8 @@ public partial class MainWindow
         catch (Exception exception) { MessageBox.Show(this, exception.Message, "Datei öffnen / einfügen", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
-    private bool EnsureImportProject() => multitrackProjectPath is not null || multitrack.Tracks.Count > 0 ||
-        MessageBox.Show(this, "Ein neues, noch ungespeichertes Mehrspurprojekt erstellen?", "Mehrspurprojekt erstellen",
-            MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+    private async Task<bool> EnsureImportProjectAsync() => multitrackProjectPath is not null || multitrack.Tracks.Count > 0 ||
+        await CreateNewProjectAsync(keepOpenDocuments: true);
 
     internal void ImportDocuments(IReadOnlyList<AudioDocument> sources, Guid? trackId, long frame)
     {
@@ -118,13 +117,13 @@ public partial class MainWindow
         return picker.ShowDialog() == true ? list.SelectedItem as Vst3InstrumentDescriptor : null;
     }
 
-    private void AddInstrument_Click(object sender, RoutedEventArgs e) => AddInstrument(null);
+    private async void AddInstrument_Click(object sender, RoutedEventArgs e) => await AddInstrumentAsync(null);
 
-    private void AddInstrument(Guid? targetId, Vst3InstrumentDescriptor? descriptor = null)
+    private async Task AddInstrumentAsync(Guid? targetId, Vst3InstrumentDescriptor? descriptor = null)
     {
         if (clipEditSession is not null || !ProjectIoAvailable()) return;
         descriptor ??= ChooseInstrument();
-        if (descriptor is null || !EnsureImportProject()) return;
+        if (descriptor is null || !await EnsureImportProjectAsync()) return;
         // Audio and existing instruments are preserved; only an empty audio track is reused.
         var target = multitrack.Tracks.FirstOrDefault(t => t.Id == targetId && t.Clips.Count == 0 && !t.IsInstrumentTrack);
         var position = Sequencer.PositionSeconds;
@@ -136,9 +135,9 @@ public partial class MainWindow
         HintText.Content = $"Instrument '{descriptor.Name}' hinzugefügt. MIDI-Eingang oben wählen; ● nimmt MIDI auf, VSTi öffnet das Instrument.";
     }
 
-    private void PrepareRecordingTrack(Guid? targetId, long frame)
+    private async Task PrepareRecordingTrackAsync(Guid? targetId, long frame)
     {
-        if (!ProjectIoAvailable() || !EnsureImportProject()) return;
+        if (!ProjectIoAvailable() || !await EnsureImportProjectAsync()) return;
         selectedTrack = multitrack.Tracks.FirstOrDefault(t => t.Id == targetId && !t.IsInstrumentTrack);
         if (selectedTrack is null)
         {

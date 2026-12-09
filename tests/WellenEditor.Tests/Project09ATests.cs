@@ -9,6 +9,65 @@ namespace WellenEditor.Tests;
 
 public sealed class Project09ATests
 {
+    [Fact]
+    public async Task NamedCreationHasPersistentPathAndCanImmediatelyAdoptAlreadyOpenAudio()
+    {
+        using var f = new Files(); using var workspace = new ProjectWorkspace();
+        var target = Path.Combine(f.Root, "Mein neues Projekt.wbproj");
+        await workspace.CreateAsync(target, CancellationToken.None);
+        Assert.Equal(target, workspace.Path); Assert.True(File.Exists(workspace.Path));
+        Assert.Equal("Mein neues Projekt", workspace.Project.Name);
+        Assert.Equal(workspace.Project.Name, Path.GetFileNameWithoutExtension(workspace.Path)); // Project-list label.
+        Assert.False(workspace.IsDirty); Assert.Empty(workspace.Project.Tracks);
+        workspace.ExecuteProject(new("import_audio", Payload: new ProjectWorkspace.ImportAudioPayload(new[] { f.Document }, null, 0)));
+        await workspace.SaveAsync(target, ProjectSaveMode.Reference, CancellationToken.None);
+        var loaded = await ProjectStorage.LoadReferenceAsync(target, CancellationToken.None);
+        try
+        {
+            Assert.Equal(workspace.Project.Id, loaded.Project.Id);
+            Assert.Equal("Mein neues Projekt", loaded.Project.Name);
+            Assert.Single(loaded.Project.Tracks); Assert.Equal(f.Document.FrameCount, loaded.Project.Tracks[0].Clips[0].Source.FrameCount);
+        }
+        finally { Dispose(loaded); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FailedOrCancelledCreationPreservesCurrentProjectAndHistory(bool cancel)
+    {
+        using var f = new Files(); using var workspace = f.Workspace();
+        await workspace.SaveAsync(f.Project, ProjectSaveMode.Reference, CancellationToken.None);
+        workspace.Project.Tracks[0].Name = "Ungespeicherte Änderung"; workspace.MarkDirty();
+        var original = workspace.Project; var canUndo = workspace.CanUndo;
+        var originalFile = File.ReadAllBytes(f.Project);
+        var target = Path.Combine(f.Root, "Neues Projekt.wbproj");
+        using var cancellation = new CancellationTokenSource();
+        var hooks = new ProjectStorage.IoHooks(() => { if (cancel) cancellation.Cancel(); else throw new IOException("disk full"); });
+        if (cancel) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => workspace.CreateAsync(target, cancellation.Token, hooks));
+        else await Assert.ThrowsAsync<IOException>(() => workspace.CreateAsync(target, cancellation.Token, hooks));
+        Assert.Same(original, workspace.Project); Assert.Equal(f.Project, workspace.Path);
+        Assert.Equal(canUndo, workspace.CanUndo); Assert.True(workspace.IsDirty); Assert.False(workspace.IsBusy);
+        Assert.Equal(originalFile, File.ReadAllBytes(f.Project)); Assert.False(File.Exists(target));
+        Assert.Empty(Directory.EnumerateFiles(f.Root, "*.tmp", SearchOption.AllDirectories));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NewProjectNeverOverwritesAnExistingOrConcurrentlyCreatedFile(bool concurrent)
+    {
+        using var f = new Files(); using var workspace = new ProjectWorkspace();
+        var original = workspace.Project;
+        var target = Path.Combine(f.Root, "Bereits vorhanden.wbproj");
+        const string existing = "Diese Datei gehört einem anderen Projekt";
+        if (!concurrent) File.WriteAllText(target, existing);
+        var hooks = concurrent ? new ProjectStorage.IoHooks(() => File.WriteAllText(target, existing)) : null;
+        await Assert.ThrowsAsync<IOException>(() => workspace.CreateAsync(target, CancellationToken.None, hooks));
+        Assert.Equal(existing, File.ReadAllText(target)); Assert.Same(original, workspace.Project);
+        Assert.Null(workspace.Path); Assert.False(workspace.IsBusy); Assert.False(workspace.IsDirty);
+    }
+
     private sealed class Files : IDisposable
     {
         internal readonly string Root = Path.Combine(Path.GetTempPath(), "WB09A-" + Guid.NewGuid().ToString("N"));

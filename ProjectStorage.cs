@@ -58,7 +58,7 @@ internal static class ProjectStorage
     internal static Task SaveReferenceAsync(string path, MultitrackProject project, CancellationToken cancellationToken) =>
         SaveAsync(path, project, ProjectSaveMode.Reference, cancellationToken);
 
-    internal static async Task SaveAsync(string path, MultitrackProject project, ProjectSaveMode mode, CancellationToken cancellationToken, IoHooks? hooks = null)
+    internal static async Task SaveAsync(string path, MultitrackProject project, ProjectSaveMode mode, CancellationToken cancellationToken, IoHooks? hooks = null, bool overwrite = true)
     {
         ArgumentNullException.ThrowIfNull(project);
         var fullPath = EnsureProjectExtension(Path.GetFullPath(path));
@@ -143,7 +143,7 @@ internal static class ProjectStorage
             hooks?.BeforeManifestCommit?.Invoke();
             cancellationToken.ThrowIfCancellationRequested();
             EnsureNoReparse(fullPath);
-            File.Move(temporary, fullPath, true); temporary = null; committed = true;
+            File.Move(temporary, fullPath, overwrite); temporary = null; committed = true;
         }
         finally
         {

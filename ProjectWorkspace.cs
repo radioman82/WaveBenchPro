@@ -263,6 +263,22 @@ internal sealed class ProjectWorkspace : IDisposable
         Project = new(); savedSources.Clear(); Path = null; Mode = ProjectSaveMode.Reference; IsDirty = false; revision++;
         ResetHistory();
     }
+    internal async Task CreateAsync(string path, CancellationToken token, ProjectStorage.IoHooks? hooks = null)
+    {
+        Begin();
+        try
+        {
+            var fullPath = System.IO.Path.GetFullPath(path);
+            if (!fullPath.EndsWith(".wbproj", StringComparison.OrdinalIgnoreCase)) fullPath += ".wbproj";
+            if (File.Exists(fullPath)) throw new IOException("Eine Projektdatei mit diesem Namen existiert bereits.");
+            var candidate = new MultitrackProject { Name = System.IO.Path.GetFileNameWithoutExtension(fullPath) };
+            await ProjectStorage.SaveAsync(fullPath, candidate, ProjectSaveMode.Reference, token, hooks, overwrite: false);
+            // Adopt only after the new manifest was written successfully. Cancel/failure leaves the old workspace intact.
+            Project = candidate; Path = fullPath; Mode = ProjectSaveMode.Reference;
+            savedSources = Versions(candidate); IsDirty = false; revision++; ResetHistory();
+        }
+        finally { IsBusy = false; }
+    }
     internal void SetProject(MultitrackProject project, string? path = null)
     {
         if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");

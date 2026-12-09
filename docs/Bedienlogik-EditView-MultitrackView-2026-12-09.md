@@ -79,3 +79,26 @@ Noch durch den Betreiber praktisch abzunehmen:
 Es wurde keine Maus-, Tastatur-, Fokus- oder Desktopübernahme vorgenommen. Ein lokaler
 Test-Build im vorgeschriebenen Desktop-Ordner ist keine Betreiberabnahme. `main`, Tags,
 GitHub-Releases und `BUILD.json`-Freigabe sind nicht Teil dieses Entwicklungsauftrags.
+
+## Nachtrag: Namenseingabe und sichtbarer Projekteintrag
+
+Beim ersten VSTi-/Audio-Hinzufügen ohne aktives Projekt ersetzt der vorhandene
+„Neues Projekt erstellen“-Dialog die bisherige bloße OK-/Abbrechen-Frage.
+Der Projektname ist direkt editierbar, mit vorausgewähltem Vorschlag.
+Nach „Erstellen“ wird eine echte `.wbproj` im Projektordner angelegt und über die
+bestehende Projektverwaltung registriert. Die horizontale Kategorie „Projekte“
+wird angezeigt, der neue Eintrag ist ausgewählt. Anschließend wird das gewählte
+VSTi in Multitrack hinzugefügt. Ein EditView-Wechsel ist dafür nicht nötig.
+
+„Neu“ und die implizite Projekterstellung benutzen denselben Ablauf. Bei Abbruch
+entstehen weder ein neues Projekt noch eine Instrumentenspur. Bereits geöffnete
+Audiodateien bleiben bei der impliziten Erstellung verfügbar, insbesondere für
+das anschließende Einfügen aus der Dateiliste. Bestehende Namen erhalten wie bisher
+einen freien Dateinamen mit Suffix; vorhandene Dateien werden nicht überschrieben.
+Ein Schreibfehler/Abbruch vor dem Speichern des neuen Projekts erhält das bisherige
+Projekt samt Pfad und Undo-History.
+
+Prüfung: 503 Editor-Tests und 19 MCP-Tests bestanden. Neue Regressionen prüfen den
+benannten, sofort vorhandenen Projektpfad, anschließenden Audioimport und Wiederöffnen,
+Abbruch/Schreibfehler und gleichzeitig angelegte Dateien. GUI-Bedienung wurde nicht
+übernommen; Dialog und Registrierung wurden über die Produktionspfade geprüft.
