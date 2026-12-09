@@ -251,12 +251,59 @@ public sealed class LiveInstrumentRecordingTests
     public void LiveMixerAndMeterBypassReadAheadAndHonorCursorBeyondBackingEnd()
     {
         using var preview = new InteractiveVstPreview(new Instrument(), Dispatcher.CurrentDispatcher);
-        var mixer = new MultitrackWaveProvider(new MultitrackProject(), liveOverlay: preview);
+        var mixer = new MultitrackWaveProvider(new MultitrackProject(), liveOverlay: preview, extendForRecording: true);
         mixer.ConfigurePlayback(100001, 1, loop: false);
         using var meter = new MeteringWaveProvider(mixer);
         Assert.False(HardwareReadAhead.NeedsWorker(mixer)); Assert.False(HardwareReadAhead.NeedsWorker(meter));
         mixer.Read(new byte[128 * 8]);
         Assert.Equal(100129, mixer.AudibleFrame(0));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ArmedInstrumentOnlyContinuesPastLastClipWhenLoopIsEnabled(bool loop)
+    {
+        using var audio = AudioDocument.FromSamples(new float[1000 * 2], 2, 44100);
+        using var preview = new InteractiveVstPreview(new Instrument(), Dispatcher.CurrentDispatcher);
+        var project = new MultitrackProject(); project.Add(audio);
+        var mixer = new MultitrackWaveProvider(project, liveOverlay: preview);
+        mixer.ConfigurePlayback(0, 1000, loop);
+        var buffer = new byte[1500 * 8];
+        Assert.Equal((loop ? 1500 : 1000) * 8, mixer.Read(buffer));
+        Assert.Equal(loop ? 500 : 1000, mixer.AudibleFrame(0));
+        Assert.Equal(loop ? buffer.Length : 0, mixer.Read(buffer));
+        if (!loop) Assert.Equal(0, mixer.Read(buffer)); // EOF remains stopped; no implicit restart.
+    }
+
+    [Fact]
+    public void RecordingContinuesBeyondExistingClipsButEmptyPlaybackDoesNotRunForever()
+    {
+        using var audio = AudioDocument.FromSamples(new float[1000 * 2], 2, 44100);
+        using var preview = new InteractiveVstPreview(new Instrument(), Dispatcher.CurrentDispatcher);
+        var project = new MultitrackProject(); project.Add(audio);
+        var recording = new MultitrackWaveProvider(project, liveOverlay: preview, extendForRecording: true);
+        var buffer = new byte[1500 * 8];
+        Assert.Equal(buffer.Length, recording.Read(buffer)); Assert.Equal(1500, recording.AudibleFrame(0));
+        var empty = new MultitrackWaveProvider(new MultitrackProject(), liveOverlay: preview);
+        Assert.Equal(0, empty.Read(buffer)); Assert.Equal(0, empty.AudibleFrame(0));
+    }
+
+    [Fact]
+    public void NormalPlaybackAlsoReachesEofThroughLowLatencyOutputResampler()
+    {
+        using var audio = AudioDocument.FromSamples(new float[1000 * 2], 2, 44100);
+        using var preview = new InteractiveVstPreview(new Instrument(), Dispatcher.CurrentDispatcher);
+        var project = new MultitrackProject(); project.Add(audio);
+        var mixer = new MultitrackWaveProvider(project, liveOverlay: preview);
+        using var meter = new MeteringWaveProvider(mixer);
+        var output = LiveOutputFormat.Adapt(meter, WaveFormat.CreateIeeeFloatWaveFormat(48000, 2),
+            new AudioDeviceConfiguration { BufferMilliseconds = 10, PreferEventSync = true });
+        var buffer = new byte[480 * 8];
+        var bytes = 0;
+        for (var index = 0; index < 10; index++) bytes += output.Read(buffer);
+        Assert.InRange(bytes, 1000 * 8, 1600 * 8);
+        Assert.Equal(0, output.Read(buffer)); Assert.Equal(1000, mixer.AudibleFrame(0));
     }
 
     [Fact]

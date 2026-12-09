@@ -29,6 +29,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwar
     private readonly bool failOnVstPreparationError;
     private TrackEffectProcessor masterEffects;
     private ISampleProvider? liveOverlay;
+    private readonly bool extendForRecording;
     private readonly float[] liveOverlayBuffer = new float[4096 * 2];
 
     public void SetLiveOverlay(ISampleProvider? overlay) => Volatile.Write(ref liveOverlay, overlay);
@@ -124,7 +125,7 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwar
         var frame = Volatile.Read(ref position) - latencyFrames;
         if (Volatile.Read(ref totalFramesRead) <= latencyFrames) return window.Start;
         if (!window.Loop)
-            return Volatile.Read(ref liveOverlay) is not null
+            return extendForRecording && Volatile.Read(ref liveOverlay) is not null
                 ? Math.Max(window.Start, frame)
                 : Math.Clamp(frame, window.Start, window.End);
         var length = window.End - window.Start;
@@ -134,13 +135,14 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwar
     public long FrameCount { get; }
     public WaveFormat WaveFormat { get; }
 
-    public MultitrackWaveProvider(MultitrackProject project, TrackEffectChainRenderer.VstRenderer? vstRenderer = null, bool failOnVstPreparationError = false, ISampleProvider? liveOverlay = null)
+    public MultitrackWaveProvider(MultitrackProject project, TrackEffectChainRenderer.VstRenderer? vstRenderer = null, bool failOnVstPreparationError = false, ISampleProvider? liveOverlay = null, bool extendForRecording = false)
     {
         EnsureSupportedMasterEffects(project.EffectiveMasterEffects);
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(project.SampleRate, 2);
         this.vstRenderer = vstRenderer;
         this.failOnVstPreparationError = failOnVstPreparationError;
         this.liveOverlay = liveOverlay;
+        this.extendForRecording = extendForRecording;
         tracks = project.Tracks.ToArray();
         var estimatedProjectBytes = 0L;
         var seenSources = new HashSet<(AudioDocument Source, long ScaleKey, long Offset, long Length)>();
@@ -375,19 +377,19 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwar
         var requested = buffer.Length / 8;
         while (written < requested)
         {
-            var hasOverlay = Volatile.Read(ref liveOverlay) is not null;
+            var canExtend = extendForRecording && Volatile.Read(ref liveOverlay) is not null;
             if (position >= window.End)
             {
                 if (window.Loop && window.End > window.Start)
                 {
                     position = window.Start;
                 }
-                else if (!hasOverlay)
+                else if (!canExtend)
                 {
                     break;
                 }
             }
-            var maxStep = hasOverlay && position >= window.End
+            var maxStep = canExtend && position >= window.End
                 ? requested - written
                 : Math.Min(requested - written, window.End - position);
             var frames = (int)Math.Max(1, Math.Min(4096, maxStep));

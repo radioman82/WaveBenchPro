@@ -1357,14 +1357,17 @@ public partial class MainWindow : Window
             var version = ++playbackPreparationVersion;
             HintText.Content = "Mehrspur-Wiedergabe wird vorbereitet…";
             var activeOverlay = liveTrackPreview;
-            var provider = await Task.Run(() => new MultitrackWaveProvider(multitrack, liveOverlay: activeOverlay));
+            var extendForRecording = isMidiTrackRecording;
+            var provider = await Task.Run(() => new MultitrackWaveProvider(multitrack, liveOverlay: activeOverlay, extendForRecording: extendForRecording));
             if (version != playbackPreparationVersion) return;
+            if (provider.FrameCount == 0 && !extendForRecording)
+            { Sequencer.PositionSeconds = 0; multitrack.CursorPosition = 0; HintText.Content = "Keine Audioclips zum Abspielen vorhanden."; return; }
             StopPreview();
             var range = Sequencer.GetPlaybackRange();
             var cursorFrame = (long)Math.Max(0, Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate));
-            var start = isMidiTrackRecording ? midiRecordStartFrame : activeOverlay is not null ? cursorFrame
+            var start = isMidiTrackRecording ? midiRecordStartFrame
                 : provider.FrameCount == 0 ? 0 : (range?.Start ?? (cursorFrame < provider.FrameCount ? cursorFrame : 0));
-            if (range.HasValue && start >= provider.FrameCount && activeOverlay is null) throw new InvalidOperationException("Die Auswahl liegt hinter dem letzten Sample. Bitte einen Bereich mit Audio markieren.");
+            if (range.HasValue && start >= provider.FrameCount && !isMidiTrackRecording) throw new InvalidOperationException("Die Auswahl liegt hinter dem letzten Sample. Bitte einen Bereich mit Audio markieren.");
             var count = Math.Max(0, Math.Min(range?.Count ?? (provider.FrameCount - start), provider.FrameCount - start));
             if (isMidiTrackRecording)
                 provider.ConfigurePlayback(start, Math.Max(1, provider.FrameCount - start), loop: false);
@@ -2253,6 +2256,8 @@ public partial class MainWindow : Window
                 }
                 var finishingMidiRec = isMidiTrackRecording;
                 StopPlayback();
+                if (MultitrackPanel.Visibility == Visibility.Visible && !finishingMidiRec)
+                    multitrack.CursorPosition = 0;
                 if (finishingMidiRec)
                     _ = FinishMidiTrackRecordingAsync();
                 else if (MultitrackPanel.Visibility == Visibility.Visible && liveTrackPreview is not null && previewPlayer is null)

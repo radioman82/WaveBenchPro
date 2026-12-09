@@ -108,3 +108,12 @@ wurde aus der tatsächlichen WPF-Spuransicht während dieses Tests gerendert.
 Messprotokoll und TRX liegen zusätzlich unter `.tooling/live-vsti-20261209` bzw.
 den `TestResults`-Verzeichnissen. Keine `main`-, Tag-, GitHub-Release- oder
 `BUILD.json`-Freigabe.
+
+## Nachtrag: Wiedergabeende
+
+Normale Mehrspurwiedergabe endet am letzten Clip bzw. am gewählten Wiedergabebereich,
+auch wenn ein MIDI-Instrument spielbereit ist. Der Cursor kehrt auf 0 zurück und
+bleibt stehen. Nur ein eingeschalteter Loop wiederholt den Bereich. Eine laufende
+Liveaufnahme darf weiterhin über das bisherige Clipende hinausgehen. Leere Projekte
+starten keinen endlosen Transport. Regression: 497 Editor-Tests bestanden; reale
+GUI-Bedienung wurde für diese kleine Korrektur nicht übernommen.

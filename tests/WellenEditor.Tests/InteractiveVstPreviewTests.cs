@@ -121,14 +121,14 @@ public class InteractiveVstPreviewTests
     });
 
     [Fact]
-    public void MultitrackWaveProvider_WithLiveOverlay_StreamsEvenWhenProjectIsEmpty() => OnSta(() =>
+    public void MultitrackWaveProvider_DuringRecording_StreamsEvenWhenProjectIsEmpty() => OnSta(() =>
     {
         var project = new MultitrackProject();
         var instrument = new Instrument();
         using var preview = new InteractiveVstPreview(instrument, Dispatcher.CurrentDispatcher);
         preview.SendMidi(MidiEvent.FromRawMessage(0x00643c90));
 
-        var provider = new MultitrackWaveProvider(project, liveOverlay: preview);
+        var provider = new MultitrackWaveProvider(project, liveOverlay: preview, extendForRecording: true);
         var buf = new byte[1024 * 8];
         var read = provider.Read(buf, 0, buf.Length);
         Assert.Equal(buf.Length, read);
