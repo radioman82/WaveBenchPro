@@ -10,15 +10,15 @@ Recovery offers the newest valid unresolved generation for each project. Restore
 
 Saving, opening and recovery report errors without replacing the current project on failure. Cancelling a save preserves the last committed manifest. Save before discarding changes; failed saves or additional edits keep the close/discard operation pending. Project operations require recording and pending audio finalization to finish first.
 
-View selection, cursor, viewport, zoom and loop settings are stored with the project. The current source version writes format v4, including clip names/colors and confirmed tempo settings. Existing v2/v3 projects remain readable. Older applications cannot read v4; save test projects under a new name. Unused asset files may be retained to protect open documents and undo history.
+View selection, cursor, viewport, zoom and loop settings are stored with the project. Version 0.6.2 writes project format v5, including non-destructive clip source windows, names/colors and confirmed tempo settings. Existing v2/v3/v4 projects remain readable. Older applications cannot read v5; keep a copy before opening projects with an older release. Unused asset files may be retained to protect open documents and undo history.
 
-The beta.3 package supports WAV import and export. Compressed audio formats and ASIO are disabled in this beta profile pending codec licensing review and hardware acceptance. Descriptions of these features elsewhere apply to the ordinary development build.
+The public WAV-profile package supports WAV import and export. Compressed audio formats and ASIO are disabled in this distribution profile. Descriptions of these features elsewhere apply to the ordinary development build.
 
 The interface currently uses German labels, included below.
 
 ## Import and editing
 
-The unreleased clip changes and their limits are described in [Clip workflow](ClipWorkflow.md).
+The clip workflow and its development history are described in [Clip workflow](ClipWorkflow.md).
 
 Use **Datei → Öffnen** or **Öffnen** in the organizer. WAVs use block access with background peaks; compressed imports decode into memory and can need substantial RAM.
 
@@ -31,7 +31,9 @@ Bottom **+**, **−**, **R** groups zoom/reset each axis independently.
 The top play/stop buttons control the active view. Selection playback repeats the marked region. Without a selection, the loop button enables repetition of the playback region.
 
 The transport order is beginning, play, stop, end, record, loop. Stop retains
-the audible position; beginning/end explicitly reposition the cursor. An existing
+the audible position during ordinary manual playback stop. At the end of a multitrack
+project and after stopping a VSTi recording, the cursor rewinds to 0 without restarting.
+Only Loop repeats playback. Beginning/end explicitly reposition the cursor. An existing
 EditView selection is preserved. Without a selection, Play resumes from the stopped cursor.
 
 The stereo meter shows peak/RMS, holds peaks and flags clipping. The peak clipper does not provide lookahead limiting or guarantee a streaming-service loudness target.

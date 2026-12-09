@@ -143,6 +143,8 @@ namespace WaveBench.Mcp.Tests
             Assert.Equal("2024-11-05", root.GetProperty("result").GetProperty("protocolVersion").GetString());
             Assert.True(root.GetProperty("result").GetProperty("capabilities").TryGetProperty("tools", out _));
             Assert.Equal("WaveBench.Mcp", root.GetProperty("result").GetProperty("serverInfo").GetProperty("name").GetString());
+            Assert.Equal(typeof(McpServer).Assembly.GetName().Version!.ToString(3),
+                root.GetProperty("result").GetProperty("serverInfo").GetProperty("version").GetString());
         }
 
         [Fact]

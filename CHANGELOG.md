@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.2 — 2026-12-09 — Live-MIDI, VSTi und direkter Mehrspur-Workflow
+
+- VSTi direkt in Multitrack hinzufügen und per MIDI aufnehmen; die Wellenform wächst während der Aufnahme aus den tatsächlich gespielten Audiodaten. Nach Stopp kein ersetzendes Offline-Rendern.
+- Live-Signal ohne wiederholte MIDI-Eingangsresets und ohne harte ±0,95-Begrenzung; 128-Frame-MIDI-Verarbeitung, geglättete Pegeländerungen und nativer WASAPI-Shared-Low-Latency-Pfad, wenn vom Gerät unterstützt.
+- Audio, MIDI-Noten und Instrumentenzustand bleiben zusammen gespeichert und rückgängig machbar. Ein langsamer Datenträger blockiert den Live-Ton nicht; Teilaufnahmen werden zur Rettung behalten.
+- Direkter WAV-Mehrfachimport in Multitrack; gemeinsame Öffnen-/Strg+O-/Drag-and-drop-Pfade und zielbezogene Kontextaktionen.
+- Erste Mehrspuraktion bietet die Namenseingabe an und legt einen sichtbaren, ausgewählten Eintrag unter „Projekte“ an. Vorhandene Projektnamen werden nicht überschrieben; Abbruch erhält das bisherige Projekt.
+- Normale Mehrspurwiedergabe endet am letzten Clip und kehrt auf 0 zurück. Nur Loop wiederholt; eine Liveaufnahme darf über das bisherige Ende hinauslaufen. Nach Aufnahmestopp steht auch der nächste Audioimport wieder bei 0.
+- Geschützte Clipbearbeitung mit Übernehmen/Verwerfen und Rückkehr zu Projekt, Spur und Ausschnitt.
+- Versionsidentität vereinheitlicht: EXE, MCP-Handschlag, Tag und BUILD.json weisen denselben Release und Quellcommit aus. Zusätzliches eigenständiges `WaveBench.Mcp.exe` im ZIP.
+- Öffentliches Paket weiterhin WAV-only, ohne native komprimierte Audio-Codecs, ASIO, fremde Plugins oder private Aufnahmen. Tatsächliche Latenz und Klangverhalten hängen von Instrument, Preset und Gerät ab.
+
+
 ## 0.6.1 — 2026-12-08 — Hellblaues Studio-Design, Projektliste & Live-MIDI-Spuraufnahme
 
 - **Oberfläche & Projektverwaltung (`MainWindow`, `App.xaml`, `WaveformView`, `SequencerView`):**

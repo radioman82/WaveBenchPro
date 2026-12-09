@@ -60,7 +60,7 @@ public partial class App : Application
             {
                 try
                 {
-                    Console.Error.WriteLine("WaveBench Pro v0.4.0 (MCP Server Mode)");
+                    Console.Error.WriteLine($"WaveBench Pro {BuildIdentity.InformationalVersion} (MCP Server Mode)");
                     Console.Error.WriteLine("Protokoll: JSON-RPC 2.0 ueber stdio");
                     await server.RunAsync();
                 }

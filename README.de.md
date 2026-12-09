@@ -16,9 +16,9 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="docs/McpTools.md">MCP-Tools</a> · <a href="docs/Architecture.md">Architektur</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
-## Aktueller Entwicklungsstand
+## Aktueller Release: 0.6.2 — Live-MIDI und VSTi
 
-> **In Arbeit:** An WaveBench Pro wird laufend weitergearbeitet. Die Oberfläche wird aktuell auf das neue hellblaue Studio-Design umgestellt, und auch an der Live-VSTi-Aufnahme (Klangstabilität & Live-Wellenform) wird noch gearbeitet. Interne Quellstand-Details bleiben im Repository dokumentiert und ersetzen nicht das bestehende öffentliche Release-ZIP.
+VST-Instrument direkt in Multitrack hinzufügen, MIDI-Keyboard auswählen und aufnehmen: Die Wellenform wächst während des Spielens in der Spur. Nach Stopp bleiben das tatsächlich gespielte Audio, MIDI-Noten und der Instrumenten-Klangzustand im Projekt erhalten. Neu sind außerdem direkter WAV-Import, benannte Projekterstellung mit Eintrag links und die Rückkehr des Cursors an den Anfang nach einer VSTi-Aufnahme. [Release herunterladen](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.6.2) · [Details zur Liveaufnahme](docs/Live-VSTi-Aufnahme-2026-12-09.md).
 
 ## Vision: Eine lernende Audioumgebung mit lokaler KI
 
@@ -87,7 +87,7 @@ Lade das **Windows-x64-ZIP** aus dem [aktuellen Release](https://github.com/radi
 <tr>
 <td width="50%" valign="top">
 <img src="docs/images/editview.png" alt="Instrumentenspur mit MIDI-Aufnahme" width="100%" />
-<p><strong>Live-MIDI &amp; Instrumentenspuren.</strong> MIDI-Keyboard direkt in der Transportleiste auswählen (z. B. <code>Arturia MiniLab mkII</code>) und Instrumentenspuren einspielen. <em>An der Live-Klangstabilität &amp; Live-Wellenform wird noch gearbeitet.</em></p>
+<p><strong>Live-MIDI &amp; Instrumentenspuren.</strong> MIDI-Keyboard in der Transportleiste auswählen und VSTi mit laufender Wellenform direkt in eine Mehrspuraufnahme einspielen. Audio, Noten und Preset bleiben im Projekt erhalten.</p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/vsti.png" alt="VST3-Instrumente Organizer" width="100%" />

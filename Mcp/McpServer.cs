@@ -109,7 +109,7 @@ namespace WaveBench.Mcp
                 {
                     protocolVersion = "2024-11-05",
                     capabilities = new { tools = new { } },
-                    serverInfo = new { name = "WaveBench.Mcp", version = "0.4.2" },
+                    serverInfo = new { name = "WaveBench.Mcp", version = BuildIdentity.Version },
                     instructions = "WICHTIG FUER MUSIKPRODUKTION: 1) Lade vor dem Komponieren immer zuerst get_music_skill(skill='list') sowie den passenden Genre-Skill (z.B. 'italo-disco') und 'arrangement-mixing'. 2) Pruefe VST3-Instrumente mit list_instruments / get_instrument_details / audition_instrument_presets und VST3-Effekte mit list_vst_effects / audition_effect, bevor du render_instrument_clip oder set_track_effects aufrufst."
                 }
             };

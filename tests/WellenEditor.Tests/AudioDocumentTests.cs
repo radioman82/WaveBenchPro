@@ -594,6 +594,7 @@ public sealed class AudioDocumentTests
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+#if !BETA_PROFILE
     [Theory]
     [InlineData(".flac")]
     [InlineData(".ogg")]
@@ -621,6 +622,8 @@ public sealed class AudioDocumentTests
         }
         finally { if (File.Exists(path)) File.Delete(path); }
     }
+
+#endif
 
     [Fact]
     public void BasicAudioOperationsWorkOnSelectionAndWholeFileWithUndo()

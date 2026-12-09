@@ -16,9 +16,9 @@
 
 <p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User Guide</a> · <a href="docs/MCP-Anbindung.md">Connect an AI (German)</a> · <a href="docs/McpTools.md">MCP Tools</a> · <a href="docs/Architecture.md">Architecture</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases">Downloads</a></p>
 
-## Current Development Status
+## Latest release: 0.6.2 — Live MIDI and VSTi
 
-> **Work in progress:** WaveBench Pro is actively being developed. The interface is currently transitioning to the new light-blue studio design, and live VSTi MIDI recording is still being refined. Source-branch details are tracked internally and do not replace the existing public release ZIP.
+Add a VST instrument directly in Multitrack, select a MIDI keyboard and record while the waveform grows in the track. The project keeps the actual live audio, MIDI notes and instrument state after Stop. This release also adds direct WAV insertion, named project creation with a visible organizer entry, and cursor rewind after VSTi recording. [Download the release](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.6.2) · [Live-recording details](docs/Live-VSTi-Aufnahme-2026-12-09.md).
 
 ## Vision: A learning, locally AI-powered audio studio
 
@@ -83,7 +83,7 @@ Download the **Windows x64 ZIP** from the [latest release](https://github.com/ra
 <tr>
 <td width="50%" valign="top">
 <img src="docs/images/editview.png" alt="Instrument track with MIDI recording" width="100%" />
-<p><strong>Live MIDI &amp; Instrument Tracks.</strong> Select your MIDI keyboard in the transport bar (<code>Arturia MiniLab mkII</code>) to play and record VSTi tracks. <em>Live audio stability &amp; live waveform drawing are actively being refined.</em></p>
+<p><strong>Live MIDI &amp; Instrument Tracks.</strong> Select a MIDI keyboard in the transport bar and record VSTi directly into a multitrack project with a growing waveform. The project retains the audio, notes and preset.</p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/vsti.png" alt="VST3 Instruments Organizer" width="100%" />
