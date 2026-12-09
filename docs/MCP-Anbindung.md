@@ -21,7 +21,7 @@ Für andere passende Clients findest du unter **Erweiterte Einstellungen / Befeh
 | Argument | `--mcp` |
 | Verbindung | Lokaler Prozess / `stdio` |
 
-Das KI-Programm startet einen eigenen WaveBench-Prozess. Du musst keinen Port freischalten; die Verbindung übernimmt auch kein bereits geöffnetes Studiofenster. Standardmäßig läuft sie im Hintergrund. Lass die KI ein bestehendes `.wbproj` über seinen vollständigen Pfad öffnen, bevor sie daran arbeitet.
+Das KI-Programm startet einen eigenen WaveBench-Prozess. Du musst keinen Port freischalten; die Verbindung übernimmt auch kein bereits geöffnetes Studiofenster. Standardmäßig läuft sie im Hintergrund. Lass die KI ein bestehendes `.wbproj` über seinen vollständigen Pfad öffnen, bevor sie daran arbeitet oder erstell ein neues Projekt und speichere es leer ab.
 
 **Du möchtest beim Arbeiten zusehen?** Ergänze `--show-ui` als zweites Argument. Dann öffnet diese Verbindung ein eigenes WaveBench-Fenster und kann dessen Wiedergabe steuern. Speichere Änderungen in einer anderen Instanz vorher und bearbeite dieselbe Projektdatei nicht gleichzeitig in beiden Fenstern.
 
@@ -56,9 +56,9 @@ Oder starte mit einer eigenen Aufnahme:
 
 > „Öffne dieses Projekt, zeig mir die enthaltenen Spuren und prüfe den Mix auf Übersteuerung. Frag mich, bevor du etwas änderst.“
 
-Gib vollständige Pfade für Projekt und Sample-Ordner an. Der öffentliche Download unterstützt WAV. VST3-Instrumente und Effekte installierst du selbst; sie müssen im WaveBench-Plugin-Katalog gefunden worden sein. Dein KI-Programm bestimmt, wann Werkzeuge ausgeführt werden und welche Freigaben es verlangt.
+Gib vollständige Pfade für Projekt und Sample-Ordner an. Der öffentliche Download unterstützt WAV. wenn du andere Formate einbinden willst musst Du die Hinweise zur Einbindung lesen(mp3, ogg, flac). VST3-Instrumente und Effekte installierst du selbst; sie müssen im WaveBench-Plugin-Katalog gefunden worden sein. Dein KI-Programm bestimmt, wann Werkzeuge ausgeführt werden und welche Freigaben es verlangt.
 
-## Dein Studio, dein Geschmack
+## Du bestimmst letztendlich die Umsetzung der KI Arbeit
 
 Dein Assistent kann die Genre- und Produktionsvorlagen aus `skills/music` lesen. Eine eigene Datei `mein-stil.md` könnte so anfangen:
 
