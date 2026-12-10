@@ -50,7 +50,9 @@ for name in ['WaveBenchPro.exe', 'WaveBench.Mcp.exe']:
         found = client.tool('search_library', category='kick', style='test')['samples']
         assert len(found) == 2
         # This is explicitly synthetic test feedback, not a real operator judgment about a plugin sound.
-        client.tool('update_library_metadata', id=sid, rating=1, comment='automated synthetic persistence test fixture', operator_confirmed=True, style='test')
+        feedback = client.tool('update_library_metadata', id=sid, rating=1, comment='automated synthetic persistence test fixture', operator_confirmed=True, style='test')
+        assert feedback['targets'][1]['status'] == 'provided_for_sync_unconfirmed'
+        assert pathlib.Path(feedback['targets'][1]['path']).exists()
         client.tool('create_project', name='Library package smoke', sample_rate=48000, bpm=120)
         client.tool('add_track', name='Synthetic sample')
         client.tool('load_library_sample', id=sid, insert_into_project=True, track_index=0, start_bar=1)
@@ -76,7 +78,7 @@ for name in ['WaveBenchPro.exe', 'WaveBench.Mcp.exe']:
             assert len(reference_result['tracks']) == 2
             assert hashlib.sha256(a.reference_wav.read_bytes()).hexdigest() == original_hash
         results.append(dict(exe=name, sha256=hashlib.sha256((a.package/name).read_bytes()).hexdigest(), tools=len(tools),
-                            init=init, status=status, stored=stored, reopened=summary, project=str(project), mix=str(mix),
+                            init=init, status=status, stored=stored, feedback=feedback, reopened=summary, project=str(project), mix=str(mix),
                             reference_reopened=reference_result))
     finally:
         client.close()

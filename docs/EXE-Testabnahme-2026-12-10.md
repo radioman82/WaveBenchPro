@@ -32,10 +32,16 @@ Nachtrag Paketprüfung: tatsächlich abgelegte `WaveBenchPro.exe --mcp --headles
 beide Ziele mit Hashabgleich, Kit-Abfrage, Sample-Clipübernahme, portables Speichern/
 Wiederöffnen, WAV-Mixdown und Metadaten-/Feedback-Neustart in neuen Prozessen.
 Isolierte Einstellungen und synthetisches Audio; keine produktive Konfiguration geändert.
-Buildquelle `d397751eeec9e7f89c4e91522bf0b2cc219f38be`;
-Editor `2436c973f0072817c1d494c6a7c3cfbf6a8216f3fddae1e75f69dccad34a3612`,
-MCP `f67d1a224325bd4489be6b2e1eb56c8c3a25ae9362c7574d82e29d0a42222285`.
+Buildquelle `5a59658326da17e0583ef805cfb70778d92132a3`;
+Editor `3355ef44b99201697cdcd235aa9519ef11af8030a3eb967e91eead43ff840ad7`,
+MCP `327f7cc763c1906fd695e1c300c31b495a63d930d832ce6be5b168e21ea6aed3`.
 Die folgende Praxismatrix bleibt dadurch nicht automatisch abgenommen.
+
+Neuester Test-Build: `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\Samplebibliothek-Test-20261210`.
+Die ältere EXE im Stammordner blieb wegen einer aktiven bestehenden MCP-Verbindung
+unangetastet. Je neuester Paket-EXE außerdem `DHDL Demo.wav` auf zwei Spuren portabel
+gespeichert/wieder geöffnet; Originalhash unverändert. Feedbackbereitstellung im
+konfigurierten Syncziel tatsächlich nachgewiesen; Provider-Synchronisierung unbekannt.
 
 ## Priorisierte praktische EXE-Abnahme
 

@@ -61,32 +61,42 @@ weitere Grenzen stehen in SampleLibrary.md.
 
 ## Test-EXE und Zusatzprüfung der offenen Tests
 
-Die tatsächlichen Dateien liegen direkt im vorgeschriebenen Ordner
-`C:\Users\fred\Desktop\WaveBench Pro v0.4 Test`.
-Produktquellcommit `d397751eeec9e7f89c4e91522bf0b2cc219f38be`,
-Tree `c05c8eee0e76462c7d72f1872aad182cc7a8d983`.
-Beide EXEs: Version `0.6.2.0`, Produktversion `0.6.2+d397751...`, selbstenthaltenes
+Die neuesten tatsächlichen Dateien liegen unter
+`C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\Samplebibliothek-Test-20261210`.
+Die EXE direkt im Stammordner wird von einer bestehenden MCP-Verbindung verwendet
+und konnte nicht ausgetauscht werden. Diese Verbindung blieb unberührt; für die
+neuen Tests wurde ausdrücklich die EXE im genannten Unterordner verwendet.
+Produktquellcommit `5a59658326da17e0583ef805cfb70778d92132a3`,
+Tree `26c3a508dcc6a20d9af246e3442c0be2db63cbeb`.
+Beide EXEs: Version `0.6.2.0`, Produktversion `0.6.2+5a59658...`, selbstenthaltenes
 win-x64-WAV-Profil, keine ASIO-/komprimierten Codecs. Kein öffentliches Release.
 
 | Datei | SHA-256 |
 |---|---|
-| WaveBenchPro.exe | `2436c973f0072817c1d494c6a7c3cfbf6a8216f3fddae1e75f69dccad34a3612` |
-| WaveBench.Mcp.exe | `f67d1a224325bd4489be6b2e1eb56c8c3a25ae9362c7574d82e29d0a42222285` |
+| WaveBenchPro.exe | `3355ef44b99201697cdcd235aa9519ef11af8030a3eb967e91eead43ff840ad7` |
+| WaveBench.Mcp.exe | `327f7cc763c1906fd695e1c300c31b495a63d930d832ce6be5b168e21ea6aed3` |
 
 Publish und Zielkopien hashgleich. Tatsächlicher Pakettest beider EXEs bestanden:
 Handshake/33 Schemas, synthetische WAV in beide Bibliotheksziele, Kit-Abfrage, Clipübernahme,
 portables Save/Reopen, WAV-Mixdown und Wiederfinden von Feedback nach neuem Prozess.
+Bewertungen wurden zusätzlich im konfigurierten Syncziel nachgewiesen. Mit der echten
+`DHDL Demo.wav` wurden je EXE zwei Spuren portabel gespeichert und wieder geöffnet;
+der Hash der Originaldatei blieb unverändert. Keine Audiogeräte-/Sichtabnahme daraus abgeleitet.
 Testprojekte samt Assets/Mixdowns liegen im Unterordner `Projekte` mit Präfix
 `Bibliothek-Abnahme-20261210-`. Die bisherigen Desktop-EXEs wurden vor dem Ersetzen
 unter `.tooling/orders-20261210/previous-desktop` gesichert; bestehende Projekte bleiben erhalten.
 
 Messdateien: `.tooling/orders-20261210/copied-build.json`,
-`.tooling/orders-20261210/package-smoke/package-smoke.json` und die TRX unter den Tests.
+`.tooling/orders-20261210/package-smoke-final-latest/package-smoke.json` und die TRX unter den Tests.
 538 Editor- und 21 MCP-Tests grün; zwei bestehende xUnit-Analyzerwarnungen.
 Die [separate aktuelle EXE-Resttestliste](EXE-Testabnahme-2026-12-10.md) priorisiert
 Windows-UI, physisches MIDI/Hören, HALion mit Sound, Geräte-/Aufnahmerettung, DPI,
 Drive gespiegelt/gestreamt/offline und sauberes Windows. Langtests nur nach Extraauftrag.
 
-Stand: **VERIFIED_LOCAL / COMMITTED**, Test-Build **LOCAL_ONLY**;
+Stand: **VERIFIED_LOCAL / COMMITTED / PUSHED_BRANCH / REMOTE_VERIFIED**, Test-Build **LOCAL_ONLY**;
 öffentliche Freigabe und vollständige Betreiberabnahme **AWAITING_APPROVAL**.
-Remote-Nachweis wird getrennt nach Push verifiziert und ergänzt. Kein Main-/Tag-/Release-Schritt.
+Remote-Nachweis: frischer separater HTTPS-Checkout, Commit-/Tree-/Blobabgleich und
+normalisierte Hashes sämtlicher geänderter Dateien. Der getestete Produktcode ist
+identisch; spätere Nachweiscommits enthalten nur Dokumentation/Testskriptpräzisierungen.
+Das genaue letzte Commit und der Tree stehen in
+`.tooling/orders-20261210/remote-evidence.json`. Kein Main-/Tag-/Release-Schritt.
