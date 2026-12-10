@@ -27,6 +27,16 @@ prüfen echten JSON-RPC-Rundlauf, Grenzen, Bewertungen, Neustart und Clipüberna
 TRX: `Arbeitsauftraege-Baseline.trx`, `Arbeitsauftraege-Final.trx`, `Library-MCP.trx`.
 Handbuch: 107 Tag-XAML-Menüeinträge inventarisiert, Kapitelstruktur und Links geprüft.
 
+Nachtrag Paketprüfung: tatsächlich abgelegte `WaveBenchPro.exe --mcp --headless` und
+`WaveBench.Mcp.exe` bestanden Handshake, 33 Tool-Schemata, Bibliotheksübernahme in
+beide Ziele mit Hashabgleich, Kit-Abfrage, Sample-Clipübernahme, portables Speichern/
+Wiederöffnen, WAV-Mixdown und Metadaten-/Feedback-Neustart in neuen Prozessen.
+Isolierte Einstellungen und synthetisches Audio; keine produktive Konfiguration geändert.
+Buildquelle `d397751eeec9e7f89c4e91522bf0b2cc219f38be`;
+Editor `2436c973f0072817c1d494c6a7c3cfbf6a8216f3fddae1e75f69dccad34a3612`,
+MCP `f67d1a224325bd4489be6b2e1eb56c8c3a25ae9362c7574d82e29d0a42222285`.
+Die folgende Praxismatrix bleibt dadurch nicht automatisch abgenommen.
+
 ## Priorisierte praktische EXE-Abnahme
 
 | Priorität / Bereich | Noch konkret an der tatsächlichen EXE auszuführen | Erfolgskriterium |

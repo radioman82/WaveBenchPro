@@ -222,7 +222,8 @@ portabel speichern → wieder öffnen → Zusammenfassung lesen. Instrumentensuc
 und technische Analyse garantieren keine musikalische Qualität. Stilregeln laden,
 Fähigkeiten prüfen und getrennte Testprojekte verwenden. Keine wertvollen Projekte
 überschreiben oder private Samples automatisch veröffentlichen lassen.
-Die Samplebibliothek ist eine spätere Entwicklungsfunktion außerhalb der öffentlichen 0.6.2.
+Die [Samplebibliothek](SampleLibrary.md) ist eine spätere Entwicklungsfunktion außerhalb
+der öffentlichen 0.6.2; ihre separate Anleitung gilt für den Test-Build.
 
 ## 13 — Tastatur und Kontextmenüs
 

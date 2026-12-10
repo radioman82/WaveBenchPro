@@ -217,7 +217,8 @@ Package-tested sequence: create project → add tracks → insert WAV → save p
 reopen → read summary. Instrument discovery/rendering and technical analysis do not
 guarantee musical quality. Load genre skills, inspect capabilities and use a separate
 test project. Do not overwrite valuable projects or publish private samples automatically.
-The sample-library extension is later development functionality, outside public 0.6.2.
+The [sample-library extension](SampleLibrary.md) is later development functionality,
+outside public 0.6.2; its separate instructions apply to the test build.
 
 ## 13 — Keyboard and context menus
 
