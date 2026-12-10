@@ -116,6 +116,9 @@ public sealed class SampleLibraryTests : IDisposable
         await library.FeedbackAsync("local", new(sample.Id, "synthpop", 5, "operator", "snare", DateTime.UtcNow));
         var reopened = new SampleLibrary(settings); await reopened.RebuildAsync("local");
         Assert.Single(reopened.Search("snare", "synthpop")); Assert.Single(reopened.ReadFeedback(sample.Id));
+        Assert.All(library.KnowledgeWrites.Where(w => w.Root == "sync"), w => Assert.Equal("provided_for_sync_unconfirmed", w.Status));
+        Assert.Single(Directory.GetFiles(Path.Combine(settings.SyncPath, "Knowledge/Experience")));
+        Assert.Single(Directory.GetFiles(Path.Combine(settings.SyncPath, "Knowledge/Metadata")));
     }
 
     [Fact]
@@ -146,5 +149,31 @@ public sealed class SampleLibraryTests : IDisposable
         var library = new SampleLibrary(Settings());
         await Assert.ThrowsAnyAsync<Exception>(() => library.SaveAsync(path));
         Assert.Empty(library.Search()); Assert.Equal("not audio", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public async Task OfflineFeedbackRetainsLocalEventAndReportsSyncFailure()
+    {
+        var settings = Settings(); var library = new SampleLibrary(settings);
+        var sample = await library.SaveAsync(Wav()); Directory.Delete(settings.SyncPath, true);
+        await library.FeedbackAsync("local", new(sample.Sample.Id, "house", 3, "test", "kick", DateTime.UtcNow));
+        Assert.Equal("saved_local", library.KnowledgeWrites[0].Status);
+        Assert.Equal("failed", library.KnowledgeWrites[1].Status);
+        Assert.Single(new SampleLibrary(settings).ReadFeedback(sample.Sample.Id));
+    }
+
+    private sealed class CallbackProgress(Action<long> callback) : IProgress<long>
+    { public void Report(long value) => callback(value); }
+
+    [Fact]
+    public async Task MidTransferCancellationRemovesIncompleteTargetAndPreservesOriginal()
+    {
+        var source = Path.Combine(directory, "large.wav"); File.WriteAllBytes(source, new byte[250000]);
+        var target = Path.Combine(directory, "incomplete.wav");
+        using var cancel = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SampleLibrary.AtomicCopyAsync(source, target, null,
+            new CallbackProgress(_ => cancel.Cancel()), cancel.Token));
+        Assert.Equal(250000, new FileInfo(source).Length); Assert.False(File.Exists(target));
+        Assert.Empty(Directory.GetFiles(directory, "*.partial"));
     }
 }

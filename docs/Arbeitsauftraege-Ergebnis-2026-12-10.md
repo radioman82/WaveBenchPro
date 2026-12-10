@@ -7,7 +7,7 @@ Die [Bestandsmatrix UI-01–UI-08](Bedienlogik-EditView-MultitrackView-2026-12-0
 bleibt maßgeblich. Neue Bibliotheksmedien laufen nach lokaler Bereitstellung durch
 dieselben Kontextbefehle für Öffnen, Mehrfachimport und Explorer-Drop. Bestehende
 Projekt-/Cliptransaktionen, Ansichtswechsel und Undo/Redo bleiben erhalten.
-Regression am aktuellen Code: 536 Editor-Tests bestanden. A01–A07 sind damit nicht
+Regression am aktuellen Code: 538 Editor-Tests bestanden. A01–A07 sind damit nicht
 vollständig praktisch abgenommen; insbesondere Dialoge/Explorer/DPI/Klickzahlen offen.
 
 ## KI-Drumklanganalyse und Stilpresets
@@ -54,8 +54,9 @@ Schema und Bedienung: [SampleLibrary](SampleLibrary.md), [MCP-Referenz](McpTools
 Rohsamples und private Inventare bleiben außerhalb Git. Keine Herstellerdatenbanken,
 Originalpresets, bestehenden Projekte, Hermes-/9Router-Verbindungen oder Cloudkonten
 geändert. Bestehende Bibliotheken nicht umstrukturiert. Keine automatische Cloudaktivierung.
-Feedback/Tagkorrekturen werden dauerhaft lokal gespeichert; explizite Verteilung dieser
-Metadaten in Syncziele bleibt offen. Der Transfergrenzwert gilt pro Datei. Details und
+Feedback/Tagkorrekturen werden dauerhaft lokal gespeichert und nach derselben
+Zielkonfiguration mit getrennten Teilergebnissen zur Synchronisierung bereitgestellt.
+Der Transfergrenzwert gilt pro Datei. Details und
 weitere Grenzen stehen in SampleLibrary.md.
 
 ## Test-EXE und Zusatzprüfung der offenen Tests
@@ -81,7 +82,7 @@ unter `.tooling/orders-20261210/previous-desktop` gesichert; bestehende Projekte
 
 Messdateien: `.tooling/orders-20261210/copied-build.json`,
 `.tooling/orders-20261210/package-smoke/package-smoke.json` und die TRX unter den Tests.
-536 Editor- und 21 MCP-Tests grün; zwei bestehende xUnit-Analyzerwarnungen.
+538 Editor- und 21 MCP-Tests grün; zwei bestehende xUnit-Analyzerwarnungen.
 Die [separate aktuelle EXE-Resttestliste](EXE-Testabnahme-2026-12-10.md) priorisiert
 Windows-UI, physisches MIDI/Hören, HALion mit Sound, Geräte-/Aufnahmerettung, DPI,
 Drive gespiegelt/gestreamt/offline und sauberes Windows. Langtests nur nach Extraauftrag.

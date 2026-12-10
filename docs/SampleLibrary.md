@@ -116,8 +116,9 @@ Bereitstellung verwenden. Keine Drive-API und keine Hermes-/9Router-Konfiguratio
 
 Nur tatsächlich vom Betreiber geäußertes Feedback darf als solches eingetragen werden.
 Tags/Kategorien können unabhängig davon ergänzt werden. Feedback und Tagkorrekturen
-werden derzeit lokal gespeichert; deren explizite Verteilung in einen Synchronisations-
-ordner ist ein offener Folgepunkt. Dies wird nicht als synchronisiert ausgegeben.
+werden zuerst dauerhaft lokal gespeichert und entsprechend dem konfigurierten
+Speicherziel atomar im Synchronisationsordner bereitgestellt. Teilerfolge werden
+je Ziel gemeldet; eine abgeschlossene Cloud-Synchronisierung wird nicht behauptet.
 `sample_factory_batch` verwendet optional `use_library=true`; Ausgabe enthält pro
 Datei `library_results`. Bestehende `scan_samples`, `analyze_audio`, `add_clip` und
 `get_music_skill` bleiben nutzbar. Musik zuerst in Bibliothek und Kits suchen; neue

@@ -40,6 +40,7 @@ public sealed class SampleLibrary
         Converters = { new JsonStringEnumConverter() }
     };
     private readonly SampleLibrarySettings settings;
+    public List<LibraryWrite> KnowledgeWrites { get; } = new();
     public SampleLibrary(SampleLibrarySettings settings) => this.settings = settings;
 
     public string LocalRoot => Root("local");
@@ -240,9 +241,12 @@ public sealed class SampleLibrary
 
     public async Task UpdateTagsAsync(string id, string? category, string[]? tags, CancellationToken token = default)
     {
+        if (!Directory.Exists(LocalRoot)) throw new DirectoryNotFoundException("ROOT_UNAVAILABLE");
         if (!Search().Any(m => m.Sample.Id == id)) throw new FileNotFoundException("SAMPLE_NOT_FOUND");
-        await WriteImmutableJsonAsync(SafePath(LocalRoot, $"Knowledge/Metadata/{Guid.NewGuid():N}.json"),
-            new LibraryTagRevision(id, category, tags, DateTime.UtcNow), token);
+        var relative = $"Knowledge/Metadata/{Guid.NewGuid():N}.json";
+        var path = SafePath(LocalRoot, relative);
+        await WriteImmutableJsonAsync(path, new LibraryTagRevision(id, category, tags, DateTime.UtcNow), token);
+        await PublishKnowledgeAsync(relative, path, token);
     }
 
     public async Task<int> RebuildAsync(string rootName, IProgress<long>? progress = null, CancellationToken token = default)
@@ -272,11 +276,34 @@ public sealed class SampleLibrary
 
     public async Task<string> FeedbackAsync(string rootName, LibraryFeedback feedback, CancellationToken token = default)
     {
+        if (!Directory.Exists(LocalRoot)) throw new DirectoryNotFoundException("ROOT_UNAVAILABLE");
         if (feedback.Rating is < -5 or > 5) throw new ArgumentOutOfRangeException(nameof(feedback.Rating));
         if (!Search().Any(m => m.Sample.Id == feedback.SampleId)) throw new FileNotFoundException("SAMPLE_NOT_FOUND");
-        var path = SafePath(Root(rootName), $"Knowledge/Experience/{Guid.NewGuid():N}.json");
+        // A durable local copy is always retained, even for a sync-only destination.
+        if (rootName != "local") throw new ArgumentException("INVALID_ROOT: Feedback wird zuerst lokal gesichert.");
+        var relative = $"Knowledge/Experience/{Guid.NewGuid():N}.json";
+        var path = SafePath(LocalRoot, relative);
         await WriteImmutableJsonAsync(path, feedback, token);
+        await PublishKnowledgeAsync(relative, path, token);
         return path;
+    }
+
+    private async Task PublishKnowledgeAsync(string relative, string localPath, CancellationToken token)
+    {
+        KnowledgeWrites.Add(new("local", "saved_local", localPath, null));
+        if (settings.Destination == LibraryDestination.Local) return;
+        try
+        {
+            var root = Root("sync");
+            if (string.Equals(root, LocalRoot, StringComparison.OrdinalIgnoreCase))
+            { KnowledgeWrites.Add(new("sync", "same_target", localPath, null)); return; }
+            if (!Directory.Exists(root)) throw new DirectoryNotFoundException("ROOT_UNAVAILABLE");
+            var target = SafePath(root, relative);
+            await AtomicCopyAsync(localPath, target, await Task.Run(() => Hash(localPath), token), token: token);
+            KnowledgeWrites.Add(new("sync", "provided_for_sync_unconfirmed", target, null));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or OperationCanceledException)
+        { KnowledgeWrites.Add(new("sync", ex is OperationCanceledException ? "cancelled" : "failed", null, ex.Message)); }
     }
 
     public object[] ReadFeedback(string id) => ReadJsonFolder("Knowledge/Experience")
@@ -296,7 +323,7 @@ public sealed class SampleLibrary
                 try { result.Add(JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(file))); } catch (JsonException) { }
             }
         }
-        return result.ToArray();
+        return result.DistinctBy(x => x.GetRawText()).ToArray();
     }
 
     public static string Hash(string path)

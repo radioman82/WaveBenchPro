@@ -13,6 +13,7 @@ p = argparse.ArgumentParser()
 p.add_argument('--package', required=True, type=pathlib.Path)
 p.add_argument('--output', required=True, type=pathlib.Path)
 p.add_argument('--projects', required=True, type=pathlib.Path)
+p.add_argument('--reference-wav', type=pathlib.Path)
 a = p.parse_args()
 a.output.mkdir(parents=True, exist_ok=True)
 a.projects.mkdir(parents=True, exist_ok=True)
@@ -61,8 +62,22 @@ for name in ['WaveBenchPro.exe', 'WaveBench.Mcp.exe']:
         mix = a.projects/('Bibliothek-Abnahme-20261210-'+name.replace('.exe','')+'.wav')
         client.tool('render_mixdown', output_path=str(mix))
         assert mix.exists() and mix.stat().st_size > 44
+        reference_result = None
+        if a.reference_wav:
+            original_hash = hashlib.sha256(a.reference_wav.read_bytes()).hexdigest()
+            client.tool('create_project', name='Bedienlogik reference', sample_rate=48000, bpm=120)
+            for index in range(2):
+                track = client.tool('add_track', name='Reference '+str(index+1))
+                client.tool('add_clip', track_id=track['track_id'], audio_path=str(a.reference_wav), start_bar=1, auto_bpm_sync=False)
+            reference_project = a.projects/('Bedienlogik-Abnahme-20261210-'+name.replace('.exe','')+'.wbproj')
+            client.tool('save_project', file_path=str(reference_project), portable=True)
+            client.tool('open_project', path=str(reference_project))
+            reference_result = client.tool('get_project_summary')
+            assert len(reference_result['tracks']) == 2
+            assert hashlib.sha256(a.reference_wav.read_bytes()).hexdigest() == original_hash
         results.append(dict(exe=name, sha256=hashlib.sha256((a.package/name).read_bytes()).hexdigest(), tools=len(tools),
-                            init=init, status=status, stored=stored, reopened=summary, project=str(project), mix=str(mix)))
+                            init=init, status=status, stored=stored, reopened=summary, project=str(project), mix=str(mix),
+                            reference_reopened=reference_result))
     finally:
         client.close()
     # A new process must see the stored metadata and feedback without rendering again.

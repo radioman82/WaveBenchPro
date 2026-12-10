@@ -20,9 +20,9 @@ Build-/Commit-/Hashnachweis der fertig abgelegten EXEs wird separat im Testordne
 geführt. Der neue Test-Build erweitert die Funktionalität gegenüber öffentlicher 0.6.2;
 gleiche Basisversionsnummer bedeutet keine identische EXE.
 
-Am 10.12. erneut ausgeführt: Baseline 521 Editor-Tests, danach 536 Editor-Tests und
+Am 10.12. erneut ausgeführt: Baseline 521 Editor-Tests, danach 538 Editor-Tests und
 21 MCP-Tests bestanden. Zwei vorhandene xUnit-Analyzerwarnungen bleiben bestehen.
-15 neue Editorfälle prüfen Bibliotheks-/Datensicherheit; zwei zusätzliche MCP-Tests
+17 neue Editorfälle prüfen Bibliotheks-/Datensicherheit; zwei zusätzliche MCP-Tests
 prüfen echten JSON-RPC-Rundlauf, Grenzen, Bewertungen, Neustart und Clipübernahme.
 TRX: `Arbeitsauftraege-Baseline.trx`, `Arbeitsauftraege-Final.trx`, `Library-MCP.trx`.
 Handbuch: 107 Tag-XAML-Menüeinträge inventarisiert, Kapitelstruktur und Links geprüft.

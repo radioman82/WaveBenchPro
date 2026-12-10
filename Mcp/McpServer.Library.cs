@@ -116,7 +116,8 @@ public partial class McpServer
                 if (Str("category") is not null || args.TryGetProperty("tags", out _))
                     await library.UpdateTagsAsync(sampleId, Str("category"), args.TryGetProperty("tags", out var tags)
                         ? tags.EnumerateArray().Select(t => t.GetString() ?? "").ToArray() : null);
-                return McpContent(new { status = "saved_local", feedback_path = path });
+                return McpContent(new { status = library.KnowledgeWrites.Any(w => w.Status is "failed" or "cancelled") ? "partial" : "saved_local",
+                    feedback_path = path, targets = library.KnowledgeWrites });
         }
     }
 }
