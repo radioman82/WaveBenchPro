@@ -1,6 +1,24 @@
-# WaveBench MCP Server – Tool Reference (27 Tools)
+# WaveBench MCP Server – Tool Reference (33 Tools, development)
 
-WaveBench Pro exposes **27** JSON-RPC 2.0 tools over `stdio` (`WaveBenchPro.exe --mcp` or `WaveBench.Mcp.exe`).
+Public 0.6.2 has 27 tools. The six filesystem-library tools below belong to the later
+development build. See [Sample library](SampleLibrary.md) for schemas, errors and safety.
+
+## Configured sample library
+
+- `get_library_status` — Reports settings and filesystem reachability; cloud sync remains unknown.
+- `search_library` — Filters persisted samples by category/style/BPM/text, optionally rebuilds metadata from WAVs and ranks operator feedback.
+- `load_library_sample` — Hydrates and hash-validates a stable ID into durable local media; optionally reuses `add_clip` for a selected project track.
+- `save_library_sample` — Copies a WAV from a configured root into selected library destinations, preserving a local recovery copy and reporting each target separately.
+- `get_library_kit` — Reads kit and style JSON with stable sample IDs; incomplete roles stay explicit.
+- `update_library_metadata` — Stores operator ratings and versioned tags separately from technical measurements.
+
+`sample_factory_batch` additionally accepts `use_library: true`. `output_directory`
+remains required for compatibility, but generation then stages locally and returns
+`library_results` for the configured storage targets. Without the flag existing behavior
+is retained. Library actions never configure Hermes/9Router or access Google OAuth.
+
+The current development build exposes **33** JSON-RPC 2.0 tools over `stdio`
+(`WaveBenchPro.exe --mcp` or `WaveBench.Mcp.exe`).
 
 ## Project & Track Management
 - `create_project` — Creates a new multitrack project (`name`, `bpm`, `sample_rate`).

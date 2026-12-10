@@ -81,6 +81,9 @@ public static class SampleFactory
         int skipped = 0;
         foreach (var job in jobs)
         {
+            if (string.IsNullOrWhiteSpace(job.OutputFileName) || Path.GetFileName(job.OutputFileName) != job.OutputFileName ||
+                job.OutputFileName.Contains(':') || !job.OutputFileName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Sample Factory benötigt einfache WAV-Dateinamen innerhalb des Zielordners.");
             var targetPath = Path.Combine(outputDirectory, job.OutputFileName);
             if (!overwrite && File.Exists(targetPath)) skipped++;
             else toRender.Add(job);

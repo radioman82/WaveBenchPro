@@ -23,6 +23,7 @@ public partial class MainWindow
         if (clipEditSession is not null || !ProjectIoAvailable())
         { HintText.Content = "Bitte die laufende Bearbeitung zuerst abschließen."; return; }
         var dialog = new OpenFileDialog { Filter = AudioOpenFilter, Multiselect = true };
+        AddLibraryPlaces(dialog);
         if (Directory.Exists(appSettings.LastOpenedAudioDirectory)) dialog.InitialDirectory = appSettings.LastOpenedAudioDirectory;
         else if (Directory.Exists(appSettings.SamplesDirectory)) dialog.InitialDirectory = appSettings.SamplesDirectory;
         else if (Directory.Exists(appSettings.WavesDirectory)) dialog.InitialDirectory = appSettings.WavesDirectory;
@@ -40,9 +41,17 @@ public partial class MainWindow
                 if (await ConfirmProjectDiscardAsync()) await OpenProjectPathAsync(request.Files[0]);
                 return;
             }
+            var available = new List<string>();
+            var library = new SampleLibrary(appSettings.SampleLibrary ?? new());
+            if (appSettings.SampleLibrary?.Enabled == true) await RunProjectIoAsync(async token =>
+            {
+                foreach (var file in request.Files) available.Add(await Task.Run(() => library.PreparePathAsync(file, token), token));
+                return true;
+            });
+            else available.AddRange(request.Files);
             if (MultitrackPanel.Visibility != Visibility.Visible)
             {
-                foreach (var file in request.Files) OpenAudio(file);
+                foreach (var file in available) OpenAudio(file);
                 return;
             }
             var previousPosition = Sequencer.PositionSeconds;
@@ -57,7 +66,7 @@ public partial class MainWindow
                 if (!await StopForProjectAsync()) return;
                 await RunProjectIoAsync(token => Task.Run(() =>
                 {
-                    foreach (var file in request.Files) { token.ThrowIfCancellationRequested(); loaded.Add(AudioDocument.Load(file)); }
+                    foreach (var file in available) { token.ThrowIfCancellationRequested(); loaded.Add(AudioDocument.Load(file)); }
                     return true;
                 }, token));
                 if (!ReferenceEquals(project, multitrack)) return;

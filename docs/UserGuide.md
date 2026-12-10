@@ -1,140 +1,267 @@
-# User guide
+# WaveBench Pro 0.6.2 — User guide
 
-## Project workflows (09A)
+[Deutsch](UserGuide.de.md) · [AI setup](AI_SETUP.md)
 
-The **Datei** menu provides **Neues Mehrspurprojekt**, **Projekt öffnen**, **Projekt speichern**, **Projekt speichern unter**, **Projekt portabel speichern** and **Projekt wiederherstellen**. Save writes a `.wbproj` manifest and required assets. Portable saving copies every source into the adjacent `.assets` directory; move the manifest and that directory together.
+Target: public Windows WAV/WASAPI package, tag `v0.6.2`, commit
+`e5b5853ea4860665b05f715e0d401f572f93c2f7`. German interface labels appear
+in parentheses. Release EXE hashes were checked against `BUILD.json` on 10 December
+2026. A complete operator walkthrough and current screenshots remain pending in the
+[acceptance matrix](Handbuch-Abnahmematrix-0.6.2.md). This guide does not certify
+all plugin/hardware combinations.
 
-When a project source is missing or changed, choose a replacement in the relink dialog. Its recorded length and SHA-256 must match before opening continues. Cancel leaves the current project intact. A relinked project remains modified until saved.
+## 01 — Installation and first start
 
-Recovery offers the newest valid unresolved generation for each project. Restore opens a modified project; Save commits it to the chosen project location. Discard resolves the offered recovery, while Later keeps it available. Recovery sources remain protected while the editor owns them.
+Goal: start the portable application and select your devices.
 
-Saving, opening and recovery report errors without replacing the current project on failure. Cancelling a save preserves the last committed manifest. Save before discarding changes; failed saves or additional edits keep the close/discard operation pending. Project operations require recording and pending audio finalization to finish first.
+1. Extract the entire `WaveBenchPro-0.6.2-win-x64.zip` to a writable folder.
+2. Start `WaveBenchPro.exe`; keep the accompanying files together.
+3. Open Options → Audio hardware (`Optionen → Audio-Hardware...`), select output
+   and input separately, and confirm. Start with WASAPI Shared.
+4. Open a WAV and play briefly; check meter and output volume.
 
-View selection, cursor, viewport, zoom and loop settings are stored with the project. Version 0.6.2 writes project format v5, including non-destructive clip source windows, names/colors and confirmed tempo settings. Existing v2/v3/v4 projects remain readable. Older applications cannot read v5; keep a copy before opening projects with an older release. Unused asset files may be retained to protect open documents and undo history.
+The runtime is included. VST3 plugins and MIDI hardware are supplied separately.
+Compressed formats and ASIO are disabled in the public package. The full development
+profile has additional formats; those are outside this guide.
 
-The public WAV-profile package supports WAV import and export. Compressed audio formats and ASIO are disabled in this distribution profile. Descriptions of these features elsewhere apply to the ordinary development build.
+## 02 — Interface
 
-The interface currently uses German labels, included below.
+The menu bar groups file, edit, view, effects, recording, analysis and options.
+Toolbar icons have tooltips. Transport order: beginning, play, stop, end, record,
+loop. The stereo meter shows peak/RMS and clipping, not a loudness guarantee.
 
-## Import and editing
+The left organizer retains horizontal project/file/effect/instrument categories.
+A file is a source; a multitrack clip is a placement. Use **Edit View** for one
+audio document and **Multitrack View** for a project. The context display identifies
+the document or project/track/clip. Start, End and Duration (`Start`, `Ende`, `Dauer`)
+describe a selection; use the precise-selection dialog for numeric input.
 
-The clip workflow and its development history are described in [Clip workflow](ClipWorkflow.md).
+## 03 — EditView
 
-Use **Datei → Öffnen** or **Öffnen** in the organizer. WAVs use block access with background peaks; compressed imports decode into memory and can need substantial RAM.
+Goal: remove a section and keep the original.
 
-Drag across the waveform to select audio. **Start**, **Ende** and **Dauer** show selection start, end and length. Cut/copy/paste/delete and undo/redo are under **Bearbeiten**. **Neu aus Auswahl** creates another document from the selected audio.
+1. In **Edit View**, use File → Open audio (`Datei → Audiodatei öffnen...`) or Ctrl+O.
+2. Drag over the waveform, or use `Bearbeiten → Auswahl präzise setzen...` to enter
+   exact boundaries. Check Start/End/Duration.
+3. Use Cut/Copy/Paste/Delete (`Ausschneiden`, `Kopieren`, `Einfügen`, `Löschen`).
+   Undo (`Rückgängig`) reverses changes; Redo (`Wiederholen`) reapplies them.
+4. Use File → Save audio as (`Audio speichern unter...`) with a new filename.
 
-Bottom **+**, **−**, **R** groups zoom/reset each axis independently.
+Result: a separate edited WAV. Save audio (`Audio speichern`) can replace the source.
+Other actions: Insert silence (`Stille einfügen...`), Replace selection with silence
+(`Auswahl durch Stille ersetzen`), Split at cursor (`Am Cursor teilen`), Keep selection
+(`Auf Auswahl kürzen`), Restore last selection (`Letzte Auswahl wiederherstellen`),
+Select all (`Alles auswählen`), and New from selection (`Neu aus Auswahl`). The latter
+creates another document; EditView splitting creates separate documents.
 
-## Playback and metering
+View (`Ansicht`) offers horizontal/vertical zoom, Zoom to selection (`Auf Auswahl
+zoomen`), Previous zoom (`Vorheriger Zoom`) and Entire file (`Gesamte Datei`). Bottom
++/−/R groups zoom/reset the two axes. Under Markers (`Marker`) add, navigate or remove
+markers. Spectrogram (`Spektrogramm`) displays time/frequency, not a live input spectrum.
 
-The top play/stop buttons control the active view. Selection playback repeats the marked region. Without a selection, the loop button enables repetition of the playback region.
+## 04 — MultitrackView
 
-The transport order is beginning, play, stop, end, record, loop. Stop retains
-the audible position during ordinary manual playback stop. At the end of a multitrack
-project and after stopping a VSTi recording, the cursor rewinds to 0 without restarting.
-Only Loop repeats playback. Beginning/end explicitly reposition the cursor. An existing
-EditView selection is preserved. Without a selection, Play resumes from the stopped cursor.
+Goal: directly import two WAVs into a named project.
 
-The stereo meter shows peak/RMS, holds peaks and flags clipping. The peak clipper does not provide lookahead limiting or guarantee a streaming-service loudness target.
+1. Choose `Datei → Neues Mehrspurprojekt`, enter a name, confirm Create (`Erstellen`).
+2. In **Multitrack View**, use Insert audio (`Audio einfügen…`), Ctrl+O, or right-click
+   free space → `Audiodatei einfügen…`. Select several WAVs together.
+3. Free space creates a track per file at the insertion position; importing onto an
+   audio track places the files consecutively on that target.
+4. Drag clips to position them; Alt enables beat snapping. Save the project.
 
-## Spectrogram
+Explorer files and organizer sources can be dropped on a lane or free space; the
+insertion marker indicates the target. Instrument lanes are not ordinary audio-import
+targets. Cancelled project creation leaves the session unchanged. Ctrl+O routes audio
+by active view and opens `.wbproj` as a project; do not mix both in one selection.
 
-Toggle **Ansicht → Spektrogramm**. This time/frequency view helps locate tonal noise and transients. It represents audio over time, not a live spectrum analyzer. Analysis can take time.
+Track headers offer mute (`Stumm`), solo (`Solo`), FX and ×; expand the arrow for gain/pan.
+Multiple solo tracks are possible. Mute and solo exclude each other on one track.
+Lane/header context: Insert audio, Add VST instrument (`VST-Instrument hinzufügen…`),
+Prepare recording track (`Aufnahmespur vorbereiten`), Add empty track (`Leere Spur
+hinzufügen`) and Paste (`Einfügen`).
 
-![Spectrogram](images/spectrogram.png)
+Clip context: rename (`Umbenennen…`), color (`Clipfarbe`), copy/cut, remove while keeping
+the original (`Clip entfernen (Originaldatei behalten)`), split at cursor, edge trim
+(`Clipränder trimmen (nichtdestruktiv)…`), crossfade (`Mit folgendem Clip überblenden…`),
+gain/fades and tempo. Trim keeps hidden source material. Splitting rendered instrument
+audio does not split MIDI notes. Shift-drag marks an editing range on one track;
+deleting it leaves a gap. A playback loop alone is not a deletion selection.
+Multitrack Undo/Redo uses the project history.
 
-## Multitrack
+## 05 — VST instruments and MIDI
 
-Known usability issue: enabled and disabled context-menu text is currently too
-similar on the dark theme. The split command works when the cursor is inside the
-selected clip, including rendered VSTi audio. See [current to-dos and tests](TODO-und-Testabnahme.md)
-for the pending contrast fix and complete acceptance plan. Instrument audio
-splitting retains instrument/MIDI data; it does not split MIDI notes.
+Goal: record an instrument alongside WAV accompaniment. Prerequisites: compatible
+installed VST3, a playable sound, output device and MIDI input.
 
-1. Open sources in the organizer.
-2. Switch to **Multitrack View**.
-3. Drag a file into a lane. An empty lane creates a track.
-4. Drag clips freely; hold Alt while dragging to snap to beats. Enter commits a
-   BPM input immediately. A filename does not automatically change source duration
-   or project BPM. Confirm source BPM through the clip context menu; enable
-   **Mit Projekttempo dehnen** if that clip should follow future project BPM changes.
-5. Use the track header: **Stumm** (mute), **Solo**, **FX**, **×** (remove track). Expand the arrow for volume/pan.
+1. Scan instrument folders through `Effekte → VST3-Instrumente neu scannen`.
+2. In the accompaniment project choose `VSTi hinzufügen…` or the lane context's
+   Add VST instrument. Select the instrument and confirm Add (`Hinzufügen`).
+3. Open it from the track instrument button or double-click the instrument track
+   header. Load a playable sound using the plugin interface.
+4. Select MIDI input at the top of MultitrackView and try notes. In the instrument dialog, Refresh MIDI (`↻ MIDI`)
+   updates devices; All notes off (`Alle Noten aus`) stops stuck notes. Apply/close.
+5. Select the instrument track header, position the cursor, press ● and play along with
+   the WAV. Press ■ and wait for finalization.
+6. Save, close and reopen; check audio, instrument assignment, MIDI and supported sound state.
 
-Several tracks may be soloed together. Solo clears Stumm on that track, and Stumm clears Solo. If an occupied track is soloed, other tracks are excluded.
+Live recording captures instrument audio and MIDI events; the waveform grows while
+recording. The clip keeps its starting position; after stopping a VSTi recording the
+cursor returns to zero. A pattern rendered by the dialog is a separate offline operation.
+Plugin state support varies. Generic ProgramChange indices do not prove a sound changed.
+HALion in the public release has limitations addressed only in later development code.
+A physical-keyboard and listening test is still needed; no universal crackle-free or
+keyboard-to-speaker latency guarantee is made.
 
-Shift-drag on a track to mark a time range. Delete (or the upper delete button)
-removes audio in that range on the active track, leaving the gap and later clips
-in place. **Entfernen** in the left organizer removes a whole document and its
-placements when in multitrack. Without an explicit editing range, Delete removes
-the clicked clip. A playback loop alone does not select audio for deletion.
-Project undo/redo is available in multitrack; audio undo/redo is used in EditView.
+## 06 — Audio recording
 
-Double-click an audio clip to edit a private copy in EditView. **Übernehmen und
-zurück** applies the edit to that placement only; **Verwerfen und zurück**
-discards it. Other placements of the same source and later clip positions are
-preserved. Finish this session before opening another file or recording. See
-[Clip workflow](ClipWorkflow.md) for session, history and media-size limits.
+1. Select the actual input in `Optionen → Audio-Hardware...` and check its level.
+2. In EditView choose the target document/cursor; in Multitrack use Prepare recording
+   track (`Aufnahmespur vorbereiten`) on the intended audio lane.
+3. Press ● or `Aufnahme → Aufnahme starten/stoppen`; avoid clipping.
+4. Stop, wait for completion and save the audio/project.
 
-Drag on the timeline ruler to create a selection loop. Drag its edges to resize it or its body to move it. A simple click moves the cursor while preserving the selection. Outside clicks on a selection loop return to its beginning. Double-click the ruler to clear the selection.
+Multitrack capture is placed on its prepared target at the starting cursor. Monitoring
+and overdub depend on hardware settings: test a short take first. Do not assume pause,
+automatic latency correction or punch recording. On input/disk failure, secure the
+recovery WAV at the displayed path. See [Audio hardware](AudioHardware.md).
 
-**Mixdown als WAV** exports in blocks. Export length follows audible tracks; experimental playback keeps the full timeline so muted long tracks can be enabled live.
+## 07 — Effects
 
-Use **Datei → Neues Mehrspurprojekt**, **Projekt öffnen**, **Projekt speichern** or
-**Projekt speichern unter** for `.wbproj` files. Unchanged source files remain
-references; changed/recorded audio is kept in the project asset folder. Every
-two minutes, changed projects get up to three separate recovery generations in
-the local WaveBench recovery folder; this never overwrites the consciously
-saved project. A failed autosave is shown in the status bar. Details and limits:
-[project format](ProjectFormat.md).
+EditView Effects (`Effekte`) process the selection, or the document when no selection
+applies. Amplitude (`Amplitude`) offers amplify/normalize, fade in/out, polarity,
+reverse and DC removal. Filter (`Filter`) offers high-pass, low-pass and EQ. Dynamics
+(`Dynamik`) offers compressor and peak clipper. Noise reduction (`Rauschminderung`)
+is disabled in this release.
 
-## Effects and VST3
+1. Select the intended document/range or track.
+2. For a track click **FX**, select the effect, Add (`Hinzufügen`), configure and confirm.
+3. Compare playback and a short export; test individual and chain bypass.
 
-In the current development build, WAV mixdown preserves mixed native/VST master
-insert order. Active master VST playback is not supported in the existing
-playback paths and reports an error; bypass or remove that master insert to play.
-Actual plugin parity still needs listening acceptance.
+Track effects preserve source files. Rescan effects using `VST3-Effekte neu scannen`.
+Plugin GUI/parameters depend on the plugin. Master effects (`Master-Effekte (Mehrspur)...`)
+apply to the summed mixdown. Active master VST inserts block playback: bypass/remove
+them to play and check the exported result. A peak clipper is not a lookahead loudness
+limiter. Save before trying third-party plugins; they can hang/crash.
 
-Click **FX**, choose an effect and **Hinzufügen**. Native effects and installed VST3 inserts can be configured, enabled/disabled and removed. Track inserts leave original source files unchanged.
+## 08 — Tempo, samples and loops
 
-![Track effects](images/fx-rack.png)
+1. Enter project BPM and press Enter to set the grid.
+2. Use the clip tempo action (`Tempo anpassen (Tonhöhe erhalten)…`) and confirm actual
+   source BPM. A filename is a hint, not a verified tempo.
+3. Enable Follow project tempo (`Mit Projekttempo dehnen`) for future BPM changes.
+   Original tempo (`Originaltempo wiederherstellen`) reverses the adjustment.
+4. Listen to timing/boundaries and save. Extreme stretching can create artifacts.
 
-**Effekte → VST3-Effekte neu scannen** finds plugins. Scanning/running plugins loads third-party code into the app process; incompatible plugins can hang/crash it. Plugins are supplied/licensed separately. Stateful/nondeterministic effects can differ between live audition and a fresh offline render.
+Drag on the ruler to create a playback selection; drag edges/body to resize/move;
+double-click the ruler to clear it. Loop repeats only when enabled. Without loop,
+multitrack playback stops at the end and rewinds; ordinary manual Stop retains position.
 
-In the experimental engine, close the FX dialog to prepare changes and restart. Plugins are not called from the device callback.
+Use `Analyse → Samples automatisch erkennen (1/2/4 Takte)...` for loop analysis.
+Check BPM/bar count, inspect proposed boundaries and export. Verify duration and seams:
+analysis assists sample-accurate editing. `Datei → Sample Factory...` generates batches:
+choose destination, instrument and BPM, then Generate (`Generieren`). Retain WAV manifests.
+It does not automatically access proprietary sound databases. `Audioanalyse...` measures audio.
 
-## Recording
+## 09 — Clip editing between views
 
-Choose input/output separately in **Optionen → Audio-Hardware** and explicitly select the intended recording device. Shared capture is the default. ASIO is disabled in the beta.3 profile pending acceptance. Record starts/stops capture; select the intended document/cursor first. See [Audio hardware](AudioHardware.md) for modes, formats, buffers and recovery.
+1. Double-click an audio clip or choose its EditView context action.
+2. Verify project/track/clip context and edit the private working copy.
+3. Apply and return (`Übernehmen und zurück`) changes that placement; Discard and
+   return (`Verwerfen und zurück`) keeps the project audio unchanged.
+4. Check restored track/cursor/view. Project Undo reverses an application.
 
-On device/disk errors, read the displayed recovery-file path and secure that WAV. Recovery is failure handling, not project autosave.
+Source files and other placements stay protected. Finish the clip session before opening
+another file or recording. Instrument clips expose rendered audio here, with MIDI and
+instrument settings still attached to the track. Re-rendering requires a version/discard
+decision rather than silently losing an audio edit. Resolve conflicts/save errors first.
 
-## Export
+## 10 — Projects, assets and recovery
 
-Use **Datei → Exportieren**. Choose the codec and available parameters. Quality percentages are codec settings and are not equivalent bitrates between formats. Keep originals when making lossy copies. Unsupported oversized RIFF outputs are rejected; RF64 is not implemented.
+Use File's `Projekt speichern`, `Projekt speichern unter...`, `Projekt öffnen...` and
+`Projekt portabel speichern...`. `.wbproj` holds tracks/clips and media references.
+Normal saving may reference unchanged WAVs; modified/recorded media become assets.
+Portable saving copies all media into the adjacent `.assets` folder: move both together,
+then test the copy from another directory.
 
-## Experimental engine
+Missing/changed media trigger relinking and length/hash validation. Cancel preserves
+the current project; save successful replacements. `Projekt wiederherstellen...` opens
+unresolved recovery generations as modified projects: save explicitly. Recovery does
+not replace a consciously saved project. Crash recovery of an open clip copy still
+needs practical acceptance. Format v5 is written, v2/v3/v4 are readable; retain backups
+before using an older application.
 
-Enable **Optionen → Mehrspur: neue Wiedergabe (experimentell)**. All occupied tracks are prepared into private float WAVs; **Abbrechen** requests cancellation. Long projects can take minutes.
+Remove clip removes one placement. Removing a source in the organizer may remove its
+project placements after confirmation. Neither deletes the physical original.
+Save/discard/cancel prompts protect edits; resolve failed saves before closing.
 
-The buffer menu offers 4/8/16 blocks, about 85/171/341 ms at 48 kHz plus device buffering. More buffering increases control latency. The status shows underruns/errors.
+## 11 — Export
 
-The cursor follows delivered source positions, pausing during underrun silence. Output-latency compensation is approximate, not an acoustic measurement.
+1. In EditView choose `Datei → Exportieren...`.
+2. Choose Entire file (`Gesamte Datei`) or Only selection (`Nur Auswahl`), target and
+   **16 Bit PCM**, **24 Bit PCM** or **32 Bit Float** WAV quality.
+3. Confirm Export (`Exportieren`); reopen and check duration/levels/boundaries.
 
-Seeking/looping reads the continuous prepared render and its DSP/resampler/WSOLA history. DSP does not run onward across the loop boundary. Hard boundaries can click; automatic crossfades are not added.
+The export is a copy at the document's rate/channels. This dialog does not offer
+arbitrary resampling/channel conversion. **Mixdown als WAV** exports the project
+directly; choose a target and wait or Cancel (`Abbrechen`). The ordinary Mixdown
+action instead creates an audio document for later export. Public export is WAV only;
+RF64 and unlimited RIFF sizes are unsupported. Keep originals before overwriting.
 
-After cleanup timeout, let the old worker finish before restarting. Resources remain owned while used. Native hangs cannot be forcibly interrupted without isolation. Turn the experimental option off to use the previous engine.
+## 12 — Optional AI connection
 
-## Problems
+WaveBench works without AI. Use `Optionen → KI / MCP-Server` for client setup or follow
+[AI setup](AI_SETUP.md). `WaveBench.Mcp.exe` and `WaveBenchPro.exe --mcp --headless`
+provide background stdio operation; a visible editor can expose its project.
 
-Report [Issues](https://github.com/radioman82/WaveBenchPro/issues) with version, Windows, device, steps, format/rate/channels and engine selection. Prefer synthetic audio. Check screenshots/logs for private recordings, account paths and plugin keys before sharing.
+Package-tested sequence: create project → add tracks → insert WAV → save portable →
+reopen → read summary. Instrument discovery/rendering and technical analysis do not
+guarantee musical quality. Load genre skills, inspect capabilities and use a separate
+test project. Do not overwrite valuable projects or publish private samples automatically.
+The sample-library extension is later development functionality, outside public 0.6.2.
 
-## P0-01: Datei oder Clip bearbeiten
+## 13 — Keyboard and context menus
 
-- EditView ohne Projekt: Datei öffnen, Bereich bearbeiten, speichern/unter anderem Namen speichern. Es entsteht kein Mehrspurprojekt.
-- Mehrspur: Clip anklicken, Cursor setzen und im Kontextmenü trennen; zum Verschieben mit gehaltener Maus ziehen (Alt: Beat-Snap). Quellfenster trimmen, Gain/Fades und lineare Überblendung sind direkte Clipbefehle.
-- Nur einen Clip präzise bearbeiten: doppelklicken oder In EditView bearbeiten. Die Kontextzeile nennt Projekt/Spur/Clip; die Quelle bleibt geschützt. Übernehmen ersetzt genau diese Platzierung, Verwerfen behält das Projekt, Weiterbearbeiten bleibt in der Kopie.
-- Übernehmen lässt sich in Mehrspur als ein Projektschritt rückgängig machen. Eine unveränderte oder vollständig zurückgenommene Kopie erzeugt keine neue Medienfassung.
-- Instrumentenspuren: EditView bearbeitet das gerenderte Audio. MIDI, Preset und Instrument bleiben an der Spur. Erneutes Rendern fragt nach neuer Version oder ausdrücklichem Verwerfen der bisherigen Audiobearbeitung.
+Bindings below apply outside text fields. Practical key acceptance/conflicts are
+tracked separately in the matrix.
 
-Details und verbleibende Abnahme: [P0-01-Bericht](P001-Ergebnis.md).
+| Keys | Scope / action |
+|---|---|
+| Ctrl+N | New audio document |
+| Ctrl+O | Active-view audio open/import; project open by type |
+| Ctrl+W | Close current document |
+| Ctrl+S / Ctrl+Shift+S | Save / Save as: project in Multitrack, audio in EditView |
+| Ctrl+E | Export current audio document |
+| Ctrl+R | Start/stop recording |
+| Ctrl+M | Toggle stereo meter |
+| Space / Tab | Active-view transport |
+| F2 / Shift+F2 | Next / previous audio-document marker |
+| Delete | Edit selection or selected multitrack clip/range |
+| Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z | Context Undo / Redo |
+| Ctrl+A | Select all in EditView |
+| Left / Right | EditView cursor ±1 sample; Ctrl: 100; Shift: extend selection |
+| Home / End | EditView beginning/end |
+| Alt+drag | Multitrack beat snapping |
+
+Use menu Cut/Copy/Paste; do not assume every binding in both views. Ctrl+Shift+N
+is assigned to New from selection but also matches the release's Ctrl+N handler;
+use `Datei → Neu aus Auswahl` pending conflict acceptance.
+Waveform context actions include open/new, new from selection, split/keep selection,
+restore selection/zoom, marker, copy/cut/delete and replace by silence. Lane/clip actions
+are in chapter 04. Instrument track actions open the instrument rather than an audio copy.
+Disabled actions require valid targets/ranges.
+
+## 14 — Troubleshooting
+
+| Symptom | Action |
+|---|---|
+| No audio | Check output, system volume, mute/solo, clip content and master VST bypass. |
+| MIDI, no sound | Check input, playable sound and channel; All notes off, retry. HALion may need later fixes. |
+| Missing plugin | Rescan VST3 folder; check architecture, installation/license; preserve project/audio. |
+| Crackles/delay | Test a short simple project, check rate/buffer; try more buffering and record device/driver/plugin details. |
+| Missing media | Relink matching files or restore the complete portable assets folder. |
+| Capture/disk failure | Secure displayed recovery WAV, free space and verify recovered audio. |
+| Slow prepared playback | Experimental mode prepares private renders; wait/cancel. Buffers: 4/8/16 blocks. Disable the experiment to use the other playback path. |
+
+Report version/EXE hash, Windows, hardware/driver, rate/buffer, view, steps and actual/
+expected result. Use synthetic examples and remove private paths/recordings/plugin keys.
+[Issues](https://github.com/radioman82/WaveBenchPro/issues).

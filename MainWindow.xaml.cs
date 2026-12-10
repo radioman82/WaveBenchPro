@@ -2102,6 +2102,7 @@ public partial class MainWindow : Window
         var dialog = new SaveFileDialog { Filter = "WAV 16-Bit PCM|*.wav|WAV 24-Bit PCM|*.wav|WAV 32-Bit Float|*.wav|MP3 192 kBit/s|*.mp3|MP3 320 kBit/s|*.mp3|FLAC|*.flac|OGG Vorbis|*.ogg|Opus|*.opus", FilterIndex = 2, FileName = $"{Path.GetFileNameWithoutExtension(document.DisplayName)}_bearbeitet.wav" };
 #endif
         if (Directory.Exists(appSettings.WavesDirectory)) dialog.InitialDirectory = appSettings.WavesDirectory;
+        AddLibraryPlaces(dialog);
         if (dialog.ShowDialog(this) != true) return false;
         try
         {
@@ -2151,6 +2152,7 @@ public partial class MainWindow : Window
         var bitRate = dialog.BitRate;
         var vbrQuality = dialog.VbrQuality;
         var bitsPerSample = dialog.BitsPerSample;
+        var saveToLibrary = dialog.SaveToLibrary;
         StopPlayback();
         var workspace = Content as UIElement;
         if (workspace is not null) workspace.IsEnabled = false;
@@ -2184,6 +2186,7 @@ public partial class MainWindow : Window
                 }
             });
             HintText.Content = $"Exportiert: {Path.GetFileName(targetPath)}";
+            if (saveToLibrary) HintText.Content = await SaveToLibraryAsync(targetPath);
         }
         catch (Exception exception)
         {
@@ -3245,6 +3248,14 @@ public partial class MainWindow : Window
 
     private async void SampleFactory_Click(object sender, RoutedEventArgs e)
     {
+        try { await RunSampleFactoryAsync(); }
+        catch (OperationCanceledException) { HintText.Content = "Bibliotheksübernahme abgebrochen; lokale Ergebnisse bleiben erhalten."; }
+        catch (Exception ex) { HintText.Content = "Sample Factory / Bibliotheksübernahme fehlgeschlagen.";
+            MessageBox.Show(this, ex.Message, "Sample Factory", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private async Task RunSampleFactoryAsync()
+    {
         var instruments = Vst3InstrumentCatalog.LoadCache();
         if (instruments.Count == 0)
         {
@@ -3259,7 +3270,7 @@ public partial class MainWindow : Window
         {
             Title = "Sample Factory (Batch-Generator)",
             Width = 380,
-            Height = 230,
+            Height = 280,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ResizeMode = ResizeMode.NoResize,
@@ -3276,6 +3287,10 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock { Text = "BPM:", Margin = new Thickness(0, 0, 0, 4) });
         var bpmBox = new TextBox { Text = multitrack.Bpm.ToString("0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(bpmBox);
+
+        var libraryBox = new CheckBox { Content = "Ergebnisse in konfigurierte Samplebibliothek übernehmen",
+            IsEnabled = appSettings.SampleLibrary?.Enabled == true, Margin = new Thickness(0, 0, 0, 12) };
+        panel.Children.Add(libraryBox);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var ok = new Button { Content = "Generieren", Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
@@ -3294,10 +3309,19 @@ public partial class MainWindow : Window
             new SampleFactoryJob("chords", selectedInst.Name, $"{selectedInst.Name}_Chords.wav", "Chords", "Pop", bpm, "C", InstrumentPattern.ChordProgressionPop),
             new SampleFactoryJob("chord_c", selectedInst.Name, $"{selectedInst.Name}_ChordC.wav", "Pad", "Studio", bpm, "C", InstrumentPattern.ChordCMajor)
         };
+        var generationDir = libraryBox.IsChecked == true
+            ? SampleLibrary.SafePath(new SampleLibrary(appSettings.SampleLibrary ?? new()).LocalRoot, "Generated/" + Guid.NewGuid().ToString("N"))
+            : targetDir;
         HintText.Content = "Sample Factory rendert...";
-        var entries = await SampleFactory.ExecuteBatchAsync(targetDir, jobs, overwrite: false, sampleRate: multitrack.SampleRate,
+        var entries = await SampleFactory.ExecuteBatchAsync(generationDir, jobs, overwrite: false, sampleRate: multitrack.SampleRate,
             progress: new Progress<SampleFactoryProgress>(p => HintText.Content = $"Sample Factory ({p.Completed}/{p.Total}): {p.CurrentFile}"));
         HintText.Content = $"Sample Factory abgeschlossen: {entries.Count} Datei(en) + Manifest erstellt.";
+        if (libraryBox.IsChecked == true)
+        {
+            var results = new List<string>();
+            foreach (var entry in entries) results.Add(await SaveToLibraryAsync(Path.Combine(generationDir, entry.RelativePath), entry));
+            HintText.Content = string.Join("; ", results);
+        }
     }
 
     private string? ResolveOrPromptFolder(string? configuredDir, string promptTitle)

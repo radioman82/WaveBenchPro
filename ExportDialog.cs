@@ -19,6 +19,7 @@ internal sealed class ExportDialog : Window
     private readonly ComboBox rangeBox = new() { Width = 250 };
     private readonly ComboBox qualityBox = new() { Width = 150 };
     private readonly TextBlock hintBlock = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly CheckBox libraryBox = new() { Content = "WAV zusätzlich in Samplebibliothek übernehmen", Margin = new Thickness(0, 0, 0, 8) };
 
     public ExportDialog(Window owner, AudioDocument document, Selection? selection)
     {
@@ -80,6 +81,7 @@ internal sealed class ExportDialog : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         AddRow(grid, 0, "Zieldatei", pathBox, browseButton);
         AddRow(grid, 1, "Format", formatBox, null);
@@ -92,7 +94,10 @@ internal sealed class ExportDialog : Window
         grid.Children.Add(hintBlock);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        Grid.SetRow(buttons, 5);
+        libraryBox.Visibility = AppSettings.Load().SampleLibrary?.Enabled == true ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetRow(libraryBox, 5); Grid.SetColumn(libraryBox, 1); Grid.SetColumnSpan(libraryBox, 2);
+        grid.Children.Add(libraryBox);
+        Grid.SetRow(buttons, 6);
         Grid.SetColumn(buttons, 0);
         Grid.SetColumnSpan(buttons, 3);
         buttons.Children.Add(exportButton);
@@ -103,6 +108,7 @@ internal sealed class ExportDialog : Window
         formatBox.SelectionChanged += (_, _) =>
         {
             BuildQualityItems();
+            libraryBox.IsEnabled = Format == ExportFormat.Wav;
             pathBox.Text = WithExtension(pathBox.Text, Extension);
         };
     }
@@ -111,6 +117,7 @@ internal sealed class ExportDialog : Window
     public bool IsMp3 => Format == ExportFormat.Mp3;
     public bool ExportSelection => rangeBox.SelectedIndex == 1 && selection.HasValue;
     public string TargetPath => pathBox.Text.Trim();
+    public bool SaveToLibrary => Format == ExportFormat.Wav && libraryBox.IsChecked == true;
     public int BitsPerSample => qualityBox.SelectedIndex switch { 0 => 16, 1 => 24, _ => 32 };
     public int BitRate => qualityBox.SelectedIndex == 1 ? 320 : 192;
     public double VbrQuality => qualityBox.SelectedIndex switch { 0 => .4, 2 => .8, 3 => 1.0, _ => .6 };
@@ -194,6 +201,7 @@ internal sealed class ExportDialog : Window
             Filter = $"{formatBox.SelectedItem}|*{Extension}",
             FileName = Path.GetFileName(pathBox.Text)
         };
+        if (Owner is MainWindow main) main.AddLibraryPlaces(dialog);
         if (dialog.ShowDialog(this) != true) return;
         pathBox.Text = Path.GetFullPath(dialog.FileName);
     }

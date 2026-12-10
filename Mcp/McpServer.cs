@@ -12,7 +12,7 @@ using WellenEditor.Mcp;
 
 namespace WaveBench.Mcp
 {
-    public class McpServer : IDisposable
+    public partial class McpServer : IDisposable
     {
         private readonly JsonSerializerOptions _jsonOptions = new()
         {
@@ -22,6 +22,7 @@ namespace WaveBench.Mcp
         };
 
         private readonly MainWindow? _mainWindow;
+        private readonly SampleLibrarySettings? _librarySettings;
         private readonly Stream? _protocolOutputStream;
         private MultitrackProject? _currentProject;
         private bool _hasPrivateProject;
@@ -29,8 +30,9 @@ namespace WaveBench.Mcp
         private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<(string Label, DateTime TimestampUtc, MultitrackProject Snapshot)> _checkpoints = new();
 
-        public McpServer(MainWindow? mainWindow = null, Stream? protocolOutputStream = null)
+        public McpServer(MainWindow? mainWindow = null, Stream? protocolOutputStream = null, SampleLibrarySettings? librarySettings = null)
         {
+            _librarySettings = librarySettings;
             _mainWindow = mainWindow;
             _protocolOutputStream = protocolOutputStream;
         }
@@ -124,6 +126,12 @@ namespace WaveBench.Mcp
                 {
                     tools = new object[]
                     {
+                        LibraryToolSchema("get_library_status"),
+                        LibraryToolSchema("search_library"),
+                        LibraryToolSchema("load_library_sample"),
+                        LibraryToolSchema("save_library_sample"),
+                        LibraryToolSchema("get_library_kit"),
+                        LibraryToolSchema("update_library_metadata"),
                         new {
                             name = "scan_samples",
                             description = "Scannt ein Verzeichnis nach Audiodateien und liefert Metadaten (Dauer, erkannte BPM, Taktlaenge, Samplerate) zurueck.",
@@ -460,6 +468,7 @@ namespace WaveBench.Mcp
                                 properties = new {
                                     action = new { type = "string", @enum = new[] { "plan", "execute", "filter" } },
                                     output_directory = new { type = "string", description = "Ziel- oder Bibliotheksordner" },
+                                    use_library = new { type = "boolean", description = "Explizite Uebernahme in konfigurierte Speicherziele; rendert zuerst lokal", @default = false },
                                     overwrite = new { type = "boolean", @default = false },
                                     style = new { type = "string" },
                                     role = new { type = "string" },
@@ -575,6 +584,8 @@ namespace WaveBench.Mcp
             {
                 object result = call.Name switch
                 {
+                    "get_library_status" or "search_library" or "load_library_sample" or "save_library_sample" or "get_library_kit" or "update_library_metadata"
+                        => await ToolLibraryAsync(call.Name, call.Arguments),
                     "scan_samples" => ToolScanSamples(call.Arguments),
                     "create_project" => ToolCreateProject(call.Arguments),
                     "add_track" => await SharedProjectMutationAsync(() => ToolAddTrack(call.Arguments)),
@@ -722,6 +733,7 @@ namespace WaveBench.Mcp
 
             var trackIdStr = args.GetProperty("track_id").GetString() ?? throw new ArgumentException("track_id fehlt");
             var audioPath = args.GetProperty("audio_path").GetString() ?? throw new ArgumentException("audio_path fehlt");
+            audioPath = await new SampleLibrary(_librarySettings ?? AppSettings.Load().SampleLibrary ?? new()).PreparePathAsync(audioPath);
             var startBar = args.GetProperty("start_bar").GetDouble();
             var durationScaleProvided = args.TryGetProperty("duration_scale", out var ds);
             var durationScale = durationScaleProvided ? ds.GetDouble() : 1.0;
@@ -1784,6 +1796,13 @@ namespace WaveBench.Mcp
             var action = args.GetProperty("action").GetString()?.ToLowerInvariant() ?? throw new ArgumentException("action fehlt");
             var dir = args.GetProperty("output_directory").GetString() ?? throw new ArgumentException("output_directory fehlt");
             var overwrite = args.TryGetProperty("overwrite", out var ov) && ov.GetBoolean();
+            var useLibrary = args.TryGetProperty("use_library", out var ul) && ul.GetBoolean();
+            var library = new SampleLibrary(_librarySettings ?? AppSettings.Load().SampleLibrary ?? new());
+            if (useLibrary && action != "filter")
+            {
+                if (!Directory.Exists(library.LocalRoot)) throw new DirectoryNotFoundException("ROOT_UNAVAILABLE");
+                dir = SampleLibrary.SafePath(library.LocalRoot, "Generated/" + Guid.NewGuid().ToString("N"));
+            }
 
             if (action == "filter")
             {
@@ -1824,7 +1843,12 @@ namespace WaveBench.Mcp
             if (action == "execute")
             {
                 var rendered = await SampleFactory.ExecuteBatchAsync(dir, jobs, overwrite).ConfigureAwait(false);
-                return McpContent(new { status = "ok", rendered_count = rendered.Count, entries = rendered });
+                var stored = new List<LibrarySaveResult>();
+                if (useLibrary)
+                    foreach (var entry in rendered)
+                        stored.Add(await library.SaveAsync(Path.Combine(dir, entry.RelativePath), entry.Role, [entry.Style],
+                            entry.Bpm, entry.Key, entry.InstrumentName, source: JsonSerializer.SerializeToElement(entry)));
+                return McpContent(new { status = "ok", rendered_count = rendered.Count, entries = rendered, library_results = stored });
             }
             throw new ArgumentException($"Unbekannte Aktion: {action}");
         }

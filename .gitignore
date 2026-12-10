@@ -19,6 +19,7 @@ TestResults/
 .vs/
 *.user
 *.suo
+__pycache__/
 
 # Agent coordination (git-ignored, shared only via filesystem)
 .hermes/
