@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
@@ -126,7 +126,7 @@ public sealed class RotaryKnob : FrameworkElement
                 FlowDirection.LeftToRight,
                 typeface,
                 9.5,
-                new SolidColorBrush(Color.FromRgb(204, 214, 221)),
+                new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(54, 77, 97))),
                 dpi)
             {
                 MaxTextWidth = Math.Max(10, ActualWidth - 4),
@@ -148,7 +148,7 @@ public sealed class RotaryKnob : FrameworkElement
         var currentAngle = startAngle + normVal * totalSpan;
 
         // 2a. Hintergrund-Track (voller 270° Bogen)
-        var trackPen = new Pen(new SolidColorBrush(Color.FromRgb(36, 48, 58)), 3.2)
+        var trackPen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(187, 208, 223))), 3.2)
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round
@@ -159,7 +159,7 @@ public sealed class RotaryKnob : FrameworkElement
         // 2b. Aktiver Bogen (vom Startwinkel bis zum aktuellen Wert)
         if (normVal > 0.002)
         {
-            var activePen = new Pen(new SolidColorBrush(Color.FromRgb(86, 182, 232)), 3.2)
+            var activePen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(86, 182, 232))), 3.2)
             {
                 StartLineCap = PenLineCap.Round,
                 EndLineCap = PenLineCap.Round
@@ -171,12 +171,12 @@ public sealed class RotaryKnob : FrameworkElement
         // 2c. Innerer Drehknopf-Körper (runder Regler)
         const double innerRadius = 12.5;
         var dialBrush = new LinearGradientBrush(
-            Color.FromRgb(33, 44, 53),
-            Color.FromRgb(19, 26, 32),
+            UiTheme.Adapt(Color.FromRgb(236, 244, 250)),
+            UiTheme.Adapt(Color.FromRgb(213, 228, 239)),
             new Point(0, 0),
             new Point(0, 1));
         dialBrush.Freeze();
-        var dialBorder = new Pen(new SolidColorBrush(Color.FromRgb(53, 70, 84)), 1.0);
+        var dialBorder = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(148, 178, 200))), 1.0);
         dialBorder.Freeze();
         dc.DrawEllipse(dialBrush, dialBorder, center, innerRadius, innerRadius);
 
@@ -185,7 +185,7 @@ public sealed class RotaryKnob : FrameworkElement
         var dir = new Vector(Math.Cos(rad), Math.Sin(rad));
         var p1 = center + dir * 3.5;
         var p2 = center + dir * 10.5;
-        var pointerPen = new Pen(Brushes.White, 2.0)
+        var pointerPen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))), 2.0)
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round
@@ -214,7 +214,7 @@ public sealed class RotaryKnob : FrameworkElement
             FlowDirection.LeftToRight,
             typeface,
             9.0,
-            new SolidColorBrush(Color.FromRgb(86, 182, 232)),
+            new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(86, 182, 232))),
             dpi)
         {
             MaxTextWidth = Math.Max(10, ActualWidth - 4),

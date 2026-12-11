@@ -20,11 +20,13 @@ internal sealed class ProjectWorkspace : IDisposable
     {
         if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");
         Project = history.Undo(Project); revision++; IsDirty = true;
+        if (Path is not null) Project.Name = System.IO.Path.GetFileNameWithoutExtension(Path);
     }
     internal void Redo()
     {
         if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");
         Project = history.Redo(Project); revision++; IsDirty = true;
+        if (Path is not null) Project.Name = System.IO.Path.GetFileNameWithoutExtension(Path);
     }
     private void ResetHistory()
     {
@@ -78,6 +80,16 @@ internal sealed class ProjectWorkspace : IDisposable
             case "import_audio":
                 ImportAudio((ImportAudioPayload)request.Payload!);
                 break;
+            case "remove_source":
+                Project.RemoveSource(((RemoveSourcePayload)request.Payload!).Source);
+                break;
+            case "replace_instrument":
+                var replacement = (AssignInstrumentPayload)request.Payload!;
+                var replacementTrack = Project.Tracks.First(t => t.Id == request.TargetId);
+                replacementTrack.Instrument = replacement.Descriptor;
+                replacementTrack.InstrumentState = null;
+                replacementTrack.MissingInstrument = null;
+                break;
             case "assign_instrument":
                 var instrument = (AssignInstrumentPayload)request.Payload!;
                 var instrumentTrack = request.TargetId is { } id
@@ -88,6 +100,20 @@ internal sealed class ProjectWorkspace : IDisposable
                 instrumentTrack.InstrumentCustomNotes = null;
                 instrumentTrack.InstrumentBpm = Project.Bpm;
                 if (request.TargetId is null) instrumentTrack.Name = instrument.Descriptor.Name;
+                break;
+            case "assign_instruments":
+                var instruments = (AssignInstrumentsPayload)request.Payload!;
+                for (var index = 0; index < instruments.Descriptors.Count; index++)
+                {
+                    var reuse = index == 0 && request.TargetId is not null;
+                    var track = reuse ? Project.Tracks.First(t => t.Id == request.TargetId) : Project.AddEmptyTrack();
+                    track.Instrument = instruments.Descriptors[index];
+                    track.MissingInstrument = null;
+                    track.InstrumentState = null;
+                    track.InstrumentCustomNotes = null;
+                    track.InstrumentBpm = Project.Bpm;
+                    if (!reuse) track.Name = instruments.Descriptors[index].Name;
+                }
                 break;
             case "add_track":
                 AddTrack(request.Payload as AddTrackPayload);
@@ -127,6 +153,16 @@ internal sealed class ProjectWorkspace : IDisposable
     {
         switch (request.OperationName)
         {
+            case "replace_instrument":
+                if (request.Payload is not AssignInstrumentPayload { Descriptor: not null } ||
+                    !Project.Tracks.Any(track => track.Id == request.TargetId && track.IsInstrumentTrack))
+                    throw new InvalidOperationException("Ein Instrument kann nur auf einer Instrumentenspur gewechselt werden.");
+                break;
+            case "remove_source":
+                if (request.Payload is not RemoveSourcePayload { Source: not null } remove ||
+                    !Project.Tracks.Any(track => track.Clips.Any(clip => ReferenceEquals(clip.Source, remove.Source))))
+                    throw new InvalidOperationException("Die Audioquelle gehört nicht zum aktuellen Projekt.");
+                break;
             case "record_instrument_take":
                 if (request.Payload is not InstrumentTakePayload take || take.Source.FrameCount == 0 || take.StartFrame < 0 ||
                     take.Source.SampleRate != Project.SampleRate || !Project.Tracks.Any(t => t.Id == request.TargetId && t.IsInstrumentTrack))
@@ -143,6 +179,13 @@ internal sealed class ProjectWorkspace : IDisposable
                 var end = audio.StartFrame;
                 foreach (var source in audio.Sources)
                     end = checked(end + (long)Math.Ceiling(source.FrameCount * (double)Project.SampleRate / source.SampleRate));
+                break;
+            case "assign_instruments":
+                if (request.Payload is not AssignInstrumentsPayload batch || batch.Descriptors is null ||
+                    batch.Descriptors.Count == 0 || batch.Descriptors.Any(descriptor => descriptor is null))
+                    throw new ArgumentException("Keine gültigen Instrumente ausgewählt.", nameof(request));
+                if (request.TargetId is { } batchTarget && !Project.Tracks.Any(t => t.Id == batchTarget && t.Clips.Count == 0 && !t.IsInstrumentTrack))
+                    throw new InvalidOperationException("Instrumente benötigen eine leere Audiospur oder eine neue Spur.");
                 break;
             case "assign_instrument":
                 if (request.Payload is not AssignInstrumentPayload { Descriptor: not null })
@@ -179,6 +222,8 @@ internal sealed class ProjectWorkspace : IDisposable
     internal sealed record AddTrackPayload(string? Name = null, double? Gain = null, double? Pan = null);
     internal sealed record ImportAudioPayload(IReadOnlyList<AudioDocument> Sources, Guid? TrackId, long StartFrame);
     internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor);
+    internal sealed record RemoveSourcePayload(AudioDocument Source);
+    internal sealed record AssignInstrumentsPayload(IReadOnlyList<Vst3InstrumentDescriptor> Descriptors);
     internal sealed record InstrumentTakePayload(AudioDocument Source, long StartFrame, string Notes, byte[]? State);
     internal sealed record SetTrackEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool? Bypassed = null);
     internal sealed record SetMasterEffectsPayload(IReadOnlyList<TrackEffectSlot> Effects, bool Bypassed);
@@ -305,6 +350,19 @@ internal sealed class ProjectWorkspace : IDisposable
             Path = System.IO.Path.GetFullPath(path.EndsWith(".wbproj", StringComparison.OrdinalIgnoreCase) ? path : path + ".wbproj");
             Mode = mode; Project.Name = System.IO.Path.GetFileNameWithoutExtension(Path); savedSources = sourceVersions; IsDirty = revision != savedRevision;
             try { await ProjectRecovery.ResolveAsync(Project.Id, CancellationToken.None); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        finally { IsBusy = false; }
+    }
+    internal async Task RenameAsync(string name, CancellationToken token)
+    {
+        if (Path is null) throw new InvalidOperationException("Bitte das Projekt zuerst speichern.");
+        Begin();
+        try
+        {
+            Path = await ProjectStorage.RenameAsync(Path, name, token);
+            Project.Name = System.IO.Path.GetFileNameWithoutExtension(Path);
+            // Renaming the file neither saves pending music edits nor resets history.
+            revision++;
         }
         finally { IsBusy = false; }
     }

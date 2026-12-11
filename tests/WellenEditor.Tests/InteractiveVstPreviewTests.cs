@@ -78,8 +78,9 @@ public class InteractiveVstPreviewTests
         preview.Read(samples, 0, samples.Length);
         Assert.False(instrument.Active);
         Assert.All(samples, s => Assert.Equal(0, s));
-        preview.Dispose(); preview.Dispose();
         Assert.Equal(1, instrument.Panics);
+        preview.Dispose(); preview.Dispose();
+        Assert.Equal(2, instrument.Panics);
         Assert.False(instrument.Active);
         preview.Read(samples, 0, samples.Length);
         Assert.All(samples, s => Assert.Equal(0, s));

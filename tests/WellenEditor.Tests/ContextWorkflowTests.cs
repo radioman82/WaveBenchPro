@@ -12,6 +12,114 @@ public sealed class ContextWorkflowTests
     private static Vst3InstrumentDescriptor Synth() => new("TestSynth", "Tests", "not-installed-context.vst3",
         new Vst3ClassInfo("00000000-0000-0000-0000-000000000098", "TestSynth", "Audio Module Class", "Instrument|Synth", "Tests", "1.0", "3.7"), "Instrument|Synth");
 
+    [Fact]
+    public void RemovingProjectMediumKeepsSourceAliveAndUndoesAllPlacementsTogether()
+    {
+        using var source = AudioDocument.FromSamples(new float[100], 1, 44100);
+        using var other = AudioDocument.FromSamples(new float[100], 1, 44100);
+        using var workspace = new ProjectWorkspace();
+        var project = new MultitrackProject();
+        project.Add(source); project.Add(source); project.Add(other);
+        workspace.SetProject(project);
+        var ids = project.Tracks.SelectMany(t => t.Clips).Select(c => c.Id).ToArray();
+        workspace.ExecuteProject(new("remove_source", Payload: new ProjectWorkspace.RemoveSourcePayload(source)));
+        Assert.Single(project.Tracks); Assert.Same(other, project.Tracks[0].Clips[0].Source);
+        Assert.Equal(100, source.FrameCount); Assert.True(workspace.RetainsSource(source));
+        workspace.Undo();
+        Assert.Equal(ids, workspace.Project.Tracks.SelectMany(t => t.Clips).Select(c => c.Id));
+        Assert.Equal(2, workspace.Project.Tracks.SelectMany(t => t.Clips).Count(c => ReferenceEquals(c.Source, source)));
+        workspace.Redo(); Assert.Single(workspace.Project.Tracks);
+    }
+
+    [Fact]
+    public void RemovingIndependentFileAsProjectMediumDoesNotChangeHistoryOrProject()
+    {
+        using var independent = AudioDocument.FromSamples(new float[100], 1, 44100);
+        using var workspace = new ProjectWorkspace();
+        Assert.Throws<InvalidOperationException>(() => workspace.ExecuteProject(new("remove_source", Payload:
+            new ProjectWorkspace.RemoveSourcePayload(independent))));
+        Assert.Empty(workspace.Project.Tracks); Assert.False(workspace.CanUndo); Assert.False(workspace.IsDirty);
+    }
+
+    [Fact]
+    public void AddingThreeInstrumentsAndRefreshingSelectionDoesNotRequestLiveAudio()
+    {
+        using var ui = new AudioControlThread();
+        ui.Invoke(() =>
+        {
+            using var workspace = new ProjectWorkspace();
+            var view = new SequencerView();
+            var selected = 0; var live = 0;
+            view.TrackSelected += _ => selected++;
+            view.LiveTrackActivationRequested += _ => live++;
+            workspace.ExecuteProject(new("assign_instruments", Payload: new ProjectWorkspace.AssignInstrumentsPayload(
+                new[] { Synth(), Synth() with { Name = "Second" }, Synth() with { Name = "Third" } })));
+            view.SetProject(workspace.Project);
+            view.SelectTrack(workspace.Project.Tracks.Last());
+            view.SetProject(workspace.Project); // Ordinary refresh must not activate a plugin either.
+            Assert.True(selected > 0);
+            Assert.Equal(0, live);
+            Assert.Equal(3, workspace.Project.Tracks.Count);
+            view.SelectTrack(workspace.Project.Tracks[0], activateLive: true);
+            Assert.Equal(1, live);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InstrumentBatchPreservesAudioAndUsesOneUndoStep(bool reuseEmptyTrack)
+    {
+        using var audio = AudioDocument.FromSamples(new float[100], 1, 44100);
+        using var workspace = new ProjectWorkspace();
+        var project = new MultitrackProject(); project.Add(audio);
+        var empty = reuseEmptyTrack ? project.AddEmptyTrack() : null;
+        workspace.SetProject(project);
+        var originalCount = project.Tracks.Count;
+        var descriptors = new[] { Synth(), Synth() with { Name = "Second" }, Synth() with { Name = "Third" } };
+        workspace.ExecuteProject(new("assign_instruments", TargetId: empty?.Id,
+            Payload: new ProjectWorkspace.AssignInstrumentsPayload(descriptors)));
+        Assert.Equal(4, project.Tracks.Count);
+        Assert.Same(audio, project.Tracks[0].Clips[0].Source);
+        Assert.Equal(descriptors, project.Tracks.Skip(1).Select(t => t.Instrument));
+        Assert.All(project.Tracks.Skip(1), t => { Assert.Empty(t.Clips); Assert.Equal(project.Bpm, t.InstrumentBpm); });
+        if (empty is not null) Assert.Same(empty, project.Tracks[1]);
+        workspace.Undo(); Assert.Equal(originalCount, workspace.Project.Tracks.Count); Assert.False(workspace.CanUndo);
+        if (reuseEmptyTrack) Assert.False(workspace.Project.Tracks[1].IsInstrumentTrack);
+        workspace.Redo(); Assert.Equal(descriptors, workspace.Project.Tracks.Skip(1).Select(t => t.Instrument));
+    }
+
+    [Fact]
+    public void InvalidInstrumentBatchDoesNotPartiallyChangeProject()
+    {
+        using var workspace = new ProjectWorkspace();
+        foreach (var descriptors in new[] { Array.Empty<Vst3InstrumentDescriptor>(), new[] { Synth(), null! } })
+            Assert.Throws<ArgumentException>(() => workspace.ExecuteProject(new("assign_instruments",
+                Payload: new ProjectWorkspace.AssignInstrumentsPayload(descriptors))));
+        Assert.Throws<InvalidOperationException>(() => workspace.ExecuteProject(new("assign_instruments", TargetId: Guid.NewGuid(),
+            Payload: new ProjectWorkspace.AssignInstrumentsPayload(new[] { Synth() }))));
+        Assert.Empty(workspace.Project.Tracks); Assert.False(workspace.CanUndo); Assert.False(workspace.IsDirty);
+    }
+
+    [Fact]
+    public void InstrumentPickerSupportsMultipleAndAllInCatalogOrder()
+    {
+        using var ui = new AudioControlThread();
+        ui.Invoke(() =>
+        {
+            var descriptors = new[] { Synth(), Synth() with { Name = "Second" }, Synth() with { Name = "Third" } };
+            var picker = new InstrumentPickerWindow(descriptors);
+            Assert.Equal(SelectionMode.Extended, picker.Instruments.SelectionMode);
+            picker.Instruments.SelectedItems.Clear();
+            picker.Instruments.SelectedItems.Add(descriptors[2]);
+            picker.Instruments.SelectedItems.Add(descriptors[0]);
+            Assert.Equal(new[] { descriptors[0], descriptors[2] }, picker.SelectedInstruments);
+            picker.Instruments.SelectAll(); Assert.Equal(descriptors, picker.SelectedInstruments);
+            picker.Instruments.UnselectAll(); Assert.Empty(picker.SelectedInstruments);
+            picker.Close();
+        });
+    }
+
     [Theory]
     [InlineData("song.wav", false)]
     [InlineData("song.flac", false)]

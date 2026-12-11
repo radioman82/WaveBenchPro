@@ -17,7 +17,7 @@ internal sealed class InteractiveVstPreview : ISampleProvider, IWaveProvider, IH
 {
     private const int SubBlockFrames = 128;
     private readonly IMidiInstrument instrument;
-    private readonly LiveMidiInstrument live;
+    private LiveMidiInstrument live;
     private readonly object renderGate = new();
     private readonly object recordGate = new();
     private readonly List<MidiNoteEvent> recordedNotes = new();
@@ -81,7 +81,7 @@ internal sealed class InteractiveVstPreview : ISampleProvider, IWaveProvider, IH
     internal void SendMidi(MidiEvent? message)
     {
         if (disposed || message is null) return;
-        live.Send(message);
+        Volatile.Read(ref live).Send(message);
         if (isRecordingMidi) RecordMidiEvent(message);
     }
 
@@ -155,7 +155,14 @@ internal sealed class InteractiveVstPreview : ISampleProvider, IWaveProvider, IH
         lock (renderGate)
         {
             if (disposed) return;
-            live.AllSoundOff();
+            // LiveMidiInstrument.AllSoundOff only queues CC120. Instruments may
+            // ignore that controller, and old queued note-ons can restart notes.
+            // Discard the old event queue and use the instrument's real panic
+            // under the same gate as rendering/native state operations.
+            Interlocked.Exchange(ref live, new LiveMidiInstrument(instrument));
+            for (var channel = 1; channel <= 16; channel++)
+                instrument.ProcessMidiEvent(new ControlChangeEvent(0, channel, (MidiController)64, 0));
+            instrument.AllSoundOff();
         }
     }
 

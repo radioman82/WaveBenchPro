@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 — 2026-12-11 — Neue Studio-Oberfläche und direkte Clipbearbeitung
+
+- Reduzierte Studio-Oberfläche mit unveränderten EditView-/Multitrack-Schaltern, größerer Pegelanzeige, VST-Browser, heller/dunkler Palette und speicherbaren, unabhängig einklappbaren Projekt-/Dateispalten. Sichtbare Reiter öffnen eingeklappte Spalten wieder.
+- Vertikale Spur-Bildlaufleiste mit größeren Plus/Minus-Zoomknöpfen; horizontale Zoomgruppe getrennt von Spuraktionen. Entfernen je Spur über ×, Minus oder Entf bei ausgewähltem Spurkopf.
+- Eine sichtbare Clipbearbeitung im EditView; Rückkehr übernimmt Änderungen direkt in dieselbe Projektplatzierung. Originalschutz, Undo/Redo, Instrumenten- und MIDI-Zuordnung bleiben erhalten.
+- Effektketten als Katalog links/Kette rechts mit Suche, Drag-and-drop, Reihenfolge, Anhören, Übernehmen, Stopp und Schließen. Master-Vorhören und doppelte WPF-Elternzuordnung korrigiert.
+- Mehrfachauswahl beim VSTi-Hinzufügen, Browser-Drop auf Instrumentenspuren sowie getrennte Auswahl von Audiomaterial und Instrumenten. Sampleordner und Plugin-Scan in den Einstellungen; Projekte inline umbenennbar.
+- Ctrl-Mehrfachauswahl, Gruppenverschieben, Kopieren/Einsetzen und taktweises Wiederholen von Clips.
+- Native Editor-/Live-Lebensdauer abgesichert; Stage-73 V nutzt gegen den reproduzierten Live-Absturz einen gezielt geprüften Echtzeit-Host. Transport-Stopp beendet gehaltene Noten und Sustain und verwirft veraltete MIDI-Ereignisse.
+- Optionaler Dateisystem-Samplekatalog mit lokalen/synchronisierten Speicherzielen, WAV-Suche, Metadaten und Rückmeldungen. Keine Instrumente, Samplepakete oder KI-Modelle enthalten.
+- Projektformat weiterhin v5; öffentliches Paket weiterhin WAV/WASAPI, ohne ASIO und komprimierte Audio-Codecs. Konkrete Plugin-/Audio-/DPI-Grenzen siehe [Releasebericht](docs/Release-0.7.0.md).
+
+
 ## Unreleased — MIDI und Instrumentenzustände
 
 - Zuverlässigere MIDI-Verarbeitung für VST3-Instrumente mit mehreren Audioausgängen; Note-on und Note-off werden im nativen Windows-x64-Format übertragen.

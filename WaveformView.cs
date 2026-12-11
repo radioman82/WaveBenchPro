@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -31,8 +31,8 @@ public sealed class WaveformView : FrameworkElement
     private double lastDrawnCursorX = double.NaN;
     private bool draggingPlaybackCursor;
 
-    private static readonly Pen cursorPen = new(new SolidColorBrush(Color.FromRgb(255, 192, 92)), 1.5);
-    private static readonly Pen playbackCursorPen = new(new SolidColorBrush(Color.FromRgb(255, 230, 100)), 2.0);
+    private static readonly Pen cursorPen = new(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(53, 105, 145))), 1.5);
+    private static readonly Pen playbackCursorPen = new(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(35, 108, 157))), 2.0);
     private static readonly Pen hoverPen = new(new SolidColorBrush(Color.FromArgb(190, 215, 245, 245)), 1.5) { DashStyle = DashStyles.Dot };
 
     static WaveformView()
@@ -43,6 +43,7 @@ public sealed class WaveformView : FrameworkElement
     }
 
     public event EventHandler? SelectionChanged;
+    internal void RefreshTheme() => InvalidateBaseDrawing();
     public event EventHandler? ViewportChanged;
     public event Action<Vst3InstrumentDescriptor>? InstrumentDropped;
     public event Action<int>? PlaybackCursorSeekRequested;
@@ -120,7 +121,7 @@ public sealed class WaveformView : FrameworkElement
         selectionEnd = null;
         InvalidateBaseDrawing();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
     }
 
     /// <summary>Wechselt die Audiodaten, behält aber Zoom, Viewport und Auswahl bei.</summary>
@@ -151,7 +152,7 @@ public sealed class WaveformView : FrameworkElement
         selectionEnd = selectionEnd.HasValue ? Math.Clamp(selectionEnd.Value, 0, FrameCount) : null;
         InvalidateBaseDrawing();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
     }
 
     /// <summary>
@@ -173,7 +174,7 @@ public sealed class WaveformView : FrameworkElement
         selectionEnd = null;
         InvalidateBaseDrawing();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
     }
 
     internal void SetPeakCache(WaveformPeakCache? cache)
@@ -310,7 +311,7 @@ public sealed class WaveformView : FrameworkElement
         viewportStart = Math.Clamp(sel.StartSample, 0, Math.Max(0, FrameCount - 1));
         viewportFrames = Math.Clamp(sel.Length, 1, FrameCount - viewportStart);
         InvalidateBaseDrawing();
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
         return true;
     }
 
@@ -322,7 +323,7 @@ public sealed class WaveformView : FrameworkElement
         viewportStart = Math.Clamp(start, 0, Math.Max(0, FrameCount - viewportFrames));
         verticalZoom = Math.Clamp(vZoom, 0.25, 16);
         InvalidateBaseDrawing();
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
         return true;
     }
 
@@ -336,7 +337,7 @@ public sealed class WaveformView : FrameworkElement
         viewportStart = 0;
         viewportFrames = FrameCount;
         InvalidateBaseDrawing();
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
     }
     public void ResetVerticalZoom()
     {
@@ -351,13 +352,21 @@ public sealed class WaveformView : FrameworkElement
         viewportFrames = FrameCount;
         verticalZoom = 1;
         InvalidateBaseDrawing();
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
     }
 
     /// <summary>Gesamtzahl der Frames der aktuellen Datei (Timeline, nicht Vorschau-Puffer).</summary>
     public int FrameCount => timelineFrameCount;
     public int ViewportFrames => viewportFrames;
     public int ViewportStart => viewportStart;
+    public bool PreserveScaleOnResize { get; set; }
+    private double lastPositivePlotWidth;
+    private double? resizeFramesPerPixel;
+    private void NotifyViewportChanged()
+    {
+        resizeFramesPerPixel = null;
+        ViewportChanged?.Invoke(this, EventArgs.Empty);
+    }
     public bool IsScrollBarVisible => viewportFrames < FrameCount;
 
     /// <summary>Verschiebt den sichtbaren Ausschnitt; die Breite bleibt unverändert.</summary>
@@ -369,12 +378,26 @@ public sealed class WaveformView : FrameworkElement
         if (next == viewportStart) return;
         viewportStart = next;
         InvalidateBaseDrawing();
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
     }
 
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
+        var plotWidth = Math.Max(0, sizeInfo.NewSize.Width - 48);
+        if (PreserveScaleOnResize && plotWidth > 0 && lastPositivePlotWidth > 0 &&
+            FrameCount > 0 && (resizeFramesPerPixel.HasValue || viewportFrames < FrameCount))
+        {
+            // Adapt the existing viewport to the available pixels, not the zoom
+            // history, selection or cursor. Whole-file fit remains whole-file fit.
+            resizeFramesPerPixel ??= viewportFrames / lastPositivePlotWidth;
+            // At the file end leave unused time blank rather than stretching the
+            // remaining samples or moving the user's scroll position.
+            viewportFrames = (int)Math.Clamp(Math.Round(resizeFramesPerPixel.Value * plotWidth), 1,
+                int.MaxValue - viewportStart);
+            ViewportChanged?.Invoke(this, EventArgs.Empty);
+        }
+        if (plotWidth > 0) lastPositivePlotWidth = plotWidth;
         InvalidateBaseDrawing();
     }
 
@@ -422,12 +445,12 @@ public sealed class WaveformView : FrameworkElement
         using (var context = drawing.Open())
         {
             var bounds = new Rect(new Point(), RenderSize);
-            context.DrawRectangle(new SolidColorBrush(Color.FromRgb(16, 22, 28)), null, bounds);
+            context.DrawRectangle(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(255, 255, 255))), null, bounds);
             var effectiveWidth = ActualWidth > 0 ? ActualWidth : bounds.Width;
             var effectiveHeight = ActualHeight > 0 ? ActualHeight : bounds.Height;
             if (FrameCount == 0 || effectiveWidth < 2 || effectiveHeight < 2)
             {
-                DrawCenteredText(context, "Hier erscheint die Wellenform", bounds, Color.FromRgb(122, 145, 158));
+                DrawCenteredText(context, "Hier erscheint die Wellenform", bounds, UiTheme.Adapt(Color.FromRgb(122, 145, 158)));
             }
             else
             {
@@ -569,7 +592,7 @@ public sealed class WaveformView : FrameworkElement
         viewportStart = Math.Clamp(anchor - (int)(relative * nextFrames), 0, Math.Max(0, FrameCount - nextFrames));
         viewportFrames = nextFrames;
         InvalidateBaseDrawing();
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
         e.Handled = true;
     }
 
@@ -584,7 +607,7 @@ public sealed class WaveformView : FrameworkElement
         viewportStart = Math.Clamp(anchor - (int)((anchor - viewportStart) / (double)Math.Max(1, viewportFrames) * nextFrames), 0, Math.Max(0, FrameCount - nextFrames));
         viewportFrames = nextFrames;
         InvalidateBaseDrawing();
-        ViewportChanged?.Invoke(this, EventArgs.Empty);
+        NotifyViewportChanged();
     }
 
     private void ZoomVertical(double factor)
@@ -608,9 +631,9 @@ public sealed class WaveformView : FrameworkElement
     private void DrawMarkers(DrawingContext context, Rect plot)
     {
         if (markers.Count == 0 || FrameCount == 0) return;
-        var markerPen = new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1.2) { DashStyle = DashStyles.Dash };
+        var markerPen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(126, 206, 252))), 1.2) { DashStyle = DashStyles.Dash };
         markerPen.Freeze();
-        var tagBrush = new SolidColorBrush(Color.FromRgb(24, 90, 140));
+        var tagBrush = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(24, 90, 140)));
         tagBrush.Freeze();
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var typeface = new Typeface("Segoe UI");
@@ -628,7 +651,7 @@ public sealed class WaveformView : FrameworkElement
 
     private void DrawGrid(DrawingContext context, Rect bounds)
     {
-        var pen = new Pen(new SolidColorBrush(Color.FromRgb(37, 49, 60)), 1);
+        var pen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(213, 227, 238))), 1);
         var rows = Math.Max(1, channels);
         for (var channel = 0; channel < rows; channel++)
         {
@@ -652,16 +675,16 @@ public sealed class WaveformView : FrameworkElement
         if (end < bounds.Left || start > bounds.Right) return;
         var color = dragStart.HasValue ? Color.FromArgb(170, 255, 214, 64) : Color.FromArgb(120, 245, 205, 72);
         context.DrawRectangle(new SolidColorBrush(color), null, new Rect(Math.Max(bounds.Left, start), bounds.Top, Math.Min(bounds.Right, end) - Math.Max(bounds.Left, start), bounds.Height));
-        var handle = new Pen(new SolidColorBrush(Color.FromRgb(255, 224, 64)), 2);
+        var handle = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(255, 224, 64))), 2);
         context.DrawLine(handle, new Point(start, bounds.Top), new Point(start, bounds.Bottom));
         context.DrawLine(handle, new Point(end, bounds.Top), new Point(end, bounds.Bottom));
     }
 
     private void DrawWaveform(DrawingContext context, Rect bounds)
     {
-        var pen = new Pen(new SolidColorBrush(Color.FromRgb(86, 182, 232)), 1);
+        var pen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(86, 182, 232))), 1);
         var visibleEnd = Math.Min(FrameCount, viewportStart + viewportFrames);
-        var framesPerPixel = Math.Max(1.0, (visibleEnd - viewportStart) / Math.Max(1, bounds.Width));
+        var framesPerPixel = Math.Max(1.0, viewportFrames / Math.Max(1, bounds.Width));
         for (var channel = 0; channel < channels; channel++)
         {
             var top = bounds.Top + channel * bounds.Height / channels;
@@ -679,6 +702,7 @@ public sealed class WaveformView : FrameworkElement
                 for (var x = 0; x < width; x++)
                 {
                     var first = viewportStart + (int)(x * framesPerPixel);
+                    if (first >= visibleEnd) continue;
                     var last = Math.Min(visibleEnd, viewportStart + (int)((x + 1) * framesPerPixel) + 1);
                     float min = 0, max = 0;
                     double rmsSq = 0;
@@ -762,7 +786,7 @@ public sealed class WaveformView : FrameworkElement
     {
         if (spectrogram is null)
         {
-            DrawCenteredText(context, "Spektrum wird berechnet…", bounds, Color.FromRgb(122, 145, 158));
+            DrawCenteredText(context, "Spektrum wird berechnet…", bounds, UiTheme.Adapt(Color.FromRgb(122, 145, 158)));
             return;
         }
         context.DrawImage(spectrogram.Image, bounds);
@@ -809,8 +833,8 @@ public sealed class WaveformView : FrameworkElement
 
     private void DrawRulers(DrawingContext context, Rect fullBounds, Rect plot)
     {
-        var labelBrush = new SolidColorBrush(Color.FromRgb(157, 180, 188));
-        var linePen = new Pen(new SolidColorBrush(Color.FromRgb(61, 83, 93)), 1);
+        var labelBrush = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(64, 86, 108)));
+        var linePen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(189, 208, 222))), 1);
         context.DrawLine(linePen, new Point(plot.Left, plot.Top), new Point(plot.Right, plot.Top));
         context.DrawLine(linePen, new Point(plot.Left, plot.Top), new Point(plot.Left, plot.Bottom));
         for (var tick = 0; tick <= 8; tick++)

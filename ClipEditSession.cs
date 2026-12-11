@@ -40,7 +40,7 @@ internal sealed class ClipEditSession : IDisposable
         {
             if (!track.Clips.Contains(clip) || version != clip.Source.ContentVersion || state != ClipState(clip))
                 throw new InvalidOperationException("Der Clip wurde während des Öffnens verändert. Bitte erneut öffnen.");
-            working.DisplayName = clip.DisplayName + " (Bearbeitung)";
+            working.DisplayName = clip.DisplayName;
             return new(project, track, clip, working);
         }
         catch { working.Dispose(); throw; }

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -15,15 +15,15 @@ public sealed class StereoLevelMeter : Control
     private const double MinimumDb = -36d;
 
     private readonly DispatcherTimer decayTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
-    private readonly Brush trackBrush = new SolidColorBrush(Color.FromRgb(0x0B, 0x10, 0x16));
+    private Brush trackBrush => UiTheme.Brush("Raised");
     private readonly Brush segmentBrush = new SolidColorBrush(Color.FromArgb(95, 0x10, 0x15, 0x1B));
     private readonly Brush peakBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xF3, 0xC4));
-    private readonly Brush labelBrush = new SolidColorBrush(Color.FromRgb(0xD8, 0xE4, 0xEC));
-    private readonly Brush scaleBrush = new SolidColorBrush(Color.FromRgb(0x8A, 0x99, 0xA6));
-    private readonly Brush frameBrush = new SolidColorBrush(Color.FromRgb(0x35, 0x3D, 0x47));
+    private Brush labelBrush => UiTheme.Brush("Text");
+    private Brush scaleBrush => UiTheme.Brush("Muted");
+    private Brush frameBrush => UiTheme.Brush("Line");
 
-    private readonly Brush bgBrush = CreateFrozenBrush(Color.FromRgb(0x12, 0x16, 0x1C));
-    private readonly Pen framePen = CreateFrozenPen(Color.FromRgb(0x35, 0x3D, 0x47), 1);
+    private Brush bgBrush => UiTheme.Brush("Surface");
+    private Pen framePen => new(UiTheme.Brush("Line"), 1);
     private readonly Typeface uiTypeface = new("Segoe UI");
     private DrawingGroup? staticLayer;
     private Size staticLayerSize;
@@ -65,6 +65,7 @@ public sealed class StereoLevelMeter : Control
         Unloaded += (_, _) => decayTimer.Stop();
         decayTimer.Tick += DecayTimer_Tick;
     }
+    internal void RefreshTheme() { staticLayer = null; InvalidateVisual(); }
 
     /// <summary>Übernimmt Spitzenpegel (0..1) pro Kanal; Mono wird auf beide Seiten gespiegelt.</summary>
     public void SetLevels(IReadOnlyList<float> peaks, IReadOnlyList<float>? rms = null, bool isClipped = false)

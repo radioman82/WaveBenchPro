@@ -15,6 +15,11 @@ public sealed class AppSettings
     public string LastOpenedProjectDirectory { get; set; } = "";
     public SampleLibrarySettings SampleLibrary { get; set; } = new();
     public List<string> HiddenProjects { get; set; } = new();
+    public bool VstBrowserVisible { get; set; } = true;
+    public double VstBrowserWidth { get; set; } = 276;
+    public bool ProjectsPaneVisible { get; set; } = true;
+    public bool FilesPaneVisible { get; set; } = true;
+    public bool DarkTheme { get; set; }
 
     public bool IsProjectHidden(string path) => (HiddenProjects ?? new()).Contains(Path.GetFullPath(path), StringComparer.OrdinalIgnoreCase);
     public void HideProject(string path)

@@ -10,6 +10,46 @@ internal enum ProjectSaveMode { Reference, Portable }
 internal static class ProjectStorage
 {
     private static readonly SemaphoreSlim SaveGate = new(1, 1);
+    internal static async Task<string> RenameAsync(string path, string name, CancellationToken token)
+    {
+        var source = Path.GetFullPath(path);
+        var target = ProjectRename.TargetPath(source, name);
+        if (string.Equals(source, target, StringComparison.Ordinal)) return source;
+        await SaveGate.WaitAsync(token).ConfigureAwait(false);
+        string? pending = null;
+        try
+        {
+            var caseOnly = string.Equals(source, target, StringComparison.OrdinalIgnoreCase);
+            if (!caseOnly && (File.Exists(target) || Directory.Exists(target))) throw new IOException("Ein Projekt mit diesem Namen existiert bereits.");
+            var bytes = await File.ReadAllBytesAsync(source, token).ConfigureAwait(false);
+            var manifest = ProjectFileFormat.Parse(bytes);
+            var renamed = ProjectFileFormat.Serialize(manifest with { Name = Path.GetFileNameWithoutExtension(target) });
+            pending = Path.Combine(Path.GetDirectoryName(source)!, ".rename-" + Guid.NewGuid().ToString("N") + ".tmp");
+            await File.WriteAllBytesAsync(pending, renamed, token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            if (caseOnly)
+            {
+                File.Move(source, target);
+                try { File.Move(pending, target, overwrite: true); pending = null; }
+                catch { File.Move(target, source); throw; }
+                return target;
+            }
+            File.Move(pending, target); pending = null; // Never replace another project.
+            try
+            {
+                if (!File.ReadAllBytes(source).AsSpan().SequenceEqual(bytes))
+                    throw new IOException("Die Projektdatei wurde gleichzeitig geändert. Umbenennen abgebrochen.");
+                File.Delete(source);
+            }
+            catch { File.Delete(target); throw; }
+            return target;
+        }
+        finally
+        {
+            try { if (pending is not null && File.Exists(pending)) File.Delete(pending); }
+            finally { SaveGate.Release(); }
+        }
+    }
     internal sealed record LoadedProject(MultitrackProject Project, IReadOnlyList<AudioDocument> Documents, IReadOnlyList<string> Warnings,
         bool Relinked = false, bool Portable = false, bool LegacyIdentity = false);
     internal sealed record SourceIssue(Guid Id, string Path, string Reason, long LengthBytes, string Sha256);

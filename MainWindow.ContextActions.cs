@@ -17,17 +17,22 @@ public partial class MainWindow
         await ShowContextOpenAsync(selectedTrack?.IsInstrumentTrack == false ? selectedTrack.Id : null, CurrentInsertFrame);
 
     private long CurrentInsertFrame => (long)Math.Max(0, Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate));
+    internal Func<OpenFileDialog, bool>? AudioOpenDialog { get; set; }
 
-    private async Task ShowContextOpenAsync(Guid? trackId = null, long? frame = null)
+    private async Task ShowContextOpenAsync(Guid? trackId = null, long? frame = null, bool samplesOnly = false)
     {
         if (clipEditSession is not null || !ProjectIoAvailable())
         { HintText.Content = "Bitte die laufende Bearbeitung zuerst abschließen."; return; }
-        var dialog = new OpenFileDialog { Filter = AudioOpenFilter, Multiselect = true };
+        var dialog = samplesOnly ? AudioSamplePicker.Create(appSettings) : new OpenFileDialog { Filter = AudioOpenFilter, Multiselect = true };
         AddLibraryPlaces(dialog);
-        if (Directory.Exists(appSettings.LastOpenedAudioDirectory)) dialog.InitialDirectory = appSettings.LastOpenedAudioDirectory;
-        else if (Directory.Exists(appSettings.SamplesDirectory)) dialog.InitialDirectory = appSettings.SamplesDirectory;
-        else if (Directory.Exists(appSettings.WavesDirectory)) dialog.InitialDirectory = appSettings.WavesDirectory;
-        if (dialog.ShowDialog(this) == true) await OpenContextFilesAsync(dialog.FileNames, trackId, frame);
+        if (!samplesOnly)
+        {
+            if (Directory.Exists(appSettings.LastOpenedAudioDirectory)) dialog.InitialDirectory = appSettings.LastOpenedAudioDirectory;
+            else if (Directory.Exists(appSettings.SamplesDirectory)) dialog.InitialDirectory = appSettings.SamplesDirectory;
+            else if (Directory.Exists(appSettings.WavesDirectory)) dialog.InitialDirectory = appSettings.WavesDirectory;
+        }
+        if ((AudioOpenDialog is { } choose ? choose(dialog) : dialog.ShowDialog(this) == true))
+            await OpenContextFilesAsync(dialog.FileNames, trackId, frame);
     }
 
     internal async Task OpenContextFilesAsync(IEnumerable<string> paths, Guid? trackId = null, long? frame = null)
@@ -105,25 +110,15 @@ public partial class MainWindow
         HintText.Content = $"{sources.Count} Audiodatei(en) direkt ins Mehrspurprojekt eingefügt. Rückgängig entfernt den gesamten Import.";
     }
 
-    private Vst3InstrumentDescriptor? ChooseInstrument()
+    private IReadOnlyList<Vst3InstrumentDescriptor> ChooseInstruments()
     {
         if (vstInstruments.Count == 0)
         {
             MessageBox.Show(this, "Keine VST3-Instrumente im Katalog. Bitte über VSTi scannen den vorhandenen Katalog aktualisieren.", "Instrument hinzufügen");
-            return null;
+            return Array.Empty<Vst3InstrumentDescriptor>();
         }
-        var picker = new Window { Owner = this, Title = "VST-Instrument hinzufügen", Width = 480, Height = 410,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Background, Foreground = Foreground };
-        var panel = new DockPanel { Margin = new Thickness(12) };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "Hinzufügen", IsDefault = true, Margin = new Thickness(4), Padding = new Thickness(12, 4, 12, 4) };
-        var cancel = new Button { Content = "Abbrechen", IsCancel = true, Margin = new Thickness(4), Padding = new Thickness(12, 4, 12, 4) };
-        buttons.Children.Add(ok); buttons.Children.Add(cancel); DockPanel.SetDock(buttons, Dock.Bottom); panel.Children.Add(buttons);
-        var list = new ListBox { ItemsSource = vstInstruments, DisplayMemberPath = "DisplayName", SelectedIndex = 0 };
-        ok.Click += (_, _) => { if (list.SelectedItem is Vst3InstrumentDescriptor) picker.DialogResult = true; };
-        list.MouseDoubleClick += (_, _) => { if (list.SelectedItem is Vst3InstrumentDescriptor) picker.DialogResult = true; };
-        panel.Children.Add(list); picker.Content = panel;
-        return picker.ShowDialog() == true ? list.SelectedItem as Vst3InstrumentDescriptor : null;
+        var picker = new InstrumentPickerWindow(vstInstruments) { Owner = this, Background = Background, Foreground = Foreground };
+        return picker.ShowDialog() == true ? picker.SelectedInstruments : Array.Empty<Vst3InstrumentDescriptor>();
     }
 
     private async void AddInstrument_Click(object sender, RoutedEventArgs e) => await AddInstrumentAsync(null);
@@ -131,17 +126,26 @@ public partial class MainWindow
     private async Task AddInstrumentAsync(Guid? targetId, Vst3InstrumentDescriptor? descriptor = null)
     {
         if (clipEditSession is not null || !ProjectIoAvailable()) return;
-        descriptor ??= ChooseInstrument();
-        if (descriptor is null || !await EnsureImportProjectAsync()) return;
+        var descriptors = descriptor is null ? ChooseInstruments() : new[] { descriptor };
+        if (descriptors.Count == 0 || !await EnsureImportProjectAsync()) return;
+        InsertInstruments(descriptors, targetId);
+    }
+
+    internal void InsertInstruments(IReadOnlyList<Vst3InstrumentDescriptor> descriptors, Guid? targetId = null)
+    {
+        if (descriptors.Count == 0) return;
         // Audio and existing instruments are preserved; only an empty audio track is reused.
         var target = multitrack.Tracks.FirstOrDefault(t => t.Id == targetId && t.Clips.Count == 0 && !t.IsInstrumentTrack);
         var position = Sequencer.PositionSeconds;
         StopPlayback(); DisposeLiveTrackInstrument();
-        projectWorkspace.ExecuteProject(new("assign_instrument", TargetId: target?.Id,
-            Payload: new ProjectWorkspace.AssignInstrumentPayload(descriptor)));
-        selectedTrack = target ?? multitrack.Tracks.Last();
+        projectWorkspace.ExecuteProject(new("assign_instruments", TargetId: target?.Id,
+            Payload: new ProjectWorkspace.AssignInstrumentsPayload(descriptors)));
+        selectedTrack = descriptors.Count == 1 && target is not null ? target : multitrack.Tracks.Last();
         RefreshMultitrack(); Sequencer.PositionSeconds = position; Sequencer.SelectTrack(selectedTrack);
-        HintText.Content = $"Instrument '{descriptor.Name}' hinzugefügt. MIDI-Eingang oben wählen; ● nimmt MIDI auf, VSTi öffnet das Instrument.";
+        deferredTrackActivation.Cancel();
+        HintText.Content = descriptors.Count == 1
+            ? $"Instrument '{descriptors[0].Name}' hinzugefügt. MIDI-Eingang oben wählen; ● nimmt MIDI auf, VSTi öffnet das Instrument."
+            : $"{descriptors.Count} Instrumente als eigene Spuren hinzugefügt. Rückgängig entfernt die gesamte Auswahl.";
     }
 
     private async Task PrepareRecordingTrackAsync(Guid? targetId, long frame)

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -7,9 +7,15 @@ using System.Windows.Media;
 namespace WellenEditor;
 
 /// <summary>Spurköpfe links, gemeinsame Zeitleiste rechts. Clips referenzieren Audiodokumente.</summary>
-public sealed class SequencerView : UserControl
+public sealed partial class SequencerView : UserControl
 {
     private readonly StackPanel heads = new();
+    internal void RefreshTheme()
+    {
+        Background = UiTheme.Brush("WaveSurface");
+        if (project is not null) SetProject(project);
+        timeline.RefreshDrawing();
+    }
     private readonly SequencerTimeline timeline;
     private readonly SequencerPlayheadOverlay playheadOverlay;
     private readonly ScrollViewer horizontal;
@@ -46,15 +52,34 @@ public sealed class SequencerView : UserControl
     private readonly Dictionary<MultitrackTrack, Border> trackHeaders = new();
     internal MultitrackTrack? ActiveTrack { get; private set; }
     internal MultitrackClip? ActiveClip { get; private set; }
+    private bool trackHeaderSelected;
+    internal bool IsTrackHeaderSelected => trackHeaderSelected && ActiveTrack is not null;
+    internal void SelectTrackHeader(MultitrackTrack track, bool activateLive = false)
+    {
+        SelectTrack(track, activateLive: activateLive);
+        trackHeaderSelected = true;
+    }
+    internal bool RequestSelectedTrackRemoval()
+    {
+        if (!IsTrackHeaderSelected || project is null || ActiveTrack is not { } track || !project.Tracks.Contains(track)) return false;
+        RemoveTrackRequested?.Invoke(track);
+        return true;
+    }
     internal double VerticalOffset => vertical.VerticalOffset;
     internal void RestoreVerticalOffset(double offset) => Dispatcher.BeginInvoke(new Action(() => vertical.ScrollToVerticalOffset(offset)));
 
-    internal void SelectTrack(MultitrackTrack? track, MultitrackClip? clip = null)
+    internal void SelectTrack(MultitrackTrack? track, MultitrackClip? clip = null, bool activateLive = false, bool preserveClipSelection = false)
     {
         if (track is not null && (project is null || !project.Tracks.Contains(track)))
             throw new InvalidOperationException("Die Spur gehört nicht zur aktuellen Ansicht.");
         if (clip is not null && (track is null || !track.Clips.Contains(clip)))
             throw new InvalidOperationException("Der Clip gehört nicht zur ausgewählten Spur.");
+        if (!preserveClipSelection)
+        {
+            selectedClipIds.Clear();
+            if (clip is not null) selectedClipIds.Add(clip.Id);
+        }
+        if (!ReferenceEquals(ActiveTrack, track) || clip is not null) trackHeaderSelected = false;
         ActiveTrack = track; ActiveClip = clip;
         if (heads.Children.Count > 0 && heads.Children[0] is TextBlock caption)
         {
@@ -65,11 +90,15 @@ public sealed class SequencerView : UserControl
         foreach (var header in trackHeaders)
         {
             var active = ReferenceEquals(header.Key, track);
-            header.Value.Background = new SolidColorBrush(active ? Color.FromRgb(38, 65, 77) : Color.FromRgb(23, 31, 37));
+            header.Value.Background = new SolidColorBrush(active ? UiTheme.Adapt(Color.FromRgb(211, 229, 242)) : UiTheme.Adapt(Color.FromRgb(235, 243, 249)));
             header.Value.BorderThickness = active ? new Thickness(5, 1, 1, 1) : new Thickness(3, 0, 0, 1);
         }
         timeline.RefreshDrawing();
-        if (track is not null) TrackSelected?.Invoke(track);
+        if (track is not null)
+        {
+            TrackSelected?.Invoke(track);
+            if (activateLive) LiveTrackActivationRequested?.Invoke(track);
+        }
     }
     private MultitrackClip? copiedClip;
     internal void StyleContextMenu(ContextMenu menu)
@@ -85,9 +114,9 @@ public sealed class SequencerView : UserControl
         clip ??= track.Clips.LastOrDefault(c => frame >= c.StartFrame && frame < c.StartFrame +
             (long)Math.Round(c.SourceFrameCount * c.DurationScale * track.ProjectSampleRate / c.Source.SampleRate));
         var target = clip;
-        var item = new MenuItem { Header = track.IsInstrumentTrack ? "Gerenderte Audiokopie in EditView bearbeiten" : "In EditView bearbeiten",
+        var item = new MenuItem { Header = "In EditView bearbeiten",
             IsEnabled = project?.Tracks.Contains(track) == true && target is not null,
-            ToolTip = "Isolierte Kopie nur dieser Platzierung öffnen. Andere Clips und die Quelldatei bleiben unverändert." };
+            ToolTip = "Diesen Clip bearbeiten. Beim Wechsel zurück wird die Änderung direkt in diese Spur übernommen." };
         item.Click += (_, _) => { if (target is not null) { SelectTrack(track, target); ClipOpenRequested?.Invoke(track, target); } };
         return item;
     }
@@ -126,6 +155,11 @@ public sealed class SequencerView : UserControl
     }
     internal bool DeleteSelectedClip()
     {
+        if (!HasEditRangeSelection && project is not null && SelectedClips.Count > 1)
+        {
+            foreach (var item in SelectedClips) item.Track.RemoveClip(item.Clip);
+            selectedClipIds.Clear(); ActiveClip = null; return true;
+        }
         if (HasEditRangeSelection || project is null || ActiveTrack is not { } track || ActiveClip is not { } clip ||
             !project.Tracks.Contains(track) || !track.Clips.Contains(clip)) return false;
         ClipOperations.Execute(project, new("delete", track.Id, clip.Id));
@@ -135,6 +169,7 @@ public sealed class SequencerView : UserControl
     internal void ClearCopiedSource(AudioDocument source)
     {
         if (ReferenceEquals(copiedClip?.Source, source)) copiedClip = null;
+        if (copiedClips.Any(entry => ReferenceEquals(entry.Clip.Source, source))) copiedClips = [];
     }
     public event Action? ViewChanged;
     public event Action? PlaybackRangeChanged;
@@ -174,10 +209,62 @@ public sealed class SequencerView : UserControl
     public event Action? ClipEditStarting;
     public event Action<MultitrackTrack>? SelectionDeleteRequested;
     public event Action<MultitrackTrack>? TrackSelected;
+    public event Action<MultitrackTrack>? LiveTrackActivationRequested;
     public event Action<MultitrackTrack>? RemoveTrackRequested;
     public event Action<MultitrackTrack>? EffectsRequested;
     public event Action<MultitrackTrack>? InstrumentRequested;
-    public event Action<Vst3InstrumentDescriptor, Point>? InstrumentDropped;
+    public event Action<MultitrackTrack>? InstrumentChangeRequested;
+    internal void RequestTrackSource(MultitrackTrack track, bool chooseInstrument = false)
+    {
+        SelectTrack(track);
+        if (!track.IsInstrumentTrack)
+            AudioInsertRequested?.Invoke(track.Id, (long)Math.Max(0, Math.Round(PositionSeconds * (project?.SampleRate ?? 44100))));
+        else if (chooseInstrument) InstrumentChangeRequested?.Invoke(track);
+        else InstrumentRequested?.Invoke(track);
+    }
+    public event Action<MultitrackTrack>? TrackRecordRequested;
+    public event Action<Vst3EffectDescriptor, Guid?>? EffectDropped;
+    public event Action<double>? PositionChanged;
+    internal (double Zoom, double VerticalZoom, double Cursor, double ScrollX, double ScrollY) ViewSnapshot =>
+        (scale.PixelsPerBeat, scale.VerticalScale, positionSeconds, horizontal.HorizontalOffset, vertical.VerticalOffset);
+    public event Action<Vst3InstrumentDescriptor, Guid?>? InstrumentDropped;
+    private Guid? recordingInstrumentTrack;
+    internal void SetRecordingTrack(Guid? id)
+    {
+        recordingInstrumentTrack = id;
+        foreach (var header in trackHeaders)
+            if (FindRecordButton(header.Value) is { } button)
+            {
+                var active = header.Key.Id == id;
+                button.Content = active ? "■" : "R";
+                button.ToolTip = active ? "Aufnahme läuft – mit Stopp oder ● beenden" : "Aufnahme auf dieser Spur starten/stoppen";
+                PaintButton(button, active, Colors.IndianRed);
+            }
+    }
+    private static Button? FindRecordButton(DependencyObject parent)
+    {
+        if (parent is Button { Tag: "track-record" } button) return button;
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+            if (FindRecordButton(VisualTreeHelper.GetChild(parent, index)) is { } child) return child;
+        return null;
+    }
+    internal Guid? InstrumentTargetAt(Point point)
+    {
+        var row = RowAt(TranslatePoint(point, timeline).Y);
+        return project is not null && row >= 0 && row < project.Tracks.Count ? project.Tracks[row].Id : null;
+    }
+    internal bool CanDropInstrument(Point point)
+    {
+        var id = InstrumentTargetAt(point);
+        var track = project?.Tracks.FirstOrDefault(track => track.Id == id);
+        return track is null || track.IsInstrumentTrack || track.Clips.Count == 0;
+    }
+    internal bool DropInstrument(Vst3InstrumentDescriptor descriptor, Point point)
+    {
+        if (!CanDropInstrument(point)) return false;
+        InstrumentDropped?.Invoke(descriptor, InstrumentTargetAt(point));
+        return true;
+    }
     public event Action<MultitrackTrack, MultitrackClip>? ClipOpenRequested;
     public event Action<AudioDocument>? DocumentCreated;
     public event Action<Guid?, long>? AudioInsertRequested;
@@ -220,22 +307,31 @@ public sealed class SequencerView : UserControl
 
     internal void PasteCopiedClip(MultitrackTrack? track, long frame)
     {
-        if (project is null || copiedClip is null || track?.IsInstrumentTrack == true || track is not null && !project.Tracks.Contains(track)) return;
+        if (project is null || track?.IsInstrumentTrack == true || track is not null && !project.Tracks.Contains(track)) return;
+        var entries = copiedClips.Length > 0 ? copiedClips : copiedClip is not null ? new[] { new ClipBatchOperations.Entry(0, copiedClip) } : [];
+        if (entries.Length == 0) return;
+        var targetRow = track is null ? project.Tracks.Count : project.Tracks.ToList().IndexOf(track);
+        if (entries.Any(entry => targetRow + entry.RelativeTrack < project.Tracks.Count && project.Tracks[targetRow + entry.RelativeTrack].IsInstrumentTrack)) return;
         ClipEditStarting?.Invoke();
-        track ??= project.AddEmptyTrack();
-        track.InsertClip(copiedClip.CopyAt(frame));
-        SetProject(project); SelectTrack(track, track.Clips.Last()); ProjectChanged?.Invoke();
+        var added = ClipBatchOperations.Paste(project, entries, track, frame);
+        SetProject(project); selectedClipIds.Clear();
+        foreach (var item in added) selectedClipIds.Add(item.Clip.Id);
+        if (added.Count > 0) SelectTrack(added[0].Track, added[0].Clip, preserveClipSelection: true);
+        ProjectChanged?.Invoke();
     }
 
     internal bool CopySelectedClip(bool cut = false)
     {
-        if (project is null || ActiveTrack is not { } track || ActiveClip is not { } clip || !project.Tracks.Contains(track) || !track.Clips.Contains(clip)) return false;
-        copiedClip = clip.CopyAt(0);
+        if (project is null) return false;
+        var selected = SelectedClips;
+        if (selected.Count == 0 && ActiveTrack is { } track && ActiveClip is { } clip) selected = new[] { (track, clip) };
+        if (selected.Count == 0) return false;
+        copiedClips = ClipBatchOperations.Copy(project, selected); copiedClip = copiedClips[0].Clip;
         if (cut)
         {
             ClipEditStarting?.Invoke();
-            ClipOperations.Execute(project, new("delete", track.Id, clip.Id));
-            SetProject(project); SelectTrack(track); ProjectChanged?.Invoke();
+            foreach (var item in selected) item.Track.RemoveClip(item.Clip);
+            SetProject(project); SelectTrack(ActiveTrack); ProjectChanged?.Invoke();
         }
         return true;
     }
@@ -256,6 +352,7 @@ public sealed class SequencerView : UserControl
         set
         {
             positionSeconds = Math.Max(0, value);
+            PositionChanged?.Invoke(positionSeconds);
             timeline.SetPosition(positionSeconds);
             var x = positionSeconds * timeline.PixelsPerSecond;
             var viewport = horizontal.ViewportWidth;
@@ -330,18 +427,60 @@ public sealed class SequencerView : UserControl
             ResizeBehavior = GridResizeBehavior.PreviousAndNext,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
-            Background = new SolidColorBrush(Color.FromRgb(45, 60, 72)),
+            Background = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(186, 207, 222))),
             Cursor = Cursors.SizeWE,
             ToolTip = "Spurkopf-Breite anpassen"
         };
         Grid.SetColumn(splitter, 1); grid.Children.Add(splitter);
         Grid.SetColumn(horizontal, 2); grid.Children.Add(horizontal);
-        vertical = new ScrollViewer { Content = grid, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        Content = vertical;
+        vertical = new ScrollViewer { Content = grid, VerticalContentAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        var navigator = new Grid { Width = 36 };
+        navigator.SetResourceReference(BackgroundProperty, "Panel");
+        navigator.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        navigator.RowDefinitions.Add(new RowDefinition());
+        navigator.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        navigator.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var scroll = new System.Windows.Controls.Primitives.ScrollBar
+        { Orientation = Orientation.Vertical, Minimum = 0, SmallChange = 32, MinWidth = 24, ToolTip = "Spuren vertikal verschieben", Tag = "track-vertical-scroll" };
+        Grid.SetRow(scroll, 1); navigator.Children.Add(scroll);
+        scroll.ValueChanged += (_, e) => vertical.ScrollToVerticalOffset(e.NewValue);
+        vertical.ScrollChanged += (_, _) =>
+        {
+            scroll.Maximum = vertical.ScrollableHeight;
+            scroll.ViewportSize = vertical.ViewportHeight;
+            scroll.LargeChange = vertical.ViewportHeight;
+            scroll.Value = vertical.VerticalOffset;
+        };
+        void AddZoomButton(string label, string tag, string tip, int row, Action action)
+        {
+            var button = new Button { Content = label, Tag = tag, FontSize = 24, Height = 36, Padding = new Thickness(0), ToolTip = tip };
+            button.Click += (_, _) => action(); Grid.SetRow(button, row); navigator.Children.Add(button);
+        }
+        AddZoomButton("+", "track-zoom-in", "Spurhöhe vergrößern", 0, () => ZoomVertical(1.25));
+        AddZoomButton("−", "track-zoom-out", "Spurhöhe verkleinern", 2, () => ZoomVertical(1 / 1.25));
+        AddZoomButton("↺", "track-zoom-reset", "Spurhöhe zurücksetzen", 3, ResetVerticalZoom);
+        var viewport = new DockPanel(); DockPanel.SetDock(navigator, Dock.Right);
+        viewport.Children.Add(navigator); viewport.Children.Add(vertical);
+        Content = viewport;
         horizontal.SizeChanged += (_, _) => UpdateExtent();
         horizontal.ScrollChanged += (_, args) => { if (IsLoaded && !restoringView && args.HorizontalChange != 0) ViewChanged?.Invoke(); };
         SizeChanged += (_, _) => UpdateExtent();
-        Background = new SolidColorBrush(Color.FromRgb(14, 20, 23));
+        Background = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(255, 255, 255)));
+        Focusable = true;
+        AllowDrop = true;
+        // Resolve once in sequencer coordinates, including scroll offsets and the
+        // empty header area. Child controls must not consume instrument drops.
+        PreviewDragOver += (_, e) =>
+        {
+            if (!e.Data.GetDataPresent("WaveBench.Vst3Instrument")) return;
+            e.Effects = CanDropInstrument(e.GetPosition(this)) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        };
+        PreviewDrop += (_, e) =>
+        {
+            if (e.Data.GetData("WaveBench.Vst3Instrument") is not Vst3InstrumentDescriptor descriptor) return;
+            DropInstrument(descriptor, e.GetPosition(this)); e.Handled = true;
+        };
     }
 
     public void SetProject(MultitrackProject value, bool restoreView = false)
@@ -351,6 +490,8 @@ public sealed class SequencerView : UserControl
         if (changedProject || ActiveTrack is not null && !value.Tracks.Contains(ActiveTrack))
         { ActiveTrack = null; ActiveClip = null; }
         if (ActiveClip is not null && (ActiveTrack is null || !ActiveTrack.Clips.Contains(ActiveClip))) ActiveClip = null;
+        if (changedProject) selectedClipIds.Clear();
+        selectedClipIds.RemoveWhere(id => !value.Tracks.Any(track => track.Clips.Any(clip => clip.Id == id)));
         if (changedProject)
         {
             if (value.HorizontalZoom.HasValue)
@@ -374,7 +515,7 @@ public sealed class SequencerView : UserControl
         }
         heads.Children.Clear();
         trackHeaders.Clear();
-        heads.Children.Add(new TextBlock { Text = "SPUREN", Height = 28, Foreground = Brushes.LightGray, Margin = new Thickness(6, 0, 0, 0) });
+        heads.Children.Add(new TextBlock { Text = "SPUREN", Height = 28, Foreground = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))), Margin = new Thickness(6, 0, 0, 0) });
         foreach (var track in value.Tracks)
         {
             var color = TrackColor(value.Tracks.ToList().IndexOf(track));
@@ -403,12 +544,13 @@ public sealed class SequencerView : UserControl
             DockPanel.SetDock(remove, Dock.Right);
             remove.Click += (_, _) => RemoveTrackRequested?.Invoke(track);
             title.Children.Add(remove);
+
             var name = new TextBox { Text = track.Name, FontSize = 11, Padding = new Thickness(2, 1, 2, 1), Background = Brushes.Transparent, BorderThickness = new Thickness(0), FontWeight = FontWeights.SemiBold };
             name.TextChanged += (_, _) => { track.Name = name.Text; ProjectChanged?.Invoke(); };
             title.Children.Add(name); panel.Children.Add(title);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            var mute = MixerButton("Stumm", track.Muted, Colors.DarkOrange);
-            var solo = MixerButton("Solo", track.Solo, Colors.Turquoise);
+            var mute = MixerButton("M", track.Muted, Colors.DarkOrange);
+            var solo = MixerButton("S", track.Solo, Colors.Turquoise);
             void RefreshMixerButtons()
             {
                 PaintButton(mute, track.Muted, Colors.DarkOrange);
@@ -417,41 +559,69 @@ public sealed class SequencerView : UserControl
             }
             mute.Click += (_, _) => { track.Muted = !track.Muted; RefreshMixerButtons(); ProjectChanged?.Invoke(); };
             solo.Click += (_, _) => { track.Solo = !track.Solo; RefreshMixerButtons(); ProjectChanged?.Invoke(); };
+            mute.ToolTip = "Spur stummschalten"; solo.ToolTip = "Spur solo";
             buttons.Children.Add(mute); buttons.Children.Add(solo);
+            var record = MixerButton("R", false, Colors.IndianRed); record.ToolTip = "Aufnahme auf dieser Spur starten/stoppen";
+            record.Tag = "track-record";
+            record.Click += (_, _) => { SelectTrack(track); TrackRecordRequested?.Invoke(track); };
+            buttons.Children.Add(record);
             var activeFx = track.Effects.Count(fx => fx.Enabled);
-            var fxButton = MixerButton(activeFx > 0 ? $"FX {activeFx}" : "FX", activeFx > 0, Colors.MediumPurple);
+            var fxButton = MixerButton("FX: " + (track.Effects.Length == 0 ? "keine" : string.Join(", ", track.Effects.Select(effect => effect.Vst?.Name ?? NativeEffects.DisplayName(effect.Kind)))), activeFx > 0, Colors.MediumPurple);
             fxButton.MinWidth = 35; fxButton.ToolTip = "Spur-Effekte bearbeiten";
+            if (activeFx > 0) fxButton.Foreground = Brushes.White;
             fxButton.Click += (_, _) => EffectsRequested?.Invoke(track);
-            buttons.Children.Add(fxButton);
 
-            var isVstTrack = track.IsInstrumentTrack || track.Name.Contains("VST", StringComparison.OrdinalIgnoreCase);
-            var vstiButton = MixerButton("VSTi 🎹", isVstTrack, isVstTrack ? Colors.SlateBlue : Colors.DarkSlateGray);
-            vstiButton.MinWidth = 42;
-            vstiButton.ToolTip = isVstTrack ? "VST-Instrument dieser Spur öffnen und anpassen (Doppelklick auf die Spur öffnet es ebenfalls)" : "Ein VST-Instrument für diese Spur öffnen";
-            vstiButton.Click += (_, _) => InstrumentRequested?.Invoke(track);
-            buttons.Children.Add(vstiButton);
+
+            var isVstTrack = track.IsInstrumentTrack;
+            var vstiButton = MixerButton(track.Instrument?.Name ?? track.MissingInstrument?.Name ?? "Audio", isVstTrack, isVstTrack ? Colors.SlateBlue : Colors.DarkSlateGray);
+            vstiButton.MinWidth = 42; vstiButton.Tag = isVstTrack ? "instrument-editor" : "audio-source";
+            if (isVstTrack) vstiButton.Foreground = Brushes.White;
+            vstiButton.ToolTip = isVstTrack ? "VST-Instrument dieser Spur öffnen und anpassen (Doppelklick auf die Spur öffnet es ebenfalls)" : "Audiosamples auswählen und in diese Spur einfügen – Startordner unter Einstellungen festlegen";
+            vstiButton.Click += (_, _) => RequestTrackSource(track);
+
 
             panel.Children.Add(buttons);
+            var instrumentRow = new DockPanel();
+            var choose = new Button { Content = "▾", Tag = "track-source-choose", Width = 24, Padding = new Thickness(1), ToolTip = isVstTrack ? "Instrument wählen / wechseln" : "Audiosamples aus den eingestellten Sampleordnern wählen" };
+            DockPanel.SetDock(choose, Dock.Right); choose.Click += (_, _) => RequestTrackSource(track, chooseInstrument: true);
+            instrumentRow.Children.Add(choose); instrumentRow.Children.Add(vstiButton); panel.Children.Add(instrumentRow);
+            panel.Children.Add(fxButton);
             var sliders = new Grid(); sliders.ColumnDefinitions.Add(new ColumnDefinition()); sliders.ColumnDefinitions.Add(new ColumnDefinition());
             sliders.Children.Add(new RotaryKnob("Volume", 0, 2, track.Gain, 1, v => { track.Gain = v; ProjectChanged?.Invoke(); }));
             var pan = new RotaryKnob("Pan", -1, 1, track.Pan, 0, v => { track.Pan = v; ProjectChanged?.Invoke(); }); Grid.SetColumn(pan, 1); sliders.Children.Add(pan);
             if (track.Expanded) panel.Children.Add(sliders);
-            var border = new Border { Height = TrackHeight(track), BorderBrush = new SolidColorBrush(color), BorderThickness = new Thickness(3, 0, 0, 1), Child = panel, Background = new SolidColorBrush(Color.FromRgb(23, 31, 37)) };
-            border.PreviewMouseLeftButtonDown += (_, _) => SelectTrack(track);
+            var border = new Border { Height = TrackHeight(track), BorderBrush = new SolidColorBrush(color), BorderThickness = new Thickness(3, 0, 0, 1), Child = panel, Background = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(235, 243, 249))) };
+            border.PreviewMouseLeftButtonDown += (_, e) =>
+            {
+                SelectTrackHeader(track, activateLive: true);
+                // Leave text editing to the track-name field. Other header clicks
+                // focus the sequencer so Delete refers to the selected track.
+                var source = e.OriginalSource as DependencyObject;
+                var editingText = false;
+                while (source is not null)
+                {
+                    if (source is System.Windows.Controls.Primitives.TextBoxBase) { editingText = true; break; }
+                    source = VisualTreeHelper.GetParent(source);
+                }
+                if (!editingText) Focus();
+            };
             border.AllowDrop = true;
             border.DragOver += (_, e) =>
             {
-                e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("WaveBench.Vst3Instrument") || e.Data.GetDataPresent("WaveBench.AudioDocument")
+                e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("WaveBench.Vst3Instrument") || e.Data.GetDataPresent("WaveBench.AudioDocument") || e.Data.GetDataPresent("WaveBench.Vst3Effect")
                     ? DragDropEffects.Copy : DragDropEffects.None;
+                if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") && !track.IsInstrumentTrack && track.Clips.Count > 0)
+                    e.Effects = DragDropEffects.None;
                 e.Handled = true;
             };
             border.Drop += (_, e) =>
             {
                 e.Handled = true;
                 var frame = (long)Math.Round(PositionSeconds * value.SampleRate);
-                if (e.Data.GetData(DataFormats.FileDrop) is string[] files) FilesInsertRequested?.Invoke(files, track.Id, frame);
+                if (e.Data.GetData("WaveBench.Vst3Effect") is Vst3EffectDescriptor effect) EffectDropped?.Invoke(effect, track.Id);
+                else if (e.Data.GetData(DataFormats.FileDrop) is string[] files) FilesInsertRequested?.Invoke(files, track.Id, frame);
                 else if (e.Data.GetData("WaveBench.Vst3Instrument") is Vst3InstrumentDescriptor instrument)
-                    InstrumentDropped?.Invoke(instrument, new Point(0, 28 + value.Tracks.TakeWhile(t => t != track).Sum(TrackHeight) + 1));
+                    InstrumentDropped?.Invoke(instrument, track.Id);
                 else if (e.Data.GetData("WaveBench.AudioDocument") is AudioDocument source)
                     DocumentsInsertRequested?.Invoke(new[] { source }, track.Id, frame);
             };
@@ -469,17 +639,18 @@ public sealed class SequencerView : UserControl
             };
             border.MouseLeftButtonDown += (_, e) =>
             {
-                SelectTrack(track);
+                SelectTrack(track, activateLive: true);
                 if (e.ClickCount == 2)
                 {
-                    InstrumentRequested?.Invoke(track);
+                    RequestTrackSource(track);
                     e.Handled = true;
                 }
             };
             heads.Children.Add(border);
             trackHeaders[track] = border;
         }
-        SelectTrack(ActiveTrack, ActiveClip);
+        SelectTrack(ActiveTrack, ActiveClip, preserveClipSelection: true);
+        SetRecordingTrack(recordingInstrumentTrack);
         UpdateExtent();
         timeline.RefreshDrawing();
     }
@@ -501,15 +672,15 @@ public sealed class SequencerView : UserControl
         timeline.RefreshDrawing();
     }
 
-    private double TrackHeight(MultitrackTrack track) => (track.Expanded ? 128 : 62) * scale.VerticalScale;
+    private double TrackHeight(MultitrackTrack track) => (track.Expanded ? 184 : 112) * scale.VerticalScale;
     private static Color TrackColor(int row) => new[]
     {
-        Color.FromRgb(86, 182, 232),
-        Color.FromRgb(207, 162, 78),
-        Color.FromRgb(171, 132, 194),
-        Color.FromRgb(224, 122, 95),
-        Color.FromRgb(103, 153, 215),
-        Color.FromRgb(100, 223, 223)
+        UiTheme.Adapt(Color.FromRgb(91, 153, 195)),
+        UiTheme.Adapt(Color.FromRgb(93, 159, 128)),
+        UiTheme.Adapt(Color.FromRgb(151, 120, 189)),
+        UiTheme.Adapt(Color.FromRgb(197, 143, 74)),
+        UiTheme.Adapt(Color.FromRgb(103, 153, 215)),
+        UiTheme.Adapt(Color.FromRgb(100, 223, 223))
     }[row % 6];
     public int RowAt(double y)
     {
@@ -525,9 +696,9 @@ public sealed class SequencerView : UserControl
     }
     private static void PaintButton(Button button, bool active, Color color)
     {
-        button.Background = new SolidColorBrush(active ? color : Color.FromRgb(31, 42, 50));
-        button.Foreground = active ? Brushes.Black : Brushes.LightGray;
-        button.BorderBrush = new SolidColorBrush(active ? color : Color.FromRgb(60, 76, 85));
+        button.Background = new SolidColorBrush(active ? color : UiTheme.Adapt(Color.FromRgb(236, 244, 250)));
+        button.Foreground = active ? Brushes.Black : new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99)));
+        button.BorderBrush = new SolidColorBrush(active ? color : UiTheme.Adapt(Color.FromRgb(179, 201, 218)));
     }
 
     private sealed class SequencerTimeline : FrameworkElement
@@ -535,6 +706,8 @@ public sealed class SequencerView : UserControl
         private readonly SequencerView owner;
         private double position;
         private MultitrackClip? moving;
+        private (MultitrackClip Clip, long OriginalFrame)[] movingGroup = [];
+        private long movingOrigin;
         private MultitrackClip? resizing;
         private MultitrackTrack? resizingTrack;
         private double resizingRowTop, resizingRowHeight;
@@ -563,8 +736,13 @@ public sealed class SequencerView : UserControl
             this.owner = owner; AllowDrop = true; Focusable = true;
             DragOver += (_, e) =>
             {
-                e.Effects = (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("WaveBench.AudioDocument") || e.Data.GetDataPresent("WaveBench.Vst3Instrument"))
+                e.Effects = (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("WaveBench.AudioDocument") || e.Data.GetDataPresent("WaveBench.Vst3Instrument") || e.Data.GetDataPresent("WaveBench.Vst3Effect"))
                     ? DragDropEffects.Copy : DragDropEffects.None;
+                var target = owner.TimelineInsertionTarget(e.GetPosition(this));
+                var targetTrack = owner.project?.Tracks.FirstOrDefault(track => track.Id == target.TrackId);
+                if (e.Data.GetDataPresent("WaveBench.Vst3Effect") && targetTrack is null ||
+                    e.Data.GetDataPresent("WaveBench.Vst3Instrument") && targetTrack is { IsInstrumentTrack: false } && targetTrack.Clips.Count > 0)
+                    e.Effects = DragDropEffects.None;
                 ShowDropPreview(e.Effects == DragDropEffects.Copy ? e.GetPosition(this) : null);
                 e.Handled = true;
             };
@@ -573,6 +751,8 @@ public sealed class SequencerView : UserControl
             {
                 ShowDropPreview(null);
                 var target = owner.TimelineInsertionTarget(e.GetPosition(this));
+                if (e.Data.GetData("WaveBench.Vst3Effect") is Vst3EffectDescriptor effect)
+                { if (target.TrackId is not null) owner.EffectDropped?.Invoke(effect, target.TrackId); e.Handled = true; return; }
                 if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
                 {
                     owner.FilesInsertRequested?.Invoke(files, target.TrackId, target.Frame);
@@ -581,7 +761,7 @@ public sealed class SequencerView : UserControl
                 if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") && e.Data.GetData("WaveBench.Vst3Instrument") is Vst3InstrumentDescriptor vsti)
                 {
                     var p = e.GetPosition(this);
-                    owner.InstrumentDropped?.Invoke(vsti, p);
+                    owner.InstrumentDropped?.Invoke(vsti, owner.TimelineInsertionTarget(p).TrackId);
                     e.Handled = true;
                     return;
                 }
@@ -592,6 +772,7 @@ public sealed class SequencerView : UserControl
             MouseLeftButtonDown += (_, e) =>
             {
                 Focus();
+                owner.trackHeaderSelected = false;
                 if (owner.project is not { } project) return;
                 var p = e.GetPosition(this); var row = owner.RowAt(p.Y);
                 if (p.Y < 28)
@@ -629,7 +810,7 @@ public sealed class SequencerView : UserControl
                 }
                 if (p.Y >= 28 && row >= 0 && row < project.Tracks.Count)
                 {
-                    owner.SelectTrack(project.Tracks[row]);
+                    owner.SelectTrack(project.Tracks[row], activateLive: true, preserveClipSelection: true);
                     if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
                     {
                         dragBeat = owner.scale.XToBeat(p.X);
@@ -656,7 +837,8 @@ public sealed class SequencerView : UserControl
                     for (var r = 0; r < row; r++) rowTop += owner.TrackHeight(project.Tracks[r]);
                     var rowHeight = owner.TrackHeight(track);
                     var resizeHit = track.Clips.LastOrDefault(c => HitResizeHandle(c, rowTop, rowHeight, p));
-                    if (resizeHit is not null && e.ClickCount == 1)
+                    if (resizeHit is not null && e.ClickCount == 1 && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control) &&
+                        owner.SelectedClips.Count <= 1 && resizeHit.SourceDuration.TotalSeconds * resizeHit.DurationScale * PixelsPerSecond >= 24)
                     {
                         resizing = resizeHit;
                         resizingTrack = track;
@@ -668,7 +850,13 @@ public sealed class SequencerView : UserControl
                         return;
                     }
                     moving = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.SourceDuration.TotalSeconds * c.DurationScale * PixelsPerSecond);
-                    owner.SelectTrack(track, moving);
+                    owner.SelectClipForPointer(track, moving, Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { moving = null; e.Handled = true; return; }
+                    if (moving is not null)
+                    {
+                        movingOrigin = moving.StartFrame;
+                        movingGroup = owner.SelectedClips.Select(item => (item.Clip, item.Clip.StartFrame)).ToArray();
+                    }
                     if (e.ClickCount == 2 && moving is not null)
                     {
                         var openedClip = moving;
@@ -790,7 +978,7 @@ public sealed class SequencerView : UserControl
                     ? (long)Math.Round(Math.Round(owner.scale.XToBeat(locationX)) * project.FramesPerBeat)
                     : (long)Math.Round(locationX / PixelsPerSecond * project.SampleRate);
                 if (owner.ActiveTrack is { } movingTrack)
-                    ClipOperations.Execute(project, new("move", movingTrack.Id, moving.Id, Frame: targetFrame));
+                    ClipBatchOperations.Move(movingGroup, targetFrame - movingOrigin);
                 Cursor = Cursors.Hand;
                 RefreshDrawing();
             };
@@ -862,7 +1050,7 @@ public sealed class SequencerView : UserControl
                 {
                     var track = project.Tracks[row];
                     clickedClip = track.Clips.LastOrDefault(c => p.X >= X(c.StartFrame) && p.X <= X(c.StartFrame) + c.SourceDuration.TotalSeconds * c.DurationScale * PixelsPerSecond);
-                    owner.SelectTrack(track, clickedClip);
+                    owner.SelectTrack(track, clickedClip, activateLive: true, preserveClipSelection: clickedClip is not null && owner.IsClipSelected(clickedClip));
                 }
                 var clickedBeat = Math.Max(0, Math.Round(owner.scale.XToBeat(p.X)));
 
@@ -908,13 +1096,14 @@ public sealed class SequencerView : UserControl
                     }
                     menu.Items.Add(colors);
                     var copyItem = new MenuItem { Header = "Kopieren" };
-                    copyItem.Click += (_, _) => owner.copiedClip = editClip.CopyAt(0);
+                    copyItem.Click += (_, _) => owner.CopySelectedClip();
+                    var repeatPattern = new MenuItem { Header = "Auswahl als Taktmuster 4× wiederholen" }; repeatPattern.Click += (_, _) => owner.RepeatSelectedPattern(3); menu.Items.Add(repeatPattern);
                     menu.Items.Add(copyItem);
                     var cutItem = new MenuItem { Header = "Ausschneiden" };
-                    cutItem.Click += (_, _) => { owner.copiedClip = editClip.CopyAt(0); ClipOperations.Execute(project, new("delete", editTrack.Id, editClip.Id)); Changed(); };
+                    cutItem.Click += (_, _) => owner.CopySelectedClip(cut: true);
                     menu.Items.Add(cutItem);
-                    var deleteItem = new MenuItem { Header = "Clip entfernen (Originaldatei behalten)" };
-                    deleteItem.Click += (_, _) => { ClipOperations.Execute(project, new("delete", editTrack.Id, editClip.Id)); Changed(); };
+                    var deleteItem = new MenuItem { Header = owner.SelectedClips.Count > 1 ? "Ausgewählte Clips entfernen (Originale behalten)" : "Clip entfernen (Originaldatei behalten)" };
+                    deleteItem.Click += (_, _) => { if (owner.DeleteSelectedClip()) Changed(); };
                     menu.Items.Add(deleteItem);
                     var trim = new MenuItem { Header = "Clipränder trimmen (nichtdestruktiv)…",
                         ToolTip = "Quellanfang und -ende in Samples; ausgeblendetes Material bleibt wiederherstellbar. Kein Zeitdehnen." };
@@ -1102,11 +1291,11 @@ public sealed class SequencerView : UserControl
                 var left = owner.scale.BeatToX(Math.Min(anchor, edge));
                 var width = owner.scale.BeatToX(Math.Abs(edge - anchor));
                 dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(28, 56, 152, 224)), null, new Rect(left, 28, width, Math.Max(0, ActualHeight - 28)));
-                dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(24, 90, 140)), new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1.5), new Rect(left, 2, width, 23), 3, 3);
-                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(126, 206, 252)), null, new Rect(left, 2, 6, 23));
-                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(126, 206, 252)), null, new Rect(left + width - 6, 2, 6, 23));
-                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1), new Point(left, 25), new Point(left, ActualHeight));
-                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1), new Point(left + width, 25), new Point(left + width, ActualHeight));
+                dc.DrawRoundedRectangle(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(24, 90, 140))), new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(126, 206, 252))), 1.5), new Rect(left, 2, width, 23), 3, 3);
+                dc.DrawRectangle(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(126, 206, 252))), null, new Rect(left, 2, 6, 23));
+                dc.DrawRectangle(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(126, 206, 252))), null, new Rect(left + width - 6, 2, 6, 23));
+                dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(126, 206, 252))), 1), new Point(left, 25), new Point(left, ActualHeight));
+                dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(126, 206, 252))), 1), new Point(left + width, 25), new Point(left + width, ActualHeight));
 
                 var bStart = (int)(Math.Min(anchor, edge) / 4) + 1;
                 var bEnd = (int)Math.Ceiling(Math.Max(anchor, edge) / 4);
@@ -1119,7 +1308,7 @@ public sealed class SequencerView : UserControl
                 var startX = X(resizing.StartFrame);
                 var clipWidthPx = Math.Max(3, resizing.SourceDuration.TotalSeconds * resizing.DurationScale * PixelsPerSecond);
                 var ghostFill = new SolidColorBrush(Color.FromArgb(45, 126, 206, 252));
-                var ghostPen = new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1.2) { DashStyle = DashStyles.Dash };
+                var ghostPen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(126, 206, 252))), 1.2) { DashStyle = DashStyles.Dash };
                 for (var k = 1; k < duplicateCount; k++)
                 {
                     var gx = startX + k * clipWidthPx;
@@ -1184,10 +1373,10 @@ public sealed class SequencerView : UserControl
 
         private void DrawBackground(DrawingContext dc)
         {
-            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(9, 14, 16)), null, new Rect(RenderSize));
+            dc.DrawRectangle(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(255, 255, 255))), null, new Rect(RenderSize));
             // Taktleiste oben visuell absetzen
-            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(20, 27, 33)), null, new Rect(0, 0, ActualWidth, 27));
-            dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(45, 60, 72)), 1), new Point(0, 27), new Point(ActualWidth, 27));
+            dc.DrawRectangle(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(219, 232, 241))), null, new Rect(0, 0, ActualWidth, 27));
+            dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(186, 207, 222))), 1), new Point(0, 27), new Point(ActualWidth, 27));
 
             if (owner.project is not { } project) return;
             var beatWidth = owner.scale.PixelsPerBeat;
@@ -1203,14 +1392,14 @@ public sealed class SequencerView : UserControl
                     if (bar % barStep == 0)
                     {
                         var x = beat * beatWidth;
-                        dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(87, 103, 113)), 1.2), new Point(x, 28), new Point(x, ActualHeight));
-                        Text(dc, $"Takt {bar + 1}", x + 4, 6, Brushes.LightGray);
+                        dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(169, 191, 208))), 1.2), new Point(x, 28), new Point(x, ActualHeight));
+                        Text(dc, $"Takt {bar + 1}", x + 4, 6, new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))));
                     }
                 }
                 else if (beatWidth >= 20)
                 {
                     var x = beat * beatWidth;
-                    dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(42, 55, 63)), 0.7), new Point(x, 28), new Point(x, ActualHeight));
+                    dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(213, 226, 236))), 0.7), new Point(x, 28), new Point(x, ActualHeight));
                     if (beatWidth >= 42) Text(dc, $"{bar + 1}.{beat % 4 + 1}", x + 4, 7, Brushes.Gray, 9);
                 }
             }
@@ -1221,14 +1410,14 @@ public sealed class SequencerView : UserControl
                 dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(row % 2 == 0 ? (byte)14 : (byte)28, 120, 150, 170)), null, new Rect(0, top, ActualWidth, height));
                 if (ReferenceEquals(track, owner.ActiveTrack))
                     dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(32, 90, 190, 220)), null, new Rect(0, top, ActualWidth, height));
-                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(76, 91, 103)), 1), new Point(0, top + height), new Point(ActualWidth, top + height));
+                dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(190, 210, 225))), 1), new Point(0, top + height), new Point(ActualWidth, top + height));
                 foreach (var clip in track.Clips)
                 {
                     var x = X(clip.StartFrame); var width = Math.Max(3, clip.SourceDuration.TotalSeconds * clip.DurationScale * PixelsPerSecond);
                     var brush = new SolidColorBrush(track.Muted ? Colors.Gray : clip.ColorHex is { } hex ? (Color)ColorConverter.ConvertFromString(hex) : TrackColor(row));
                     dc.PushClip(new RectangleGeometry(new Rect(x, top + 5, width, height - 10)));
-                    var selected = ReferenceEquals(clip, owner.ActiveClip);
-                    dc.DrawRoundedRectangle(new SolidColorBrush(selected ? Color.FromRgb(26, 46, 68) : Color.FromRgb(18, 30, 44)), new Pen(selected ? Brushes.Gold : brush, selected ? 2 : 1), new Rect(x, top + 5, width, height - 10), 3, 3);
+                    var selected = owner.IsClipSelected(clip);
+                    dc.DrawRoundedRectangle(new SolidColorBrush(selected ? UiTheme.Adapt(Color.FromRgb(223, 236, 246)) : UiTheme.Adapt(Color.FromRgb(242, 247, 251))), new Pen(selected ? Brushes.Gold : brush, selected ? 2 : 1), new Rect(x, top + 5, width, height - 10), 3, 3);
                     var samples = clip.Source.WaveformSamples; var channels = clip.Source.Channels; var count = samples.Length / channels;
                     if (count > 0 && width > 1)
                     {
@@ -1294,12 +1483,12 @@ public sealed class SequencerView : UserControl
                 top += height;
             }
             for (var y = top + 62; y < ActualHeight; y += 62)
-                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(47, 61, 71)), .8), new Point(0, y), new Point(ActualWidth, y));
+                dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(210, 225, 236))), .8), new Point(0, y), new Point(ActualWidth, y));
             if (project.Markers.Count > 0)
             {
-                var markerPen = new Pen(new SolidColorBrush(Color.FromRgb(126, 206, 252)), 1.1) { DashStyle = DashStyles.Dash };
+                var markerPen = new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(126, 206, 252))), 1.1) { DashStyle = DashStyles.Dash };
                 markerPen.Freeze();
-                var tagBrush = new SolidColorBrush(Color.FromRgb(24, 90, 140));
+                var tagBrush = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(24, 90, 140)));
                 tagBrush.Freeze();
                 foreach (var marker in project.Markers)
                 {
@@ -1373,7 +1562,7 @@ public sealed class SequencerView : UserControl
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = Window.GetWindow(owner),
                 ResizeMode = ResizeMode.NoResize,
-                Background = new SolidColorBrush(Color.FromRgb(22, 29, 34)),
+                Background = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(22, 29, 34))),
                 Foreground = Brushes.White
             };
             var grid = new Grid { Margin = new Thickness(12) };

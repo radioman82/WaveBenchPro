@@ -1,7 +1,8 @@
-using System.Globalization;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using NAudio.Vst3;
 
@@ -9,117 +10,164 @@ namespace WellenEditor;
 
 internal sealed class TrackEffectsWindow : Window
 {
-    private readonly Func<TrackEffectSlot[]> getEffects;
     private readonly Action<IEnumerable<TrackEffectSlot>> setEffects;
-    private readonly Func<bool> getChainBypassed;
-    private readonly Action<bool> setChainBypassed;
-    private readonly int projectSampleRate;
-    private readonly Func<float[]>? renderDryAudio;
-    private readonly Action publish, play, stop;
+    private readonly Action<bool> setBypass;
+    private readonly Action publish, previewPublish, play, stop;
     private readonly Action<Vst3Plugin?>? livePreview;
-    private readonly IReadOnlyList<Vst3EffectDescriptor> vstEffects;
-    private readonly StackPanel rows = new();
+    private readonly int rate;
+    private readonly EffectChainDraft draft;
+    private TrackEffectSlot[] committed;
+    private bool committedBypass, draftBypass, previewing;
+    private readonly ListBox catalog = new() { SelectionMode = SelectionMode.Extended };
+    private readonly ListBox chain = new() { AllowDrop = true };
+    private readonly TextBox search = new();
+    private readonly TextBlock hint = new();
+    private readonly object[] choices;
+    private Point dragStart;
+    private object? draggedChoice;
+    private Guid? draggedSlot;
 
-    public TrackEffectsWindow(Window owner, MultitrackTrack track, Action publish, Action play, Action stop, IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null)
-        : this(owner, $"Spur-Effekte – {track.Name}", () => track.Effects, track.SetEffects, () => track.EffectsBypassed, v => track.EffectsBypassed = v, track.ProjectSampleRate, () => MultitrackWaveProvider.RenderTrackDry(track, track.ProjectSampleRate), publish, play, stop, vstEffects, livePreview)
-    { }
+    public TrackEffectsWindow(Window owner, MultitrackTrack track, Action publish, Action play, Action stop,
+        IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null)
+        : this(owner, $"Spur-Effekte – {track.Name}", track.Effects, track.SetEffects, track.EffectsBypassed,
+            value => track.EffectsBypassed = value, track.ProjectSampleRate, publish, play, stop, vstEffects, livePreview, previewPublish) { }
 
-    public TrackEffectsWindow(Window owner, MultitrackProject project, Action publish, Action play, Action stop, IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null)
-        : this(owner, $"Master-Effekte – {project.Name}", () => project.MasterEffects, project.SetMasterEffects, () => project.MasterEffectsBypassed, v => project.MasterEffectsBypassed = v, project.SampleRate, null, publish, play, stop, vstEffects, null)
-    { }
+    public TrackEffectsWindow(Window owner, MultitrackProject project, Action publish, Action play, Action stop,
+        IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null)
+        : this(owner, $"Master-Effekte – {project.Name}", project.MasterEffects, project.SetMasterEffects, project.MasterEffectsBypassed,
+            value => project.MasterEffectsBypassed = value, project.SampleRate, publish, play, stop, vstEffects, livePreview, previewPublish) { }
 
-    private TrackEffectsWindow(Window owner, string title, Func<TrackEffectSlot[]> getEffects, Action<IEnumerable<TrackEffectSlot>> setEffects, Func<bool> getChainBypassed, Action<bool> setChainBypassed, int projectSampleRate, Func<float[]>? renderDryAudio, Action publish, Action play, Action stop, IReadOnlyList<Vst3EffectDescriptor>? vstEffects, Action<Vst3Plugin?>? livePreview)
+    private TrackEffectsWindow(Window owner, string title, TrackEffectSlot[] effects, Action<IEnumerable<TrackEffectSlot>> setEffects,
+        bool bypass, Action<bool> setBypass, int rate, Action publish, Action play, Action stop,
+        IReadOnlyList<Vst3EffectDescriptor>? vstEffects, Action<Vst3Plugin?>? livePreview, Action? previewPublish)
     {
-        Owner = owner; this.getEffects = getEffects; this.setEffects = setEffects; this.getChainBypassed = getChainBypassed; this.setChainBypassed = setChainBypassed;
-        this.projectSampleRate = projectSampleRate; this.renderDryAudio = renderDryAudio;
-        this.publish = publish; this.play = play; this.stop = stop;
-        this.livePreview = livePreview;
-        this.vstEffects = vstEffects ?? Array.Empty<Vst3EffectDescriptor>();
-        Title = title; Width = 640; Height = 470; MinWidth = 560; MinHeight = 300;
+        Owner = owner; Title = title; Width = 900; Height = 580; MinWidth = 720; MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = (Brush)Application.Current.FindResource("Surface"); Foreground = (Brush)Application.Current.FindResource("Text");
-        var root = new DockPanel { Margin = new Thickness(14) };
-        var top = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
-        var choices = Enum.GetValues<NativeEffectKind>().Cast<object>().Concat(this.vstEffects.Cast<object>()).ToArray();
-        var chooser = new ComboBox { Width = 290, ItemsSource = choices, SelectedIndex = choices.Length == 0 ? -1 : Math.Min(1, choices.Length - 1) };
-        chooser.ItemTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(TextBlock)) };
-        chooser.ItemTemplate.VisualTree.SetBinding(TextBlock.TextProperty, new Binding { Converter = new EffectChoiceConverter() });
-        top.Children.Add(chooser);
-        var add = new Button { Content = "+ Hinzufügen" };
-        add.Click += (_, _) => { if (chooser.SelectedItem is Vst3EffectDescriptor vst) AddVst(vst); else if (chooser.SelectedItem is NativeEffectKind kind) Edit(new TrackEffectSlot(Guid.NewGuid(), kind, EffectSettings.For(kind)), true); };
-        top.Children.Add(add);
-        var chainBypass = new CheckBox
+        Background = UiTheme.Brush("Surface"); Foreground = UiTheme.Brush("Text");
+        catalog.Foreground = chain.Foreground = Foreground;
+        catalog.Background = chain.Background = UiTheme.Brush("WaveSurface");
+        catalog.BorderBrush = chain.BorderBrush = UiTheme.Brush("Line");
+        if (owner?.TryFindResource(typeof(ListBoxItem)) is Style itemStyle)
+            catalog.ItemContainerStyle = chain.ItemContainerStyle = itemStyle;
+        this.setEffects = setEffects; this.setBypass = setBypass; this.rate = rate;
+        this.publish = publish; this.previewPublish = previewPublish ?? (() => { }); this.play = play; this.stop = stop; this.livePreview = livePreview;
+        committed = effects.ToArray(); committedBypass = draftBypass = bypass; draft = new(effects);
+        choices = Enum.GetValues<NativeEffectKind>().Cast<object>().Concat((vstEffects ?? []).Cast<object>()).ToArray();
+        var root = new DockPanel { Margin = new Thickness(14), Background = Background };
+        TextElement.SetForeground(root, Foreground); TextElement.SetFontSize(root, 13);
+        var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        AddButton(footer, "▶ Anhören", Listen); AddButton(footer, "Übernehmen", ApplyDraft); AddButton(footer, "■ Stopp", StopListening);
+        AddButton(footer, "Schließen", Close); DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
+        hint.Text = "Effekte links auswählen und nach rechts ziehen. Übernehmen speichert die Kette.";
+        hint.TextWrapping = TextWrapping.Wrap; hint.Margin = new Thickness(0, 0, 0, 10); DockPanel.SetDock(hint, Dock.Top); root.Children.Add(hint);
+        var columns = new Grid(); columns.ColumnDefinitions.Add(new ColumnDefinition()); columns.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); columns.ColumnDefinitions.Add(new ColumnDefinition());
+        var left = new DockPanel(); var leftHead = new StackPanel(); leftHead.Children.Add(new TextBlock { Text = "Verfügbare Effekte", FontSize = 16, FontWeight = FontWeights.SemiBold });
+        search.Margin = new Thickness(0, 8, 0, 8); search.ToolTip = "Effekte suchen"; search.TextChanged += (_, _) => FilterCatalog(); leftHead.Children.Add(search);
+        DockPanel.SetDock(leftHead, Dock.Top); left.Children.Add(leftHead); left.Children.Add(catalog); columns.Children.Add(left);
+        var transfer = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8) }; AddButton(transfer, "→", AddSelected); Grid.SetColumn(transfer, 1); columns.Children.Add(transfer);
+        var right = new DockPanel(); var rightHead = new StackPanel(); rightHead.Children.Add(new TextBlock { Text = "Effektkette · von oben nach unten", FontSize = 16, FontWeight = FontWeights.SemiBold });
+        var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 8) };
+        AddButton(tools, "↑", () => MoveSelected(-1)); AddButton(tools, "↓", () => MoveSelected(1));
+        var bypassBox = new CheckBox { Content = "Kette umgehen", IsChecked = bypass, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Foreground = Foreground };
+        bypassBox.Click += (_, _) => { draftBypass = bypassBox.IsChecked == true; }; tools.Children.Add(bypassBox); rightHead.Children.Add(tools);
+        DockPanel.SetDock(rightHead, Dock.Top); right.Children.Add(rightHead); right.Children.Add(chain); Grid.SetColumn(right, 2); columns.Children.Add(right); root.Children.Add(columns);
+        catalog.MouseDoubleClick += (_, e) => { if (FindItem(e.OriginalSource as DependencyObject)?.Tag is not null) AddSelected(); };
+        catalog.PreviewMouseLeftButtonDown += (_, e) => { draggedChoice = FindItem(e.OriginalSource as DependencyObject)?.Tag; dragStart = e.GetPosition(catalog); };
+        catalog.PreviewMouseMove += (_, e) => { if (draggedChoice is not null && e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(catalog) - dragStart).Length > 5) { var choice = draggedChoice; draggedChoice = null; DragDrop.DoDragDrop(catalog, new DataObject("WaveBench.EffectChoice", choice), DragDropEffects.Copy); } };
+        chain.PreviewMouseLeftButtonDown += (_, e) => { draggedSlot = FindItem(e.OriginalSource as DependencyObject)?.Tag as Guid?; dragStart = e.GetPosition(chain); };
+        chain.PreviewMouseMove += (_, e) => { if (draggedSlot is { } id && e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(chain) - dragStart).Length > 5) { draggedSlot = null; DragDrop.DoDragDrop(chain, new DataObject("WaveBench.EffectSlot", id), DragDropEffects.Move); } };
+        chain.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent("WaveBench.EffectChoice") ? DragDropEffects.Copy : e.Data.GetDataPresent("WaveBench.EffectSlot") ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
+        chain.Drop += (_, e) =>
         {
-            Content = "Kette stumm (Bypass)",
-            IsChecked = this.getChainBypassed(),
-            Foreground = Foreground,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(14, 0, 0, 0),
-            ToolTip = "Schaltet die gesamte Effektkette vorübergehend stumm, ohne die individuellen Bypass-Häkchen zu verändern."
+            var item = FindItem(e.OriginalSource as DependencyObject); var index = item is null ? draft.Slots.Count : chain.Items.IndexOf(item);
+            if (e.Data.GetData("WaveBench.EffectChoice") is { } choice) { draft.Add(choice); draft.Move(draft.Slots.Last().Id, index); }
+            else if (e.Data.GetData("WaveBench.EffectSlot") is Guid id) draft.Move(id, index);
+            e.Handled = true; Refresh();
         };
-        chainBypass.Click += (_, _) => { this.setChainBypassed(chainBypass.IsChecked == true); this.publish(); };
-        top.Children.Add(chainBypass);
-        DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
-        var bottom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        var listen = new Button { Content = "▶ Anhören" }; listen.Click += (_, _) => play(); bottom.Children.Add(listen);
-        var halt = new Button { Content = "■ Stopp" }; halt.Click += (_, _) => stop(); bottom.Children.Add(halt);
-        bottom.Children.Add(new Button { Content = "Schließen", IsCancel = true }); DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom);
-        root.Children.Add(new ScrollViewer { Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }); Content = root; Refresh();
+        Closing += OnClosing;
+        Content = root; FilterCatalog(); Refresh();
     }
-
-    private void Edit(TrackEffectSlot slot, bool adding)
+    private static void AddButton(Panel panel, string label, Action action)
+    { var button = new Button { Content = label, MinWidth = label.Length > 3 ? 90 : 30 }; button.Click += (_, _) => action(); panel.Children.Add(button); }
+    private static ListBoxItem? FindItem(DependencyObject? source)
+    { while (source is not null) { if (source is ListBoxItem item) return item; source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source); } return null; }
+    private static string Label(object choice) => choice is Vst3EffectDescriptor vst ? vst.DisplayName : NativeEffects.DisplayName((NativeEffectKind)choice);
+    private void FilterCatalog()
     {
-        var before = getEffects(); if (adding) { setEffects(before.Append(slot)); publish(); }
+        catalog.Items.Clear();
+        foreach (var choice in choices.Where(choice => Label(choice).Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase)))
+            catalog.Items.Add(new ListBoxItem { Content = Label(choice), Tag = choice, Padding = new Thickness(6) });
+    }
+    internal void AddSelected()
+    { foreach (var item in catalog.SelectedItems.OfType<ListBoxItem>()) draft.Add(item.Tag); Refresh(); }
+    private void MoveSelected(int direction)
+    { if (chain.SelectedItem is ListBoxItem { Tag: Guid id } item) { draft.Move(id, chain.Items.IndexOf(item) + direction); Refresh(id); } }
+    internal void ApplyDraft()
+    {
+        StopListening();
+        if (!committed.SequenceEqual(draft.Slots) || committedBypass != draftBypass)
+        {
+            setEffects(draft.Slots); setBypass(draftBypass); publish();
+            committed = draft.Slots.ToArray(); committedBypass = draftBypass;
+        }
+        hint.Text = "Effektkette übernommen.";
+    }
+    private void Listen()
+    {
+        StopListening(); setEffects(draft.Slots); setBypass(draftBypass); previewPublish(); previewing = true; play();
+        hint.Text = "Vorschau der zusammengestellten Kette. Übernehmen speichert; Stopp kehrt zur übernommenen Kette zurück.";
+    }
+    private void StopListening()
+    {
+        stop(); livePreview?.Invoke(null);
+        if (previewing) { setEffects(committed); setBypass(committedBypass); previewPublish(); previewing = false; }
+    }
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (!committed.SequenceEqual(draft.Slots) || committedBypass != draftBypass)
+        {
+            var answer = MessageBox.Show(this, "Änderungen an der Effektkette übernehmen?", "Effektkette", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (answer == MessageBoxResult.Cancel) { e.Cancel = true; return; }
+            if (answer == MessageBoxResult.Yes) ApplyDraft();
+        }
+        StopListening();
+    }
+    private void Edit(TrackEffectSlot slot)
+    {
         var dialog = new EffectDialog(this, slot.Kind, slot.Settings, trackMode: true);
-        void Update(EffectSettings settings) { setEffects(getEffects().Select(fx => fx.Id == slot.Id ? fx with { Settings = settings } : fx)); publish(); }
-        dialog.SettingsChanged += Update; dialog.PreviewRequested += settings => { Update(settings); play(); };
-        if (dialog.ShowDialog() == true) Update(dialog.Settings); else { setEffects(before); publish(); } Refresh();
+        dialog.PreviewRequested += settings => { draft.Update(slot with { Settings = settings }); Listen(); };
+        if (dialog.ShowDialog() == true) draft.Update(slot with { Settings = dialog.Settings });
+        else draft.Update(slot);
+        StopListening(); Refresh(slot.Id);
     }
-
-    private void AddVst(Vst3EffectDescriptor descriptor)
-    {
-        var slot = TrackEffectSlot.ForVst(descriptor); var before = getEffects(); setEffects(before.Append(slot)); publish(); EditVst(slot, true);
-    }
-
     private void EditVst(TrackEffectSlot slot, bool adding)
     {
-        if (slot.Vst is null) return; var before = getEffects();
+        if (slot.Vst is null) return;
+        StopListening();
         try
         {
-            var dialog = new VstPluginDialog(this, slot.Vst, projectSampleRate, existingState: slot.VstState);
-            dialog.LivePreviewRequested += (plugin, _, _, _) =>
-            {
-                if (plugin is null) livePreview?.Invoke(null);
-                else livePreview?.Invoke(plugin);
-            };
-            if (dialog.LoadErrorText is not null) { dialog.ShowDialog(); if (adding) setEffects(before); }
-            else if (dialog.ShowDialog() == true) setEffects(getEffects().Select(fx => fx.Id == slot.Id ? fx with { VstState = dialog.ResultState } : fx));
-            else if (adding) setEffects(before);
+            var dialog = new VstPluginDialog(this, slot.Vst, rate, existingState: slot.VstState);
+            dialog.LivePreviewRequested += (plugin, _, _, _) => livePreview?.Invoke(plugin);
+            if (dialog.LoadErrorText is not null) dialog.ShowDialog();
+            else if (dialog.ShowDialog() == true) draft.Update(slot with { VstState = dialog.ResultState });
         }
-        catch (Exception ex) { MessageBox.Show(this, $"VST3-Effekt konnte nicht geladen werden.\n\n{ex.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); if (adding) setEffects(before); }
-        publish(); Refresh();
+        catch (Exception exception) { MessageBox.Show(this, exception.Message, "VST3-Effekt", MessageBoxButton.OK, MessageBoxImage.Error); }
+        StopListening(); Refresh(slot.Id);
     }
-
-    private void Refresh()
+    private void Refresh(Guid? selected = null)
     {
-        rows.Children.Clear();
-        var currentEffects = getEffects();
-        if (currentEffects.Length == 0) rows.Children.Add(new TextBlock { Text = "Keine Effekte", Foreground = Brushes.Gray, Margin = new Thickness(5) });
-        foreach (var slot in currentEffects)
+        chain.Items.Clear();
+        foreach (var slot in draft.Slots)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var enabled = new CheckBox { IsChecked = slot.Enabled, Content = "Ein", Foreground = Foreground, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0) };
-            enabled.Click += (_, _) => { setEffects(getEffects().Select(fx => fx.Id == slot.Id ? fx with { Enabled = enabled.IsChecked == true } : fx)); publish(); }; row.Children.Add(enabled);
-            var remove = new Button { Content = "×", ToolTip = "Effekt entfernen", Foreground = Brushes.IndianRed }; remove.Click += (_, _) => { setEffects(getEffects().Where(fx => fx.Id != slot.Id)); publish(); Refresh(); }; DockPanel.SetDock(remove, Dock.Right); row.Children.Add(remove);
-            var edit = new Button { Content = "Bearbeiten…" }; edit.Click += (_, _) => { var current = getEffects().First(fx => fx.Id == slot.Id); if (current.Vst is not null) EditVst(current, false); else Edit(current, false); }; DockPanel.SetDock(edit, Dock.Right); row.Children.Add(edit);
-            row.Children.Add(new TextBlock { Text = slot.Vst is null ? NativeEffects.DisplayName(slot.Kind) : $"VST3: {slot.Vst.DisplayName}", VerticalAlignment = VerticalAlignment.Center });
-            rows.Children.Add(new Border { Child = row, Padding = new Thickness(5), Background = (Brush)Application.Current.FindResource("Panel") });
+            var row = new DockPanel { Margin = new Thickness(3) };
+            var enabled = new CheckBox { IsChecked = slot.Enabled, VerticalAlignment = VerticalAlignment.Center, Foreground = Foreground, Margin = new Thickness(0, 0, 8, 0) };
+            enabled.Click += (_, _) => draft.Update(slot with { Enabled = enabled.IsChecked == true }); row.Children.Add(enabled);
+            var controls = new StackPanel { Orientation = Orientation.Horizontal };
+            AddButton(controls, "Bearbeiten…", () => { var current = draft.Slots.First(item => item.Id == slot.Id); if (current.Vst is not null) EditVst(current, false); else Edit(current); });
+            AddButton(controls, "×", () => { draft.Remove(slot.Id); Refresh(); }); DockPanel.SetDock(controls, Dock.Right); row.Children.Add(controls);
+            row.Children.Add(new TextBlock { Text = slot.Vst?.DisplayName ?? NativeEffects.DisplayName(slot.Kind), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+            var item = new ListBoxItem { Content = row, Tag = slot.Id, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(3) }; chain.Items.Add(item);
+            if (slot.Id == selected) chain.SelectedItem = item;
         }
-    }
-
-    private sealed class EffectChoiceConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is Vst3EffectDescriptor vst ? $"VST3: {vst.DisplayName}" : NativeEffects.DisplayName((NativeEffectKind)value);
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 }

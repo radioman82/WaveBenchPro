@@ -1,4 +1,4 @@
-<Window x:Class="WellenEditor.AudioHardwareWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Audio-Hardware" Width="760" Height="710" MinWidth="650" MinHeight="620" WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="12" Background="#182329" Foreground="#E4ECEF">
+﻿<Window x:Class="WellenEditor.AudioHardwareWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Audio-Hardware" Width="760" Height="710" MinWidth="650" MinHeight="620" WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="12" Background="#182329" Foreground="#E4ECEF">
   <Window.Resources>
     <Style TargetType="TextBlock"><Setter Property="Margin" Value="0,3,8,3"/></Style>
     <Style TargetType="ComboBox"><Setter Property="Margin" Value="0,3,0,3"/><Setter Property="MinWidth" Value="180"/><Setter Property="Foreground" Value="#10181C"/></Style>

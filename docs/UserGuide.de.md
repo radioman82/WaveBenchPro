@@ -1,12 +1,125 @@
-# WaveBench Pro 0.6.2 — Benutzerhandbuch
+# WaveBench Pro 0.7.0 — Benutzerhandbuch
+
+## Änderungen in Version 0.7.0: VSTi, Notenstopp und Navigation
+
+Eingeklappte Projekte/Dateien lassen sich direkt über die beschrifteten seitlichen
+Reiter wieder öffnen. Rechts im Mehrspurfenster liegen die vertikale Bildlaufleiste
+und größere Plus/Minus-Knöpfe für die Spurhöhe; horizontaler Zoom bleibt unten.
+Stop beendet auch gehaltene Keyboard-Noten und Sustain. Stage-73 V nutzt einen
+gezielt geprüften alternativen Live-Host gegen den reproduzierten Absturz.
+Prüfumfang und Grenzen: [aktueller Prüfbericht](VSTi-Navigation-Korrektur-2026-12-11.md).
+
+
+## Reduzierte Oberfläche in Version 0.7.0
+
+Dieser Abschnitt beschreibt die Oberfläche in Version 0.7.0. Datierte Testberichte
+behalten ihren ursprünglichen Entwicklungskontext.
+
+- Links stehen **Projekte** und **Dateien** nebeneinander. Das jeweilige **+** öffnet die
+  passenden Aktionen. **−** schließt einen Listeneintrag bzw. entfernt eine Projektzuordnung;
+  Originaldateien werden nicht gelöscht. Beim Entfernen verwendeter Medien und gefüllter
+  Spuren erfolgt eine Rückfrage; Projektänderungen lassen sich rückgängig machen.
+- **EditView** und **MultitrackView**, Transport, Zeit und Stereopegel stehen gemeinsam oben.
+  Speichern, Speichern unter und Exportieren finden sich im Menü **Datei**; Audio-Hardware
+  und Live-MIDI unter **Optionen**. Die Ansichtsschalter bleiben an derselben Stelle.
+- Der **VST-Browser** rechts bietet eine gemeinsame Suche nach Name/Hersteller und die
+  ausklappbaren Gruppen Instrumente und Effekte. **×** oder **▣** oben blendet ihn vollständig
+  aus/ein. Breite und Sichtbarkeit werden gespeichert. Die Umschaltung erhält die laufende
+  Wiedergabe/Aufnahme, Cursor, Auswahl und den bestehenden Zoom; sie lädt keine Plugins.
+- Instrumente können auf freie Mehrspurfläche oder eine leere Spur gezogen werden.
+  Ein bestehendes Instrument wird erst nach Bestätigung ersetzt. MIDI, Audioclips und FX
+  bleiben dabei erhalten; der vorige Instrumentzustand ist per Rückgängig wiederherstellbar.
+  Gefüllte reine Audiospuren sind kein Instrumentziel. Der Instrumentname öffnet den Editor;
+  der Pfeil daneben wählt ein anderes Instrument. Mehrfachauswahl bleibt beim Hinzufügen
+  neuer Instrumentenspuren über die Instrumentauswahl verfügbar.
+- Effekte auf eine Spur bzw. **Master FX** ziehen, um sie am Ende der jeweiligen Kette
+  anzufügen. Freie Mehrspurfläche ist kein Effektziel. Im EditView führt ein Effekt zur
+  vorhandenen Effektanwendung für die Auswahl/Datei. Die Kataloglisten löschen keine Plugins.
+- **+ / − Spuren** unten verwaltet die Spuren. **M**, **S**, **R**, Instrument und FX sind im
+  Spurkopf erreichbar. Der Aufklapppfeil zeigt Lautstärke und Panorama. Horizontale und
+  vertikale Zoomtasten bleiben unten.
+
+Automatisierte Funktionsprüfung und WPF-Renderprüfung sind dokumentiert in
+[Testbericht zur reduzierten Oberfläche](Reduzierte-Oberflaeche-Testbuild-2026-12-11.md).
+Ein interaktiver Durchgang mit echten Geräten, Pluginfenstern und Windows-DPI-Wechsel
+steht noch aus. Siehe dazu die aktuellen [Versionshinweise](Release-0.7.0.md).
 
 [English](UserGuide.md) · [KI-Anbindung](MCP-Anbindung.md)
 
-Ziel: öffentliches Windows-Paket mit WAV/WASAPI, Tag `v0.6.2`, Quellcommit
-`e5b5853ea4860665b05f715e0d401f572f93c2f7`. Die Hashes der Release-EXEs wurden am
-10.12.2026 mit `BUILD.json` abgeglichen. Der vollständige praktische Bedienrundgang
-und aktuelle Screenshots stehen in der [Abnahmematrix](Handbuch-Abnahmematrix-0.6.2.md)
-noch aus. Dieses Handbuch bestätigt nicht sämtliche Plugin-/Hardwarekombinationen.
+Ziel: öffentliches Windows-Paket mit WAV/WASAPI, Tag `v0.7.0`. Quellcommit, Quellbaum
+und EXE-Prüfsummen stehen in `BUILD.json`. Die aktuellen Screenshots zeigen die
+tatsächliche Oberfläche. Die vollständige Audio-/DPI-Abnahme bleibt offen; dieses
+Handbuch bestätigt nicht sämtliche Plugin-/Hardwarekombinationen.
+
+### VSTi-Korrekturen im aktualisierten Testbuild
+
+Der **MIDI-Eingang** ist oben sichtbar. Die im Pluginfenster gewählte Keyboardquelle
+wird beim Schließen in die Mehrspuransicht übernommen, sodass die ausgewählte Spur
+weiter spielbar bleibt. **R** im Spurkopf startet die Instrumentenaufnahme; **Stopp**
+oder **●** oben beendet sie und übernimmt Audio sowie bearbeitbare MIDI-Noten.
+Bei einem einzigen Eingang kann R diesen auswählen, bei mehreren Eingängen zuerst
+die angezeigte Quelle wählen. **Optionen → MIDI-Eingänge aktualisieren** erneuert die Liste.
+
+Im Pluginfenster stehen MIDI-Bedienung oben und **Schließen** fest unten rechts.
+Sound und Preset bleiben beim Schließen in der Spur erhalten. Optionale Muster-/Tempo-
+und Renderfunktionen stehen unter **Notenmuster und Rendern**; **Muster als Clip übernehmen**
+rendert das ausgewählte Muster. Instrumente können aus dem Browser auf freie Fläche
+oder passende Spurköpfe gezogen werden. Details im
+[Prüfbericht](VSTi-Bedienkorrekturen-Testbuild-2026-12-11.md).
+
+### Sampleauswahl im Audiospurkopf
+
+**Audio** und der Pfeil daneben öffnen die Audiosample-Auswahl für diese Spur,
+keine VSTi-Auswahl. Startordner: **Bearbeiten → Einstellungen → Ordner für Samplequellen**.
+Vorhandene eingestellte Audioordner stehen auch als Schnellzugriffe bereit.
+Mehrere Samples können an der Cursorposition importiert und per Rückgängig entfernt
+werden. VSTi-Editor und Instrumentwechsel erscheinen nur bei Instrumentenspuren.
+
+### Projekt direkt in der Liste umbenennen
+
+Projekt links auswählen, **F2** oder **Rechtsklick → Umbenennen…** wählen. Der Name
+ist vollständig markiert. **Enter** bzw. Verlassen der Eingabe übernimmt, **Escape**
+bricht ab. Die Projektdatei bleibt im selben Ordner; Quellen und Assetverknüpfungen
+bleiben erhalten. Ausstehende Bearbeitungen werden dadurch nicht gespeichert und
+ihre Undo-Historie bleibt bestehen. Vorhandene Zieldateien werden nicht überschrieben.
+
+### Aktuelle Bedienkorrekturen: Spuren, Dateien und Master FX
+
+- **Spurkopf anklicken → Entf** entfernt die Spur wie der Minusknopf, bei Inhalt mit
+  Rückfrage und mit Undo. Clip-/Bereichsauswahl und Texteingabe behalten ihre eigene Löschwirkung.
+- **Dateien +** importiert im Mehrspurmodus Samples und wählt den neuen Eintrag aus.
+  **−** entfernt nach Bestätigung dessen Projektplatzierungen und schließt den Eintrag;
+  Originaldateien bleiben gespeichert. Rückgängig stellt das Medium wieder bereit.
+- Pegelanzeige bei ausreichendem Platz 50 % breiter; blaue/violette Instrument-/FX-Knöpfe
+  mit weißer Schrift. Der ungenutzte Menüpunkt Fenster entfällt.
+- Unter **Bearbeiten → Einstellungen** sind beide VST3-Scanbefehle erreichbar.
+- **Master FX → Effekt bearbeiten → Live ▶** hört den geöffneten Effekt auf einer
+  Schleife des Spur-Mixes ab Cursor/Auswahl vor (maximal 30 Sekunden). Die gesamte
+  Masterkette wird dabei nicht zusätzlich angewendet. Schließen stoppt die Vorschau.
+  Vorhandene Audioclips sind erforderlich. Hör-/Hardwareabnahme weiterhin offen.
+
+### Acht aktuelle Bedienungsänderungen
+
+- Im **EditView** ist die Projektspalte ausgeblendet. Beide linken Spalten lassen sich
+  über **‹** zuklappen und unter **Ansicht → Projektspalte / Dateispalte** wieder öffnen.
+- Eine aufgenommene Instrumentenspur über ihren Clip oder **EditView** bearbeiten:
+  sichtbar ist nur eine Datei. Rückwechsel zu **MultitrackView** übernimmt die Änderung
+  direkt in dieselbe Platzierung; keine zusätzliche WAV-Spur nötig. Originaldatei,
+  Instrumentzustand und MIDI bleiben geschützt. **Verwerfen und zurück** bleibt möglich.
+- Effektfenster: Katalog links mit Suche, Kette rechts. Auswahl mit **→**, Doppelklick
+  oder Ziehen hinzufügen. Rechts ordnen/bearbeiten/entfernen. **Anhören** testet den Entwurf,
+  **Stopp** kehrt zur übernommenen Kette zurück, **Übernehmen** speichert. Schließen fragt
+  bei nicht übernommenen Änderungen nach. Es wird kein Standardeffekt automatisch gewählt.
+- Das **×** im Spurkopf entfernt die Spur. **+ Spur / − Spur** stehen getrennt von den
+  kompakten Zoomgruppen **↔ / ↕** mit **⊖ / ⊕ / ↺**.
+- **Strg-Klick** wählt mehrere Clips. **Strg+C/X/V** verarbeitet die Gruppe und erhält
+  relative Zeit-/Spurabstände. Ausgewählte Gruppen gemeinsam horizontal ziehen; für
+  Spurwechsel ausschneiden und auf der Zielspur einfügen. Der Kontextbefehl
+  **Auswahl als Taktmuster 4× wiederholen** eignet sich z. B. für Kick auf 1 und 4 im 4/4-Takt.
+- **☀ / ☾** oben wählt hell/dunkel; die Einstellung bleibt gespeichert.
+
+Prüfungen und noch offene physische Bedien-/Hardwareabnahme im
+[Acht-Punkte-Testbericht](Acht-Bedienungswuensche-Testbuild-2026-12-11.md).
 
 ## 01 — Installation und erster Start
 

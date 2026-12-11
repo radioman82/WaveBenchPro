@@ -7,6 +7,7 @@
 <p align="center"><strong>Your Windows studio for the sound in your head. Play, shape and create — with your own instruments and your AI.</strong></p>
 
 <p align="center">
+  <a href="https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0"><img src="https://img.shields.io/badge/version-0.7.0-397eaa" alt="Version 0.7.0" /></a>
   <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&amp;logoColor=white" alt="Windows x64" /></a>
   <a href="docs/UserGuide.md"><img src="https://img.shields.io/badge/play-MIDI-15a4c7" alt="Live MIDI" /></a>
   <a href="docs/UserGuide.md"><img src="https://img.shields.io/badge/plugins-VST3-744bc2" alt="VST3 plugins" /></a>
@@ -20,11 +21,27 @@
 
 Play your favourite synth, build a track around it, or turn a rough recording into something you want to share. WaveBench Pro brings audio editing, live instruments and a creative AI partner into one uncluttered Windows studio.
 
-![WaveBench Pro multitrack studio with coloured waveforms](docs/images/projektview.png)
+![WaveBench Pro multitrack studio with coloured waveforms](docs/images/studio-light-0.7.0.png)
 
 **[Download for Windows](https://github.com/radioman82/WaveBenchPro/releases/latest)** · [Connect your AI](docs/AI_SETUP.md) · [See what's new](CHANGELOG.md)
 
 The ZIP includes the studio, built-in effects and music-style guides. Bring your own VST3 instruments, recordings and, optionally, an AI client. No separate .NET installation is needed. The public download works with WAV and WASAPI; compressed audio formats and ASIO are disabled.
+
+## New in 0.7.0
+
+The studio now has a simpler layout, a searchable VST browser and **light and dark themes**. Projects and files have independent folding panes with visible tabs to reopen them; EditView keeps the project pane out of the way. A vertical scrollbar and larger zoom buttons sit beside the tracks.
+
+- **Edit the placement you hear.** Open a recorded clip in EditView and return to Multitrack to adopt the edit into the same placement. Audio, MIDI and instrument settings stay together; source recordings remain protected.
+- **Build an effect chain visually.** Choose effects on the left, arrange the chain on the right, then listen, apply or stop. Track and master effects share this workflow.
+- **Arrange groups of samples.** Ctrl-select clips to copy, paste or move them together, or repeat a pattern across bars. Each track also has its own remove button.
+- **Use instruments more easily.** Add several VSTi at once, drag them from the browser, and keep playing after closing the plugin window. The release includes a targeted Stage-73 V live-host fix and a direct held-note/sustain stop.
+- **Keep your sounds organised.** Configure audio sample folders and plugin scanning in Settings, rename projects in the project list, and use the optional local/synchronised sample-library catalogue.
+
+![WaveBench Pro 0.7.0 dark studio](docs/images/studio-dark-0.7.0.png)
+
+![Effect catalogue and chain in WaveBench Pro 0.7.0](docs/images/effects-dark-0.7.0.png)
+
+[Release notes and verification limits](docs/Release-0.7.0.md). Plugin compatibility and physical audio/DPI acceptance remain dependent on your setup.
 
 ## An idea. A few words. A track taking shape.
 
@@ -52,9 +69,9 @@ That bassline you just played deserves a place in your track. Add a VST3 instrum
 - **Keep the performance.** The project stores the recorded audio, MIDI notes and instrument settings, ready for your next session.
 - **Build around your idea.** Add drums, layer another melody and balance the tracks with volume, pan and effects.
 
-Live MIDI and the growing waveform are new in **0.6.2**. [Get the release →](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.6.2)
+Live MIDI and growing waveforms are included in **0.7.0**, together with the new layout and editing workflow. [Get the release →](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0)
 
-![Installed VST3 instruments in WaveBench Pro](docs/images/vsti.png)
+![Installed VST3 instruments in WaveBench Pro](docs/images/studio-dark-0.7.0.png)
 
 ## Give every recording its best take
 
@@ -65,7 +82,7 @@ A podcast sentence that needs tightening. A vocal with an awkward pause. A sampl
 - Switch between waveform and spectrogram views to see more of the sound.
 - Move between detailed audio editing and the full multitrack arrangement as your idea develops.
 
-![WaveBench Pro audio editor](docs/images/editview2.png)
+![WaveBench Pro audio editor](docs/images/editview-light-0.7.0.png)
 
 ## Turn a good moment into your next loop
 
@@ -83,7 +100,7 @@ No instruments, sample library, AI model or provider subscription are bundled. Y
 
 - [User guide](docs/UserGuide.md) — editing, recording and projects.
 - [AI setup](docs/AI_SETUP.md) · [German setup guide](docs/MCP-Anbindung.md) · [Music styles](skills/music/README.md).
-- [What's new](CHANGELOG.md) · [Release notes](docs/Release-0.6.2.md).
+- [What's new](CHANGELOG.md) · [Release notes](docs/Release-0.7.0.md).
 - [Architecture and building from source](docs/Architecture.md#build-and-packaging) · [MCP tools](docs/McpTools.md) · [Audio hardware](docs/AudioHardware.md).
 
 WaveBench Pro is actively developing. Plugin compatibility and live latency depend on your setup; keep copies of important projects when trying new versions. [Report an issue](https://github.com/radioman82/WaveBenchPro/issues) with the version and steps that reproduce it.

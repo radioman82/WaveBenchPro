@@ -18,11 +18,13 @@ public sealed class LiveInstrumentRecordingTests
     {
         public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(44100, channels);
         public bool Active;
+        public bool Sustain;
         public int Panics;
         public long Frames;
         public Action? OnRead;
         public void ProcessMidiEvent(MidiEvent message)
         {
+            if (message is ControlChangeEvent cc && (int)cc.Controller == 64) Sustain = cc.ControllerValue >= 64;
             if (message is NoteEvent note) Active = message.CommandCode == MidiCommandCode.NoteOn && note.Velocity > 0;
         }
         public void AllSoundOff() { Active = false; Panics++; }
@@ -77,6 +79,23 @@ public sealed class LiveInstrumentRecordingTests
             Assert.False(take.Overflowed); Assert.Null(take.Error);
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void PanicReleasesHeldAndQueuedNotesAndAllowsPlayingAgain()
+    {
+        var instrument = new Instrument();
+        using var preview = new InteractiveVstPreview(instrument, Dispatcher.CurrentDispatcher);
+        preview.SendMidi(new ControlChangeEvent(0, 1, (MidiController)64, 127));
+        preview.SendMidi(On()); preview.Read(new float[256]);
+        preview.SendMidi(On());
+        preview.Panic();
+        var stopped = new float[256]; preview.Read(stopped);
+        Assert.All(stopped, sample => Assert.Equal(0, sample));
+        Assert.True(instrument.Panics > 0);
+        Assert.False(instrument.Sustain);
+        preview.SendMidi(On()); preview.Read(stopped);
+        Assert.Contains(stopped, sample => sample > 0);
     }
 
     [Fact]

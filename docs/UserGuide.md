@@ -1,13 +1,126 @@
-# WaveBench Pro 0.6.2 — User guide
+# WaveBench Pro 0.7.0 — User guide
+
+## Version 0.7.0: instruments, note stop and navigation
+
+Folded project/file panes keep a labelled side tab to reopen them. A permanent
+vertical track scrollbar has larger plus/minus controls for track height; the
+horizontal zoom remains below the timeline. Stop releases held notes and sustain
+and drops old queued MIDI events. Stage-73 V uses a specifically tested realtime
+host route for the reproduced live-render crash.
+
+Choose light or dark mode with the toolbar symbols. Ctrl-select multiple clips
+to move/copy/paste them together or repeat a bar pattern. Project clip edits return
+directly from EditView into the same multitrack placement, with one visible editing
+document. The effect editor has the catalogue on the left and the chain on the right.
+
+[Release notes and verification limits](Release-0.7.0.md). The following dated
+development sections retain the historical local test context.
+
+## Reduced interface in 0.7.0
+
+This section describes the interface included in 0.7.0. Dated test reports retain
+their original development context.
+
+- **Projects** and **Files** are parallel lists on the left. Their **+** buttons open the
+  corresponding actions. **−** closes/removes a list entry or a project association while
+  retaining original files. Removing used media or populated tracks asks for confirmation;
+  project changes support Undo.
+- **EditView**, **MultitrackView**, transport, time and stereo meters share the top row.
+  Save, Save As and Export are in **File**. Audio hardware and Live MIDI are in **Options**.
+  View buttons stay in the same position in both modes.
+- The right **VST Browser** searches names/vendors across collapsible Instruments and
+  Effects groups. **×** or the top **▣** button completely hides/restores it. Width and
+  visibility persist. Toggling preserves playback/recording, cursor, selection and existing
+  zoom without loading plugins.
+- Drop an instrument onto empty multitrack space or an empty track to add it. Replacing
+  an assigned instrument requires confirmation and retains MIDI, audio clips and effects.
+  Undo restores the previous plugin state. Populated audio-only tracks reject instruments.
+  Click the instrument name to open its editor; use the adjacent arrow to choose another.
+  Multiple selection remains available when adding instrument tracks through the picker.
+- Drop an effect onto a track or **Master FX** to append it to the relevant chain. Empty
+  multitrack space rejects effects. In EditView, effects use the existing selection/file
+  processing workflow. Catalog lists do not uninstall plugins.
+- Bottom **+ / − Tracks** buttons manage tracks. Track headers expose **M**, **S**, **R**,
+  instrument and effects. Expand the header for volume and pan. Horizontal zoom stays at the bottom; the vertical scrollbar and track-height
+  zoom controls are on the right of the tracks.
+
+See the [local test report](Reduzierte-Oberflaeche-Testbuild-2026-12-11.md) for automated
+and WPF rendering checks. Interactive device/plugin and Windows DPI-switch acceptance
+is still pending; see the current [release notes](Release-0.7.0.md).
 
 [Deutsch](UserGuide.de.md) · [AI setup](AI_SETUP.md)
 
-Target: public Windows WAV/WASAPI package, tag `v0.6.2`, commit
-`e5b5853ea4860665b05f715e0d401f572f93c2f7`. German interface labels appear
-in parentheses. Release EXE hashes were checked against `BUILD.json` on 10 December
-2026. A complete operator walkthrough and current screenshots remain pending in the
-[acceptance matrix](Handbuch-Abnahmematrix-0.6.2.md). This guide does not certify
-all plugin/hardware combinations.
+Target: public Windows WAV/WASAPI package, tag `v0.7.0`. `BUILD.json` identifies the
+source commit, source tree and executable hashes. The current screenshots show the
+actual interface. Complete physical audio/DPI acceptance remains pending; this
+guide does not certify every plugin/hardware combination.
+
+### Instrument fixes in the updated local build
+
+The **MIDI input** selector is visible at the top. Closing the plugin editor transfers
+its keyboard input to the selected multitrack instrument, which remains playable.
+Track **R** starts recording; top **Stop** or **●** finishes the take and keeps both
+audio and editable MIDI. R can select a single available input; choose a source first
+if several inputs are available. **Options → Refresh MIDI inputs** updates the list.
+
+The plugin editor places MIDI controls at the top and **Close** in a fixed bottom-right
+footer. Closing retains sound/preset state on the track. Optional pattern/tempo/render
+controls are grouped in an expander; **Render pattern as clip** renders the selected
+pattern. Browser instruments can be dropped on empty space or suitable track headers.
+See the [local test report](VSTi-Bedienkorrekturen-Testbuild-2026-12-11.md).
+
+### Audio track sample selection
+
+The **Audio** track button and adjacent arrow open audio sample selection for that
+track. Set the preferred folder under **Edit → Settings → Sample source folder**.
+Existing configured audio folders are available as shortcuts. Multiple samples can
+be imported at the cursor with Undo support. Instrument editors and instrument
+selection remain specific to instrument tracks.
+
+### Rename a project directly in the list
+
+Select the project, press **F2** or choose **Rename…** from its context menu. The full
+name is selected. **Enter** or leaving the editor commits; **Escape** cancels. The
+project file stays in the same folder and retains its source/asset links. Pending
+edits remain unsaved and their Undo history is retained. Existing targets are never overwritten.
+
+### Current track, file and Master FX controls
+
+- Select a **track header → Delete** to remove the track through the same confirmed,
+  undoable command as the minus button. Clip/range deletion and text editing remain separate.
+- In Multitrack, **Files +** imports samples and selects the new entry. **−** confirms
+  removal of its project placements and closes the entry while preserving original files.
+  Undo restores the media entry and placements.
+- The meter is up to 50% wider when space permits. Blue/purple instrument/FX buttons
+  use white text. The unused Window menu is removed.
+- **Edit → Settings** also exposes both VST3 scan commands.
+- **Master FX → Edit effect → Live ▶** previews the open effect on a track-mix loop
+  from the cursor/selection, capped at 30 seconds. The complete master chain is not
+  applied again. Closing stops preview. Existing audio clips are required; physical
+  listening/hardware acceptance remains pending.
+
+### Eight current interaction improvements
+
+- EditView hides the project column. Collapse either left column with **‹**, and
+  restore it under **View → Project column / File column**.
+- Edit a recorded instrument clip through **EditView** or its clip. Only one file is
+  visible. Returning to **MultitrackView** adopts edits into the same placement without
+  exporting another WAV track. Original media, instrument state and MIDI remain protected.
+  Explicit discard remains available; changes still need project saving.
+- Effect windows show a searchable catalog on the left and the chain on the right.
+  Add explicit selections via **→**, double-click or drag. Order, edit and remove chain
+  entries. **Listen** previews the draft, **Stop** restores the committed chain,
+  **Apply** commits it. Closing asks about uncommitted changes. No effect is preselected.
+- Per-track **×** is restored. Labeled track add/remove actions are separate from
+  compact horizontal/vertical zoom groups **↔ / ↕**, using **⊖ / ⊕ / ↺**.
+- **Ctrl-click** selects multiple clips. **Ctrl+C/X/V** preserves relative times/tracks.
+  Drag a selected group horizontally; cut/paste to move between tracks. The context
+  command **Repeat selection as a four-bar pattern** repeats a 4/4 pattern four times,
+  useful for kicks on beats 1 and 4.
+- Top **☀ / ☾** symbols select the persisted light/dark palette.
+
+See the [local test report](Acht-Bedienungswuensche-Testbuild-2026-12-11.md) for verified
+paths and pending physical gesture/hardware/DPI acceptance.
 
 ## 01 — Installation and first start
 

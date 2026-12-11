@@ -1,9 +1,9 @@
-<Window x:Class="WellenEditor.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:WellenEditor" Title="WaveBench Pro – Edit View" Width="1280" Height="790" MinWidth="920" MinHeight="600" Background="{StaticResource Surface}" Foreground="{StaticResource Text}" FontFamily="Segoe UI" FontSize="12" PreviewKeyDown="MainWindow_PreviewKeyDown">
+﻿<Window x:Class="WellenEditor.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:WellenEditor" Title="WaveBench Pro – Edit View" Width="1400" Height="820" MinWidth="1100" MinHeight="620" Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="14" PreviewKeyDown="MainWindow_PreviewKeyDown">
   <Window.Resources>
     <Style x:Key="ClassicButton" TargetType="Button">
-      <Setter Property="Background" Value="{StaticResource Raised}"/>
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Background" Value="{DynamicResource Raised}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="9,4"/>
       <Setter Property="Margin" Value="2"/>
@@ -18,11 +18,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDark}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentDark}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.45"/>
@@ -41,14 +41,14 @@
     </Style>
     <Style x:Key="LoopToolButton" TargetType="ToggleButton">
       <Setter Property="Width" Value="29"/><Setter Property="Height" Value="27"/><Setter Property="Padding" Value="1"/><Setter Property="Margin" Value="2"/>
-      <Setter Property="Background" Value="{StaticResource Raised}"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Background" Value="{DynamicResource Raised}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/>
       <Setter Property="FontFamily" Value="Segoe UI Symbol"/><Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}"/><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDark}"/><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}"/><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentDark}"/><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
 
     <Style TargetType="Menu">
-          <Setter Property="Background" Value="{StaticResource Panel}"/>
-          <Setter Property="Foreground" Value="{StaticResource Text}"/>
+          <Setter Property="Background" Value="{DynamicResource Panel}"/>
+          <Setter Property="Foreground" Value="{DynamicResource Text}"/>
           <Setter Property="BorderThickness" Value="0"/>
           <Setter Property="FontFamily" Value="Segoe UI"/>
           <Setter Property="FontSize" Value="13"/>
@@ -64,7 +64,7 @@
         </Style>
 
     <Style TargetType="MenuItem">
-      <Setter Property="Foreground" Value="#FFFFFFFF"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -88,7 +88,7 @@
 
                 <Border x:Name="IconColumn" Grid.Column="0" Width="28">
                   <Grid>
-                    <TextBlock x:Name="CheckMark" Text="✓" FontSize="14" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <TextBlock x:Name="CheckMark" Text="✓" FontSize="14" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                     <TextBlock x:Name="DisabledMark" Text="–" Foreground="#FF7D8997" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                     <ContentPresenter x:Name="IconContent" ContentSource="Icon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Grid>
@@ -96,12 +96,12 @@
 
                 <ContentPresenter x:Name="HeaderHost" Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" Margin="8,0,6,0"/>
 
-                <TextBlock x:Name="GestureText" Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="24,0,0,0"/>
+                <TextBlock x:Name="GestureText" Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="24,0,0,0"/>
 
                 <Path x:Name="Arrow" Grid.Column="3" Data="M0,0 L4,4 L0,8" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0" Visibility="Collapsed"/>
 
                 <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsSubmenuOpen}" Placement="Bottom" HorizontalOffset="-1" PopupAnimation="Fade">
-                  <Border x:Name="SubMenuBorder" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="4" SnapsToDevicePixels="True">
+                  <Border x:Name="SubMenuBorder" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" Padding="4" SnapsToDevicePixels="True">
                     <ItemsPresenter x:Name="ItemsPresenter" KeyboardNavigation.TabNavigation="Cycle" Grid.IsSharedSizeScope="True"/>
                   </Border>
                 </Popup>
@@ -122,8 +122,8 @@
                 <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDark}"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentLight}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentDark}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentLight}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
@@ -144,9 +144,9 @@
     </Style>
 
     <Style TargetType="ContextMenu">
-      <Setter Property="Background" Value="{StaticResource Panel}"/>
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Background" Value="{DynamicResource Panel}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="4"/>
       <Setter Property="Template">
@@ -161,7 +161,7 @@
     </Style>
 
     <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
-      <Setter Property="Background" Value="{StaticResource Line}"/>
+      <Setter Property="Background" Value="{DynamicResource Line}"/>
       <Setter Property="Margin" Value="6,3"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -172,14 +172,14 @@
       </Setter>
     </Style>
     <Style TargetType="Separator">
-      <Setter Property="Background" Value="{StaticResource Line}"/>
+      <Setter Property="Background" Value="{DynamicResource Line}"/>
       <Setter Property="Margin" Value="6,2"/>
     </Style>
 
     <Style TargetType="ToolTip">
-      <Setter Property="Background" Value="{StaticResource Panel}"/>
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Background" Value="{DynamicResource Panel}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -193,11 +193,11 @@
     </Style>
 
     <Style TargetType="TabControl">
-      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="Background" Value="{DynamicResource Panel}"/>
       <Setter Property="BorderThickness" Value="0"/>
     </Style>
     <Style TargetType="TabItem">
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Padding" Value="8,5"/>
       <Setter Property="Template">
@@ -207,10 +207,10 @@
               <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
-                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Text}"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -220,13 +220,13 @@
     </Style>
 
     <Style TargetType="ListBox">
-      <Setter Property="Background" Value="{StaticResource WaveSurface}"/>
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Background" Value="{DynamicResource WaveSurface}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
       <Setter Property="BorderThickness" Value="1"/>
     </Style>
     <Style TargetType="ListBoxItem">
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Padding" Value="6,3"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -235,10 +235,10 @@
               <ContentPresenter VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDark}"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentDark}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -247,16 +247,16 @@
     </Style>
 
     <Style TargetType="StatusBar">
-      <Setter Property="Background" Value="{StaticResource Panel}"/>
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Background" Value="{DynamicResource Panel}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
     </Style>
     <Style TargetType="StatusBarItem">
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
     </Style>
 
     <Style x:Key="PanelCaption" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="Margin" Value="8,0"/>
@@ -282,8 +282,8 @@
     </ContextMenu>
 
     <Style x:Key="TabSelectButton" TargetType="Button">
-      <Setter Property="Background" Value="{StaticResource Raised}"/>
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Background" Value="{DynamicResource Raised}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="10,3"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
@@ -296,28 +296,28 @@
               <ContentPresenter VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{StaticResource Hover}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource Hover}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
       <Style.Triggers>
         <DataTrigger Binding="{Binding IsActive}" Value="True">
-          <Setter Property="Background" Value="{StaticResource Accent}"/>
-          <Setter Property="Foreground" Value="{StaticResource Surface}"/>
+          <Setter Property="Background" Value="{DynamicResource Accent}"/>
+          <Setter Property="Foreground" Value="White"/>
           <Setter Property="FontWeight" Value="SemiBold"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="ViewTabActiveButton" TargetType="Button" BasedOn="{StaticResource TabSelectButton}">
-      <Setter Property="Background" Value="{StaticResource Accent}"/>
-      <Setter Property="Foreground" Value="{StaticResource Surface}"/>
+      <Setter Property="Background" Value="{DynamicResource Accent}"/>
+      <Setter Property="Foreground" Value="White"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Padding" Value="16,4"/>
     </Style>
     <Style x:Key="TabCloseButton" TargetType="Button">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="5,3"/>
       <Setter Property="FontFamily" Value="Segoe UI Symbol"/>
@@ -330,7 +330,7 @@
               <ContentPresenter VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#FF6E3A3A"/><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#FF6E3A3A"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -338,16 +338,16 @@
     </Style>
   </Window.Resources>
 
-  <DockPanel LastChildFill="True">
-    <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"><Menu>
-      <MenuItem Header="_Datei"><MenuItem Header="Neue Audiodatei" InputGestureText="Strg+N" Click="NewDocument_Click"/><MenuItem Header="Audiodatei öffnen..." InputGestureText="Strg+O" Click="Open_Click"/><MenuItem x:Name="RecentMenuItem" Header="Zuletzt verwendet"/><Separator/><MenuItem Header="Neues Mehrspurprojekt" Click="NewProject_Click"/><MenuItem Header="Projekt öffnen..." Click="OpenProject_Click"/><MenuItem Header="Projekt wiederherstellen..." Click="RecoverProject_Click"/><MenuItem Header="Neu aus Auswahl" Click="NewFromSelection_Click"/><Separator/><MenuItem Header="Projekt speichern" Click="SaveProject_Click"/><MenuItem Header="Projekt speichern unter..." Click="SaveProjectAs_Click"/><MenuItem Header="Projekt portabel speichern..." Click="SaveProjectPortable_Click"/><Separator/><MenuItem Header="Audio speichern" Click="Save_Click"/><MenuItem Header="Audio speichern unter..." Click="SaveAs_Click"/><MenuItem Header="Exportieren..." Click="Export_Click"/><Separator/><MenuItem Header="Projekt-Metadaten..." Click="ProjectMetadata_Click"/><MenuItem Header="Stapelkonvertierung..." Click="BatchConvert_Click"/><MenuItem Header="Sample Factory..." Click="SampleFactory_Click"/><Separator/><MenuItem Header="Schließen" Click="CloseDocument_Click"/><MenuItem Header="Beenden" Click="Exit_Click"/></MenuItem>
+  <DockPanel LastChildFill="True" Background="{DynamicResource Surface}" TextElement.Foreground="{DynamicResource Text}" TextElement.FontSize="14">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"><Menu>
+      <MenuItem Header="_Datei"><MenuItem Header="Neue Audiodatei" InputGestureText="Strg+N" Click="NewDocument_Click"/><MenuItem Header="Audiodatei öffnen..." InputGestureText="Strg+O" Click="Open_Click"/><MenuItem x:Name="RecentMenuItem" Header="Zuletzt verwendet"/><Separator/><MenuItem Header="Neues Mehrspurprojekt" Click="NewProject_Click"/><MenuItem Header="Projekt öffnen..." Click="OpenProject_Click"/><MenuItem Header="Projekt wiederherstellen..." Click="RecoverProject_Click"/><MenuItem Header="Neu aus Auswahl" Click="NewFromSelection_Click"/><Separator/><MenuItem Header="Projekt speichern" Click="SaveProject_Click"/><MenuItem Header="Projekt speichern unter..." Click="SaveProjectAs_Click"/><MenuItem Header="Projekt portabel speichern..." Click="SaveProjectPortable_Click"/><Separator/><MenuItem Header="Speichern" Click="ToolbarSave_Click"/><MenuItem Header="Speichern unter..." Click="ContextSaveAs_Click"/><MenuItem Header="Exportieren..." Click="ContextExport_Click"/><Separator/><MenuItem Header="Projekt-Metadaten..." Click="ProjectMetadata_Click"/><MenuItem Header="Stapelkonvertierung..." Click="BatchConvert_Click"/><MenuItem Header="Sample Factory..." Click="SampleFactory_Click"/><Separator/><MenuItem Header="Schließen" Click="CloseDocument_Click"/><MenuItem Header="Beenden" Click="Exit_Click"/></MenuItem>
       <MenuItem Header="_Bearbeiten"><MenuItem Header="Rückgängig" Click="Undo_Click"/><MenuItem Header="Wiederholen" Click="Redo_Click"/><Separator/><MenuItem Header="Ausschneiden" Click="Cut_Click"/><MenuItem Header="Kopieren" Click="Copy_Click"/><MenuItem Header="Einfügen" Click="Paste_Click"/><MenuItem Header="Löschen" Click="Delete_Click"/><MenuItem Header="Stille einfügen..." Click="InsertSilence_Click"/><MenuItem Header="Auswahl durch Stille ersetzen" Click="SilenceSelection_Click"/><Separator/><MenuItem Header="Am Cursor teilen" Click="SplitAtCursor_Click"/><MenuItem Header="Auf Auswahl kürzen" Click="KeepSelection_Click"/><Separator/><MenuItem Header="Auswahl präzise setzen..." Click="PreciseSelection_Click"/><MenuItem Header="Letzte Auswahl wiederherstellen" Click="RestoreLastSelection_Click"/><MenuItem Header="Alles auswählen" Click="SelectAll_Click"/><Separator/><MenuItem Header="Einstellungen..." Click="Settings_Click"/></MenuItem>
-      <MenuItem Header="_Ansicht"><MenuItem Header="Horizontal vergrößern" Click="ZoomIn_Click"/><MenuItem Header="Horizontal verkleinern" Click="ZoomOut_Click"/><MenuItem Header="Vertikal vergrößern" Click="ZoomVerticalIn_Click"/><MenuItem Header="Vertikal verkleinern" Click="ZoomVerticalOut_Click"/><MenuItem Header="Auf Auswahl zoomen" Click="ZoomToSelection_Click"/><MenuItem Header="Vorheriger Zoom" Click="RestorePreviousZoom_Click"/><MenuItem Header="Gesamte Datei" Click="ShowAll_Click"/><Separator/><MenuItem Header="Marker"><MenuItem Header="Marker setzen..." Click="AddMarker_Click"/><MenuItem Header="Nächster Marker" InputGestureText="F2" Click="NextMarker_Click"/><MenuItem Header="Vorheriger Marker" InputGestureText="Umschalt+F2" Click="PreviousMarker_Click"/><MenuItem Header="Marker am Cursor entfernen" Click="RemoveMarkerAtCursor_Click"/><Separator/><MenuItem Header="Alle Marker löschen" Click="ClearMarkers_Click"/></MenuItem><Separator/><MenuItem x:Name="SpectrogramMenuItem" Header="Spektrogramm" IsCheckable="True" Click="SpectrogramToggle_Click"/><MenuItem x:Name="MeterMenuItem" Header="Stereo-Pegelanzeige" IsCheckable="True" IsChecked="True" Click="MeterToggle_Click"/></MenuItem>
-      <MenuItem Header="_Effekte"><MenuItem Header="Amplitude"><MenuItem Header="Verstärken..." Click="Gain_Click"/><MenuItem Header="Normalisieren..." Click="Normalize_Click"/><MenuItem Header="Einblenden" Click="FadeIn_Click"/><MenuItem Header="Ausblenden" Click="FadeOut_Click"/><Separator/><MenuItem Header="Polarität umkehren" Click="InvertPolarity_Click"/><MenuItem Header="Audio rückwärts" Click="Reverse_Click"/><MenuItem Header="DC-Offset entfernen" Click="RemoveDcOffset_Click"/></MenuItem><MenuItem Header="Filter"><MenuItem Header="Hochpass..." Click="HighPass_Click"/><MenuItem Header="Tiefpass..." Click="LowPass_Click"/><MenuItem Header="Equalizer..." Click="Equalizer_Click"/></MenuItem><MenuItem Header="Dynamik"><MenuItem Header="Kompressor..." Click="Compressor_Click"/><MenuItem Header="Peak-Clipper..." Click="Limiter_Click"/></MenuItem><MenuItem Header="Rauschminderung" IsEnabled="False"/><Separator/><MenuItem Header="Master-Effekte (Mehrspur)..." Click="MasterEffects_Click"/><Separator/><MenuItem Header="VST3-Effekte neu scannen" Click="ScanVst_Click"/><MenuItem Header="VST3-Instrumente neu scannen" Click="ScanVsti_Click"/></MenuItem>
-      <MenuItem Header="_Aufnahme"><MenuItem Header="Aufnahme starten/stoppen" Click="Record_Click"/></MenuItem>
+      <MenuItem Header="_Ansicht"><MenuItem x:Name="ProjectsPaneMenu" Header="Projektspalte" IsCheckable="True" IsChecked="True" Click="ToggleProjectsPane_Click"/><MenuItem x:Name="FilesPaneMenu" Header="Dateispalte" IsCheckable="True" IsChecked="True" Click="ToggleFilesPane_Click"/><Separator/><MenuItem Header="Horizontal vergrößern" Click="ZoomIn_Click"/><MenuItem Header="Horizontal verkleinern" Click="ZoomOut_Click"/><MenuItem Header="Vertikal vergrößern" Click="ZoomVerticalIn_Click"/><MenuItem Header="Vertikal verkleinern" Click="ZoomVerticalOut_Click"/><MenuItem Header="Auf Auswahl zoomen" Click="ZoomToSelection_Click"/><MenuItem Header="Vorheriger Zoom" Click="RestorePreviousZoom_Click"/><MenuItem Header="Gesamte Datei" Click="ShowAll_Click"/><Separator/><MenuItem Header="Marker"><MenuItem Header="Marker setzen..." Click="AddMarker_Click"/><MenuItem Header="Nächster Marker" InputGestureText="F2" Click="NextMarker_Click"/><MenuItem Header="Vorheriger Marker" InputGestureText="Umschalt+F2" Click="PreviousMarker_Click"/><MenuItem Header="Marker am Cursor entfernen" Click="RemoveMarkerAtCursor_Click"/><Separator/><MenuItem Header="Alle Marker löschen" Click="ClearMarkers_Click"/></MenuItem><Separator/><MenuItem x:Name="SpectrogramMenuItem" Header="Spektrogramm" IsCheckable="True" Click="SpectrogramToggle_Click"/><MenuItem x:Name="MeterMenuItem" Header="Stereo-Pegelanzeige" IsCheckable="True" IsChecked="True" Click="MeterToggle_Click"/></MenuItem>
+      <MenuItem Header="_Effekte"><MenuItem Header="Amplitude"><MenuItem Header="Verstärken..." Click="Gain_Click"/><MenuItem Header="Normalisieren..." Click="Normalize_Click"/><MenuItem Header="Einblenden" Click="FadeIn_Click"/><MenuItem Header="Ausblenden" Click="FadeOut_Click"/><Separator/><MenuItem Header="Polarität umkehren" Click="InvertPolarity_Click"/><MenuItem Header="Audio rückwärts" Click="Reverse_Click"/><MenuItem Header="DC-Offset entfernen" Click="RemoveDcOffset_Click"/></MenuItem><MenuItem Header="Filter"><MenuItem Header="Hochpass..." Click="HighPass_Click"/><MenuItem Header="Tiefpass..." Click="LowPass_Click"/><MenuItem Header="Equalizer..." Click="Equalizer_Click"/></MenuItem><MenuItem Header="Dynamik"><MenuItem Header="Kompressor..." Click="Compressor_Click"/><MenuItem Header="Peak-Clipper..." Click="Limiter_Click"/></MenuItem><MenuItem Header="Rauschminderung" IsEnabled="False"/><Separator/><MenuItem Header="Master-Effekte (Mehrspur)..." Click="MasterEffects_Click"/><Separator/><MenuItem Header="VST3-Katalog…" Click="ShowEffectCatalog_Click"/><Separator/><MenuItem Header="VST3-Effekte neu scannen" Click="ScanVst_Click"/><MenuItem Header="VST3-Instrumente neu scannen" Click="ScanVsti_Click"/></MenuItem>
+      <MenuItem Header="_Audio"><MenuItem Header="_Aufnahme"><MenuItem Header="Aufnahme starten/stoppen" Click="Record_Click"/></MenuItem>
       <MenuItem Header="_Analyse"><MenuItem Header="Audioanalyse..." Click="AudioAnalysis_Click"/><MenuItem Header="Samples automatisch erkennen (1/2/4 Takte)..." Click="AutoDetectSamples_Click"/><Separator/><MenuItem Header="Spektrogramm anzeigen" IsCheckable="True" IsChecked="{Binding IsChecked, ElementName=SpectrogramMenuItem, Mode=TwoWay}" Click="SpectrogramToggle_Click"/><MenuItem Header="Pegelanzeige anzeigen" IsCheckable="True" IsChecked="{Binding IsChecked, ElementName=MeterMenuItem, Mode=TwoWay}" Click="MeterToggle_Click"/></MenuItem>
-      <MenuItem Header="_Optionen"><MenuItem Header="Audio-Hardware..." Click="AudioHardware_Click"/>
-        <MenuItem Header="Samplebibliothek..." Click="SampleLibrary_Click"/>
+      </MenuItem><MenuItem Header="_Optionen"><MenuItem Header="Audio-Hardware..." Click="AudioHardware_Click"/>
+        <MenuItem Header="MIDI-Eingänge aktualisieren" Click="RefreshMidiInputs_Click"/><MenuItem Header="Mixdown anhören" Click="Mixdown_Click"/><MenuItem Header="Mixdown als WAV…" Click="StreamingMixdown_Click"/><MenuItem Header="Samplebibliothek..." Click="SampleLibrary_Click"/>
         <MenuItem x:Name="BlockPlaybackMenuItem" Header="Mehrspur: neue Wiedergabe (experimentell)" IsCheckable="True" Click="BlockPlaybackToggle_Click"/>
         <MenuItem Header="Mehrspur-Wiedergabepuffer">
           <MenuItem Header="4 Blöcke" Tag="4" Click="BlockBuffer_Click"/>
@@ -365,93 +365,52 @@
           <MenuItem Header="Erweiterte Einstellungen / Befehle..." Click="McpServerDialog_Click"/>
         </MenuItem>
       </MenuItem>
-      <MenuItem Header="_Fenster" IsEnabled="False"/><MenuItem Header="_Hilfe"><MenuItem Header="Info zu WaveBench Pro" Click="About_Click"/></MenuItem>
+      <MenuItem Header="_Hilfe"><MenuItem Header="Info zu WaveBench Pro" Click="About_Click"/></MenuItem>
     </Menu></Border>
 
-    <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="4,3">
-      <StackPanel Orientation="Horizontal">
-        <Button Style="{StaticResource ToolButton}" Content="▱" ToolTip="Öffnen" Click="Open_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="💾" ToolTip="Speichern (Strg+S)" Click="ToolbarSave_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="▣" ToolTip="Speichern unter" Click="SaveAs_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="⇩" ToolTip="Exportieren (Strg+E)" Click="Export_Click"/>
-        <Rectangle Width="1" Height="22" Fill="{StaticResource Line}" Margin="5,1"/>
-        <Button Style="{StaticResource ToolButton}" Content="↶" ToolTip="Rückgängig (Strg+Z)" Click="Undo_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="↷" ToolTip="Wiederholen (Strg+Y)" Click="Redo_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="⧉" ToolTip="Kopieren" Click="Copy_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="▣" ToolTip="Einfügen" Click="Paste_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="⌫" ToolTip="Auswahl löschen (Entf)" Click="Delete_Click"/>
-        <Rectangle Width="1" Height="22" Fill="{StaticResource Line}" Margin="5,1"/>
-        <Button Style="{StaticResource ToolButton}" Content="⏮" ToolTip="Zum Anfang springen (Wiedergabe stoppen)" Click="JumpToStart_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="▶" ToolTip="Wiedergabe" Click="Play_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="■" ToolTip="Stopp" Click="Stop_Click"/>
-        <Button Style="{StaticResource ToolButton}" Content="⏭" ToolTip="Zum Ende springen (Wiedergabe stoppen)" Click="JumpToEnd_Click"/>
-        <Button x:Name="RecordButton" Style="{StaticResource ToolButton}" Content="●" ToolTip="Aufnahme starten/stoppen (Strg+R)" Click="Record_Click"/>
-        <ToggleButton x:Name="LoopButton" Style="{StaticResource LoopToolButton}" Content="⟳" ToolTip="Endlosschleife ein/aus" Click="LoopToggle_Click"/>
-        <Rectangle Width="1" Height="22" Fill="{StaticResource Line}" Margin="5,1"/>
-        <TextBlock Text="🎹" VerticalAlignment="Center" Margin="2,0,4,0" ToolTip="MIDI-Keyboard für die aktive Instrumentenspur"/>
-        <ComboBox x:Name="LiveMidiCombo" Width="175" Height="24" VerticalAlignment="Center" SelectionChanged="LiveMidiCombo_SelectionChanged" ToolTip="MIDI-Keyboard auswählen (spielt direkt auf der aktiven Instrumentenspur mit)"/>
-      </StackPanel>
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="8,8">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="EditViewButton" Style="{StaticResource ViewTabActiveButton}" Content="EditView" Click="EditView_Click" Padding="14,8"/><Button x:Name="MultitrackViewButton" Style="{StaticResource TabSelectButton}" Content="MultitrackView" Click="MultitrackView_Click" Padding="14,8"/></StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,14,0" VerticalAlignment="Center">
+          <Button Style="{StaticResource ToolButton}" Content="|◀" ToolTip="Zum Anfang" Click="JumpToStart_Click"/><Button Style="{StaticResource ToolButton}" Content="▶|" ToolTip="Zum Ende springen" Click="JumpToEnd_Click"/><Button Style="{StaticResource ToolButton}" Content="■" ToolTip="Stopp" Click="Stop_Click"/><Button Style="{StaticResource ToolButton}" Content="▶" ToolTip="Wiedergabe" Click="Play_Click"/><Button x:Name="RecordButton" Style="{StaticResource ToolButton}" Content="●" ToolTip="Aufnahme starten/stoppen (Strg+R)" Click="Record_Click"/><ToggleButton x:Name="LoopButton" Style="{StaticResource LoopToolButton}" Content="↻" ToolTip="Endlosschleife" Click="LoopToggle_Click"/>
+        </StackPanel>
+        <Border Grid.Column="2" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource WaveSurface}" Padding="10,4" VerticalAlignment="Center"><TextBlock x:Name="TransportTime" Text="00:00:00.000" FontSize="22" FontWeight="SemiBold" FontFamily="Consolas"/></Border>
+        <Border x:Name="MeterPanel" Grid.Column="3" Margin="14,0" VerticalAlignment="Center" MaxWidth="450"><local:StereoLevelMeter x:Name="StereoMeter" Height="62"/></Border>
+        <StackPanel Grid.Column="4" Margin="4,0,8,0" VerticalAlignment="Center"><TextBlock Text="MIDI-Eingang" FontSize="10" Foreground="{DynamicResource Muted}"/><ComboBox x:Name="LiveMidiCombo" Width="170" SelectionChanged="LiveMidiCombo_SelectionChanged" ToolTip="Keyboard für die ausgewählte Instrumentenspur"/></StackPanel>
+        <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center"><Button Style="{StaticResource ToolButton}" Content="☀" ToolTip="Helle Oberfläche" Click="LightTheme_Click"/><Button Style="{StaticResource ToolButton}" Content="☾" ToolTip="Dunkle Oberfläche" Click="DarkTheme_Click"/><Button x:Name="BrowserToggleButton" Style="{StaticResource ToolButton}" Content="▣" ToolTip="VST-Browser ein-/ausblenden" Click="BrowserToggle_Click" VerticalAlignment="Center"/></StackPanel>
+      </Grid>
     </Border>
-
-    <Border DockPanel.Dock="Top" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="6,4">
-      <StackPanel Orientation="Horizontal"><Button x:Name="EditViewButton" Style="{StaticResource ViewTabActiveButton}" Content="Edit View" Click="EditView_Click"/><Button x:Name="MultitrackViewButton" Style="{StaticResource TabSelectButton}" Content="Multitrack View" Click="MultitrackView_Click"/></StackPanel>
-    </Border>
-
-    <StatusBar DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1,1,0,0" FontFamily="Segoe UI">
-      <StatusBarItem x:Name="HintText" Width="260">Bereit</StatusBarItem>
-      <Separator/>
-      <StatusBarItem x:Name="StartText" Width="135" ToolTip="Anfang des markierten Bereichs">Start: —</StatusBarItem>
-      <StatusBarItem x:Name="EndText" Width="135" ToolTip="Ende des markierten Bereichs">Ende: —</StatusBarItem>
-      <StatusBarItem x:Name="SelectionText" Width="135" ToolTip="Länge des markierten Bereichs: Ende minus Start">Dauer: —</StatusBarItem>
-      <Separator/>
-      <StatusBarItem x:Name="SampleText" Width="180">Keine Auswahl</StatusBarItem>
-      <Separator/>
-      <StatusBarItem ToolTip="Audioformat des aktuellen Dokuments">
-        <TextBlock x:Name="FormatText" Text="Rate: — · Kanäle: —" Foreground="{StaticResource Muted}"/>
-      </StatusBarItem>
-      <Separator/>
-      <StatusBarItem ToolTip="Gesamtlänge des aktuellen Dokuments">
-        <TextBlock x:Name="DurationText" Text="Länge: —" Foreground="{StaticResource Muted}"/>
-      </StatusBarItem>
+    <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Height="25">
+      <StatusBar.ItemsPanel><ItemsPanelTemplate><DockPanel/></ItemsPanelTemplate></StatusBar.ItemsPanel>
+      <StatusBarItem DockPanel.Dock="Right"><TextBlock x:Name="FormatText" Text="44,1 kHz | Stereo" Foreground="{DynamicResource Text}"/></StatusBarItem>
+      <StatusBarItem MaxWidth="760" x:Name="HintText" HorizontalContentAlignment="Stretch" ToolTip="{Binding Text,ElementName=HardwareStatusText}">Bereit</StatusBarItem>
+      <StatusBarItem Visibility="Collapsed"><StackPanel><TextBlock x:Name="HardwareStatusText"/><TextBlock x:Name="DurationText"/><ContentControl x:Name="StartText"/><ContentControl x:Name="EndText"/><ContentControl x:Name="SelectionText"/><ContentControl x:Name="SampleText"/></StackPanel></StatusBarItem>
     </StatusBar>
-    <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="8,3"><TextBlock x:Name="HardwareStatusText" Text="WASAPI Shared · Audiogerät wird beim Start gebunden" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></Border>
-    <Border x:Name="MeterPanel" DockPanel.Dock="Bottom" Background="{StaticResource WaveSurface}" Padding="6,4,6,2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0"><local:StereoLevelMeter x:Name="StereoMeter" Height="66"/></Border>
-
-    <Grid Margin="6">
+    <Grid x:Name="WorkspaceGrid" Margin="8">
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="300" MinWidth="180"/><ColumnDefinition Width="5"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Grid.Column="0" Grid.RowSpan="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource Panel}">
-        <DockPanel>
-          <Border DockPanel.Dock="Top" Height="25" Background="{StaticResource AccentDark}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"><TextBlock Style="{StaticResource PanelCaption}" Text="Organizer"/></Border>
-          <TabControl x:Name="OrganizerTabs" Margin="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}">
-            <TabItem Header="Dateien"><DockPanel Margin="3"><WrapPanel DockPanel.Dock="Top" Margin="0,0,0,5"><Button Style="{StaticResource ClassicButton}" Content="Öffnen" Click="Open_Click"/><Button Style="{StaticResource ClassicButton}" Content="Entfernen" Margin="4,0,0,0" Click="FileListRemove_Click" ToolTip="Datei entfernen, in Mehrspur auch ihre Clips; die Originaldatei bleibt gespeichert"/></WrapPanel><ListBox x:Name="FileList" SelectionChanged="FileList_SelectionChanged" MouseDoubleClick="FileList_MouseDoubleClick" PreviewMouseLeftButtonDown="FileList_PreviewMouseLeftButtonDown" PreviewMouseMove="FileList_PreviewMouseMove"><ListBoxItem Foreground="{StaticResource Muted}">Keine Datei geöffnet</ListBoxItem></ListBox></DockPanel></TabItem>
-            <TabItem Header="Projekte"><DockPanel Margin="3"><WrapPanel DockPanel.Dock="Top" Margin="0,0,0,5"><Button Style="{StaticResource ClassicButton}" Content="Öffnen" Click="OpenProject_Click" ToolTip="Projekt (.wbproj) öffnen"/><Button Style="{StaticResource ClassicButton}" Content="Entfernen" Margin="4,0,0,0" Click="ProjectsListRemove_Click" ToolTip="Ausgewähltes Projekt aus der Liste entfernen und gegebenenfalls schließen; Projektdatei bleibt gespeichert"/><Button Style="{StaticResource ClassicButton}" Content="Neu" Margin="4,0,0,0" Click="NewProject_Click" ToolTip="Neues Mehrspurprojekt erstellen"/><Button Style="{StaticResource ClassicButton}" Content="↻" Margin="4,0,0,0" MinWidth="28" Click="RefreshProjectsList_Click" ToolTip="Projektliste aus Ordnern aktualisieren"/></WrapPanel><ListBox x:Name="ProjectsList" SelectionChanged="ProjectsList_SelectionChanged" MouseDoubleClick="ProjectsList_MouseDoubleClick" ToolTip="Klick öffnet das Projekt direkt in der Mehrspuransicht"><ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,1"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Background" Value="Transparent"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="3" Padding="2,1"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Raised}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle><ListBox.ItemTemplate><DataTemplate><Border x:Name="ActiveCard" CornerRadius="3" Padding="6,4" BorderThickness="3,0,0,0" BorderBrush="Transparent" Background="Transparent" ToolTip="{Binding FullPath}"><TextBlock x:Name="ActiveLabel" Text="{Binding DisplayName}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis"/></Border><DataTemplate.Triggers><DataTrigger Binding="{Binding IsActiveInTrackView}" Value="True"><Setter TargetName="ActiveCard" Property="Background" Value="{StaticResource AccentDark}"/><Setter TargetName="ActiveCard" Property="BorderBrush" Value="{StaticResource Accent}"/><Setter TargetName="ActiveLabel" Property="FontWeight" Value="SemiBold"/><Setter TargetName="ActiveLabel" Property="Foreground" Value="#FFFFFFFF"/></DataTrigger></DataTemplate.Triggers></DataTemplate></ListBox.ItemTemplate><ListBoxItem Foreground="{StaticResource Muted}">Keine Projekte geöffnet</ListBoxItem></ListBox></DockPanel></TabItem>
-            <TabItem Header="Effekte"><DockPanel Margin="3"><StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,5"><Button Style="{StaticResource ClassicButton}" Content="VST3 scannen" Click="ScanVst_Click"/></StackPanel><ListBox x:Name="VstEffectsList" DisplayMemberPath="DisplayName" MouseDoubleClick="VstEffectsList_MouseDoubleClick"><ListBoxItem Foreground="{StaticResource Muted}">Noch nicht gescannt</ListBoxItem></ListBox></DockPanel></TabItem>
-            <TabItem x:Name="InstrumentsTabItem" Header="Instrumente"><DockPanel Margin="3"><StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,5"><Button Style="{StaticResource ClassicButton}" Content="VSTi scannen" Click="ScanVsti_Click"/><Button Style="{StaticResource ClassicButton}" Content="Öffnen" Margin="4,0,0,0" Click="OpenVsti_Click" ToolTip="Ausgewähltes Instrument öffnen"/><Button Style="{StaticResource ClassicButton}" Content="−" Margin="4,0,0,0" MinWidth="28" Click="RemoveVsti_Click" ToolTip="Ausgewähltes Instrument aus Liste entfernen"/></StackPanel><ListBox x:Name="VstInstrumentsList" DisplayMemberPath="DisplayName" MouseDoubleClick="VstInstrumentsList_MouseDoubleClick" PreviewMouseLeftButtonDown="VstInstrumentsList_PreviewMouseLeftButtonDown" PreviewMouseMove="VstInstrumentsList_PreviewMouseMove"><ListBoxItem Foreground="{StaticResource Muted}">Noch nicht gescannt</ListBoxItem></ListBox></DockPanel></TabItem>
-          </TabControl>
-        </DockPanel>
+      <Grid.ColumnDefinitions><ColumnDefinition x:Name="LeftPanesColumn" Width="260" MinWidth="0"/><ColumnDefinition x:Name="LeftSplitterColumn" Width="8"/><ColumnDefinition Width="*" MinWidth="380"/><ColumnDefinition x:Name="BrowserSplitterColumn" Width="8"/><ColumnDefinition x:Name="BrowserColumn" Width="276" MinWidth="0"/></Grid.ColumnDefinitions>
+      <Border x:Name="SidebarRoot" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition x:Name="LeftProjectsColumn" Width="*"/><ColumnDefinition x:Name="LeftFilesColumn" Width="*"/></Grid.ColumnDefinitions>
+          <Button x:Name="ProjectsPaneReopen" Grid.Column="0" Content="▸ Projekte" FontSize="14" Height="30" Padding="8,3" Margin="0,6,0,0" VerticalAlignment="Top" Visibility="Collapsed" ToolTip="Projektspalte wieder ausklappen" Click="ToggleProjectsPane_Click"><Button.LayoutTransform><RotateTransform Angle="90"/></Button.LayoutTransform></Button>
+          <Button x:Name="FilesPaneReopen" Grid.Column="1" Content="▸ Dateien" FontSize="14" Height="30" Padding="8,3" Margin="0,6,0,0" VerticalAlignment="Top" Visibility="Collapsed" ToolTip="Dateispalte wieder ausklappen" Click="ToggleFilesPane_Click"><Button.LayoutTransform><RotateTransform Angle="90"/></Button.LayoutTransform></Button>
+          <DockPanel x:Name="ProjectsPane"><Border DockPanel.Dock="Top" Padding="6,5"><DockPanel><Button DockPanel.Dock="Right" Content="‹" Padding="3,0" ToolTip="Projekte zuklappen; über den seitlichen Reiter wieder öffnen" Click="ToggleProjectsPane_Click"/><TextBlock Text="Projekte" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel></Border><UniformGrid DockPanel.Dock="Bottom" Columns="2" Background="{DynamicResource Raised}"><Button Content="+" FontSize="20" ToolTip="Projekt neu erstellen oder öffnen" Click="ProjectsPlus_Click"/><Button Content="−" FontSize="20" ToolTip="Ausgewähltes Projekt schließen / aus Liste entfernen; Original bleibt erhalten" Click="ProjectsMinus_Click"/></UniformGrid><ListBox x:Name="ProjectsList" PreviewMouseRightButtonDown="ProjectsList_RightClick" SelectionChanged="ProjectsList_SelectionChanged" MouseDoubleClick="ProjectsList_MouseDoubleClick" ToolTip="Doppelklick öffnet das Projekt · F2 oder Rechtsklick zum Umbenennen"><ListBox.ContextMenu><ContextMenu><MenuItem Header="Umbenennen…" InputGestureText="F2" Click="ProjectsRename_Click"/></ContextMenu></ListBox.ContextMenu><ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,1"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Background" Value="Transparent"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="3" Padding="2,1"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Raised}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle><ListBox.ItemTemplate><DataTemplate><Border x:Name="ActiveCard" CornerRadius="3" Padding="6,4" BorderThickness="3,0,0,0" BorderBrush="Transparent" Background="Transparent" ToolTip="{Binding FullPath}"><Grid><TextBlock x:Name="ActiveLabel" Text="{Binding DisplayName}" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis"/><TextBox x:Name="ProjectNameEditor" Text="{Binding DisplayName,Mode=OneWay}" Visibility="Collapsed" Padding="1" PreviewKeyDown="ProjectNameEditor_KeyDown" LostKeyboardFocus="ProjectNameEditor_LostFocus"/></Grid></Border><DataTemplate.Triggers><DataTrigger Binding="{Binding IsActiveInTrackView}" Value="True"><Setter TargetName="ActiveCard" Property="Background" Value="{DynamicResource AccentDark}"/><Setter TargetName="ActiveCard" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="ActiveLabel" Property="FontWeight" Value="SemiBold"/><Setter TargetName="ActiveLabel" Property="Foreground" Value="{DynamicResource Text}"/></DataTrigger></DataTemplate.Triggers></DataTemplate></ListBox.ItemTemplate><ListBoxItem Foreground="{DynamicResource Muted}">Keine Projekte geöffnet</ListBoxItem></ListBox></DockPanel>
+          <Border x:Name="FilesPane" Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0"><DockPanel><Border DockPanel.Dock="Top" Padding="6,5"><DockPanel><Button DockPanel.Dock="Right" Content="‹" Padding="3,0" ToolTip="Dateien zuklappen; über den seitlichen Reiter wieder öffnen" Click="ToggleFilesPane_Click"/><TextBlock Text="Dateien" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel></Border><UniformGrid DockPanel.Dock="Bottom" Columns="2" Background="{DynamicResource Raised}"><Button x:Name="FilesAddButton" Content="+" FontSize="20" ToolTip="Datei öffnen / im Mehrspurmodus Samples ins Projekt importieren" Click="FilesPlus_Click"/><Button x:Name="FilesRemoveButton" IsEnabled="False" Content="−" FontSize="20" ToolTip="Ausgewählte Datei und Projektplatzierungen entfernen; Original bleibt erhalten" Click="FilesMinus_Click"/></UniformGrid><ListBox x:Name="FileList" SelectionChanged="FileList_SelectionChanged" MouseDoubleClick="FileList_MouseDoubleClick" PreviewMouseLeftButtonDown="FileList_PreviewMouseLeftButtonDown" PreviewMouseMove="FileList_PreviewMouseMove"><ListBoxItem Foreground="{DynamicResource Muted}">Keine Datei geöffnet</ListBoxItem></ListBox></DockPanel></Border>
+        </Grid>
       </Border>
-      <GridSplitter Grid.Column="1" Grid.RowSpan="2" Width="5" HorizontalAlignment="Stretch" Background="{StaticResource Line}"/>
-      <Border Grid.Column="2" Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,1,1" Padding="4,1">
+      <GridSplitter x:Name="LeftSplitter" Grid.Column="1" Grid.RowSpan="2" Width="5" HorizontalAlignment="Stretch" Background="{DynamicResource Line}"/>
+      <Border Grid.Column="2" Grid.Row="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,1,1" Padding="4,1">
         <Grid>
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-            <TextBlock Text="Horizontal" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="5,0,8,0"/>
-            <Button Style="{StaticResource ToolButton}" Content="−" ToolTip="Horizontal verkleinern" Click="ZoomOut_Click"/>
-            <Button Style="{StaticResource ToolButton}" Content="+" ToolTip="Horizontal vergrößern" Click="ZoomIn_Click"/>
-            <Button Style="{StaticResource ToolButton}" Content="R" ToolTip="Horizontaler Standard-Zoom (Einzeldatei: gesamte Länge)" Click="ResetHorizontalZoom_Click"/>
-          </StackPanel>
+          <StackPanel x:Name="TrackButtons" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,12,0"><Button Style="{StaticResource ClassicButton}" Content="+ Spur" Click="TracksPlus_Click" ToolTip="Spur hinzufügen"/><Button Style="{StaticResource ClassicButton}" Content="− Spur" Click="TracksMinus_Click" ToolTip="Ausgewählte Spur entfernen"/></StackPanel>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <TextBlock Text="Vertikal" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="5,0,8,0"/>
-            <Button Style="{StaticResource ToolButton}" Content="−" ToolTip="Vertikal verkleinern" Click="ZoomVerticalOut_Click"/>
-            <Button Style="{StaticResource ToolButton}" Content="+" ToolTip="Vertikal vergrößern" Click="ZoomVerticalIn_Click"/>
-            <Button Style="{StaticResource ToolButton}" Content="R" ToolTip="Vertikalen Zoom auf Standard zurücksetzen" Click="ResetVerticalZoom_Click"/>
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Padding="10,0"><StackPanel Orientation="Horizontal"><TextBlock Text="↔" ToolTip="Zeitachse / horizontaler Zoom" VerticalAlignment="Center" Margin="0,0,4,0"/><Button Content="−" Width="34" Height="32" Padding="0" FontSize="23" ToolTip="Zeitachse verkleinern" Click="ZoomOut_Click"/><Button Content="+" Width="34" Height="32" Padding="0" FontSize="23" ToolTip="Zeitachse vergrößern" Click="ZoomIn_Click"/><Button Content="↺" Width="32" Height="32" FontSize="18" Padding="0" ToolTip="Horizontalen Zoom zurücksetzen" Click="ResetHorizontalZoom_Click"/></StackPanel></Border>
+            <Border x:Name="FooterVerticalZoom" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Padding="8,0,0,0"><StackPanel Orientation="Horizontal"><TextBlock Text="↕" ToolTip="Spurhöhe / vertikaler Zoom" VerticalAlignment="Center" Margin="0,0,4,0"/><Button Content="−" Width="34" Height="32" Padding="0" FontSize="23" ToolTip="Vertikal verkleinern" Click="ZoomVerticalOut_Click"/><Button Content="+" Width="34" Height="32" Padding="0" FontSize="23" ToolTip="Vertikal vergrößern" Click="ZoomVerticalIn_Click"/><Button Content="↺" Width="32" Height="32" FontSize="18" Padding="0" ToolTip="Vertikalen Zoom zurücksetzen" Click="ResetVerticalZoom_Click"/></StackPanel></Border>
           </StackPanel>
         </Grid>
       </Border>
-      <Border x:Name="EditorPanel" Grid.Column="2" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource WaveSurface}" ClipToBounds="True" AllowDrop="True" DragOver="EditorPanel_DragOver" Drop="EditorPanel_Drop">
+      <Border x:Name="EditorPanel" Grid.Column="2" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource WaveSurface}" ClipToBounds="True" AllowDrop="True" DragOver="EditorPanel_DragOver" Drop="EditorPanel_Drop" PreviewDragOver="EditorPlugin_DragOver" PreviewDrop="EditorPlugin_Drop">
         <DockPanel LastChildFill="True">
-          <TextBlock x:Name="EditingContextText" DockPanel.Dock="Top" Padding="8,4" Foreground="{StaticResource AccentLight}" TextTrimming="CharacterEllipsis" Text="Eigenständige Datei · keine Datei geöffnet"/>
-          <Border x:Name="ClipEditBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{StaticResource AccentDark}" Padding="8,5">
+          <TextBlock x:Name="EditingContextText" DockPanel.Dock="Top" Padding="8,4" Foreground="{DynamicResource AccentLight}" TextTrimming="CharacterEllipsis" Text="Eigenständige Datei · keine Datei geöffnet"/>
+          <Border x:Name="ClipEditBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{DynamicResource AccentDark}" Padding="8,5">
             <WrapPanel>
               <TextBlock x:Name="ClipEditLabel" VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="650" TextTrimming="CharacterEllipsis" Text="Nur ausgewählten Clip bearbeiten"/>
               <Button Style="{StaticResource ClassicButton}" Content="Übernehmen und zurück" Click="ApplyClipEdit_Click"/>
@@ -459,14 +418,14 @@
               <Button Style="{StaticResource ClassicButton}" Content="Weiterbearbeiten" Click="ContinueClipEdit_Click"/>
             </WrapPanel>
           </Border>
-          <Border DockPanel.Dock="Top" Height="27" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+          <Border DockPanel.Dock="Top" Height="27" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="4,0">
                 <ItemsControl x:Name="DocumentTabs">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Border Margin="0,0,3,0" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource Raised}">
+                      <Border Margin="0,0,3,0" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Raised}">
                         <StackPanel Orientation="Horizontal">
                           <Button Style="{StaticResource TabSelectButton}" Content="{Binding DisplayName}" Tag="{Binding}" Click="DocumentTab_Click" ToolTip="Dokument aktivieren"/>
                           <Button Style="{StaticResource TabCloseButton}" Content="✕" Tag="{Binding}" Click="DocumentTabClose_Click" ToolTip="Dokument schließen (Strg+W)"/>
@@ -477,36 +436,46 @@
                 </ItemsControl>
                 <Button Style="{StaticResource TabSelectButton}" Content="+" ToolTip="Audiodatei öffnen (Strg+O)" Click="Open_Click" Margin="2,0,0,0"/>
               </StackPanel>
-              <TextBlock x:Name="ViewRangeText" Grid.Column="1" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" Margin="8,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="ViewRangeText" Grid.Column="1" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right" Margin="8,0" VerticalAlignment="Center"/>
             </Grid>
           </Border>
           <DockPanel LastChildFill="True">
             <ScrollBar x:Name="WaveformScrollBar" DockPanel.Dock="Bottom" Orientation="Horizontal" Minimum="0" Visibility="Collapsed" ValueChanged="WaveformScrollBar_ValueChanged" SmallChange="1000" LargeChange="10000"/>
-            <local:WaveformView x:Name="Waveform" ContextMenu="{StaticResource WaveformContextMenu}" SelectionChanged="Waveform_SelectionChanged" ViewportChanged="Waveform_ViewportChanged"/>
+            <local:WaveformView x:Name="Waveform" PreserveScaleOnResize="True" ContextMenu="{StaticResource WaveformContextMenu}" SelectionChanged="Waveform_SelectionChanged" ViewportChanged="Waveform_ViewportChanged"/>
           </DockPanel>
         </DockPanel>
       </Border>
-      <Border x:Name="MultitrackPanel" Grid.Column="2" Visibility="Collapsed" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource WaveSurface}" ClipToBounds="True">
+      <Border x:Name="MultitrackPanel" Grid.Column="2" Visibility="Collapsed" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource WaveSurface}" ClipToBounds="True">
         <DockPanel>
-          <TextBlock x:Name="ProjectContextText" DockPanel.Dock="Top" Padding="8,4" Foreground="{StaticResource AccentLight}" TextTrimming="CharacterEllipsis" Text="Projekt · keine Spur ausgewählt"/>
-          <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="8,5">
-            <WrapPanel><Button Style="{StaticResource ClassicButton}" Content="Audio einfügen…" Click="ImportAudio_Click"/><Button Style="{StaticResource ClassicButton}" Content="VSTi hinzufügen…" Margin="6,0,12,0" Click="AddInstrument_Click"/><TextBlock Foreground="{StaticResource Muted}" VerticalAlignment="Center" Text="TEMPO" Margin="4,0,4,0"/><TextBox x:Name="BpmText" Width="55" Margin="5,0" Text="120" LostFocus="Bpm_LostFocus" KeyDown="Bpm_KeyDown" ToolTip="BPM eingeben und mit Enter sofort übernehmen"/><TextBlock Foreground="{StaticResource Muted}" VerticalAlignment="Center" Text="BPM · 4/4" Margin="4,0,18,0"/><Button Style="{StaticResource ClassicButton}" Content="Mixdown" Margin="6,0,0,0" Click="Mixdown_Click"/><Button Style="{StaticResource ClassicButton}" Content="Mixdown als WAV" Margin="6,0,0,0" Click="StreamingMixdown_Click"/><TextBlock x:Name="MultitrackInfo" Margin="18,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/></WrapPanel>
-          </Border>
+          <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="6,5"><DockPanel>
+            <Button x:Name="MasterFxButton" DockPanel.Dock="Right" Style="{StaticResource ClassicButton}" Content="Master FX" Click="MasterEffects_Click" AllowDrop="True" DragOver="MasterFx_DragOver" Drop="MasterFx_Drop"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><TextBox x:Name="BpmText" Width="45" Text="120" LostFocus="Bpm_LostFocus" KeyDown="Bpm_KeyDown" VerticalAlignment="Center"/><TextBlock Text="BPM" VerticalAlignment="Center" Margin="4,0,12,0"/></StackPanel>
+            <TextBlock x:Name="ProjectContextText" Text="Projekt" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="MultitrackInfo" Visibility="Collapsed"/>
+          </DockPanel></Border>
           <ScrollViewer DockPanel.Dock="Top" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"><ItemsControl x:Name="MultitrackTracks" Margin="8">
             <ItemsControl.ItemTemplate><DataTemplate>
-              <Border BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource Panel}" Margin="0,0,0,6" Padding="6" MouseLeftButtonUp="Track_Selected">
+              <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Panel}" Margin="0,0,0,6" Padding="6" MouseLeftButtonUp="Track_Selected">
                 <Grid MinWidth="980"><Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="55"/><ColumnDefinition Width="55"/><ColumnDefinition Width="105"/><ColumnDefinition Width="105"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                  <StackPanel Grid.Column="0"><TextBox BorderThickness="0" Background="Transparent" Foreground="{StaticResource Text}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/><TextBlock Foreground="{StaticResource Muted}" FontSize="11" Text="{Binding StartText, StringFormat=Start: {0}}"/></StackPanel>
+                  <StackPanel Grid.Column="0"><TextBox BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Text}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/><TextBlock Foreground="{DynamicResource Muted}" FontSize="11" Text="{Binding StartText, StringFormat=Start: {0}}"/></StackPanel>
                   <ToggleButton Grid.Column="1" Content="Stumm" IsChecked="{Binding Muted}" Click="TrackMute_Click" ToolTip="Diese Spur nicht wiedergeben"/>
                   <ToggleButton Grid.Column="2" Content="Solo" IsChecked="{Binding Solo}" Click="TrackSolo_Click" ToolTip="Nur diese Spur wiedergeben"/>
-                  <StackPanel Grid.Column="3"><TextBlock FontSize="10" Foreground="{StaticResource Muted}" Text="LAUT"/><Slider Minimum="0" Maximum="2" Value="{Binding Gain}" TickFrequency="0.25" IsSnapToTickEnabled="False" ValueChanged="TrackGain_Changed" ToolTip="Lautstärke" SmallChange="0.01" LargeChange="0.05"/></StackPanel>
-                  <StackPanel Grid.Column="4"><TextBlock FontSize="10" Foreground="{StaticResource Muted}" Text="PAN L/R"/><Slider Minimum="-1" Maximum="1" Value="{Binding Pan}" TickFrequency="0.25" IsSnapToTickEnabled="False" ValueChanged="TrackPan_Changed" ToolTip="Panorama" SmallChange="0.01" LargeChange="0.05"/></StackPanel>
-                  <Canvas Grid.Column="5" MinWidth="430" Height="52" Margin="10,0,0,0" Background="#FF111D21" ClipToBounds="True" AllowDrop="True" DragOver="TrackLane_DragOver" Drop="TrackLane_Drop"><Border Canvas.Left="{Binding ClipLeft}" Width="{Binding ClipWidth}" Height="38" Margin="0,7" Background="{StaticResource AccentDark}" BorderBrush="{StaticResource Accent}" BorderThickness="1"><TextBlock Foreground="{StaticResource Text}" VerticalAlignment="Center" Margin="8,0" Text="{Binding ClipLabel}" TextTrimming="CharacterEllipsis"/></Border></Canvas>
+                  <StackPanel Grid.Column="3"><TextBlock FontSize="10" Foreground="{DynamicResource Muted}" Text="LAUT"/><Slider Minimum="0" Maximum="2" Value="{Binding Gain}" TickFrequency="0.25" IsSnapToTickEnabled="False" ValueChanged="TrackGain_Changed" ToolTip="Lautstärke" SmallChange="0.01" LargeChange="0.05"/></StackPanel>
+                  <StackPanel Grid.Column="4"><TextBlock FontSize="10" Foreground="{DynamicResource Muted}" Text="PAN L/R"/><Slider Minimum="-1" Maximum="1" Value="{Binding Pan}" TickFrequency="0.25" IsSnapToTickEnabled="False" ValueChanged="TrackPan_Changed" ToolTip="Panorama" SmallChange="0.01" LargeChange="0.05"/></StackPanel>
+                  <Canvas Grid.Column="5" MinWidth="430" Height="52" Margin="10,0,0,0" Background="#FF111D21" ClipToBounds="True" AllowDrop="True" DragOver="TrackLane_DragOver" Drop="TrackLane_Drop"><Border Canvas.Left="{Binding ClipLeft}" Width="{Binding ClipWidth}" Height="38" Margin="0,7" Background="{DynamicResource AccentDark}" BorderBrush="{DynamicResource Accent}" BorderThickness="1"><TextBlock Foreground="{DynamicResource Text}" VerticalAlignment="Center" Margin="8,0" Text="{Binding ClipLabel}" TextTrimming="CharacterEllipsis"/></Border></Canvas>
                 </Grid>
               </Border>
             </DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl></ScrollViewer>
           <local:SequencerView x:Name="Sequencer"/>
+        </DockPanel>
+      </Border>
+      <GridSplitter x:Name="BrowserSplitter" Grid.Column="3" Grid.RowSpan="2" Width="8" HorizontalAlignment="Stretch" Background="{DynamicResource Surface}" DragCompleted="BrowserSplitter_DragCompleted"/>
+      <Border x:Name="VstBrowser" Grid.Column="4" Grid.RowSpan="2" BorderBrush="{DynamicResource Line}" BorderThickness="1" Background="{DynamicResource Panel}" Padding="10">
+        <DockPanel><StackPanel DockPanel.Dock="Top"><DockPanel><Button DockPanel.Dock="Right" Content="×" ToolTip="VST-Browser schließen" Click="BrowserToggle_Click"/><TextBlock Text="VST-Browser" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><Grid Margin="0,8,0,12"><TextBox x:Name="BrowserSearch" TextChanged="BrowserSearch_TextChanged" Padding="7" ToolTip="Plugins suchen – Name oder Hersteller"/><TextBlock Text="Plugin suchen…" Foreground="{DynamicResource Muted}" Margin="8" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=BrowserSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></Grid></StackPanel>
+          <Grid><Grid.RowDefinitions><RowDefinition x:Name="InstrumentCategoryRow" Height="*"/><RowDefinition x:Name="EffectCategoryRow" Height="*"/></Grid.RowDefinitions>
+            <Expander x:Name="InstrumentCategory" Foreground="{DynamicResource Text}" Header="Instrumente" Expanded="BrowserCategory_Changed" Collapsed="BrowserCategory_Changed" IsExpanded="True" Margin="0,0,0,10"><DockPanel><Button DockPanel.Dock="Bottom" Content="Instrument wählen / hinzufügen…" Click="BrowserChooseInstrument_Click" FontSize="11" Margin="0,5,0,0"/><ListBox x:Name="VstInstrumentsList" DisplayMemberPath="DisplayName" MouseDoubleClick="VstInstrumentsList_MouseDoubleClick" PreviewMouseLeftButtonDown="VstInstrumentsList_PreviewMouseLeftButtonDown" PreviewMouseMove="VstInstrumentsList_PreviewMouseMove"><ListBoxItem Foreground="{DynamicResource Muted}">Noch nicht gescannt</ListBoxItem></ListBox></DockPanel></Expander>
+            <Expander x:Name="EffectCategory" Foreground="{DynamicResource Text}" Grid.Row="1" Header="Effekte" Expanded="BrowserCategory_Changed" Collapsed="BrowserCategory_Changed" IsExpanded="True"><ListBox x:Name="VstEffectsList" DisplayMemberPath="DisplayName" MouseDoubleClick="VstEffectsList_MouseDoubleClick" PreviewMouseLeftButtonDown="BrowserEffect_MouseDown" PreviewMouseMove="BrowserEffect_MouseMove"><ListBoxItem Foreground="{DynamicResource Muted}">Noch nicht gescannt</ListBoxItem></ListBox></Expander>
+          </Grid>
         </DockPanel>
       </Border>
     </Grid>

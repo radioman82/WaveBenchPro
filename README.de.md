@@ -7,6 +7,7 @@
 <p align="center"><strong>Einfaches Windows-Tonstudio für präzisen Audioschnitt, VST3-Produktion und KI-gestütztes Arbeiten.</strong></p>
 
 <p align="center">
+  <a href="https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0"><img src="https://img.shields.io/badge/version-0.7.0-397eaa" alt="Version 0.7.0" /></a>
   <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&amp;logoColor=white" alt="Windows x64" /></a>
   <a href="docs/UserGuide.de.md"><img src="https://img.shields.io/badge/play-MIDI-15a4c7" alt="Live MIDI" /></a>
   <a href="docs/UserGuide.de.md"><img src="https://img.shields.io/badge/plugins-VST3-744bc2" alt="VST3 plugins" /></a>
@@ -16,7 +17,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.de.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/latest">Download</a></p>
 
-![Mehrspur-Ansicht von WaveBench Pro mit farbigen Wellenformen](docs/images/projektview.png)
+![Mehrspur-Ansicht von WaveBench Pro mit farbigen Wellenformen](docs/images/studio-light-0.7.0.png)
 
 WaveBench Pro verbindet einen schnellen Einzelspur-Audioeditor mit einer Mehrspur-Umgebung für eigene Musikprojekte. Du kannst Audio auf Sample-Ebene schneiden, deine vorhandenen VST3-Instrumente und -Effekte nutzen und bei Bedarf eine lokale KI einbinden, die direkt im Projekt mitarbeitet.
 
@@ -43,13 +44,20 @@ Die KI ist kein fest verbauter Chatbot, sondern greift über standardisierte Wer
 
 ---
 
-### Neu in Version 0.6.2: Live-Aufnahme mit VST-Instrumenten
+### Neu in Version 0.7.0: klare Ansichten, Effektketten und Clipbearbeitung
 
-* **Direktes Einspielen:** VST3-Instrumente lassen sich unmittelbar in einer Mehrspur-Spur laden und über ein MIDI-Keyboard aufnehmen, während die Wellenform live mitläuft.
-* **Speicherung deiner Aufnahme:** Nach dem Stoppen bleiben das aufgenommene Audio, die MIDI-Noten und bei unterstützten Instrumenten die Klangeinstellungen im Projekt erhalten.
-* **Bessere Projektverwaltung:** Neue Projekte lassen sich direkt beim Anlegen benennen und erscheinen sofort in der Projektübersicht; neben virtuellen Instrumenten können WAV-Dateien ohne Umwege eingefügt werden.
+* **Helle und dunkle Oberfläche:** direkt per Symbol umschalten. Projekte und Dateien lassen sich getrennt einklappen und über sichtbare Reiter wieder öffnen. Im EditView bleibt die Projektspalte ausgeblendet.
+* **Clip bearbeiten und direkt zurück:** Ein aufgenommener Clip erscheint einmal im EditView. Beim Wechsel zurück wird die Änderung in dieselbe Mehrspur-Platzierung übernommen; Audio, MIDI und Instrumentenzustand bleiben zusammen. Originalaufnahmen bleiben geschützt.
+* **Effektketten mit zwei Listen:** verfügbare Effekte links, die Kette rechts; mit Anhören, Übernehmen, Stopp und Schließen. Das gilt auch für Master FX.
+* **Samples gemeinsam arrangieren:** mehrere Clips mit Strg auswählen, zusammen verschieben, kopieren und einsetzen oder ein Muster taktweise wiederholen.
+* **Leichtere Instrumentenbedienung:** mehrere VSTi gleichzeitig hinzufügen und aus dem Browser auf Spuren ziehen. Enthalten sind Korrekturen für Stage-73 V beim Live-Spielen und ein direkter Notenstopp einschließlich Sustain.
+* **Mehr Übersicht:** vertikale Bildlaufleiste mit größeren Zoomknöpfen, ein Entfernen-Knopf je Spur, Projektumbenennung sowie Sampleordner und Pluginsuche in den Einstellungen. Der optionale Samplekatalog unterstützt lokale und synchronisierte Ordner.
 
-*(Alle technischen Änderungen findest du im [Changelog](CHANGELOG.md).)*
+![Dunkle Mehrspuransicht in WaveBench Pro 0.7.0](docs/images/studio-dark-0.7.0.png)
+
+![Effektkatalog und Effektkette](docs/images/effects-dark-0.7.0.png)
+
+[Versionshinweise und Prüfumfang](docs/Release-0.7.0.md). Die Verträglichkeit einzelner Plugins und die Audio-/DPI-Abnahme hängen weiterhin vom eingesetzten System ab.
 
 ---
 

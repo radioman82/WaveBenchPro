@@ -1,26 +1,26 @@
-<Application x:Class="WellenEditor.App"
+﻿<Application x:Class="WellenEditor.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnMainWindowClose">
   <Application.Resources>
-    <SolidColorBrush x:Key="Surface" Color="#FF121820" />
-    <SolidColorBrush x:Key="Panel" Color="#FF1B232E" />
-    <SolidColorBrush x:Key="Raised" Color="#FF222D3A" />
-    <SolidColorBrush x:Key="Hover" Color="#FF2B3A4A" />
-    <SolidColorBrush x:Key="Line" Color="#FF33414F" />
-    <SolidColorBrush x:Key="Accent" Color="#FF56B6E8" />
-    <SolidColorBrush x:Key="AccentLight" Color="#FF8AD4FA" />
-    <SolidColorBrush x:Key="AccentDark" Color="#FF1E4968" />
-    <SolidColorBrush x:Key="Text" Color="#FFE6EDF3" />
-    <SolidColorBrush x:Key="Muted" Color="#FF95B3C9" />
-    <SolidColorBrush x:Key="WaveSurface" Color="#FF0E161E" />
+    <SolidColorBrush x:Key="Surface" Color="#FFE9F1F8" />
+    <SolidColorBrush x:Key="Panel" Color="#FFF7FAFD" />
+    <SolidColorBrush x:Key="Raised" Color="#FFDCE8F1" />
+    <SolidColorBrush x:Key="Hover" Color="#FFCCDFEF" />
+    <SolidColorBrush x:Key="Line" Color="#FFB8CDDF" />
+    <SolidColorBrush x:Key="Accent" Color="#FF367FAF" />
+    <SolidColorBrush x:Key="AccentLight" Color="#FF34526B" />
+    <SolidColorBrush x:Key="AccentDark" Color="#FFCFDFEB" />
+    <SolidColorBrush x:Key="Text" Color="#FF344C63" />
+    <SolidColorBrush x:Key="Muted" Color="#FF5E768A" />
+    <SolidColorBrush x:Key="WaveSurface" Color="#FFFFFFFF" />
 
     <Style TargetType="Button">
       <Setter Property="Padding" Value="9,4" />
       <Setter Property="Margin" Value="2" />
-      <Setter Property="Background" Value="{StaticResource Raised}" />
-      <Setter Property="Foreground" Value="{StaticResource Text}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource Raised}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="FontFamily" Value="Segoe UI" />
       <Setter Property="FontSize" Value="11" />
@@ -36,11 +36,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}" />
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" />
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDark}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentDark}" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.45" />
@@ -51,18 +51,18 @@
       </Setter>
     </Style>
     <Style TargetType="TextBox">
-      <Setter Property="Background" Value="{StaticResource WaveSurface}" />
-      <Setter Property="Foreground" Value="{StaticResource Text}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource WaveSurface}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="6,4" />
       <Setter Property="FontFamily" Value="Segoe UI" />
       <Setter Property="FontSize" Value="11" />
     </Style>
     <Style TargetType="ComboBox">
-      <Setter Property="Background" Value="{StaticResource Raised}" />
-      <Setter Property="Foreground" Value="{StaticResource Text}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource Raised}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="6,4" />
       <Setter Property="FontFamily" Value="Segoe UI" />
@@ -83,12 +83,12 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3">
                       <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,7,0"
-                            Data="M 0 0 L 5 0 L 2.5 4 Z" Fill="{StaticResource Muted}" />
+                            Data="M 0 0 L 5 0 L 2.5 4 Z" Fill="{DynamicResource Muted}" />
                     </Border>
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="ToggleBorder" Property="Background" Value="{StaticResource Hover}" />
-                        <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="{StaticResource Accent}" />
+                        <Setter TargetName="ToggleBorder" Property="Background" Value="{DynamicResource Hover}" />
+                        <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
                       </Trigger>
                     </ControlTemplate.Triggers>
                   </ControlTemplate>
@@ -101,7 +101,7 @@
                                 ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" />
               <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" Focusable="False"
                      PopupAnimation="Slide" IsOpen="{TemplateBinding IsDropDownOpen}">
-                <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource Line}"
+                <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}"
                         BorderThickness="1" CornerRadius="3"
                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                         MaxHeight="{TemplateBinding MaxDropDownHeight}">
@@ -113,7 +113,7 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter TargetName="DropDownToggle" Property="BorderBrush" Value="{StaticResource Accent}" />
+                <Setter TargetName="DropDownToggle" Property="BorderBrush" Value="{DynamicResource Accent}" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.45" />
@@ -124,8 +124,8 @@
       </Setter>
     </Style>
     <Style TargetType="ComboBoxItem">
-      <Setter Property="Background" Value="{StaticResource Raised}" />
-      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="Background" Value="{DynamicResource Raised}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text}" />
       <Setter Property="FontFamily" Value="Segoe UI" />
       <Setter Property="FontSize" Value="11" />
       <Setter Property="Padding" Value="6,3" />
@@ -138,10 +138,10 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource Hover}" />
+                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Hover}" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource AccentDark}" />
+                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource AccentDark}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>

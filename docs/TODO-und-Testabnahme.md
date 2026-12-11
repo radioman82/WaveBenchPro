@@ -1,6 +1,6 @@
 # WaveBench Pro – vollständige To-do- und Testabnahme-Liste
 
-Stand: **07.12.2026**. Der Ausgangsstand vom 06.12. bleibt unten als historische Basis erhalten; der neue P0-01-Nachweis steht im folgenden Nachtrag.
+Stand: **11.12.2026**. Die Änderungen sind in [Version 0.7.0](Release-0.7.0.md) enthalten; die nachstehenden lokalen Statusangaben beziehen sich auf die jeweiligen historischen Teststände. 592 Editor- und 21 MCP-Tests bestanden. Reale Audio-/DPI-Abnahme bleibt offen. Aktueller lokaler Acht-Punkte-Auftrag siehe Abschnitt vor der Restmatrix und [Prüfbericht](Acht-Bedienungswuensche-Testbuild-2026-12-11.md); ältere Messwerte/Hashes unten sind historische Stände. Neue Betreiberbefunde: Dateiliste U09, mehrere VSTi-Abstürze einschließlich DX7 V unter U10. Die Ausgangsstände vom 06./07.12. bleiben unten als historische Nachweise erhalten.
 
 Diese Liste führt die bekannten Restarbeiten aus dem Audio-/Sprachauftrag A01–A19,
 den verbindlichen Tests T01–T04 und TS01–TS03, dem Anforderungskatalog sowie den
@@ -65,6 +65,253 @@ vorhanden; **Bestand prüfen** = nicht vorschnell neu implementieren;
 | U06 | P1 | Kontextmenüs und obere Befehle konsistent: Clip, Spur, Zeitbereich und Loop unterscheiden; Löschen im Organizer gegenüber Löschen einer Platzierung verständlich machen. Instrument-Audioteilung als solche beschriften; sie ist keine MIDI-Notenteilung. |
 | U07 | P1 | Hintergrund-MCP darf den Testeditor nicht unerwartet starten oder die EXE sperren. Wiederholt verbliebene `--mcp`-Prozesse und Autostartquelle prüfen; expliziten Start/Stopp und saubere Prozessfreigabe nachweisen. |
 | U08 | P1 | Schließen, Datei-/Projektwechsel und lesbare Dateinamen aus dem älteren Auftrag 12 erneut abnehmen. Aktuelle Save/Discard/Cancel- und DisplayName-Pfade bestehen; alte Hash-Namen/Mehrfachabfragen nicht pauschal als behoben bewerten. |
+| U09 | P1 Bedienbarkeit · **offen, Änderung beauftragt am 10.12.2026** | **Dateiliste im Mehrspurmodus nach Projektzugehörigkeit verständlich gliedern.** Betreiberbefund: Ein Mehrspurprojekt mit VSTi und Sample ist geladen; zusätzlich erscheint ein weiteres, nur in EditView geöffnetes Sample in der linken Dateiliste. Ohne Kennzeichnung wirkt es wie ein Bestandteil des Projekts und verwirrt. Im Mehrspurmodus Projektmedien im Vordergrund anzeigen; unabhängige EditView-Dateien unter einem standardmäßig eingeklappten Bereich **„Weitere geöffnete Dateien“** mit eindeutigem Hinweis **„nicht im Projekt“** führen. Dateien geöffnet und zum ausdrücklichen Hineinziehen verfügbar halten; keine automatische Projektübernahme, kein Schließen oder Löschen. Horizontale Seitenleistenkategorien erhalten, keine neue Registerkarte. Abnahme: Mit Projektmedien plus unabhängiger EditView-Datei sowie nach Ansichts-/Projektwechsel prüfen; Zuordnung muss vor dem Import erkennbar sein und nach Import/Undo korrekt aktualisieren. Umsetzung erst nach den laufenden Betreibertests; aktuell ausschließlich vorgemerkt. |
+
+### U10 — Mehrere VSTi-Fenster verursachen App-Absturz · P0 · in Prüfung
+
+[Diagnose mit Windows-Nachweisen und Quellvergleich](VSTi-Fensterabstuerze-Diagnose-2026-12-10.md).
+
+Betreiber meldet am 10.12.2026: Die App stürzt beim Aufruf des VST-Instruments
+**SEM V2** (Betreiberschreibweise „SEMv2“) ab. Der Betreiber entfernt den Eintrag
+vorläufig selbst, um weiterzutesten. Das ist eine vorläufige Umgehung, keine Fehlerbehebung.
+
+Weiterer Betreiberbefund am selben Tag: **Synclavier V** verursacht beim Aufruf
+ebenfalls einen App-Absturz („gleicher Fehler“). Beide Instrumente getrennt
+reproduzieren; eine gemeinsame Ursache ist bislang nicht nachgewiesen. Eine Entfernung
+von Synclavier V durch den Betreiber wurde nicht bestätigt.
+
+Weiterer Betreiberbefund am selben Tag: **OP-Xa V** (Betreiberschreibweise „op-xaV“)
+verursacht beim Aufruf ebenfalls denselben gemeldeten App-Absturz. Als drittes
+betroffenes Instrument getrennt prüfen; eine gemeinsame Ursache ist nicht bestätigt.
+Eine Entfernung von OP-Xa V durch den Betreiber wurde nicht bestätigt.
+
+Weiterer Betreiberbefund am selben Tag: **MiniBrute V** (Betreiberschreibweise
+„minibruteV“) verursacht beim Aufruf ebenfalls denselben gemeldeten App-Absturz.
+Als viertes betroffenes Instrument getrennt prüfen; eine gemeinsame Ursache ist
+nicht bestätigt. Eine Entfernung von MiniBrute V durch den Betreiber wurde nicht bestätigt.
+
+Weitere Betreiberbefunde am 10.12.2026: **Matrix-12 V2** (gemeldet als „MatrixV12 V2“),
+**DX7 V** und **Buchla Easel V** (gemeldet als „Buchla esel“) sind ebenfalls betroffen.
+Gemeinsamer präzisierter Ablauf: Im Mehrspurprojekt wird **„VSTi“** gedrückt;
+das eigentliche Pluginfenster öffnet sich nicht und die App beendet sich ohne
+Fehlermeldung. Mehrere dieser Instrumente funktionierten laut Betreiber am Vortag.
+Damit besteht ein ausdrücklicher **Regressionsverdacht im gemeinsamen Host-/Fensterpfad**;
+die Plugins nicht einzeln als generell inkompatibel einstufen.
+
+Prüfauftrag ab diesem Nachtrag: Crash-/Windows-Protokolle, verwendete EXE und
+Codeänderungen seit dem funktionierenden Stand untersuchen. Erste Windows-Nachweise:
+Application Error 1000 und .NET Runtime 1026 am 10.12., `0xc0000005`, mehrfach gleicher
+Offset `0x218d94`; betroffene EXE unter `Samplebibliothek-Test-20261210`.
+Die verwaltete Aufrufkette führt über `OpenOrEditTrackInstrument` / `ShowDialog` /
+`DispatchMessage`. Das belegt einen nativen Absturz beim Fensteraufruf, noch keine
+gesicherte Plugin- oder Host-Ursache und keine Zuordnung jedes Ereignisses zu einem
+einzelnen Plugin.
+
+Exakter Build/EXE-Hash, Plugin-Version, Aufrufweg und Crashursache sind noch nicht
+bestätigt. Später gezielt reproduzieren und Crashlog/gegebenenfalls Dump auswerten;
+Pluginladen, Öffnen der Instrumentenoberfläche und Zustandswiederherstellung getrennt
+prüfen. Abnahme: Alle sieben gemeldeten Instrumente lassen sich im jeweils betroffenen Ablauf öffnen oder melden einen
+kontrollierten Fehler, ohne den Editor und ungesicherte Projektarbeit zu verlieren.
+Die frühere Beschränkung auf Dokumentation wird durch den neuen Prüfauftrag um
+Diagnose erweitert. Keine Desktop-/Fokusübernahme, keine automatische Entfernung/
+Deinstallation und keine Unterbrechung laufender Projekte oder MCP-Verbindungen.
+Noch keine Fehlerbehebung oder Freigabe behauptet.
+
+### U11 — Laufende GUI kann externe Bibliothekseinstellungen zurückschreiben · P1 · offen
+
+Am 10.12.2026 bei der beauftragten Eurodance-Sampleproduktion beobachtet:
+Die gespeicherte Bibliothek war ausgeschaltet, der Syncpfad enthielt umschließende
+Anführungszeichen. Nach gesicherter Korrektur/Aktivierung funktionierten MCP-Speichern,
+Suche und Wiederfinden des neuen Kits nach Prozessneustart. Während die bereits
+vorher gestartete GUI weiterverwendet wurde, stand `Enabled` später wieder auf false.
+Codebefund: Die GUI hält eine eigene AppSettings-Instanz; `Save()` schreibt jeweils
+das gesamte Objekt. Ein veralteter GUI-Snapshot kann damit zwischenzeitlich von
+einem anderen Prozess gespeicherte Werte überschreiben. Der genaue auslösende
+GUI-Speichervorgang wurde nicht mitgeschnitten.
+
+Änderungsbedarf: GUI/MCP-Konfiguration vor Verlust konkurrierender Änderungen schützen,
+externe Änderungen gezielt einlesen bzw. Änderungen feldweise zusammenführen.
+Ordnerpfade beim Speichern validieren und umschließende Anführungszeichen behandeln.
+Abnahme mit gleichzeitig laufender GUI und MCP: Bibliothek aktivieren/ändern,
+anschließend Dateiimport und sonstige Settings-Speicherwege; Aktivierung und Pfad
+müssen konsistent bleiben. Keine bloße wiederholte Aktivierung aus der Ferne als Lösung.
+Vorläufig im laufenden Editor **Optionen → Samplebibliothek... → Samplebibliothek
+verwenden** aktivieren und den Drivepfad ohne Anführungszeichen speichern.
+Die erzeugten Samples/Kitdateien bleiben auch bei ausgeschaltetem Schalter vorhanden.
+
+### U12 — Arturia-Werkspresets über MCP nicht direkt ladbar · P1 · offen
+
+Am 10.12.2026 bei der angeforderten Synth-Drumproduktion geprüft: Pigments, Mini V4
+und KORG MS-20 V besitzen lokal benannte Drum-/Percussion-Werkspresets. Ihre
+VST3-ProgramLists liefern jedoch nur generische ProgramChange-Namen, keine verlässliche
+Zuordnung zum Herstellerbrowser. Der vorhandene MCP-Parameter `preset_path` verwendet
+den Standard-`.vstpreset`-Lader. Ein isolierter Ladeversuch mit Pigments „Titan Kick
+Drum“ wurde kontrolliert abgewiesen: `Not a .vstpreset file (missing 'VST3' header)`.
+Die Arturia-Werksdatei ist kein Standard-VST3-Preset. Keine Herstellerdatenbank verändert
+und keine erfolgreiche Nutzung dieses Werkspresets behaupten.
+
+Gezielter Folgeauftrag: unterstützten Zugriff auf Herstellerpresets bzw. Export/
+Wiederverwendung eines tatsächlich geladenen Pluginzustands prüfen; sichere,
+reproduzierbare Presetwahl für GUI und MCP nachweisen. Keine proprietären Datenbanken
+umschreiben und keine erfundenen ProgramChange-Zuordnungen. Als funktionierender
+Alternativweg wurden zwölf eigene Mini-V4-Drumpatches über tatsächlich exponierte
+VST3-Parameter gerendert; sie sind ausdrücklich keine importierten Werkspresets.
+
+### U13 — EditView: sichtbare Kopien beim Öffnen von Projekt-WAVs vermeiden · VERIFIED_LOCAL, Betreiberabnahme offen
+
+Betreiberbefund vom 10.12.2026: Beim Anhören einzelner WAVs aus dem Mehrspurprojekt
+erscheinen in EditView zusätzliche Kopien. Das ist unübersichtlich und unpraktisch.
+Codeprüfung: `EditView_Click` ruft `ActivateStandaloneAsync` auf. Wird das Dokument
+bereits als Clipquelle im aktiven Projekt verwendet, entsteht sofort eine unabhängige
+Arbeitskopie über `AudioWorkingCopy.CreateAsync`, mit zusätzlichem sichtbarem Namen
+„(Kopie)“. Eine wirklich unabhängige, nicht im Projekt referenzierte WAV wird nach
+diesem Codepfad dagegen ohne solche Schutzkopie geöffnet. Bereits bekannte Kopien
+werden unter bestimmten Bedingungen wiederverwendet; der Betreiberbefund „immer“
+ist noch mit dem genauen Klickablauf praktisch nachzustellen.
+
+Änderungsziel: Beim reinen Öffnen, Ansichtswechsel und Abspielen keine zusätzlichen
+sichtbaren Dokumente/Kopien erzeugen. Schutz der Projektquelle weiterhin sicherstellen;
+eine benötigte private Arbeitskopie erst beim tatsächlichen Bearbeiten intern
+bereitstellen, ohne die Dateiliste mit Dubletten zu füllen. Bestehende Clipbearbeitung
+mit Übernehmen/Verwerfen erhalten, gemeinsamen Quellen-/Projektbezug klar anzeigen
+und mit U09 abstimmen. Unabhängige WAVs weiterhin direkt bearbeiten können.
+Abnahme: dieselbe WAV wiederholt öffnen/anhören und Ansichten wechseln, ohne neue
+Listeneinträge; bei anschließender Bearbeitung Originaldatei/andere Clips geschützt,
+Übernahme/Verwerfen sowie Undo/Redo nachvollziehbar. Noch nicht umgesetzt.
+
+### U14 — Zweiter Stopp setzt den Cursor an den Anfang · P1 · offen
+
+Betreiberanforderung vom 10.12.2026: Zweimal Stopp soll zum Anfang zurückführen.
+Codeprüfung bestätigt die Lücke in `Stop_Click`: Der erste Stopp hält die Wiedergabe
+an der aktuellen Position an; bei bereits gestoppter Wiedergabe wird weder der
+EditView-Cursor noch die Mehrspurposition auf null zurückgesetzt.
+
+Gewünschte einheitliche Bedienung in EditView und MultitrackView: Während Wiedergabe
+erster Stopp = anhalten und Position behalten; erneuter Stopp im Stillstand = Anfang
+der Datei bzw. des Projekts (Zeit 0). Kein zeitkritischer Doppelklick erforderlich.
+Audio-/Zeitauswahl und Loop nicht unbeabsichtigt löschen, keine neue Wiedergabe starten,
+keine reine Transportbewegung als Projektänderung markieren. Aufnahme und asynchrone
+Finalisierung gesondert absichern. Abnahme während Wiedergabe, nach natürlichem Ende,
+im bereits gestoppten Zustand und mit aktiver Auswahl/Loop in beiden Ansichten.
+Noch nicht umgesetzt; laufende Test-EXE unverändert.
+
+### U15 — Globale S-/M-Schalter oben in MultitrackView · P1 · offen
+
+Betreiberanforderung vom 10.12.2026: Zwei kompakte Schalter **S** und **M** oben in
+der bestehenden Mehrspur-Symbolleiste, für sämtliche Spuren des aktiven Projekts.
+**S: Alle Spuren Solo ein/aus. M: Alle Spuren stumm ein/aus.** Beim gemischten Zustand
+schaltet ein Klick alle betreffenden Zustände ein; sind bereits alle eingeschaltet,
+schaltet der nächste Klick sie aus. Tooltips müssen den globalen Geltungsbereich
+klar nennen. Den Zustand vollständig/gemischt sichtbar machen; ohne Spuren deaktivieren.
+
+Bestehende gegenseitige Solo-/Stumm-Regel der einzelnen Spuren konsistent anwenden.
+Eine Sammelaktion als gemeinsame Projektänderung mit einem Undo-/Redo-Schritt führen;
+Spurköpfe und Wiedergabezustand sofort entsprechend aktualisieren. Horizontale
+Seitenleistenkategorien und bestehende Oberfläche erhalten; keine zusätzliche Ansicht.
+Abnahme mit mehreren Audio-/Instrumentenspuren, gemischten Solo-/Stummzuständen,
+laufender Wiedergabe, Undo/Redo und Speichern/Wiederöffnen. Noch nicht umgesetzt.
+
+### U16 — Linke Projekt-/Dateiverwaltung insgesamt vereinfachen · P1 · teilweise umgesetzt, Acht-Punkte-Auftrag vom 11.12. unten
+
+Betreiberbefund vom 10.12.2026: Der runde Pfeil **„Projektliste aus Ordnern
+aktualisieren“** füllt die Liste mit unerwarteten Projekten. Die Kombination aus
+linken Kategorien, EditView/MultitrackView und gleichzeitig sichtbaren Befehlen
+**Neu / Entfernen / Öffnen** ist insbesondere bei vielen Mehrspurdateien weiterhin
+zu komplex. Als zusammenhängende Bedienungsaufgabe bearbeiten; U09 (Projektmedien
+gegenüber unabhängigen Dateien) und U13 (sichtbare Kopien) darin einordnen, nicht
+weitere parallele Bedienwege hinzufügen.
+
+Geprüfter Istzustand:
+
+- Der Pfeil setzt `projectsListScanned=true`. `RefreshProjectsList` ergänzt die
+  Sitzungsprojekte und das aktive Projekt um `.wbproj`-Dateien aus mehreren Ordnern:
+  konfigurierter Projektordner, Ordner des aktuellen Projekts, `Projekte` neben der
+  EXE, `Projekte` im Arbeitsordner sowie `Dokumente\WaveBench Pro`. Keine rekursive
+  Vollplattensuche, aber auch keine Beschränkung auf bewusst geöffnete Projekte.
+- Diese Suche bleibt danach bei weiteren Listenaktualisierungen der Sitzung aktiv.
+  Der Pfeil selbst öffnet die gefundenen Projekte nicht; ein einfacher Klick auf
+  einen anderen Projekteintrag öffnet ihn jedoch bereits und wechselt die Ansicht.
+- „Öffnen“ in Projekte öffnet einen Dateidialog, obwohl Listenanklicken ebenfalls
+  bereits öffnet. „Neu“ erzeugt ein Mehrspurprojekt. „Entfernen“ kann das aktive
+  Projekt schließen und blendet den Eintrag aus der Liste aus; die Datei bleibt.
+- „Entfernen“ bei Dateien hat einen anderen Geltungsbereich: In EditView Dokument
+  schließen, in Multitrack gegebenenfalls auch seine Clipplatzierungen entfernen.
+  Ähnlich beschriftete Aktionen mit verschiedener Tragweite und zwei unabhängige
+  Kategorien-/Ansichtswechsel machen den aktuellen Kontext schwer vorhersehbar.
+
+Vereinfachungsziel für die Umsetzung nach Abschluss der laufenden Betreibertests:
+
+1. Horizontale Seitenleistenkategorien und bestehendes hellblaues Grundlayout erhalten.
+   Projektwechsel, Projektmedien und eigenständige Dateibearbeitung verständlich
+   zuordnen; keine neue Registerkarte und kein zusätzlicher Browser als Pflichtweg.
+2. Projekte zunächst auf aktives/bewusst geöffnete Projekte begrenzen. Öffnen eines
+   weiteren Projekts als ausdrückliche Aktion; einfacher Auswahlklick soll nicht
+   überraschend laden/umschalten. Eine klare Aktivierung statt redundanter Klick-,
+   Doppelklick- und Öffnen-Wege festlegen.
+3. Der runde Pfeil soll im normalen Arbeitsablauf keine zusätzlichen Standardordner
+   einsammeln. Falls eine Ordnersuche erhalten bleibt, nur ausdrücklich gewählten
+   Umfang verwenden und den Unterschied zur Liste geöffneter Projekte klar machen.
+4. Globale Befehle Neu/Öffnen über den bestehenden zentralen Dateiweg bündeln;
+   redundante ständig sichtbare Schaltflächen links entfernen bzw. durch wenige
+   zielbezogene Kontextaktionen ersetzen. Konkrete Platzierung am Bestand prüfen.
+5. Aktionen nach Wirkung beschriften: etwa „Datei schließen“, „Medium aus Projekt
+   entfernen“, „Projekt schließen“ und „Aus Liste entfernen“. Umfang vor Entfernung
+   erkennbar machen; physisches Dateilöschen bleibt eine getrennte bewusste Aktion.
+6. Im Mehrspurmodus Projektmedien zeigen; unabhängige EditView-Dateien gemäß U09
+   absetzen. Ansichtswechsel und bloßes Anhören dürfen keine Dubletten gemäß U13
+   erzeugen. Aktives Projekt/Datei und Auswahl müssen jederzeit eindeutig bleiben.
+
+Abnahme mit vielen Projektmedien, mehreren bekannten Projektpfaden und gleichzeitig
+geöffneter unabhängiger WAV: Auflisten/Auswählen/Öffnen/Schließen/Entfernen sind
+vorhersagbar, kein unbeabsichtigter Projektwechsel oder Clipverlust, keine ungefragte
+Ordnersuche; Save/Discard/Cancel und Undo bleiben sicher. Ein kompakter Bedienablauf
+ist vor Codeänderungen festzulegen. Aktuell dokumentiert, Test-EXE unverändert.
+
+### U17 — Audioaktionen im Spur-Plus-Menü verständlich unterscheiden · P1 · später verbessern
+
+Betreiberbefund vom 11.12.2026: **Audiospur** und **Audio importieren** führen nach der
+Sampleauswahl oft zum gleichen Ergebnis und wirken redundant. Aktuell erstellt Audiospur
+eine leere Spur; Audio importieren wählt Dateien sofort und fügt sie in die ausgewählte
+Audiospur bzw. neue Spuren ein. Für einen späteren Bedienungsdurchgang vormerken:
+Beschriftungen **„Leere Audiospur“** und **„Audiosamples hinzufügen…“** prüfen, gegebenenfalls
+gemeinsamen Weg anbieten. Leere Spuren für Aufnahme und Vorbereitung weiterhin ermöglichen.
+Jetzt ausdrücklich nur dokumentiert; keine Umbenennung oder Zusammenlegung umgesetzt.
+Abnahme später: Wirkung vor dem Klick klar, keine unnötigen Zwischenschritte, bestehende
+Mehrfachauswahl, Zielspur und Aufnahmevorbereitung erhalten.
+
+### Betreiberauftrag vom 11.12.2026 – acht Bedienungsänderungen
+
+Alle acht Anforderungen aufgenommen und lokal umgesetzt; Hardware-/Bedienabnahme bleibt offen.
+
+| Nr. | Aufgabe | Stand / Bezug |
+|---|---|---|
+| 1 | Projektspalte im EditView ausblenden | Lokal geprüft; Ergänzung zu U16. |
+| 2 | Projekte und Dateien unabhängig zuklappen | Lokal geprüft, Wiederöffnen direkt über sichtbare seitliche Reiter und zusätzlich über Ansicht, Einstellungen gespeichert; U16. |
+| 3 | Eine sichtbare Instrumenten-Audiodatei bearbeiten, Rückkehr direkt in dieselbe Spur | Lokal geprüft einschließlich Originalschutz, Undo/Redo und Wiederöffnen; U13. Interne Schutzkopien unsichtbar. |
+| 4 | Effektkette über Katalog links und Kette rechts bauen; Anhören/Übernehmen/Stopp/Schließen | Lokal geprüft; Suche, Auswahl, Drag-and-drop, Reihenfolge und Entwurfs-/Übernahmelogik. |
+| 5 | × zum Spurentfernen zurückbringen | Lokal geprüft; bestehender Schutz-/Undo-Pfad. |
+| 6 | Spur-Plus/Minus klar von horizontalem/vertikalem Zoom unterscheiden | Lokal gerendert; beschriftete Spuraktionen und kleine getrennte Zoomgruppen. |
+| 7 | Mehrfachauswahl, Kopieren/Verschieben/Einsetzen und wiederkehrende Kickmuster | Strg-Klick und Gruppenaktionen implementiert; relative Abstände, vierfaches Taktmuster und Undo getestet. Physische Mausgesten noch abnehmen. |
+| 8 | Helle/dunkle Oberfläche per Symbol im Fenster | ☀/☾ implementiert, beide Ansichten und Effektlisten geprüft; gespeichert. |
+
+Details, Bedienung und ehrliche Prüfgrenzen: [Acht-Punkte-Testbericht](Acht-Bedienungswuensche-Testbuild-2026-12-11.md).
+Die separate, frühere Menüvereinfachung U17 bleibt weiterhin für später vorgemerkt.
+
+
+### Nachkorrektur vom 11.12.2026 – VSTi und Navigation
+
+- U10: Stage-73 V im aktuellen Crash-Dump gefunden, Live-Renderabsturz isoliert
+  reproduziert; gezielte Echtzeit-Host-Kompatibilität umgesetzt und mit Editor,
+  Aufnahmen, Instrumentenwechsel, Klangzuständen und Wiederöffnen geprüft.
+  Keine pauschale Pluginfreigabe. Neuer unklarer Schließhänger bleibt in der Betreiberabnahme.
+- Direkter Notenstopp einschließlich Sustain und alter MIDI-Warteschlange;
+  Transport-Stopp bleibt anschließend wieder spielbar.
+- U16: Sichtbare Wiederöffnungsreiter für beide eingeklappten Spalten, auch Dateien
+  im EditView. Wiederholte Clickpfade lokal geprüft.
+- Dauerhafte vertikale Bildlaufleiste und größere Zoomzeichen für die Spurhöhe;
+  horizontaler Zoom unten ebenfalls vergrößert.
+- [Prüfbericht](VSTi-Navigation-Korrektur-2026-12-11.md); lokal umgesetzt/geprüft,
+  reale Audio-/Bedienabnahme bleibt offen. Frühere Aufgaben bleiben erhalten.
 
 ## 3. Vollständige Restmatrix A01–A19
 

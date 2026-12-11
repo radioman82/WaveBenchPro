@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -36,6 +36,8 @@ internal sealed class VstPluginDialog : Window
     private TextBlock? playStatus;
     private bool closing;
     private float interactiveVolume = 1;
+    private readonly int? preferredMidiDevice;
+    public int? SelectedMidiInput => (midiDevices?.SelectedItem as ComboBoxItem)?.Tag as int?;
 
     /// <summary>Wenn das Laden des Plugins fehlgeschlagen ist, hier die vollständige Fehlerausgabe.</summary>
     public string? LoadErrorText { get; private set; }
@@ -67,7 +69,8 @@ internal sealed class VstPluginDialog : Window
     private readonly Vst3MultiOutRenderer.MultiOutSession? multiOutSession;
 
     public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100, double projectBpm = 120.0,
-        byte[]? existingState = null, InstrumentPattern? initialPattern = null, string? initialCustomNotes = null, double? initialBpm = null, bool isEditingTrack = false)
+        byte[]? existingState = null, InstrumentPattern? initialPattern = null, string? initialCustomNotes = null, double? initialBpm = null, bool isEditingTrack = false,
+        int? preferredMidiDevice = null)
     {
         Owner = owner;
         this.descriptor = descriptor ?? throw new ArgumentNullException(nameof(descriptor));
@@ -76,6 +79,7 @@ internal sealed class VstPluginDialog : Window
         this.projectBpm = projectBpm > 0 ? projectBpm : 120.0;
         this.currentBpm = initialBpm.HasValue && initialBpm.Value > 0 ? initialBpm.Value : this.projectBpm;
         this.isEditingTrack = isEditingTrack;
+        this.preferredMidiDevice = preferredMidiDevice;
         this.initialPattern = initialPattern;
         this.initialCustomNotes = initialCustomNotes;
 
@@ -92,19 +96,14 @@ internal sealed class VstPluginDialog : Window
 
         try
         {
-            Vst3MultiOutRenderer.MultiOutSession? candidateMultiOut = null;
-            if (descriptor is Vst3InstrumentDescriptor)
+            // Keep the proven realtime-host compatibility route for Stage-73 and
+            // actual multi-output instruments. Don't open a disposable editor
+            // session when the module is already known to require the bus host.
+            if (descriptor is Vst3InstrumentDescriptor instrumentDescriptor &&
+                (VstInstrumentHosting.RequiresRealtimeBusHost(instrumentDescriptor) ||
+                 Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId).AudioOutputBuses > 1))
             {
-                candidateMultiOut = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
-                if (candidateMultiOut.OutBusCount > 1)
-                {
-                    multiOutSession = candidateMultiOut;
-                }
-                else
-                {
-                    candidateMultiOut.Dispose();
-                    candidateMultiOut = null;
-                }
+                multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
             }
             if (multiOutSession == null)
             {
@@ -272,7 +271,9 @@ internal sealed class VstPluginDialog : Window
         }
         catch (Exception ex) { if (playStatus is not null) playStatus.Text = $"MIDI-Geräteliste: {ex.Message}"; }
         midiDevices.Items.Add(new ComboBoxItem { Content = "Kein MIDI-Keyboard" });
-        midiDevices.SelectedIndex = 0;
+        midiDevices.SelectedIndex = preferredMidiDevice.HasValue
+            ? midiDevices.Items.OfType<ComboBoxItem>().ToList().FindIndex(item => Equals(item.Tag, preferredMidiDevice.Value)) : 0;
+        if (midiDevices.SelectedIndex < 0) midiDevices.SelectedIndex = midiDevices.Items.Count - 1;
     }
 
     /// <summary>Baut eine vollständige Fehlerausgabe aus der Exception-Kette (inkl. InnerException + StackTrace).</summary>
@@ -328,6 +329,19 @@ internal sealed class VstPluginDialog : Window
         return sb.ToString();
     }
 
+    internal static FrameworkElement CreatePreviewControls(WrapPanel toolbar, bool isInstrument, bool isEditingTrack, Brush foreground)
+    {
+        // Effects use the toolbar directly. Assigning it to an unused Expander
+        // first would already give it a logical parent and prevent that.
+        if (!isInstrument) return toolbar;
+        return new Expander
+        {
+            Header = "Notenmuster und Rendern", Content = toolbar,
+            IsExpanded = !isEditingTrack, Margin = new Thickness(0, 6, 0, 0),
+            Foreground = foreground, Tag = "instrument-patterns"
+        };
+    }
+
     private void BuildUi()
     {
         // Fehlerfall: Zeige den Debug-Text statt des Plugin-UI
@@ -371,10 +385,10 @@ internal sealed class VstPluginDialog : Window
         // Top Toolbar & Header in markantem Kontrast-Container (hebt sich klar vom VST-Fenster ab)
         var topBorder = new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(24, 26, 32)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
+            Background = (Brush)Application.Current.FindResource("Panel"),
+            BorderBrush = (Brush)Application.Current.FindResource("Line"),
             BorderThickness = new Thickness(0, 0, 0, 2),
-            Padding = new Thickness(14, 10, 14, 10)
+            Padding = new Thickness(12, 8, 12, 8)
         };
 
         var topStack = new StackPanel();
@@ -383,17 +397,27 @@ internal sealed class VstPluginDialog : Window
         var headerText = new TextBlock
         {
             Text = isInstrument
-                ? $"{descriptor.DisplayName} (VST3-Instrument) – Sound & Preset im Plugin einstellen, Notenmuster wählen und als Spur einfügen."
+                ? $"{descriptor.DisplayName} · Instrument"
                 : $"{descriptor.DisplayName} auf die Auswahl anwenden (ohne Auswahl auf gesamten Clip).",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
-            FontSize = 11,
+            Foreground = (Brush)Application.Current.FindResource("Text"),
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 0, 0, 8)
         };
         topStack.Children.Add(headerText);
 
-        var toolbar = new WrapPanel { Orientation = Orientation.Horizontal };
-        topStack.Children.Add(toolbar);
+        var toolbar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        var patternSection = CreatePreviewControls(toolbar, isInstrument, isEditingTrack, Foreground);
+        topStack.Children.Add(patternSection);
+        var footerActions = new StackPanel { Orientation = Orientation.Horizontal };
+        var footer = new DockPanel { LastChildFill = true, Margin = new Thickness(12, 8, 12, 8) };
+        var footerBorder = new Border
+        {
+            Background = (Brush)Application.Current.FindResource("Panel"),
+            BorderBrush = (Brush)Application.Current.FindResource("Line"),
+            BorderThickness = new Thickness(0, 1, 0, 0), Child = footer
+        };
 
         // Plugin UI-Bereich
         var mainGrid = new Grid();
@@ -447,7 +471,7 @@ internal sealed class VstPluginDialog : Window
             {
                 Margin = new Thickness(18),
                 Padding = new Thickness(16),
-                Background = new SolidColorBrush(Color.FromRgb(15, 23, 42)),
+                Background = (Brush)Application.Current.FindResource("WaveSurface"),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6),
@@ -455,7 +479,7 @@ internal sealed class VstPluginDialog : Window
                 {
                     Text = $"Multi-Output-Bus VST3-Instrument erkannt ({multiOutSession.OutBusCount} Ausgangsbusse: {string.Join(", ", multiOutSession.BusNames.Take(6))}{(multiOutSession.BusNames.Count > 6 ? ", …" : "")}).\n\n" +
                            "Das Plugin stellt keine separate Editor-View bereit, aber Offline-Rendering & Multitrack-Einfügen über die obere Toolbar sind aktiv.",
-                    Foreground = Brushes.White,
+                    Foreground = Foreground,
                     FontSize = 13,
                     TextWrapping = TextWrapping.Wrap
                 }
@@ -513,12 +537,12 @@ internal sealed class VstPluginDialog : Window
         if (isInstrument && (plugin != null || multiOutSession != null))
         {
             var playBar = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
-            topStack.Children.Insert(topStack.Children.IndexOf(toolbar), playBar);
+            topStack.Children.Insert(topStack.Children.IndexOf(patternSection), playBar);
             directPlayBox = new CheckBox
             {
                 Content = "Vorhören (MIDI)",
                 IsChecked = true,
-                Foreground = Brushes.White,
+                Foreground = Foreground,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 10, 0),
                 ToolTip = "Live-Vorhören zum Sound-Auswählen über MIDI-Keyboard oder Plugin-Tasten."
@@ -526,10 +550,10 @@ internal sealed class VstPluginDialog : Window
             midiDevices = new ComboBox { MinWidth = 180, MaxWidth = 300, Margin = new Thickness(0, 0, 6, 0) };
             var refreshMidi = new Button { Content = "↻ MIDI", Margin = new Thickness(0, 0, 6, 0) };
             var panic = new Button { Content = "Alle Noten aus", Margin = new Thickness(0, 0, 6, 0) };
-            playStatus = new TextBlock { Foreground = Brushes.LightGray, Text = "Instrument wird vorbereitet…", TextWrapping = TextWrapping.Wrap };
+            playStatus = new TextBlock { Foreground = (Brush)Application.Current.FindResource("Muted"), Text = "Instrument wird vorbereitet…", TextWrapping = TextWrapping.Wrap };
             playBar.Children.Add(directPlayBox); playBar.Children.Add(midiDevices);
             playBar.Children.Add(refreshMidi); playBar.Children.Add(panic);
-            topStack.Children.Insert(topStack.Children.IndexOf(toolbar), playStatus);
+            topStack.Children.Insert(topStack.Children.IndexOf(patternSection), playStatus);
             RefreshMidiInputs();
             midiDevices.SelectionChanged += (_, _) => SetMidiInput();
             refreshMidi.Click += (_, _) => RefreshMidiInputs();
@@ -537,7 +561,7 @@ internal sealed class VstPluginDialog : Window
             var patternLabel = new TextBlock
             {
                 Text = "Muster:",
-                Foreground = Brushes.White,
+                Foreground = Foreground,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 6, 0)
@@ -615,8 +639,8 @@ internal sealed class VstPluginDialog : Window
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Background = new SolidColorBrush(Color.FromRgb(15, 23, 42)),
-                Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
+                Background = (Brush)Application.Current.FindResource("WaveSurface"),
+                Foreground = Foreground,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
                 Text = !string.IsNullOrWhiteSpace(initialCustomNotes) ? initialCustomNotes : "Am F C G",
                 ToolTip = "Geben Sie Notennamen (z.B. C3 E3 G3), Akkorde (z.B. Am F C G) oder MIDI-Nummern (z.B. 60 64 67) ein.",
@@ -626,7 +650,7 @@ internal sealed class VstPluginDialog : Window
             var bpmLabel = new TextBlock
             {
                 Text = "BPM:",
-                Foreground = Brushes.White,
+                Foreground = Foreground,
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -637,13 +661,14 @@ internal sealed class VstPluginDialog : Window
             {
                 Content = "−",
                 Width = 22,
+                Padding = new Thickness(0),
                 Height = 28,
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
                 VerticalAlignment = VerticalAlignment.Center,
-                Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)),
-                Foreground = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                Background = (Brush)Application.Current.FindResource("Raised"),
+                Foreground = Foreground,
+                BorderBrush = (Brush)Application.Current.FindResource("Line"),
                 Margin = new Thickness(0, 0, 2, 0),
                 ToolTip = "Tempo um 1 BPM verringern"
             };
@@ -657,9 +682,9 @@ internal sealed class VstPluginDialog : Window
                 TextAlignment = TextAlignment.Center,
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
-                Background = new SolidColorBrush(Color.FromRgb(15, 23, 42)),
-                Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                Background = (Brush)Application.Current.FindResource("WaveSurface"),
+                Foreground = Foreground,
+                BorderBrush = (Brush)Application.Current.FindResource("Line"),
                 Margin = new Thickness(0, 0, 2, 0),
                 ToolTip = "Freies Tempo in BPM eingeben (30–300 BPM)"
             };
@@ -668,13 +693,14 @@ internal sealed class VstPluginDialog : Window
             {
                 Content = "+",
                 Width = 22,
+                Padding = new Thickness(0),
                 Height = 28,
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
                 VerticalAlignment = VerticalAlignment.Center,
-                Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)),
-                Foreground = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                Background = (Brush)Application.Current.FindResource("Raised"),
+                Foreground = Foreground,
+                BorderBrush = (Brush)Application.Current.FindResource("Line"),
                 Margin = new Thickness(0, 0, 4, 0),
                 ToolTip = "Tempo um 1 BPM erhöhen"
             };
@@ -687,9 +713,9 @@ internal sealed class VstPluginDialog : Window
                 Padding = new Thickness(8, 0, 8, 0),
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
-                Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)),
-                Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                Background = (Brush)Application.Current.FindResource("Raised"),
+                Foreground = Foreground,
+                BorderBrush = (Brush)Application.Current.FindResource("Line"),
                 Margin = new Thickness(0, 0, 8, 0),
                 ToolTip = $"Tempo an das aktuelle Multitrack-Projekt ({Math.Round(projectBpm)} BPM) anpassen"
             };
@@ -765,7 +791,7 @@ internal sealed class VstPluginDialog : Window
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
-                Foreground = Brushes.White,
+                Foreground = Foreground,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(52, 211, 153)),
                 ToolTip = "Spielt das Notenmuster live ab (Taste: TAB zum Starten/Stoppen). Regler und Presets im Plugin wirken sofort."
             };
@@ -773,7 +799,7 @@ internal sealed class VstPluginDialog : Window
             var volLabel = new TextBlock
             {
                 Text = "Lautstärke:",
-                Foreground = Brushes.White,
+                Foreground = Foreground,
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(2, 0, 4, 0)
@@ -891,7 +917,7 @@ internal sealed class VstPluginDialog : Window
 
             var multitrackBtn = new Button
             {
-                Content = isEditingTrack ? "Klang auf Spur anwenden ✓" : "Als Multitrack-Spur einfügen ⊞",
+                Content = isEditingTrack ? "Muster als Clip übernehmen" : "Muster in Mehrspur einfügen",
                 MinWidth = isEditingTrack ? 185 : 195,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -964,7 +990,7 @@ internal sealed class VstPluginDialog : Window
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Background = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
-                Foreground = Brushes.White,
+                Foreground = Foreground,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 ToolTip = "Rendert das ausgewählte Muster und öffnet es als Wellenform in der Einzelansicht."
             };
@@ -1006,7 +1032,7 @@ internal sealed class VstPluginDialog : Window
                 var presetLabel = new TextBlock
                 {
                     Text = "Klang:",
-                    Foreground = Brushes.White,
+                    Foreground = Foreground,
                     FontSize = 11,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 4, 0)
@@ -1061,6 +1087,12 @@ internal sealed class VstPluginDialog : Window
             toolbar.Children.Add(volText);
             toolbar.Children.Add(multitrackBtn);
             if (!isEditingTrack) toolbar.Children.Add(editViewBtn);
+            if (isEditingTrack) footerActions.Children.Add(new TextBlock
+            {
+                Text = "Sound und Preset werden beim Schließen in der Spur gespeichert.",
+                VerticalAlignment = VerticalAlignment.Center, Foreground = Foreground,
+                TextWrapping = TextWrapping.Wrap, FontSize = 12
+            });
         }
         else
         {
@@ -1073,7 +1105,7 @@ internal sealed class VstPluginDialog : Window
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
-                Foreground = Brushes.White,
+                Foreground = Foreground,
                 ToolTip = "Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar."
             };
             liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin, InstrumentPattern.Bassline120Bpm, null, currentBpm);
@@ -1092,30 +1124,36 @@ internal sealed class VstPluginDialog : Window
             };
             okBtn.Click += (_, _) => { ResultState = CaptureInstrumentState() ?? currentState ?? initialState; DialogResult = true; };
             toolbar.Children.Add(liveBtn);
-            toolbar.Children.Add(okBtn);
+            footerActions.Children.Add(okBtn);
         }
 
         var closeBtn = new Button
         {
             Content = isInstrument ? "Schließen" : "Abbrechen",
+            Tag = "plugin-close",
             IsCancel = true,
             MinWidth = 90,
             Height = 32,
             Margin = new Thickness(0, 0, 8, 0),
             Padding = new Thickness(12, 0, 12, 0),
             FontSize = 12,
-            Background = new SolidColorBrush(Color.FromRgb(39, 39, 42)),
-            Foreground = new SolidColorBrush(Color.FromRgb(228, 228, 231)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(82, 82, 91))
+            Background = (Brush)Application.Current.FindResource("Raised"),
+            Foreground = Foreground,
+            BorderBrush = (Brush)Application.Current.FindResource("Line")
         };
         closeBtn.Click += (_, _) => { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null, currentBpm); DialogResult = false; };
-        toolbar.Children.Add(closeBtn);
+        DockPanel.SetDock(closeBtn, Dock.Right);
+        footer.Children.Add(closeBtn);
+        footer.Children.Add(footerActions);
 
         var outerGrid = new Grid();
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        outerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Grid.SetRow(topBorder, 0);
         Grid.SetRow(mainGrid, 1);
+        Grid.SetRow(footerBorder, 2);
+        outerGrid.Children.Add(footerBorder);
         outerGrid.Children.Add(topBorder);
         outerGrid.Children.Add(mainGrid);
         Closed += (_, _) => { try { multiOutSession?.Dispose(); } catch { } };
