@@ -4,7 +4,7 @@
 
 <h1 align="center">WaveBench Pro</h1>
 
-<p align="center"><strong>Aufgeräumtes Windows-Tonstudio für präzisen Audioschnitt, VST3-Produktion und KI-gestütztes Arbeiten.</strong></p>
+<p align="center"><strong>Einfaches Windows-Tonstudio für präzisen Audioschnitt, VST3-Produktion und KI-gestütztes Arbeiten.</strong></p>
 
 <p align="center">
   <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&amp;logoColor=white" alt="Windows x64" /></a>
@@ -46,8 +46,8 @@ Die KI ist kein fest verbauter Chatbot, sondern greift über standardisierte Wer
 ### Neu in Version 0.6.2: Live-Aufnahme mit VST-Instrumenten
 
 * **Direktes Einspielen:** VST3-Instrumente lassen sich unmittelbar in einer Mehrspur-Spur laden und über ein MIDI-Keyboard aufnehmen, während die Wellenform live mitläuft.
-* **Speicherung deiner Aufnahme:** Nach dem Stoppen bleiben das aufgenommene Audio, die MIDI-Noten und bei unterstützten Instrumenten die Klangeinstellungen im Projekt erhalten. Die Plugin-Verträglichkeit wird weiter ausgebaut.
-* **Bessere Projektverwaltung:** Neue Projekte lassen sich direkt beim Anlegen benennen und erscheinen sofort in der Projektübersicht; WAV-Dateien können ohne Umwege eingefügt werden.
+* **Speicherung deiner Aufnahme:** Nach dem Stoppen bleiben das aufgenommene Audio, die MIDI-Noten und bei unterstützten Instrumenten die Klangeinstellungen im Projekt erhalten.
+* **Bessere Projektverwaltung:** Neue Projekte lassen sich direkt beim Anlegen benennen und erscheinen sofort in der Projektübersicht; neben virtuellen Instrumenten können WAV-Dateien ohne Umwege eingefügt werden.
 
 *(Alle technischen Änderungen findest du im [Changelog](CHANGELOG.md).)*
 
