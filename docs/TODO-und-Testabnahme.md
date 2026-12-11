@@ -313,6 +313,21 @@ Die separate, frühere Menüvereinfachung U17 bleibt weiterhin für später vorg
 - [Prüfbericht](VSTi-Navigation-Korrektur-2026-12-11.md); lokal umgesetzt/geprüft,
   reale Audio-/Bedienabnahme bleibt offen. Frühere Aufgaben bleiben erhalten.
 
+### Neue Betreiber-Fehlerliste vom 11.12.2026 – für den nächsten Arbeitstag
+
+Diese Befunde entstanden während des abschließenden Tests. Hier erfasst, noch
+nicht implementiert; keine zusätzliche Programmänderung während der Veröffentlichung.
+
+| Kennung | Betreiberbefund | Geplante Klärung/Korrektur |
+|---|---|---|
+| U18 | Nach dem Löschen von Spuren bleiben die zugehörigen Dateien sichtbar in der Dateispalte. | Nicht mehr im Projekt verwendete Einträge automatisch aus der Liste entfernen; optional einstellbare automatische Medienbereinigung prüfen. Gemeinsam genutzte Quellen und Undo müssen erhalten bleiben. Originaldateien auf der Festplatte nicht ohne ausdrücklichen Löschauftrag entfernen. |
+| U19 | Audiospur/Sampleauswahl bietet nur WAV; MP3, OGG und FLAC fehlen. | Der öffentliche Build ist bewusst WAV-only und verteilt keine komprimierten Audio-Codecs. Gewünschte Erweiterung von Import, Dateifilter, Decoder-Verteilung und Prüfung gemeinsam planen; nicht nur den Filter erweitern. |
+| U20 | Die +/− der Dateispalte sind durch eine laufende EditView-Bearbeitung blockiert; welcher Vorgang offen ist, wird nicht verständlich gezeigt. Erst Übernehmen/Verwerfen und Zurück löst die Sperre. „Weiterverarbeiten“ wirkt unnötig. | EditView-Rückkehr und Medienaktionen zusammen prüfen; eine sichtbare Datei und direkte Rückübernahme sollen ohne überraschende Sperren funktionieren. Den Button „Weiterverarbeiten“ erklären, umbenennen oder entfernen, wenn der natürliche Bearbeitungsablauf ausreicht. Originalschutz und Konfliktbehandlung erhalten. Ergänzung zu U13/U16. |
+| U21 | Vertikales Verkleinern reduziert die Spurhöhe so weit, dass Namen/Bedienelemente im Spurkopf abgeschnitten werden. | Mindesthöhe aus den tatsächlich sichtbaren Spurkopf-Inhalten ableiten; kompakte und aufgeklappte Spurregler berücksichtigen. Minus darf die Beschriftung nicht unlesbar machen; mit mehreren Zoomstufen und DPI prüfen. |
+
+Die bisher offene Vereinfachung „Audiospur“/„Audio importieren“ (U17) bleibt bestehen.
+
+
 ## 3. Vollständige Restmatrix A01–A19
 
 | ID / Prio | Vorhanden bzw. nachgewiesen | Noch zu erledigen oder vollständig abzunehmen |
