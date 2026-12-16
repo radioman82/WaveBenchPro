@@ -141,8 +141,7 @@ public partial class MainWindow
         var menu = new ContextMenu();
         var audio = new MenuItem { Header = "Leere Audiospur" }; audio.Click += AddTrack_Click;
         var instrument = new MenuItem { Header = "Instrumentenspur…" }; instrument.Click += AddInstrument_Click;
-        var import = new MenuItem { Header = "Audiosamples hinzufügen…" }; import.Click += ImportAudio_Click;
-        menu.Items.Add(audio); menu.Items.Add(instrument); menu.Items.Add(import); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
+        menu.Items.Add(audio); menu.Items.Add(instrument); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
     private async void TracksMinus_Click(object sender, RoutedEventArgs e)
     { if (selectedTrack is not null) await RemoveTrackSafelyAsync(selectedTrack.Id); }
@@ -224,7 +223,7 @@ public partial class MainWindow
     {
         if (!e.Data.GetDataPresent("WaveBench.Vst3Effect") && !e.Data.GetDataPresent("WaveBench.Vst3Instrument")) return;
         e.Handled = true;
-        if (e.Data.GetData("WaveBench.Vst3Effect") is Vst3EffectDescriptor descriptor && document is { FrameCount: > 0 }) ApplyVstEffect(descriptor);
+        if (e.Data.GetData("WaveBench.Vst3Effect") is Vst3EffectDescriptor descriptor && document is { FrameCount: > 0 }) AddVstEffectToEditRack(descriptor);
         else HintText.Content = "Kein gültiges Pluginziel. Instrumente gehören auf Instrumentenspuren.";
     }
 }

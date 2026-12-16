@@ -79,3 +79,32 @@ sowie die kontextbezogenen, getrennten Projektzonen in
 [Cubase](https://www.steinberg.help/r/cubase-pro/15.0/en/cubase_nuendo/topics/project_window/project_window_overview_r.html)
 herangezogen. Übernommen wird das Prinzip klarer Zuständigkeiten, nicht deren gesamte
 Funktionsfülle. Die bestehenden beiden Ansichtsschalter bleiben erhalten.
+
+## Lokaler Änderungsauftrag 16.12.2026 – Dateiaktionen und EditView-Effekt
+
+| Funktion | Ziel / Vorbedingungen | Bedienweg und Produktionspfad | Zustand / Gegenoperation | Fehler und Persistenz | Testnachweis |
+|---|---|---|---|---|---|
+| Datei umbenennen | Ein Eintrag links in Dateien; gespeicherte Quelle muss erreichbar sein | F2 oder Kontextmenü; Quelldatei bleibt im selben Verzeichnis, alle offenen Verweise werden synchronisiert | Dokumentname und Pfad aktualisieren; geänderte Audiodaten bleiben geändert | Vorhandener Zielname/ungültiger Name stoppt ohne Überschreiben; Projektverweise werden als geändert markiert | `RenameSourceFileKeepsStreamingAudioAndModifiedState`; Konfliktziel wird ohne Überschreiben abgewiesen |
+| EditView → Multitrack | Keine nicht abgeschlossene Clipbearbeitung; eine oder mehrere Dateien ausgewählt | Pfeil `→` unter der Dateiliste ruft `ImportDocuments` auf; jede Quelle erhält eine eigene Spur | Ein gemeinsamer Projekt-History-Schritt; Projekt-Undo/Redo | Bei Abbruch vor Import keine Spuren; Quelldokumente bleiben unverändert | `BatchImportCreatesParallelTracksAndOneUndoStepWithoutTouchingSources` |
+| VST3-Offlineeffekt | Aktives Dokument und geladener Effekt; Auswahl oder ganze Datei | VST3-Browser → anwenden; Ziel-`AudioDocument` wird vor Dialogöffnung eingefangen | Effektname im Audio-Undo; sichtbare Statusleiste; letzter Effekt-Undo entfernt, Redo stellt wieder her | Fehler im Pluginrendering ändert die Samples nicht; andere Dokumente sind unabhängig | `VstEffectReplacementAndUndoStayOnOneDocumentAndExposeRemovalState` |
+| Undo / Redo | Verlauf des aktiven Kontextes vorhanden | Pfeile oben neben den Transportknöpfen; dieselben `Undo_Click`/`Redo_Click`-Befehle wie Tastatur | EditView nutzt Dokumenthistorie; Multitrack nutzt Projekthistorie | Schaltflächen deaktiviert bei leerem Verlauf; Werkzeughinweis nennt Änderung bzw. Kontext | Audioundo-Tests plus Projekthistorie-Tests; WPF-Klickabnahme offen |
+| Play-Farbe | Immer sichtbar | Rote Play-Schaltfläche in Transportleiste | Kein Audiostatus wird geändert | Heller/dunkler Modus muss lesbar bleiben | XAML kompiliert; visuelle WPF-Abnahme offen |
+
+Lokale Verifikation dieses Auftrags: Anwendungstestsuite **602/602 erfolgreich**.
+Der Test belegt den Audioeffekt-Datenpfad ohne ein installiertes reales VST3-Plugin.
+Plugin-GUI, tatsächliche Wiedergabe, Rechtsklick/F2-Bedienung sowie Statusleisten- und
+Farbkontrast sind noch nicht interaktiv abgenommen. Der Build ist `LOCAL_ONLY` und
+keine Veröffentlichung.
+
+
+### EditView-Effektkette im Testbuild beta.11
+
+VST3-Effekte aus dem Browser werden zunächst in die Effektkette vorgemerkt. **Effekte hinzufügen…** öffnet den Ketteneditor: links stehen verfügbare Effekte, rechts die aktive Reihenfolge. Dort lassen sich Effekte hinzufügen, verschieben, deaktivieren, konfigurieren und einzeln aus dem Entwurf entfernen. **Anhören** erstellt eine temporäre Vorschau. **Übernehmen** rendert die ganze Kette auf die aktuelle Auswahl oder die gesamte Datei und schließt das Fenster. Der gesamte Renderlauf ist ein einzelner Undo-Schritt.
+
+Die Statuszeile nennt vorgemerkte und gerenderte Ketten. Dieser Name ist ein Hinweis der laufenden Sitzung und keine WAV-Metadatei. Das Audio bleibt gerendert; zum Entfernen des Klangs wird Undo verwendet. Automatisierte Tests: 605/605 bestanden. Interaktive Plugin-GUI- und Hörabnahme ist nicht erfolgt.
+
+
+### Testbuild beta.12: VST-Livevorschau und erhaltene Slots
+
+Der **Live**-Schalter im Editor eines Rack-VSTs spielt jetzt den gewählten EditView-Bereich durch genau die Plugin-Instanz, deren Parameter gerade geändert werden. Ausschalten oder Schließen beendet diese Wiedergabe. Bereits gerenderte Effekt-Slots bleiben beim erneuten Öffnen in der Effektkette stehen. Wird eine neue Stufe angehängt, rendert WaveBench nur diese neuen Stufen; die bereits im Audio enthaltenen Effekte werden nicht doppelt angewendet. Einen bereits gerenderten Slot ändern oder entfernen: zuerst den letzten Render-Schritt rückgängig machen, dann Kette bearbeiten und erneut übernehmen. Undo/Redo stehen rechts neben der Pegelanzeige in derselben oberen Zeile; ihre Rücksprung-Symbole unterscheiden sich vom Loop-Kreis.
+\n\n### Testbuild beta.13: kompakte Toolbar und klare Importaktionen\n\nUndo und Redo bleiben direkt bei den Transporttasten, mit geringem Abstand rechts neben Loop; die beschrifteten Tasten **Undo** und **Redo** sind klar vom Loop-Symbol getrennt. Der EditView-Button heißt **Effektkette bearbeiten**. Die Dateispalte ordnet **+**, **−** und den farbigen Übernahme-Pfeil in dieser Reihenfolge an. Das Menü **+ Spur** enthält nur leere Audiospur und Instrumentenspur. Audiodateien werden über **+ Datei** ausgewählt und durch den Importpfad als eigene Spuren ins Projekt eingefügt.\n

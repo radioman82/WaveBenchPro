@@ -18,6 +18,14 @@ public sealed class AudioDocument : IDisposable
     private sealed record AudioSnapshot(string Path);
     private readonly Stack<AudioSnapshot> undoHistory = new();
     private readonly Stack<AudioSnapshot> redoHistory = new();
+    private readonly Stack<string> undoDescriptions = new();
+    private readonly Stack<string> redoDescriptions = new();
+    private readonly Stack<AppliedEffectState> undoEffectStates = new();
+    private readonly Stack<AppliedEffectState> redoEffectStates = new();
+    private readonly List<string> appliedEffectChains = new();
+    private TrackEffectSlot[] lastAppliedEffectSlots = Array.Empty<TrackEffectSlot>();
+
+    private sealed record AppliedEffectState(string[] Names, TrackEffectSlot[] Slots);
     private float[] samples;
     private float[] waveformSamples;
     private string? streamingWavPath;
@@ -117,6 +125,20 @@ public sealed class AudioDocument : IDisposable
     public TimeSpan Duration => TimeSpan.FromSeconds(FrameCount / (double)SampleRate);
     public bool CanUndo => streamingUndoHistory.Count > 0 || undoHistory.Count > 0;
     public bool CanRedo => streamingRedoHistory.Count > 0 || redoHistory.Count > 0;
+    public string? LastUndoDescription => undoDescriptions.TryPeek(out var description) ? description : null;
+    public string? LastRedoDescription => redoDescriptions.TryPeek(out var description) ? description : null;
+    public IReadOnlyList<string> AppliedEffectChains => appliedEffectChains.ToArray();
+    internal IReadOnlyList<TrackEffectSlot> LastAppliedEffectSlots => lastAppliedEffectSlots.Select(CloneEffectSlot).ToArray();
+    public void MarkEffectChainApplied(string name) => MarkEffectChainApplied(name, null);
+    internal void MarkEffectChainApplied(string name, IEnumerable<TrackEffectSlot>? slots)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return;
+        appliedEffectChains.Add(name.Trim());
+        if (slots is not null) lastAppliedEffectSlots = slots.Select(CloneEffectSlot).ToArray();
+    }
+
+    private AppliedEffectState CaptureAppliedEffectState() => new(appliedEffectChains.ToArray(), lastAppliedEffectSlots.Select(CloneEffectSlot).ToArray());
+    private static TrackEffectSlot CloneEffectSlot(TrackEffectSlot slot) => slot with { Vst = slot.Vst is null ? null : slot.Vst with { }, VstState = slot.VstState?.ToArray() };
 
     public static AudioDocument FromSamples(float[] samples, int channels, int sampleRate, string? sourcePath = null)
     {
@@ -401,6 +423,10 @@ public sealed class AudioDocument : IDisposable
         streamingUndoHistory.Push(streamingSegments!.ToList());
         streamingRedoHistory.Clear();
         ClearSnapshots(redoHistory);
+        undoDescriptions.Push("Audiobearbeitung");
+        redoDescriptions.Clear();
+        undoEffectStates.Push(CaptureAppliedEffectState());
+        redoEffectStates.Clear();
     }
 
     private void ApplyStreamingEdit(List<AudioSourceSegment> segments)
@@ -455,6 +481,10 @@ public sealed class AudioDocument : IDisposable
         }
         ClearSnapshots(undoHistory);
         ClearSnapshots(redoHistory);
+        undoDescriptions.Clear();
+        redoDescriptions.Clear();
+        undoEffectStates.Clear();
+        redoEffectStates.Clear();
         Interlocked.Exchange(ref ownedMediaCleanup, null)?.Invoke();
     }
 
@@ -481,12 +511,12 @@ public sealed class AudioDocument : IDisposable
     }
 
     /// <summary>Ersetzt einen Sample-Bereich durch vorab gerendertes Audio (z. B. VST3-Effekt).</summary>
-    public void ReplaceFrames(int startFrame, float[] processed, int frames)
+    public void ReplaceFrames(int startFrame, float[] processed, int frames, string undoDescription = "Audiobearbeitung")
     {
         if (frames <= 0) return;
         if (startFrame < 0 || startFrame + frames > FrameCount) throw new ArgumentOutOfRangeException(nameof(startFrame));
         if (processed.Length < frames * Channels) throw new ArgumentException("Zu wenige Samples für den Ersetzungsbereich.", nameof(processed));
-        SaveUndo();
+        SaveUndo(undoDescription);
         Array.Copy(processed, 0, Samples, startFrame * Channels, frames * Channels);
     }
 
@@ -546,6 +576,9 @@ public sealed class AudioDocument : IDisposable
                 return;
             }
             streamingRedoHistory.Push(streamingSegments!.ToList());
+            if (undoDescriptions.TryPop(out var streamingDescription)) redoDescriptions.Push(streamingDescription);
+            redoEffectStates.Push(CaptureAppliedEffectState());
+            if (undoEffectStates.TryPop(out var priorEffectState)) RestoreAppliedEffectChains(priorEffectState);
             streamingSegments = streamedRestored;
             streamingFrameCount = checked((int)streamedRestored.Sum(segment => segment.FrameCount));
             IsModified = true;
@@ -559,6 +592,9 @@ public sealed class AudioDocument : IDisposable
             current = CreateSnapshot(Samples);
             var restoredSamples = LoadSnapshot(restored);
             redoHistory.Push(current);
+            if (undoDescriptions.TryPop(out var description)) redoDescriptions.Push(description);
+            redoEffectStates.Push(CaptureAppliedEffectState());
+            if (undoEffectStates.TryPop(out var priorEffectState)) RestoreAppliedEffectChains(priorEffectState);
             Samples = restoredSamples;
             waveformSamples = restoredSamples;
             IsModified = true;
@@ -584,6 +620,9 @@ public sealed class AudioDocument : IDisposable
                 return;
             }
             streamingUndoHistory.Push(streamingSegments!.ToList());
+            if (redoDescriptions.TryPop(out var streamingDescription)) undoDescriptions.Push(streamingDescription);
+            undoEffectStates.Push(CaptureAppliedEffectState());
+            if (redoEffectStates.TryPop(out var priorEffectState)) RestoreAppliedEffectChains(priorEffectState);
             streamingSegments = streamedRestored;
             streamingFrameCount = checked((int)streamedRestored.Sum(segment => segment.FrameCount));
             IsModified = true;
@@ -597,6 +636,9 @@ public sealed class AudioDocument : IDisposable
             current = CreateSnapshot(Samples);
             var restoredSamples = LoadSnapshot(restored);
             undoHistory.Push(current);
+            if (redoDescriptions.TryPop(out var description)) undoDescriptions.Push(description);
+            undoEffectStates.Push(CaptureAppliedEffectState());
+            if (redoEffectStates.TryPop(out var priorEffectState)) RestoreAppliedEffectChains(priorEffectState);
             Samples = restoredSamples;
             waveformSamples = restoredSamples;
             IsModified = true;
@@ -1077,6 +1119,42 @@ public sealed class AudioDocument : IDisposable
     /// <summary>Markiert das Dokument als geändert (z. B. neue, ungespeicherte Aufnahme oder Ausschnitt).</summary>
     public void MarkModified() => IsModified = true;
 
+    /// <summary>Verschiebt die Quelldatei und hält Name, Quelle und Änderungsstatus des Dokuments synchron.</summary>
+    public void RenameSourceFile(string newPath)
+    {
+        if (string.IsNullOrWhiteSpace(SourcePath) || !File.Exists(SourcePath))
+            throw new InvalidOperationException("Diese Datei besitzt keinen erreichbaren Quelldateipfad.");
+        var oldPath = Path.GetFullPath(SourcePath);
+        newPath = Path.GetFullPath(newPath);
+        if (string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase)) return;
+        if (!string.Equals(Path.GetDirectoryName(oldPath), Path.GetDirectoryName(newPath), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Eine Umbenennung muss im selben Ordner bleiben.");
+        if (File.Exists(newPath)) throw new IOException("Eine Datei mit diesem Namen existiert bereits.");
+        File.Move(oldPath, newPath);
+        try
+        {
+            UpdateSourcePathAfterRename(newPath);
+        }
+        catch
+        {
+            try
+            {
+                File.Move(newPath, oldPath);
+                UpdateSourcePathAfterRename(oldPath);
+            }
+            catch { }
+            throw;
+        }
+    }
+
+    internal void UpdateSourcePathAfterRename(string path)
+    {
+        var wasModified = IsModified;
+        if (IsStreaming) streamingWavPath = path;
+        UpdateSourcePath(path);
+        if (wasModified) MarkModified();
+    }
+
     /// <summary>Setzt nach „Speichern unter“ den neuen Quelldateipfad und markiert das Dokument als gespeichert.</summary>
     public void UpdateSourcePath(string path)
     {
@@ -1112,11 +1190,22 @@ public sealed class AudioDocument : IDisposable
         MarkModified(); // Saving an independent copy must ask for a destination.
     }
 
-    private void SaveUndo()
+    private void RestoreAppliedEffectChains(AppliedEffectState state)
+    {
+        appliedEffectChains.Clear();
+        appliedEffectChains.AddRange(state.Names);
+        lastAppliedEffectSlots = state.Slots.Select(CloneEffectSlot).ToArray();
+    }
+
+    private void SaveUndo(string description = "Audiobearbeitung")
     {
         var snapshot = CreateSnapshot(Samples);
         undoHistory.Push(snapshot);
         ClearSnapshots(redoHistory);
+        undoDescriptions.Push(string.IsNullOrWhiteSpace(description) ? "Audiobearbeitung" : description);
+        redoDescriptions.Clear();
+        undoEffectStates.Push(CaptureAppliedEffectState());
+        redoEffectStates.Clear();
         IsModified = true;
         InvalidateSpectrogram();
     }

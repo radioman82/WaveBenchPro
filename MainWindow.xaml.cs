@@ -1058,6 +1058,7 @@ public partial class MainWindow : Window
         Waveform.InvalidateVisual();
         UpdateSelectionText();
         RefreshEditingContext();
+        UpdateUndoRedoState();
     }
 
     private async void MultitrackView_Click(object sender, RoutedEventArgs e)
@@ -1070,6 +1071,7 @@ public partial class MainWindow : Window
         MultitrackViewButton.Style = (Style)FindResource("ViewTabActiveButton");
         RefreshMultitrack();
         RefreshEditingContext();
+        UpdateUndoRedoState();
         if (!isPlaying && !preparingMultitrack) ArmLiveTrackInstrument();
     }
 
@@ -1103,6 +1105,8 @@ public partial class MainWindow : Window
         EditingContextText.ToolTip = clipEditSession is null ? document?.SourcePath : $"Projekt {multitrack.Id} · Spur {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Quelle: {clipEditSession.OriginalSource.DisplayName}";
         ProjectContextText.Text = multitrack.Name + (multitrackDirty ? " *" : "");
         ProjectContextText.ToolTip = ProjectContextText.Text;
+        UpdateFileTransferButton();
+        RefreshVstEffectStatus();
     }
 
     private void FileList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -1592,6 +1596,7 @@ public partial class MainWindow : Window
             : $"{multitrack.Tracks.Count} Spur(en) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz";
         UpdateSelectionText();
         RefreshEditingContext();
+        UpdateUndoRedoState();
     }
 
     private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
@@ -4227,63 +4232,7 @@ public partial class MainWindow : Window
 
     private void ApplyVstEffect(Vst3EffectDescriptor descriptor)
     {
-        if (document is null)
-        {
-            MessageBox.Show(this, "Bitte zuerst eine Audiodatei öffnen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        // Pro Aufruf eine frische Instanz – nie dieselbe Vst3PluginView/HwndHost wiederverwenden.
-        RunApplyVstEffect(descriptor);
-    }
-
-    private void RunApplyVstEffect(Vst3EffectDescriptor descriptor)
-    {
-        var selection = Waveform.GetSelection();
-        var start = selection?.StartSample ?? 0;
-        var frames = selection?.Length ?? document!.FrameCount;
-        if (frames <= 0) return;
-
-        VstPluginDialog dialog;
-        try
-        {
-            dialog = new VstPluginDialog(this, descriptor, document!.SampleRate);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, BuildFullErrorText($"Das VST3-Plugin '{descriptor.Name}' konnte nicht geladen werden.", ex), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
-            HintText.Content = "VST3-Plugin konnte nicht geladen werden.";
-            return;
-        }
-        if (dialog.LoadErrorText != null)
-        {
-            dialog.ShowDialog();
-            HintText.Content = "VST3-Plugin konnte nicht geladen werden (Details siehe Dialog).";
-            return;
-        }
-        dialog.LivePreviewRequested += (livePlugin, _, _, _) =>
-        {
-            if (livePlugin is null) StopPreview();   // Dialog schließt → Live-Vorschau stoppen, bevor das Plugin disposed wird
-            else StartLiveVstPreview(livePlugin);
-        };
-        try
-        {
-            if (dialog.ShowDialog() != true) return;
-            StopPlayback();
-            StopPreview();
-            var state = dialog.ResultState;
-            var rendered = Vst3OfflineRenderer.Render(descriptor, document!.CreateSampleProvider(start, frames), document.SampleRate, document.Channels, frames, state);
-            document.ReplaceFrames(start, rendered, frames);
-            RefreshAfterEdit(start);
-            HintText.Content = $"VST3-Effekt '{descriptor.Name}' angewendet.";
-            // Nach OK direkt die angewendete Version abspielen, damit der Effekt sofort hörbar ist
-            StartPlayback(start, frames);
-        }
-        catch (Exception exception)
-        {
-            MessageBox.Show(this, BuildFullErrorText("Der VST3-Effekt konnte nicht angewendet werden.", exception), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
-            HintText.Content = "VST3-Effekt fehlgeschlagen.";
-        }
-        finally { StopPreview(); }
+        AddVstEffectToEditRack(descriptor, openRack: true);
     }
 
     private static string BuildFullErrorText(string prefix, Exception ex)
@@ -4462,6 +4411,14 @@ public partial class MainWindow : Window
 
     private void UpdateUndoRedoState()
     {
+        var projectView = MultitrackPanel.Visibility == Visibility.Visible;
+        if (UndoButton is not null)
+        {
+            UndoButton.IsEnabled = projectView ? projectWorkspace.CanUndo : document?.CanUndo == true;
+            RedoButton.IsEnabled = projectView ? projectWorkspace.CanRedo : document?.CanRedo == true;
+            UndoButton.ToolTip = projectView ? "Projekt rückgängig" : $"Rückgängig: {document?.LastUndoDescription ?? "keine Änderung"}";
+            RedoButton.ToolTip = projectView ? "Projekt wiederholen" : $"Wiederholen: {document?.LastRedoDescription ?? "keine Änderung"}";
+        }
         if (document is null) { HintText.Content = "Keine Datei geladen."; return; }
         HintText.Content = document.CanUndo ? "Rückgängig möglich." : "Keine Rückgängig-Schritte.";
     }
@@ -4504,6 +4461,7 @@ public partial class MainWindow : Window
     private async void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         RefreshSidebar();
+        UpdateFileTransferButton();
         if (isRefreshingFileList || isActivatingDocument || MultitrackPanel.Visibility == Visibility.Visible) return;
         var index = FileList.SelectedIndex;
         if (index < 0 || index >= DisplayedDocuments.Count) return;
@@ -4539,6 +4497,8 @@ public partial class MainWindow : Window
     {
         if (e.Key == System.Windows.Input.Key.F2 && ProjectsList.IsKeyboardFocusWithin && projectNameEditor is null)
         { BeginProjectRename(); e.Handled = true; return; }
+        if (e.Key == System.Windows.Input.Key.F2 && FileList.IsKeyboardFocusWithin && fileNameEditor is null)
+        { BeginFileRename(); e.Handled = true; return; }
         if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase) return;
         var modifiers = System.Windows.Input.Keyboard.Modifiers;
         var key = e.Key;

@@ -7,6 +7,9 @@ public partial class MainWindow
 {
     private sealed record FileEntry(AudioDocument Document)
     {
+        public string DisplayName => Document.DisplayName;
+        public string LabelText => Document.DisplayName + (Document.IsModified ? " *" : "");
+        public string FullPath => Document.SourcePath;
         public override string ToString() => Document.DisplayName + (Document.IsModified ? " *" : "");
     }
     private IReadOnlyList<AudioDocument> draggingDocuments = Array.Empty<AudioDocument>();

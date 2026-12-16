@@ -16,6 +16,29 @@ mehrere Dateien lassen sich gemeinsam auf eine Spur/freie Fläche ziehen.
 „Alle M“ und „Alle S“ schalten sämtliche Spuren gemeinsam; Undo nimmt den Schritt zurück.
 Noch eine Beta, keine Freigabe für professionelle Produktion.
 
+## EditView-Dateien und Effekte – aktueller Testbuild
+
+- Eintrag links in **Dateien** auswählen und **F2** drücken oder rechtsklicken → **Umbenennen**.
+  Bei gespeicherten Dateien wird die Quelldatei im selben Ordner umbenannt; Dateityp und
+  Inhalt bleiben erhalten. Bei noch ungespeicherten Dokumenten ändert sich zunächst der Name.
+- Mehrere Einträge in **Dateien** mit Strg-/Umschalt-Klick auswählen und unten auf **→**
+  wählen. Jede gewählte Datei kommt als eigene neue Audiospur in das Projekt. Das Projekt-Undo
+  entfernt diese Spuren gemeinsam; die Quelldateien bleiben erhalten.
+- Ein in EditView angewendeter VST3-Effekt wird in die aktive Datei gerendert. Die Leiste
+  unter dem Dateinamen nennt den Effekt. **Effekt entfernen** nimmt genau diesen letzten
+  Effektschritt mit Audio-Undo zurück; bei späteren Bearbeitungen müssen diese zuerst
+  rückgängig gemacht werden. Wiederholen stellt den Effekt wieder her. Andere geöffnete Dateien
+  werden nicht verändert.
+- Die Pfeile **↶ / ↷** stehen oben direkt neben den Transportknöpfen. Sie steuern Undo und Redo
+  kontextabhängig für die aktive EditView-Datei oder das Mehrspurprojekt. Play ist rot markiert.
+
+| Bedienweg | Vorbedingung/Ziel | Änderung | Gegenoperation | Prüfung |
+|---|---|---|---|---|
+| F2/Rechtsklick → Datei umbenennen | Ein Dateieintrag ist ausgewählt | Quelldatei und alle geöffneten Verweise werden umbenannt; Projekt wird als geändert markiert | Projekt erneut speichern; Audio bleibt identisch | RenameSourceFile Streaming-/Dirty-Test |
+| Mehrfachauswahl → → Mehrspur | Keine laufende Clipbearbeitung; Projektimport verfügbar | Je Datei eine Spur, gemeinsamer Projektschritt | Projekt-Undo/Redo | BatchImportCreatesParallelTracks… |
+| VST3-Effekt anwenden | Aktive Datei und Plugin erfolgreich geladen | Nur Ziel-Audioquelle ändert sich; Verlauf nennt den Plugin-Namen | Effekt-Undo/Redo | VstEffectReplacementAndUndo…; tatsächliche Plugin-GUI-Abnahme noch offen |
+| Undo/Redo-Statusleistenknöpfe | Verlauf im aktiven Kontext | Bedient Audio- oder Projekthistorie wie Strg+Z/Strg+Y | Gegenpfeil | Audio-/Projekt-Undo-Tests |
+
 
 
 ## Änderungen in Version 0.7.0: VSTi, Notenstopp und Navigation
@@ -456,3 +479,18 @@ Audiokopie. Gesperrte Aktionen benötigen gültige Ziele/Bereiche.
 Fehler mit Version/EXE-Hash, Windows, Gerät/Treiber, Rate/Puffer, Ansicht, Schritten
 und Soll/Ist melden. Synthetisches Beispiel bevorzugen und private Pfade/Aufnahmen/
 Plugin-Schlüssel entfernen. [Issues](https://github.com/radioman82/WaveBenchPro/issues).
+
+
+### EditView: mehrere Effekte als Kette anwenden
+
+Ziehe einen Effekt aus dem VST-Browser auf die EditView oder öffne **Effekte hinzufügen…**. Der Effekt wird zunächst vorgemerkt. Im Rack links weitere Effekte auswählen und mit **→** in die rechte Kette übernehmen. Dort kannst du die Reihenfolge ändern, Slots deaktivieren, bearbeiten oder einzeln aus dem Entwurf entfernen. **Anhören** spielt eine temporär gerenderte Vorschau ab.
+
+**Übernehmen** rendert die gesamte aktive Kette auf die markierte Auswahl; ohne Auswahl wird die ganze Datei verarbeitet. Alle Effekte bilden zusammen genau einen Audio-Undo-Schritt. Nach dem Rendern kannst du den Effektklang mit **Rückgängig** entfernen. Die Statuszeile zeigt vorgemerkte und gerenderte Kettennamen. Diese Namen werden als Sitzungshinweis geführt und nicht in die WAV-Datei geschrieben.
+
+
+### beta.12: VST live anhoeren und Effekt-Slots behalten
+
+Im VST-Editor einer Effektkette startet **Live** jetzt eine Schleife des aktuellen EditView-Bereichs durch das gerade geöffnete Plugin. So hörst du Parameter direkt beim Einstellen. Mit **Live** erneut oder durch Schließen des Pluginfensters stoppst du die Vorschau.
+
+Nach **Übernehmen** bleiben die Effekt-Slots beim erneuten Öffnen sichtbar. Bereits gerenderte Effekte werden nicht noch einmal auf das Audio angewendet; neu angehängte Effekte werden als eigener Undo-Schritt ergänzt. Zum Ändern oder Entfernen eines schon gerenderten Effekts zuerst **Rückgängig** ausführen, die gespeicherte Kette anpassen und erneut übernehmen. Undo/Redo befinden sich nun weiter rechts neben der Pegelanzeige; **↩ / ↪** sind von der Loop-Taste **↻** unterscheidbar.
+\n\n### beta.13: Toolbar und Dateien\n\n**Undo** und **Redo** stehen in der oberen Zeile unmittelbar rechts neben Loop, mit kleinem Abstand. Ihre Beschriftung unterscheidet sie vom Loop-Kreissymbol. Der Button im Effektstatus heißt **Effektkette bearbeiten**. Unten in der Dateispalte stehen **+**, **−** und der farblich hervorgehobene Pfeil zum Übernehmen der Auswahl in die Mehrspuransicht.\n\nÜber **+ Spur** erstellst du eine leere Audio- oder Instrumentenspur. Audiosamples lädst du über **+ Datei**; im Mehrspurmodus wird jede ausgewählte Datei über den Projektimport als eigene Audiospur eingefügt.\n

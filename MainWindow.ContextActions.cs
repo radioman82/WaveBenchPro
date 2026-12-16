@@ -13,9 +13,6 @@ public partial class MainWindow
     private const string AudioOpenFilter = "Audio und WaveBench-Projekte|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.wbproj|WaveBench-Projekt|*.wbproj|Alle Dateien|*.*";
 #endif
 
-    private async void ImportAudio_Click(object sender, RoutedEventArgs e) =>
-        await ShowContextOpenAsync(selectedTrack?.IsInstrumentTrack == false ? selectedTrack.Id : null, CurrentInsertFrame);
-
     private long CurrentInsertFrame => (long)Math.Max(0, Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate));
     internal Func<OpenFileDialog, bool>? AudioOpenDialog { get; set; }
 

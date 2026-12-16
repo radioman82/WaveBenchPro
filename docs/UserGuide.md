@@ -16,6 +16,20 @@ mehrere Dateien lassen sich gemeinsam auf eine Spur/freie Fläche ziehen.
 „Alle M“ und „Alle S“ schalten sämtliche Spuren gemeinsam; Undo nimmt den Schritt zurück.
 Noch eine Beta, keine Freigabe für professionelle Produktion.
 
+## EditView files and effects – current test build
+
+- Select a file in the left **Files** list and press **F2**, or right-click and choose
+  **Rename**. Saved files are renamed in their current folder while keeping their format and
+  audio data. Unsaved documents receive a new working name.
+- Select multiple entries with Ctrl/Shift-click and choose the **→** button below the Files list.
+  Each selected file becomes its own new audio track. One project Undo removes the imported
+  tracks together; source files remain on disk.
+- A VST3 effect applied in EditView is rendered into the active file. The strip below the
+  filename identifies the effect. **Remove effect** undoes that effect step; undo newer edits
+  first if needed. Redo restores it. Other open files are not changed.
+- The **↶ / ↷** buttons sit beside the transport controls at the top. They operate on the active
+  EditView file or multitrack project. The Play button is marked in red.
+
 
 
 ## Version 0.7.0: instruments, note stop and navigation
@@ -445,3 +459,18 @@ Disabled actions require valid targets/ranges.
 Report version/EXE hash, Windows, hardware/driver, rate/buffer, view, steps and actual/
 expected result. Use synthetic examples and remove private paths/recordings/plugin keys.
 [Issues](https://github.com/radioman82/WaveBenchPro/issues).
+
+
+### Applying an EditView effect chain
+
+Drag an effect from the VST browser into the EditView or open **Add effects…**. The effect is queued first. Add more effects in the rack, then reorder, disable, edit or remove individual draft slots. **Listen** plays a temporary rendered preview.
+
+**Apply** renders the active chain to the selection, or to the whole file when nothing is selected. The complete chain is one audio Undo step. Use **Undo** to remove the rendered sound. The status line shows queued and rendered chain names; these are session notes and are not stored in WAV metadata.
+
+
+### beta.12: VST live preview and retained effect slots
+
+In a VST editor opened from the EditView rack, **Live** now loops the current EditView range through that same plugin instance, so parameter changes can be auditioned immediately. Toggle **Live** again or close the plugin editor to stop.
+
+Applied effect slots remain visible when you reopen the rack. WaveBench will not apply those already-rendered slots a second time; newly appended slots are rendered as one additional Undo step. To change or remove an already-rendered effect, Undo its render first, edit the retained chain, then Apply again. Undo/Redo now sit farther right in the top row beside the meter, with hooked arrows distinct from the loop symbol.
+\n\n### beta.13: Toolbar and file actions\n\nUndo and Redo remain beside the transport controls, just to the right of Loop. Their text labels distinguish them from the loop symbol. The EditView control now reads **Edit effect chain**. The file-pane footer order is **+**, **−**, then a colored transfer arrow.\n\n**+ Track** creates an empty audio or instrument track. Add audio samples through **+ File**; in MultitrackView, each selected sample is imported to its own audio track.\n

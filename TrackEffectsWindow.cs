@@ -18,6 +18,7 @@ internal sealed class TrackEffectsWindow : Window
     private readonly EffectChainDraft draft;
     private TrackEffectSlot[] committed;
     private bool committedBypass, draftBypass, previewing;
+    private readonly bool closeAfterApply;
     private readonly ListBox catalog = new() { SelectionMode = SelectionMode.Extended };
     private readonly ListBox chain = new() { AllowDrop = true };
     private readonly TextBox search = new();
@@ -37,9 +38,16 @@ internal sealed class TrackEffectsWindow : Window
         : this(owner, $"Master-Effekte – {project.Name}", project.MasterEffects, project.SetMasterEffects, project.MasterEffectsBypassed,
             value => project.MasterEffectsBypassed = value, project.SampleRate, publish, play, stop, vstEffects, livePreview, previewPublish) { }
 
+    internal TrackEffectsWindow(Window owner, string title, IEnumerable<TrackEffectSlot> effects,
+        Action<IEnumerable<TrackEffectSlot>> setEffects, bool bypass, Action<bool> setBypass, int rate,
+        Action publish, Action play, Action stop, IReadOnlyList<Vst3EffectDescriptor>? vstEffects,
+        Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null, bool closeAfterApply = true)
+        : this(owner, title, effects.ToArray(), setEffects, bypass, setBypass, rate, publish, play, stop,
+            vstEffects, livePreview, previewPublish, closeAfterApply) { }
+
     private TrackEffectsWindow(Window owner, string title, TrackEffectSlot[] effects, Action<IEnumerable<TrackEffectSlot>> setEffects,
         bool bypass, Action<bool> setBypass, int rate, Action publish, Action play, Action stop,
-        IReadOnlyList<Vst3EffectDescriptor>? vstEffects, Action<Vst3Plugin?>? livePreview, Action? previewPublish)
+        IReadOnlyList<Vst3EffectDescriptor>? vstEffects, Action<Vst3Plugin?>? livePreview, Action? previewPublish, bool closeAfterApply = true)
     {
         Owner = owner; Title = title; Width = 900; Height = 580; MinWidth = 720; MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -50,6 +58,7 @@ internal sealed class TrackEffectsWindow : Window
         if (owner?.TryFindResource(typeof(ListBoxItem)) is Style itemStyle)
             catalog.ItemContainerStyle = chain.ItemContainerStyle = itemStyle;
         this.setEffects = setEffects; this.setBypass = setBypass; this.rate = rate;
+        this.closeAfterApply = closeAfterApply;
         this.publish = publish; this.previewPublish = previewPublish ?? (() => { }); this.play = play; this.stop = stop; this.livePreview = livePreview;
         committed = effects.ToArray(); committedBypass = draftBypass = bypass; draft = new(effects);
         choices = Enum.GetValues<NativeEffectKind>().Cast<object>().Concat((vstEffects ?? []).Cast<object>()).ToArray();
@@ -57,7 +66,7 @@ internal sealed class TrackEffectsWindow : Window
         TextElement.SetForeground(root, Foreground); TextElement.SetFontSize(root, 13);
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         AddButton(footer, "▶ Anhören", Listen); AddButton(footer, "Übernehmen", ApplyDraft); AddButton(footer, "■ Stopp", StopListening);
-        AddButton(footer, "Schließen", Close); DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
+        DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
         hint.Text = "Effekte links auswählen und nach rechts ziehen. Übernehmen speichert die Kette.";
         hint.TextWrapping = TextWrapping.Wrap; hint.Margin = new Thickness(0, 0, 0, 10); DockPanel.SetDock(hint, Dock.Top); root.Children.Add(hint);
         var columns = new Grid(); columns.ColumnDefinitions.Add(new ColumnDefinition()); columns.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); columns.ColumnDefinitions.Add(new ColumnDefinition());
@@ -105,17 +114,35 @@ internal sealed class TrackEffectsWindow : Window
     internal void ApplyDraft()
     {
         StopListening();
-        if (!committed.SequenceEqual(draft.Slots) || committedBypass != draftBypass)
+        try
         {
-            setEffects(draft.Slots); setBypass(draftBypass); publish();
-            committed = draft.Slots.ToArray(); committedBypass = draftBypass;
+            if (!committed.SequenceEqual(draft.Slots) || committedBypass != draftBypass)
+            {
+                setEffects(draft.Slots); setBypass(draftBypass); publish();
+                committed = draft.Slots.ToArray(); committedBypass = draftBypass;
+            }
+            hint.Text = "Effektkette übernommen.";
+            if (closeAfterApply) Close();
         }
-        hint.Text = "Effektkette übernommen.";
+        catch (Exception exception)
+        {
+            hint.Text = "Effektkette konnte nicht gerendert werden: " + exception.Message;
+            MessageBox.Show(this, exception.Message, "Effektkette anwenden", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
     private void Listen()
     {
-        StopListening(); setEffects(draft.Slots); setBypass(draftBypass); previewPublish(); previewing = true; play();
-        hint.Text = "Vorschau der zusammengestellten Kette. Übernehmen speichert; Stopp kehrt zur übernommenen Kette zurück.";
+        try
+        {
+            StopListening(); setEffects(draft.Slots); setBypass(draftBypass); previewPublish(); play(); previewing = true;
+            hint.Text = "Vorschau der zusammengestellten Kette. Übernehmen rendert die gesamte Kette als einen Audiobearbeitungsschritt.";
+        }
+        catch (Exception exception)
+        {
+            try { stop(); } catch { }
+            hint.Text = "Vorschau fehlgeschlagen: " + exception.Message;
+            MessageBox.Show(this, exception.Message, "Effektvorschau", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
     private void StopListening()
     {

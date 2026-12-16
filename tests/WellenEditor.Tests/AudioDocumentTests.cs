@@ -128,6 +128,102 @@ public sealed class AudioDocumentTests
     }
 
     [Fact]
+    public void VstEffectReplacementAndUndoStayOnOneDocumentAndExposeRemovalState()
+    {
+        using var first = AudioDocument.FromSamples(new[] { .1f, .2f }, 1, 48000);
+        using var second = AudioDocument.FromSamples(new[] { .3f, .4f }, 1, 48000);
+        using var third = AudioDocument.FromSamples(new[] { .5f, .6f }, 1, 48000);
+        var untouchedSecond = second.Samples.ToArray();
+        var untouchedThird = third.Samples.ToArray();
+
+        first.ReplaceFrames(0, new[] { .7f, .8f }, 2, "VST3-Effekt: Test-Reverb");
+        first.MarkEffectChainApplied("Test-Reverb");
+
+        first.LastUndoDescription.Should().Be("VST3-Effekt: Test-Reverb");
+        first.AppliedEffectChains.Should().ContainSingle().Which.Should().Be("Test-Reverb");
+        second.Samples.Should().Equal(untouchedSecond);
+        third.Samples.Should().Equal(untouchedThird);
+
+        first.Undo();
+        first.Samples.Should().Equal(.1f, .2f);
+        first.AppliedEffectChains.Should().BeEmpty();
+        first.LastRedoDescription.Should().Be("VST3-Effekt: Test-Reverb");
+        first.Redo();
+        first.Samples.Should().Equal(.7f, .8f);
+        first.AppliedEffectChains.Should().ContainSingle().Which.Should().Be("Test-Reverb");
+    }
+
+    [Fact]
+    public void RenderedEditViewChainsAccumulateAndUndoAsWholeChainSteps()
+    {
+        using var document = AudioDocument.FromSamples(new[] { .1f, .2f }, 1, 48000);
+        var reverb = new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.Gain, new EffectSettings { GainDb = 3 });
+        var chorus = new TrackEffectSlot(Guid.NewGuid(), NativeEffectKind.LowPass, new EffectSettings { Frequency = 1200 });
+        document.ReplaceFrames(0, new[] { .3f, .4f }, 2, "Effektkette: Reverb → EQ");
+        document.MarkEffectChainApplied("Reverb → EQ", new[] { reverb });
+        document.ReplaceFrames(0, new[] { .5f, .6f }, 2, "Effektkette: Chorus");
+        document.MarkEffectChainApplied("Chorus", new[] { reverb, chorus });
+
+        document.AppliedEffectChains.Should().Equal("Reverb → EQ", "Chorus");
+        document.LastAppliedEffectSlots.Select(slot => slot.Id).Should().Equal(reverb.Id, chorus.Id);
+        document.Undo();
+        document.AppliedEffectChains.Should().Equal("Reverb → EQ");
+        document.LastAppliedEffectSlots.Select(slot => slot.Id).Should().Equal(reverb.Id);
+        document.Redo();
+        document.AppliedEffectChains.Should().Equal("Reverb → EQ", "Chorus");
+        document.LastAppliedEffectSlots.Select(slot => slot.Id).Should().Equal(reverb.Id, chorus.Id);
+    }
+
+    [Fact]
+    public void RenameSourceFileKeepsStreamingAudioAndModifiedState()
+    {
+        var source = CreateStreamingTestWave(32);
+        var target = Path.Combine(Path.GetDirectoryName(source)!, $"wavebench_renamed_{Guid.NewGuid():N}.wav");
+        using var document = AudioDocument.Load(source);
+        try
+        {
+            document.Delete(new Selection(4, 8));
+            document.IsModified.Should().BeTrue();
+            document.RenameSourceFile(target);
+
+            File.Exists(source).Should().BeFalse();
+            File.Exists(target).Should().BeTrue();
+            document.SourcePath.Should().Be(target);
+            document.DisplayName.Should().Be(Path.GetFileName(target));
+            document.IsModified.Should().BeTrue();
+            document.FrameCount.Should().Be(28);
+            document.Samples.Length.Should().Be(28 * document.Channels);
+        }
+        finally
+        {
+            if (File.Exists(source)) File.Delete(source);
+            if (File.Exists(target)) File.Delete(target);
+        }
+    }
+
+    [Fact]
+    public void RenameSourceFileRejectsAnExistingTargetWithoutOverwritingEitherFile()
+    {
+        var source = CreateStreamingTestWave(16);
+        var target = Path.Combine(Path.GetDirectoryName(source)!, $"wavebench_existing_{Guid.NewGuid():N}.wav");
+        File.WriteAllBytes(target, new byte[] { 1, 2, 3, 4 });
+        using var document = AudioDocument.Load(source);
+        try
+        {
+            var before = File.ReadAllBytes(target);
+            Assert.Throws<IOException>(() => document.RenameSourceFile(target));
+            Assert.True(File.Exists(source));
+            Assert.Equal(source, document.SourcePath);
+            Assert.Equal(before, File.ReadAllBytes(target));
+        }
+        finally
+        {
+            if (File.Exists(source)) File.Delete(source);
+            if (File.Exists(target)) File.Delete(target);
+        }
+    }
+
+    [Fact]
     public void UndoSnapshotWriteFailureKeepsCurrentSamplesAndRestoresHistoryEntry()
     {
         var failWrites = false;
