@@ -4,9 +4,19 @@ public sealed partial class SequencerView
 {
     private readonly HashSet<Guid> selectedClipIds = new();
     private ClipBatchOperations.Entry[] copiedClips = [];
+    internal bool CanPasteClip => copiedClip is not null || copiedClips.Length > 0;
     internal IReadOnlyList<(MultitrackTrack Track, MultitrackClip Clip)> SelectedClips => project is null ? [] :
         project.Tracks.SelectMany(track => track.Clips.Where(clip => selectedClipIds.Contains(clip.Id)).Select(clip => (track, clip))).ToArray();
     internal bool IsClipSelected(MultitrackClip clip) => selectedClipIds.Contains(clip.Id);
+    internal void SelectAllClips()
+    {
+        if (project is null) return;
+        selectedClipIds.Clear();
+        foreach (var clip in project.Tracks.SelectMany(track => track.Clips)) selectedClipIds.Add(clip.Id);
+        var first = project.Tracks.FirstOrDefault(track => track.Clips.Count > 0);
+        if (first is not null) SelectTrack(first, first.Clips[0], preserveClipSelection: true);
+        timeline.RefreshDrawing();
+    }
     internal void SelectClipForPointer(MultitrackTrack track, MultitrackClip? clip, bool toggle = false)
     {
         if (clip is null) { selectedClipIds.Clear(); SelectTrack(track); return; }

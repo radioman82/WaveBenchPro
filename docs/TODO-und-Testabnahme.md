@@ -2,6 +2,23 @@
 
 Stand: **11.12.2026**. Die Änderungen sind in [Version 0.7.0](Release-0.7.0.md) enthalten; die nachstehenden lokalen Statusangaben beziehen sich auf die jeweiligen historischen Teststände. 592 Editor- und 21 MCP-Tests bestanden. Reale Audio-/DPI-Abnahme bleibt offen. Aktueller lokaler Acht-Punkte-Auftrag siehe Abschnitt vor der Restmatrix und [Prüfbericht](Acht-Bedienungswuensche-Testbuild-2026-12-11.md); ältere Messwerte/Hashes unten sind historische Stände. Neue Betreiberbefunde: Dateiliste U09, mehrere VSTi-Abstürze einschließlich DX7 V unter U10. Die Ausgangsstände vom 06./07.12. bleiben unten als historische Nachweise erhalten.
 
+## Nachtrag 16.12.2026 — Datei-Plus legt immer eine Spur an
+
+**Befund:** Beim zweiten Klick auf **+** unter **Dateien** wurde eine WAV in die
+aktuell markierte Spur importiert, statt eine weitere Spur zu erstellen.
+**Ursache:** Der Sidebar-Import übergab die ausgewählte Audiospur als gezieltes
+Importziel. Die Projekt-Importtransaktion legte deshalb korrekt einen Clip in dieser
+Spur an.
+
+**Korrektur:** Datei-Plus übergibt kein Trackziel mehr. Im Mehrspurmodus wird jede
+ausgewählte Audiodatei als Clip in einer eigenen neuen Spur an der Cursorposition
+angelegt. Spurbezogene Importaktionen behalten ihr gezieltes Einfügeverhalten.
+
+**Lokaler Nachweis:** Editor-Testlauf 599/599 bestanden; MCP-Testlauf 21/21 bestanden.
+GUI- und Audiohardware-Abnahme nicht durchgeführt. Der Testbuild ist lokal und nicht
+als öffentliches Release freigegeben. Die README-Bilder zeigen die vorhandene helle
+und dunkle Studioansicht sowie EditView und Effektkette.
+
 Diese Liste führt die bekannten Restarbeiten aus dem Audio-/Sprachauftrag A01–A19,
 den verbindlichen Tests T01–T04 und TS01–TS03, dem Anforderungskatalog sowie den
 älteren Audit-Nachträgen zusammen. Sie ist eine Arbeits- und Abnahmeliste, keine
@@ -327,6 +344,36 @@ nicht implementiert; keine zusätzliche Programmänderung während der Veröffen
 
 Die bisher offene Vereinfachung „Audiospur“/„Audio importieren“ (U17) bleibt bestehen.
 
+
+### Bedienungsdurchgang vom 13.12.2026 – Beta 0.7.1-beta.1
+
+Status: lokal umgesetzt/geprüft, keine professionelle Produktionsfreigabe. Alte
+Statusformulierungen weiter oben beschreiben die jeweiligen historischen Builds.
+
+| Bezug | Umsetzung / Nachweis |
+|---|---|
+| U15 | Alle M / Alle S in der vorhandenen Spurleiste; gemeinsame Änderung mit Undo/Redo, Anzeige für aus/ein/gemischt und Geltungsbereich im Tooltip. |
+| U17 | Klare getrennte Aktionen „Leere Audiospur“ und „Audiosamples hinzufügen…“. |
+| U18 | Im Mehrspurmodus nur verwendete Medien zeigen; abschaltbar in Einstellungen. Geteilte Quellen/Originaldateien und Undo bleiben erhalten. |
+| U19 | MP3-, FLAC- und OGG-Import mit echten Decodern und ausgelieferten Codec-Abhängigkeiten; Roundtrip in portable Projekte geprüft. ASIO bleibt deaktiviert. |
+| U20 | Dateiaktionen übernehmen eine offene Clipbearbeitung automatisch und kehren ins Projekt zurück; der redundante Weiterbearbeiten-Button entfällt. Fehler/Konflikte behalten die Arbeitskopie. |
+| U21 | Minimale Spurkopfhöhe: kompakt 120 DIP, ausgeklappt 200 DIP; tatsächlicher Inhalt passt auch bei maximalem Herauszoomen. |
+| U22 | Stop immer an den Anfang; separate Pause behält den hörbaren Cursor und Play setzt dort fort. Pause während einer laufenden Aufnahme ist ausdrücklich nicht freigegeben. |
+| U23 | ListBox-Template verwendet auch bei deaktiviertem Elternbereich die dunklen Ressourcen; kein weißer Disabled-Hintergrund während der Wiedergabevorbereitung. |
+| U24 | Referenzablauf: Projekt erstellen/speichern/umbenennen, mehrere Samples importieren und auswählen, Clip bearbeiten, währenddessen Dateien hinzufügen, Spur löschen/Undo, Pause/Stop, speichern/wieder öffnen. |
+| U25 | Profifunktionen und sinnvolle Platzierung im [Bedienkonzept](Bedienkonzept-und-Referenzablauf.md) geprüft/priorisiert. Große Erweiterungen bleiben eigenständige offene Aufgaben der Restmatrix. |
+
+Die Rückmeldung „Beta, nicht veröffentlichungsreif“ gilt ausdrücklich. GitHub 0.7.0
+wurde als Pre-release markiert; die neue EXE wird lokal als Beta bereitgestellt.
+
+### Rückmeldungen zu Beta 0.7.1-beta.2 – offen
+
+| ID | Beobachtung | Erwartetes Verhalten |
+|---|---|---|
+| U26 | Bei mehreren Audiospuren in Mehrspur springt ein Dateieintrag beim Anklicken in EditView an eine andere Position in der Liste. | Die Reihenfolge bleibt beim Wechsel zwischen Dateien stabil. |
+| U27 | Nach dem Einfügen eines kopierten Audioausschnitts in ein leeres Audiodokument erscheint zunächst nur ein Strich. Die Wellenform wird erst nach einem Dateiwechsel sichtbar. | Das eingefügte Audio erscheint sofort als Wellenform. |
+| U28 | Neue Audiodokumente lassen sich in der Dateiliste nicht direkt umbenennen. Das betrifft leere Dokumente und „Neu aus Auswahl“. | Der Name lässt sich direkt in der Dateiliste ändern und wird beim ersten Speichern vorgeschlagen. |
+| U29 | Beim Drücken von Pause springt die Darstellung zum Anfang. | Pause hält den zuletzt sichtbaren Abspielcursor und den Bildausschnitt fest. Play setzt dort fort. Stop führt zum Anfang. |
 
 ## 3. Vollständige Restmatrix A01–A19
 

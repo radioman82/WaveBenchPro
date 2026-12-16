@@ -121,6 +121,11 @@ internal sealed class ProjectWorkspace : IDisposable
             case "remove_track":
                 RemoveTrack(request.TargetId!.Value);
                 break;
+            case "set_all_track_state":
+                var states = (SetAllTrackStatePayload)request.Payload!;
+                foreach (var member in Project.Tracks)
+                    if (states.Solo) member.Solo = states.Value; else member.Muted = states.Value;
+                break;
             case "set_track_effects":
                 SetTrackEffects(request.TargetId!.Value, request.Payload as SetTrackEffectsPayload);
                 break;
@@ -153,6 +158,10 @@ internal sealed class ProjectWorkspace : IDisposable
     {
         switch (request.OperationName)
         {
+            case "set_all_track_state":
+                if (request.Payload is not SetAllTrackStatePayload)
+                    throw new ArgumentException("Ungültiger gemeinsamer Spurzustand.", nameof(request));
+                break;
             case "replace_instrument":
                 if (request.Payload is not AssignInstrumentPayload { Descriptor: not null } ||
                     !Project.Tracks.Any(track => track.Id == request.TargetId && track.IsInstrumentTrack))
@@ -220,6 +229,7 @@ internal sealed class ProjectWorkspace : IDisposable
 
     // --- Payload types ---
     internal sealed record AddTrackPayload(string? Name = null, double? Gain = null, double? Pan = null);
+    internal sealed record SetAllTrackStatePayload(bool Solo, bool Value);
     internal sealed record ImportAudioPayload(IReadOnlyList<AudioDocument> Sources, Guid? TrackId, long StartFrame);
     internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor);
     internal sealed record RemoveSourcePayload(AudioDocument Source);

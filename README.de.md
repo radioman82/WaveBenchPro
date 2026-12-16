@@ -1,4 +1,7 @@
 <p align="center">
+
+> **Beta / Vorabversion:** WaveBench Pro ist noch nicht für produktive/professionelle Audiobearbeitung freigegeben. Der aktuelle lokale Bedienungstest basiert auf 0.7.1-beta.2; veröffentlichte 0.7.0 ist ebenfalls als Vorabversion gekennzeichnet.
+
   <img src="docs/images/wavebench-logo.png" alt="WaveBench Pro logo" width="128" />
 </p>
 
@@ -15,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.de.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/latest">Download</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.de.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0">Download</a></p>
 
 ![Mehrspur-Ansicht von WaveBench Pro mit farbigen Wellenformen](docs/images/studio-light-0.7.0.png)
 
@@ -63,7 +66,7 @@ Die KI ist kein fest verbauter Chatbot, sondern greift über standardisierte Wer
 
 ### Herunterladen und loslegen
 
-**[Windows-Version herunterladen](https://github.com/radioman82/WaveBenchPro/releases/latest)**, das ZIP vollständig in einen beschreibbaren Ordner entpacken und `WaveBenchPro.exe` starten. Eine separate .NET-Installation brauchst du nicht.
+**[Windows-Version herunterladen](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0)**, das ZIP vollständig in einen beschreibbaren Ordner entpacken und `WaveBenchPro.exe` starten. Eine separate .NET-Installation brauchst du nicht.
 
 Das Paket enthält das Studio, eingebaute Effekte, Musik-Stilvorlagen und Dokumentation. Eigene VST3-Plugins, Aufnahmen und Samples bringst du mit; ein KI-Modell oder Anbieter-Abo ist nicht enthalten. Der öffentliche Download unterstützt WAV und WASAPI. Komprimierte Audioformate und ASIO sind darin deaktiviert.
 

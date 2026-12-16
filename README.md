@@ -1,4 +1,7 @@
 <p align="center">
+
+> **Beta / Vorabversion:** WaveBench Pro ist noch nicht für produktive/professionelle Audiobearbeitung freigegeben. Der aktuelle lokale Bedienungstest basiert auf 0.7.1-beta.2; veröffentlichte 0.7.0 ist ebenfalls als Vorabversion gekennzeichnet.
+
   <img src="docs/images/wavebench-logo.png" alt="WaveBench Pro logo" width="128" />
 </p>
 
@@ -15,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
 </p>
 
-<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User guide</a> · <a href="docs/AI_SETUP.md">Connect your AI</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/latest">Download</a></p>
+<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User guide</a> · <a href="docs/AI_SETUP.md">Connect your AI</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0">Download</a></p>
 
 > **A melody on your keyboard. A recording worth keeping. An idea you want to hear. Make room for it.**
 
@@ -23,7 +26,7 @@ Play your favourite synth, build a track around it, or turn a rough recording in
 
 ![WaveBench Pro multitrack studio with coloured waveforms](docs/images/studio-light-0.7.0.png)
 
-**[Download for Windows](https://github.com/radioman82/WaveBenchPro/releases/latest)** · [Connect your AI](docs/AI_SETUP.md) · [See what's new](CHANGELOG.md)
+**[Download for Windows](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0)** · [Connect your AI](docs/AI_SETUP.md) · [See what's new](CHANGELOG.md)
 
 The ZIP includes the studio, built-in effects and music-style guides. Bring your own VST3 instruments, recordings and, optionally, an AI client. No separate .NET installation is needed. The public download works with WAV and WASAPI; compressed audio formats and ASIO are disabled.
 
@@ -90,7 +93,7 @@ Found a groove in a recording or a phrase in a synth session? Use tempo and bar 
 
 ## Your first session in three steps
 
-1. **Download and open.** Extract the whole [Windows ZIP](https://github.com/radioman82/WaveBenchPro/releases/latest) into a writable folder and launch `WaveBenchPro.exe`.
+1. **Download and open.** Extract the whole [Windows ZIP](https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0) into a writable folder and launch `WaveBenchPro.exe`.
 2. **Bring in a sound.** Open a WAV file, or add an installed VST3 instrument in Multitrack and choose your MIDI keyboard. The interface currently uses German labels.
 3. **Invite your AI, if you want.** Follow the [AI Setup Guide](docs/AI_SETUP.md), then start with a small musical idea. You can use the studio on its own, too.
 

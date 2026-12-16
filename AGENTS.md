@@ -4,7 +4,7 @@
 - Maus, Tastatur, Fokus oder Desktop nur mit ausdrücklicher Zustimmung übernehmen. Interaktive Tests gesammelt anbieten und fehlende GUI-Abnahmen ausdrücklich dokumentieren.
 - Exklusive Audiogeräte und erhebliche Last vorher ankündigen. Keine 60-Minuten-Tests ohne gesonderten Auftrag.
 
-- Verbindlich: kein Computer Use und keine Fokus-, Maus-, Tastatur- oder Desktopübernahme. GUI-Logik headless/über direkte Produktionspfade prüfen; fehlende visuelle Abnahme offen dokumentieren.
+- Computer Use ist nach ausdrücklicher Betreiberanweisung für die jeweilige Aufgabe zulässig. Ohne eine solche Anweisung keine Fokus-, Maus-, Tastatur- oder Desktopübernahme. GUI-Logik weiterhin headless/über direkte Produktionspfade prüfen; fehlende visuelle Abnahme offen dokumentieren.
 - Öffentliche Releases (Tags, GitHub-Releases, `BUILD.json`-Freigabe) erfolgen ausschließlich nach ausdrücklicher Freigabe durch den Betreiber.
 
 # Verbindliche Definition of Done (Remote- & Release-Integrität)
@@ -26,3 +26,8 @@
 - Alternative Bedienwege nur bei erkennbarem Nutzen; keine zusätzlichen Symbole, Menüs oder Fenster ohne Begründung. Bestehende Funktionen nicht stillschweigend entfernen.
 - Vor Implementierung Funktions-, Workflow-, Zustands- und Testmatrix in docs pflegen. Jede Funktion mit Ziel, Vorbedingungen, Bedienwegen, Auswirkung, Gegenoperation, Fehlerfällen, Persistenz und Testnachweis dokumentieren. Unklare Produktentscheidungen markieren statt raten.
 - Tests müssen echte Produktionspfade abdecken, nicht nur nachgebildete Logik. Positive/negative Fälle, alternative Bedienwege, Ansichtswechsel, Undo/Redo, Abbruch, Speichern/Laden und Regressionen prüfen. Bestehende Test- und Freigaberegeln oben bleiben uneingeschränkt gültig. Kompilierung allein genügt nicht; fehlende GUI-Abnahme offen ausweisen.
+
+# Zielpfad für fertige Test-EXE
+
+- Fertige ausführbare Test-Builds (`WaveBenchPro.exe` samt Begleitdateien) immer nach `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test` kopieren/ablegen.
+- Fertige Projektdateien (`.wbproj`, zugehörige `.assets`-Ordner und Mixdowns) in `C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\Projekte` ablegen.

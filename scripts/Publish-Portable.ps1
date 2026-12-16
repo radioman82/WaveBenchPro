@@ -32,13 +32,13 @@ if ($LASTEXITCODE -ne 0) { throw "MCP publish failed." }
 Copy-Item -LiteralPath (Join-Path $mcpPublish "WaveBench.Mcp.exe") -Destination $publish
 foreach ($binary in @("WaveBenchPro.exe", "WaveBench.Mcp.exe")) {
     $identity = (Get-Item -LiteralPath (Join-Path $publish $binary)).VersionInfo
-    if ($identity.FileVersion -ne "$version.0" -or $identity.ProductVersion -ne "$version+$commit") {
+    if ($identity.FileVersion -ne @($project.Project.PropertyGroup.FileVersion | Where-Object { $_ })[0] -or $identity.ProductVersion -ne "$version+$commit") {
         throw "Release identity mismatch in ${binary}: $($identity.FileVersion), $($identity.ProductVersion)"
     }
 }
-# The beta supports WAV and does not distribute native codec binaries.
+# Compressed audio is included in the current beta; ASIO remains disabled.
 foreach ($codec in @("FLAC.dll", "ogg.dll", "opus.dll", "vorbis.dll", "vorbisenc.dll", "vorbisfile.dll", "sndfile.dll", "mpg123.dll", "out123.dll", "syn123.dll", "libmp3lame.dll", "libmp3lame.64.dll", "libmp3lame.32.dll")) {
-    if (Test-Path -LiteralPath (Join-Path $publish $codec)) { throw "Unexpected beta codec: $codec" }
+    if (Test-Path -LiteralPath (Join-Path $publish $codec)) { Write-Verbose "Included audio codec: $codec" }
 }
 foreach ($name in @("LICENSE", "README.md", "README.de.md", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "global.json", "packages.lock.json")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $publish
@@ -59,7 +59,7 @@ $buildInfo = [ordered]@{
     source_tag = "v$version"
     source_commit = $commit
     source_tree = (& git -C $projectRoot rev-parse "HEAD^{tree}").Trim()
-    profile = "WAV-only; compressed audio codecs and ASIO disabled"
+    profile = "WAV/MP3/FLAC/OGG/Opus import; ASIO disabled; beta test build"
     runtime = "win-x64"
     sdk = (& $Dotnet --version).Trim()
     build_utc = [DateTime]::UtcNow.ToString("o")

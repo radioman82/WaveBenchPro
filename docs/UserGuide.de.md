@@ -1,5 +1,23 @@
 # WaveBench Pro 0.7.0 — Benutzerhandbuch
 
+## Beta 0.7.1 – Bedienungskorrekturen
+
+Stop springt immer an den Anfang. Pause hält die Cursorposition; Play setzt fort.
+Die Dateiliste zeigt im Mehrspurmodus standardmäßig nur verwendete Medien. Diese
+Bereinigung lässt sich in Einstellungen abschalten. Originaldateien bleiben erhalten.
+Dateiaktionen und die Rückkehr aus EditView übernehmen die Clipbearbeitung direkt.
+„Leere Audiospur“ und „Audiosamples hinzufügen“ sind getrennt beschriftet. Der Import
+unterstützt jetzt auch MP3, FLAC und OGG; ASIO bleibt deaktiviert.
+Das **+ unter Dateien** legt jedes ausgewählte Sample auf eine eigene neue Spur,
+auch wenn vorher eine andere Spur ausgewählt war. Für den Import in eine bestimmte
+vorhandene Spur deren spurbezogene Importaktion verwenden.
+Strg+A wählt im Mehrspurfenster alle Clips und in der Dateiliste alle Einträge;
+mehrere Dateien lassen sich gemeinsam auf eine Spur/freie Fläche ziehen.
+„Alle M“ und „Alle S“ schalten sämtliche Spuren gemeinsam; Undo nimmt den Schritt zurück.
+Noch eine Beta, keine Freigabe für professionelle Produktion.
+
+
+
 ## Änderungen in Version 0.7.0: VSTi, Notenstopp und Navigation
 
 Eingeklappte Projekte/Dateien lassen sich direkt über die beschrifteten seitlichen
@@ -20,8 +38,8 @@ behalten ihren ursprünglichen Entwicklungskontext.
   Originaldateien werden nicht gelöscht. Beim Entfernen verwendeter Medien und gefüllter
   Spuren erfolgt eine Rückfrage; Projektänderungen lassen sich rückgängig machen.
 - **EditView** und **MultitrackView**, Transport, Zeit und Stereopegel stehen gemeinsam oben.
-  Speichern, Speichern unter und Exportieren finden sich im Menü **Datei**; Audio-Hardware
-  und Live-MIDI unter **Optionen**. Die Ansichtsschalter bleiben an derselben Stelle.
+  Dokumentbefehle liegen unter **Datei**, Projektbefehle unter **Projekt**, Audio-Hardware
+  und Live-MIDI unter **Werkzeuge**. Die Ansichtsschalter bleiben an derselben Stelle.
 - Der **VST-Browser** rechts bietet eine gemeinsame Suche nach Name/Hersteller und die
   ausklappbaren Gruppen Instrumente und Effekte. **×** oder **▣** oben blendet ihn vollständig
   aus/ein. Breite und Sichtbarkeit werden gespeichert. Die Umschaltung erhält die laufende
@@ -58,7 +76,7 @@ wird beim Schließen in die Mehrspuransicht übernommen, sodass die ausgewählte
 weiter spielbar bleibt. **R** im Spurkopf startet die Instrumentenaufnahme; **Stopp**
 oder **●** oben beendet sie und übernimmt Audio sowie bearbeitbare MIDI-Noten.
 Bei einem einzigen Eingang kann R diesen auswählen, bei mehreren Eingängen zuerst
-die angezeigte Quelle wählen. **Optionen → MIDI-Eingänge aktualisieren** erneuert die Liste.
+die angezeigte Quelle wählen. **Werkzeuge → MIDI-Eingänge aktualisieren** erneuert die Liste.
 
 Im Pluginfenster stehen MIDI-Bedienung oben und **Schließen** fest unten rechts.
 Sound und Preset bleiben beim Schließen in der Spur erhalten. Optionale Muster-/Tempo-
@@ -127,7 +145,7 @@ Ziel: Programm starten und Geräte auswählen.
 
 1. `WaveBenchPro-0.6.2-win-x64.zip` vollständig in einen beschreibbaren Ordner entpacken.
 2. `WaveBenchPro.exe` starten; die Begleitdateien zusammenlassen.
-3. **Optionen → Audio-Hardware...** öffnen, Ausgang und Eingang getrennt auswählen
+3. **Werkzeuge → Audio-Hardware…** öffnen, Ausgang und Eingang getrennt auswählen
    und bestätigen. Zunächst WASAPI Shared verwenden.
 4. Eine WAV öffnen und kurz abspielen; Pegelanzeige und Ausgabelautstärke prüfen.
 
@@ -137,10 +155,63 @@ der Entwicklung bietet zusätzliche Formate; diese gehören nicht zu dieser Anle
 
 ## 02 — Oberfläche
 
-Die Menüleiste umfasst Datei, Bearbeiten, Ansicht, Effekte, Aufnahme, Analyse und Optionen.
-Symbolleistenknöpfe haben Tooltips. Transportreihenfolge: Anfang, Wiedergabe, Stopp,
-Ende, Aufnahme, Loop. Die Stereo-Pegelanzeige zeigt Peak/RMS und Übersteuerung;
-sie garantiert keine bestimmte Lautheit.
+Die Menüleiste ist nach Aufgabe gruppiert. Deaktivierte Befehle sind in der aktuellen
+Ansicht oder mit der aktuellen Auswahl nicht verfügbar. Beim Überfahren eines Befehls
+erscheint seine Kurzbeschreibung unten in der Statuszeile.
+
+### Menüreferenz
+
+- **Datei** – einzelne Audiodateien neu anlegen, öffnen und zuletzt verwendete Dateien
+  aufrufen. **Speichern**, **Speichern unter** und **Exportieren** gelten für das aktive
+  EditView-Dokument. **Stapelkonvertierung** verarbeitet mehrere Dateien nacheinander;
+  **Schließen** schließt das aktive Dokument, **Beenden** die Anwendung. Projekte werden
+  im Menü **Projekt** verwaltet.
+- **Bearbeiten** – Undo/Redo für die aktive Ansicht; Ausschneiden, Kopieren, Einfügen
+  und Löschen für die aktuelle Auswahl. In EditView bearbeiten die Befehle Audioauswahl
+  und Cursor; in MultitrackView die ausgewählten Clips oder Spuren. **Stille einfügen**,
+  **Auswahl durch Stille ersetzen**, **Neu aus Auswahl**, **Am Cursor teilen** und
+  **Auf Auswahl kürzen** ändern Audio bzw. Platzierung. **Auswahl präzise setzen** und
+  **Letzte Auswahl wiederherstellen** helfen beim genauen Arbeiten. **Alles auswählen**
+  richtet sich nach dem fokussierten Bereich.
+- **Projekt** – Mehrspurprojekte erstellen, öffnen oder wiederherstellen und speichern.
+  **Projekt portabel speichern** bündelt die benötigten Projektmedien für die Weitergabe.
+  **Projekt-Metadaten** zeigt Projektdaten; **Master-Effektkette** bearbeitet den Mixbus.
+  **Mixdown anhören** spielt einen vorübergehend gerenderten Gesamtmix, **Mixdown als WAV
+  exportieren** schreibt ihn in eine Datei. Diese Befehle sind im Mehrspurmodus verfügbar.
+- **Ansicht** – Projekt- und Dateispalte unabhängig ein-/ausblenden. **Zoom, Marker und
+  Anzeige** bündelt horizontalen/vertikalen Zoom, Auswahlzoom, vorherigen Zoom und
+  Gesamtansicht; Marker setzen, anspringen oder entfernen; Spektrogramm und Stereo-
+  Pegelanzeige schalten. **Helle Oberfläche** und **Dunkle Oberfläche** wechseln das
+  Farbschema. Die Ansichtsschalter EditView/MultitrackView bleiben oben neben dem Transport.
+- **Effekte** – auswahlbezogene Bearbeitung des aktiven EditView-Audios: Amplitude
+  (Verstärken, Normalisieren, Fades, Polarität, Rückwärts, DC-Offset), Filter (Hoch-/Tiefpass,
+  Equalizer) und Dynamik (Kompressor, Peak-Clipper). Spur-FX und Master-FX liegen bei ihren
+  Spuren bzw. unter **Projekt → Master-Effektkette**. **Rauschminderung** ist derzeit
+  ausdrücklich nicht verfügbar.
+- **Werkzeuge** – Audioanalyse, automatische Sampleerkennung, Samplebibliothek und
+  Sample Factory. Unter **VST-Verwaltung** den Browser öffnen oder Effekte/Instrumente
+  neu scannen. **Audio-Hardware** wählt Ein-/Ausgänge und Parameter; **MIDI-Eingänge
+  aktualisieren** liest Keyboards neu ein; **Einstellungen** enthält Ordner, Scanpfade
+  und weitere Optionen. Blockwiedergabe ist als experimentell gekennzeichnet. Unter
+  **KI / MCP-Server** wird die Verbindung zu kompatiblen Clients eingerichtet.
+- **Hilfe** – **Bedienübersicht** fasst Ansichten, Speichern, Transport und Kürzel
+  zusammen; **Info zu WaveBench Pro** zeigt Versionsinformationen.
+
+Wichtige Kürzel: **Strg+O** öffnet Audio oder ein Projekt passend zur aktiven Ansicht;
+**Strg+S** und **Strg+Umschalt+S** speichern das aktive Dokument bzw. Projekt;
+**Strg+E** exportiert Audio bzw. Projektmix; **F2/Umschalt+F2** springt zum nächsten/
+vorherigen Marker; **Strg+R** startet/stoppt Aufnahme; Leertaste startet oder pausiert.
+Weitere Auswahl- und Clipkürzel stehen unter [Tastatur und Kontextmenüs](#13--tastatur-und-kontextmenues).
+
+![WaveBench Pro: Studioansicht mit Menüleiste, Projekt-/Dateispalte und Multitrack](images/studio-light-0.7.0.png)
+
+Weitere Ansichten: [EditView](images/editview-light-0.7.0.png) ·
+[dunkle Mehrspuransicht](images/studio-dark-0.7.0.png) ·
+[Effektkette](images/effects-dark-0.7.0.png) ·
+[Instrumentenspur und VSTi](images/vsti.png).
+
+Die Stereo-Pegelanzeige zeigt Peak/RMS und Übersteuerung; sie garantiert keine bestimmte
+Lautheit.
 
 Links bleiben die Kategorien für Projekte, Dateien, Effekte und Instrumente horizontal
 angeordnet. Eine Datei ist eine Quelle; ein Mehrspurclip ist deren Platzierung.
@@ -226,7 +297,7 @@ keine allgemeine Garantie für Knackserfreiheit oder Keyboard-Gesamtlatenz.
 
 ## 06 — Audioaufnahme
 
-1. Tatsächlichen Eingang unter **Optionen → Audio-Hardware...** wählen und Pegel prüfen.
+1. Tatsächlichen Eingang unter **Werkzeuge → Audio-Hardware…** wählen und Pegel prüfen.
 2. In EditView Zieldokument/Cursor wählen; in Multitrack auf der gewünschten Audiospur
    **Aufnahmespur vorbereiten** verwenden.
 3. ● oder **Aufnahme → Aufnahme starten/stoppen** betätigen; Übersteuerung vermeiden.
@@ -325,7 +396,7 @@ RF64 und unbegrenzte RIFF-Größen sind nicht unterstützt. Vor Überschreiben O
 
 ## 12 — Optionale KI-Anbindung
 
-WaveBench funktioniert ohne KI. **Optionen → KI / MCP-Server** richtet Clients ein;
+WaveBench funktioniert ohne KI. **Werkzeuge → KI / MCP-Server** richtet Clients ein;
 Details unter [KI-Anbindung](MCP-Anbindung.md). `WaveBench.Mcp.exe` und
 `WaveBenchPro.exe --mcp --headless` bieten Hintergrundbetrieb über stdio; ein sichtbarer
 Editor kann sein Projekt bereitstellen.

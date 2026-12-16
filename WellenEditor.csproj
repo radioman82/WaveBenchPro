@@ -4,9 +4,9 @@
     <AssemblyName>WaveBenchPro</AssemblyName>
     <Product>WaveBench Pro</Product>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Version>0.7.0</Version>
-    <AssemblyVersion>0.7.0.0</AssemblyVersion>
-    <FileVersion>0.7.0.0</FileVersion>
+    <Version>0.7.1-beta.2</Version>
+    <AssemblyVersion>0.7.1.0</AssemblyVersion>
+    <FileVersion>0.7.1.0</FileVersion>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/_/WaveBenchPro</PathMap>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
@@ -31,6 +31,10 @@
   <PropertyGroup Condition="'$(BetaProfile)' == 'true'">
     <DefineConstants>$(DefineConstants);BETA_PROFILE</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup>
+    <EnableCompressedAudio Condition="'$(EnableCompressedAudio)' == ''">true</EnableCompressedAudio>
+    <DefineConstants Condition="'$(EnableCompressedAudio)' == 'true'">$(DefineConstants);COMPRESSED_AUDIO</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="**\*.cs" Exclude="tests\**\*.cs;benchmarks\**\*.cs;.tooling\**\*.cs;obj\**\*.cs;bin\**\*.cs;WaveBench.Mcp\**\*.cs" />
     <InternalsVisibleTo Include="WellenEditor.Tests" />
@@ -48,14 +52,14 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
-  <ItemGroup Condition="'$(BetaProfile)' != 'true'">
+  <ItemGroup Condition="('$(BetaProfile)' != 'true' or '$(EnableCompressedAudio)' == 'true')">
     <None Include="NativeCodecs\*.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>%(Filename)%(Extension)</Link>
     </None>
   </ItemGroup>
   <Target Name="PublishReplaceableWindowsCodecs" BeforeTargets="_ComputeFilesToBundle"
-          Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(BetaProfile)' != 'true'">
+          Condition="'$(RuntimeIdentifier)' == 'win-x64' and ('$(BetaProfile)' != 'true' or '$(EnableCompressedAudio)' == 'true')">
     <ItemGroup>
       <!-- The runtime searched its bundle extraction directory ahead of codec sidecars. -->
       <ResolvedFileToPublish Update="@(ResolvedFileToPublish)"
@@ -66,7 +70,7 @@
           Condition="'%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'libmp3lame.32.dll'" />
     </ItemGroup>
   </Target>
-  <Target Name="RemoveBetaNativeCodecs" BeforeTargets="_ComputeFilesToBundle" Condition="'$(BetaProfile)' == 'true'">
+  <Target Name="RemoveBetaNativeCodecs" BeforeTargets="_ComputeFilesToBundle" Condition="'$(BetaProfile)' == 'true' and '$(EnableCompressedAudio)' != 'true'">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
           Condition="$([System.String]::Copy(';FLAC.dll;ogg.dll;opus.dll;vorbis.dll;vorbisenc.dll;vorbisfile.dll;sndfile.dll;mpg123.dll;out123.dll;syn123.dll;libmp3lame.dll;libmp3lame.64.dll;libmp3lame.32.dll;').Contains(';%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension);'))" />

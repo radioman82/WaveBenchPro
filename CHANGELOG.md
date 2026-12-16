@@ -15,6 +15,13 @@
 
 ## Unreleased — MIDI und Instrumentenzustände
 
+- **Datei-Plus in Multitrack:** Jede dort ausgewählte Audiodatei wird als Clip in
+  einer eigenen neuen Audiospur angelegt – auch wenn bereits eine andere Spur
+  markiert ist. Die ausgewählte Spur bleibt unverändert; gezielter Import in eine
+  vorhandene Spur bleibt den spurbezogenen Importaktionen vorbehalten.
+- Regressionstest-Satz: 599/599 Editor-Tests bestanden. GUI-/Audiohardware-Abnahme
+  ist davon getrennt und nicht durchgeführt.
+
 - Zuverlässigere MIDI-Verarbeitung für VST3-Instrumente mit mehreren Audioausgängen; Note-on und Note-off werden im nativen Windows-x64-Format übertragen.
 - Instrumentenzustände werden auch auf dem Mehrkanal-Pfad beim Vorhören, Übernehmen und bei Live-Aufnahmen gesichert und wiederhergestellt.
 - Klarere Hinweise bei stummen Instrumenten; der dauerhafte Hinweis auf fehlende gespeicherte MIDI-Noten entfällt.

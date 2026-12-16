@@ -7,7 +7,7 @@ namespace WellenEditor;
 
 public partial class MainWindow
 {
-#if BETA_PROFILE
+#if BETA_PROFILE && !COMPRESSED_AUDIO
     private const string AudioOpenFilter = "WAV und WaveBench-Projekte|*.wav;*.wbproj|WaveBench-Projekt|*.wbproj";
 #else
     private const string AudioOpenFilter = "Audio und WaveBench-Projekte|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.wbproj|WaveBench-Projekt|*.wbproj|Alle Dateien|*.*";
@@ -21,23 +21,28 @@ public partial class MainWindow
 
     private async Task ShowContextOpenAsync(Guid? trackId = null, long? frame = null, bool samplesOnly = false)
     {
-        if (clipEditSession is not null || !ProjectIoAvailable())
-        { HintText.Content = "Bitte die laufende Bearbeitung zuerst abschließen."; return; }
-        var dialog = samplesOnly ? AudioSamplePicker.Create(appSettings) : new OpenFileDialog { Filter = AudioOpenFilter, Multiselect = true };
-        AddLibraryPlaces(dialog);
-        if (!samplesOnly)
+        try
         {
-            if (Directory.Exists(appSettings.LastOpenedAudioDirectory)) dialog.InitialDirectory = appSettings.LastOpenedAudioDirectory;
-            else if (Directory.Exists(appSettings.SamplesDirectory)) dialog.InitialDirectory = appSettings.SamplesDirectory;
-            else if (Directory.Exists(appSettings.WavesDirectory)) dialog.InitialDirectory = appSettings.WavesDirectory;
+            var dialog = samplesOnly ? AudioSamplePicker.Create(appSettings) : new OpenFileDialog { Filter = AudioOpenFilter, Multiselect = true };
+            AddLibraryPlaces(dialog);
+            if (!samplesOnly)
+            {
+                if (Directory.Exists(appSettings.LastOpenedAudioDirectory)) dialog.InitialDirectory = appSettings.LastOpenedAudioDirectory;
+                else if (Directory.Exists(appSettings.SamplesDirectory)) dialog.InitialDirectory = appSettings.SamplesDirectory;
+                else if (Directory.Exists(appSettings.WavesDirectory)) dialog.InitialDirectory = appSettings.WavesDirectory;
+            }
+            if ((AudioOpenDialog is { } choose ? choose(dialog) : dialog.ShowDialog(this) == true))
+                await OpenContextFilesAsync(dialog.FileNames, trackId, frame);
         }
-        if ((AudioOpenDialog is { } choose ? choose(dialog) : dialog.ShowDialog(this) == true))
-            await OpenContextFilesAsync(dialog.FileNames, trackId, frame);
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, exception.Message, "Dateiauswahl öffnen", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     internal async Task OpenContextFilesAsync(IEnumerable<string> paths, Guid? trackId = null, long? frame = null)
     {
-        if (clipEditSession is not null || !ProjectIoAvailable()) return;
+        if (!await CompleteClipBeforeMediaActionAsync() || !ProjectIoAvailable()) return;
         try
         {
             var request = ContextOpenRequest.Create(paths);

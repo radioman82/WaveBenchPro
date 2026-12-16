@@ -672,7 +672,7 @@ public sealed partial class SequencerView : UserControl
         timeline.RefreshDrawing();
     }
 
-    private double TrackHeight(MultitrackTrack track) => (track.Expanded ? 184 : 112) * scale.VerticalScale;
+    private double TrackHeight(MultitrackTrack track) => Math.Max(track.Expanded ? 200 : 120, (track.Expanded ? 184 : 112) * scale.VerticalScale);
     private static Color TrackColor(int row) => new[]
     {
         UiTheme.Adapt(Color.FromRgb(91, 153, 195)),

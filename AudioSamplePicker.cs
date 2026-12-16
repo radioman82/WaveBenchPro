@@ -10,7 +10,7 @@ internal static class AudioSamplePicker
         var dialog = new OpenFileDialog
         {
             Title = "Audiosamples in die Spur einfügen", Multiselect = true,
-#if BETA_PROFILE
+#if BETA_PROFILE && !COMPRESSED_AUDIO
             Filter = "WAV-Samples|*.wav",
 #else
             Filter = "Audiosamples|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma",

@@ -1,0 +1,105 @@
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using WellenEditor;
+using Xunit;
+
+namespace WellenEditorTests;
+
+public sealed class MainWindowMenuTests
+{
+    [Fact]
+    public void MainMenusAreGroupedAndDuplicateViewActionsAreGone()
+    {
+        OnSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var menu = Assert.IsType<Menu>(window.FindName("MainMenu"));
+                Assert.Equal(new[] { "_Datei", "_Bearbeiten", "_Projekt", "_Ansicht", "_Effekte", "_Werkzeuge", "_Hilfe" },
+                    menu.Items.OfType<MenuItem>().Select(item => item.Header).ToArray());
+
+                var items = Descendants(menu).ToArray();
+                Assert.Single(items, item => Equals(item.Header, "Spektrogramm"));
+                Assert.Single(items, item => Equals(item.Header, "Stereo-Pegelanzeige"));
+                Assert.Single(items, item => Equals(item.Header, "Audioanalyse…"));
+                Assert.Single(items, item => Equals(item.Header, "Master-Effektkette…"));
+                Assert.All(items.Where(item => item.Items.Count == 0 && item.IsEnabled),
+                    item => Assert.False(string.IsNullOrWhiteSpace(item.ToolTip as string), $"Tooltip fehlt: {item.Header}"));
+
+                var waveformMenu = Assert.IsType<ContextMenu>(window.TryFindResource("WaveformContextMenu"));
+                var waveformItems = waveformMenu.Items.OfType<MenuItem>().ToArray();
+                Assert.DoesNotContain(waveformItems, item => Equals(item.Header, "Audiodatei öffnen..."));
+                Assert.DoesNotContain(waveformItems, item => Equals(item.Header, "Neue Audiodatei"));
+                Assert.Contains(waveformItems, item => Equals(item.Header, "Einfügen"));
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    [Fact]
+    public void SaveCommandsAndSelectionActionsFollowTheActiveView()
+    {
+        OnSta(() =>
+        {
+            var window = new MainWindow();
+            var document = AudioDocument.CreateEmpty();
+            try
+            {
+                typeof(MainWindow).GetField("document", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, document);
+                var refresh = typeof(MainWindow).GetMethod("RefreshMenuState", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                refresh.Invoke(window, null);
+
+                var documentSave = Assert.IsType<MenuItem>(window.FindName("DocumentSaveMenuItem"));
+                var projectSave = Assert.IsType<MenuItem>(window.FindName("ProjectSaveMenuItem"));
+                Assert.True(documentSave.IsEnabled);
+                Assert.False(projectSave.IsEnabled);
+                Assert.Equal("Strg+S", documentSave.InputGestureText);
+                Assert.Equal(string.Empty, projectSave.InputGestureText);
+                Assert.False(FindMenuItem(Assert.IsType<Menu>(window.FindName("MainMenu")), "Auf Auswahl kürzen").IsEnabled);
+
+                Assert.IsAssignableFrom<FrameworkElement>(window.FindName("MultitrackPanel")).Visibility = Visibility.Visible;
+                refresh.Invoke(window, null);
+                Assert.False(documentSave.IsEnabled);
+                Assert.True(projectSave.IsEnabled);
+                Assert.Equal(string.Empty, documentSave.InputGestureText);
+                Assert.Equal("Strg+S", projectSave.InputGestureText);
+                Assert.False(FindMenuItem(Assert.IsType<Menu>(window.FindName("MainMenu")), "Auf Auswahl kürzen").IsEnabled);
+            }
+            finally
+            {
+                window.Close();
+                document.Dispose();
+            }
+        });
+    }
+
+    private static MenuItem FindMenuItem(ItemsControl root, string header) =>
+        Descendants(root).First(item => Equals(item.Header, header));
+
+    private static IEnumerable<MenuItem> Descendants(ItemsControl root)
+    {
+        foreach (var item in root.Items.OfType<MenuItem>())
+        {
+            yield return item;
+            foreach (var child in Descendants(item)) yield return child;
+        }
+    }
+
+    private static void OnSta(Action action)
+    {
+        Exception? error = null;
+        var thread = new Thread(() =>
+        {
+            try { action(); }
+            catch (Exception exception) { error = exception; }
+            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(15)), "WPF-Menütest blieb hängen.");
+        if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+    }
+}

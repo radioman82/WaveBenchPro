@@ -5,6 +5,7 @@ namespace WellenEditor.Tests;
 
 public sealed class BetaProfileTests
 {
+#if !COMPRESSED_AUDIO
     [Theory]
     [InlineData("test.mp3")]
     [InlineData("test.flac")]
@@ -16,6 +17,7 @@ public sealed class BetaProfileTests
         Assert.Contains("WAV", error.Message);
     }
 
+#endif
     [Fact]
     public void PersistedAsioConfigurationsCannotStartCaptureOrPlayback()
     {

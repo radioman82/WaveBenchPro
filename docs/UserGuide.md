@@ -1,5 +1,23 @@
 # WaveBench Pro 0.7.0 — User guide
 
+## Beta 0.7.1 – Bedienungskorrekturen
+
+Stop springt immer an den Anfang. Pause hält die Cursorposition; Play setzt fort.
+Die Dateiliste zeigt im Mehrspurmodus standardmäßig nur verwendete Medien. Diese
+Bereinigung lässt sich in Einstellungen abschalten. Originaldateien bleiben erhalten.
+Dateiaktionen und die Rückkehr aus EditView übernehmen die Clipbearbeitung direkt.
+„Leere Audiospur“ und „Audiosamples hinzufügen“ sind getrennt beschriftet. Der Import
+unterstützt jetzt auch MP3, FLAC und OGG; ASIO bleibt deaktiviert.
+The **+ under Files** adds each selected sample to its own new track, even when
+another track was selected beforehand. Use that track's import action to insert
+audio into a specific existing track.
+Strg+A wählt im Mehrspurfenster alle Clips und in der Dateiliste alle Einträge;
+mehrere Dateien lassen sich gemeinsam auf eine Spur/freie Fläche ziehen.
+„Alle M“ und „Alle S“ schalten sämtliche Spuren gemeinsam; Undo nimmt den Schritt zurück.
+Noch eine Beta, keine Freigabe für professionelle Produktion.
+
+
+
 ## Version 0.7.0: instruments, note stop and navigation
 
 Folded project/file panes keep a labelled side tab to reopen them. A permanent
@@ -26,7 +44,7 @@ their original development context.
   retaining original files. Removing used media or populated tracks asks for confirmation;
   project changes support Undo.
 - **EditView**, **MultitrackView**, transport, time and stereo meters share the top row.
-  Save, Save As and Export are in **File**. Audio hardware and Live MIDI are in **Options**.
+  Save, Save As and Export are in **Datei**. Audio hardware and Live MIDI are in **Werkzeuge**.
   View buttons stay in the same position in both modes.
 - The right **VST Browser** searches names/vendors across collapsible Instruments and
   Effects groups. **×** or the top **▣** button completely hides/restores it. Width and
@@ -61,7 +79,7 @@ The **MIDI input** selector is visible at the top. Closing the plugin editor tra
 its keyboard input to the selected multitrack instrument, which remains playable.
 Track **R** starts recording; top **Stop** or **●** finishes the take and keeps both
 audio and editable MIDI. R can select a single available input; choose a source first
-if several inputs are available. **Options → Refresh MIDI inputs** updates the list.
+if several inputs are available. **Werkzeuge → MIDI-Eingänge aktualisieren** updates the list.
 
 The plugin editor places MIDI controls at the top and **Close** in a fixed bottom-right
 footer. Closing retains sound/preset state on the track. Optional pattern/tempo/render
@@ -128,7 +146,7 @@ Goal: start the portable application and select your devices.
 
 1. Extract the entire `WaveBenchPro-0.6.2-win-x64.zip` to a writable folder.
 2. Start `WaveBenchPro.exe`; keep the accompanying files together.
-3. Open Options → Audio hardware (`Optionen → Audio-Hardware...`), select output
+3. Open Tools → Audio hardware (`Werkzeuge → Audio-Hardware…`), select output
    and input separately, and confirm. Start with WASAPI Shared.
 4. Open a WAV and play briefly; check meter and output volume.
 
@@ -138,9 +156,56 @@ profile has additional formats; those are outside this guide.
 
 ## 02 — Interface
 
-The menu bar groups file, edit, view, effects, recording, analysis and options.
-Toolbar icons have tooltips. Transport order: beginning, play, stop, end, record,
-loop. The stereo meter shows peak/RMS and clipping, not a loudness guarantee.
+The menu bar is grouped by task. A disabled command is unavailable for the current
+view or selection. Hovering a command shows a short explanation in the status bar.
+
+### Menu reference
+
+- **Datei (File)** – create, open and revisit individual audio documents. Save, Save As
+  and Export apply to the active EditView document. Batch conversion processes several
+  files; Close closes the active document and Exit closes the application. Manage
+  multitrack projects under **Projekt (Project)**.
+- **Bearbeiten (Edit)** – Undo/Redo for the active view; Cut, Copy, Paste and Delete
+  for the current selection. EditView works on an audio selection/cursor; MultitrackView
+  works on selected clips or tracks. Insert Silence, Replace Selection with Silence,
+  New from Selection, Split at Cursor and Keep Selection modify audio or placement.
+  Precise Selection and Restore Last Selection help with exact ranges. Select All acts
+  on the focused area.
+- **Projekt (Project)** – create, open, recover and save multitrack projects. Save Project
+  Portable bundles the required project media for transfer. Project Metadata displays
+  project data; Master Effect Chain processes the mix bus. Listen to Mixdown renders a
+  temporary full mix; Export Mixdown as WAV writes it to disk. These commands are
+  available in MultitrackView.
+- **Ansicht (View)** – show/hide the project and file panes independently. Zoom, Markers
+  and Display groups horizontal/vertical zoom, zoom to selection, previous zoom and full
+  view; marker navigation; spectrogram and stereo meter. Light/Dark Surface changes the
+  colour scheme. The EditView/MultitrackView buttons remain above the transport.
+- **Effekte (Effects)** – selection-based processing of the active EditView audio:
+  Amplitude (Gain, Normalize, fades, polarity, reverse, DC offset), Filters (high/low
+  pass, equalizer) and Dynamics (compressor, peak clipper). Track and master effects are
+  managed on their tracks or under **Projekt → Master-Effektkette**. Noise Reduction is
+  currently unavailable.
+- **Werkzeuge (Tools)** – Audio Analysis, automatic sample detection, Sample Library and
+  Sample Factory. Under VST Management, open the browser or rescan effects/instruments.
+  Audio Hardware selects inputs/outputs and settings; Refresh MIDI Inputs detects
+  keyboards again; Settings contains folders, scan paths and other options. Block
+  Playback is marked experimental. KI / MCP Server configures compatible clients.
+- **Hilfe (Help)** – Bedienübersicht gives a short guide to views, saving, transport and
+  shortcuts; Info zu WaveBench Pro shows version information.
+
+Key shortcuts: **Ctrl+O** routes audio or a project according to the active view;
+**Ctrl+S** and **Ctrl+Shift+S** save the active document/project; **Ctrl+E** exports
+audio or the project mix; **F2/Shift+F2** go to the next/previous marker; **Ctrl+R**
+starts/stops recording; Space starts or pauses playback. See [Keyboard and context menus](#13--keyboard-and-context-menus) for selection and clip shortcuts.
+
+![WaveBench Pro studio with menu bar, project/file panes and multitrack view](images/studio-light-0.7.0.png)
+
+More views: [EditView](images/editview-light-0.7.0.png) ·
+[dark multitrack studio](images/studio-dark-0.7.0.png) ·
+[effect chain](images/effects-dark-0.7.0.png) ·
+[instrument track and VSTi](images/vsti.png).
+
+The stereo meter shows peak/RMS and clipping, not a loudness guarantee.
 
 The left organizer retains horizontal project/file/effect/instrument categories.
 A file is a source; a multitrack clip is a placement. Use **Edit View** for one
@@ -227,7 +292,7 @@ keyboard-to-speaker latency guarantee is made.
 
 ## 06 — Audio recording
 
-1. Select the actual input in `Optionen → Audio-Hardware...` and check its level.
+1. Select the actual input in `Werkzeuge → Audio-Hardware…` and check its level.
 2. In EditView choose the target document/cursor; in Multitrack use Prepare recording
    track (`Aufnahmespur vorbereiten`) on the intended audio lane.
 3. Press ● or `Aufnahme → Aufnahme starten/stoppen`; avoid clipping.
@@ -322,7 +387,7 @@ RF64 and unlimited RIFF sizes are unsupported. Keep originals before overwriting
 
 ## 12 — Optional AI connection
 
-WaveBench works without AI. Use `Optionen → KI / MCP-Server` for client setup or follow
+WaveBench works without AI. Use `Werkzeuge → KI / MCP-Server` for client setup or follow
 [AI setup](AI_SETUP.md). `WaveBench.Mcp.exe` and `WaveBenchPro.exe --mcp --headless`
 provide background stdio operation; a visible editor can expose its project.
 

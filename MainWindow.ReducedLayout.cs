@@ -59,8 +59,10 @@ public partial class MainWindow
     }
     internal void RefreshSidebar()
     {
+        RefreshMenuState();
         if (TrackButtons is null) return;
         ApplyLeftPaneLayout();
+        RefreshGlobalTrackState();
         if (FilesRemoveButton is not null) FilesRemoveButton.IsEnabled = FileList.SelectedIndex >= 0 && FileList.SelectedIndex < DisplayedDocuments.Count;
         TrackButtons.Visibility = MultitrackPanel.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
         UpdateTransportTime();
@@ -98,9 +100,10 @@ public partial class MainWindow
     internal async Task AddSidebarFilesAsync()
     {
         var before = openDocuments.ToHashSet();
-        var multitrackMode = MultitrackPanel.Visibility == Visibility.Visible;
-        await ShowContextOpenAsync(multitrackMode && selectedTrack?.IsInstrumentTrack == false ? selectedTrack.Id : null,
-            multitrackMode ? CurrentInsertFrame : null, samplesOnly: multitrackMode);
+        var multitrackMode = MultitrackPanel.Visibility == Visibility.Visible || clipEditSession is not null;
+        // The Files-pane plus button adds project media as new tracks. Track-specific
+        // insertion remains available through the track's own import actions.
+        await ShowContextOpenAsync(null, multitrackMode ? CurrentInsertFrame : null, samplesOnly: multitrackMode);
         if (multitrackMode && openDocuments.FirstOrDefault(source => !before.Contains(source)) is { } added)
             FileList.SelectedIndex = DisplayedDocuments.ToList().IndexOf(added);
         RefreshSidebar();
@@ -108,7 +111,13 @@ public partial class MainWindow
     private async void FilesMinus_Click(object sender, RoutedEventArgs e) => await RemoveSidebarFileAsync();
     internal async Task<bool> RemoveSidebarFileAsync(bool? confirmed = null)
     {
-        if (clipEditSession is not null || !ProjectIoAvailable()) return false;
+        if (clipEditSession is { } pending)
+        {
+            var sourceAfterApply = pending.HasChanges ? pending.WorkingDocument : pending.OriginalSource;
+            if (!await CompleteClipBeforeMediaActionAsync()) return false;
+            FileList.SelectedIndex = DisplayedDocuments.ToList().IndexOf(sourceAfterApply);
+        }
+        if (!ProjectIoAvailable()) return false;
         if (FileList.SelectedIndex < 0 || FileList.SelectedIndex >= DisplayedDocuments.Count)
         { HintText.Content = "Bitte die zu entfernende Datei in der linken Liste auswählen."; return false; }
         var source = DisplayedDocuments[FileList.SelectedIndex];
@@ -130,9 +139,9 @@ public partial class MainWindow
     private void TracksPlus_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
-        var audio = new MenuItem { Header = "Audiospur" }; audio.Click += AddTrack_Click;
+        var audio = new MenuItem { Header = "Leere Audiospur" }; audio.Click += AddTrack_Click;
         var instrument = new MenuItem { Header = "Instrumentenspur…" }; instrument.Click += AddInstrument_Click;
-        var import = new MenuItem { Header = "Audio importieren…" }; import.Click += ImportAudio_Click;
+        var import = new MenuItem { Header = "Audiosamples hinzufügen…" }; import.Click += ImportAudio_Click;
         menu.Items.Add(audio); menu.Items.Add(instrument); menu.Items.Add(import); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
     private async void TracksMinus_Click(object sender, RoutedEventArgs e)
