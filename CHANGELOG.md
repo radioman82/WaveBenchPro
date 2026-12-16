@@ -21,6 +21,9 @@
   vorhandene Spur bleibt den spurbezogenen Importaktionen vorbehalten.
 - Regressionstest-Satz: 599/599 Editor-Tests bestanden. GUI-/Audiohardware-Abnahme
   ist davon getrennt und nicht durchgeführt.
+- Benutzerhandbuch erweitert: alle sieben Hauptmenüs, Ansichts-/Auswahlabhängigkeit
+  und Tastenkürzel erklärt; eigene Screenshot-Galerie für Datei, Bearbeiten, Projekt,
+  Ansicht, Effekte, Werkzeuge und Hilfe ergänzt.
 
 - Zuverlässigere MIDI-Verarbeitung für VST3-Instrumente mit mehreren Audioausgängen; Note-on und Note-off werden im nativen Windows-x64-Format übertragen.
 - Instrumentenzustände werden auch auf dem Mehrkanal-Pfad beim Vorhören, Übernehmen und bei Live-Aufnahmen gesichert und wiederhergestellt.

@@ -204,6 +204,7 @@ More views: [EditView](images/editview-light-0.7.0.png) ·
 [dark multitrack studio](images/studio-dark-0.7.0.png) ·
 [effect chain](images/effects-dark-0.7.0.png) ·
 [instrument track and VSTi](images/vsti.png).
+See all seven menus in the [menu screenshot gallery](Menu-Screenshots.md).
 
 The stereo meter shows peak/RMS and clipping, not a loudness guarantee.
 

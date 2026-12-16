@@ -209,6 +209,7 @@ Weitere Ansichten: [EditView](images/editview-light-0.7.0.png) ·
 [dunkle Mehrspuransicht](images/studio-dark-0.7.0.png) ·
 [Effektkette](images/effects-dark-0.7.0.png) ·
 [Instrumentenspur und VSTi](images/vsti.png).
+Die sieben Menüs sind zusätzlich als [Screenshot-Galerie](Menu-Screenshots.md) zu sehen.
 
 Die Stereo-Pegelanzeige zeigt Peak/RMS und Übersteuerung; sie garantiert keine bestimmte
 Lautheit.

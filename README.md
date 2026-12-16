@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
 </p>
 
-<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User guide</a> · <a href="docs/AI_SETUP.md">Connect your AI</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0">Download</a></p>
+<p align="center"><a href="README.de.md">Deutsch</a> · <a href="docs/UserGuide.md">User guide</a> · <a href="docs/Menu-Screenshots.md">Menu screenshots</a> · <a href="docs/AI_SETUP.md">Connect your AI</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0">Download</a></p>
 
 > **A melody on your keyboard. A recording worth keeping. An idea you want to hear. Make room for it.**
 
@@ -101,7 +101,8 @@ No instruments, sample library, AI model or provider subscription are bundled. Y
 
 ## Explore further
 
-- [User guide](docs/UserGuide.md) — editing, recording and projects.
+- [User guide](docs/UserGuide.md) — editing, recording, menus and projects.
+- [Menu screenshot gallery](docs/Menu-Screenshots.md) — all seven main menus.
 - [AI setup](docs/AI_SETUP.md) · [German setup guide](docs/MCP-Anbindung.md) · [Music styles](skills/music/README.md).
 - [What's new](CHANGELOG.md) · [Release notes](docs/Release-0.7.0.md).
 - [Architecture and building from source](docs/Architecture.md#build-and-packaging) · [MCP tools](docs/McpTools.md) · [Audio hardware](docs/AudioHardware.md).

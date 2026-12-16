@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.de.md">Bedienungsanleitung</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0">Download</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/UserGuide.de.md">Bedienungsanleitung</a> · <a href="docs/Menu-Screenshots.md">Menü-Screenshots</a> · <a href="docs/MCP-Anbindung.md">KI verbinden</a> · <a href="https://github.com/radioman82/WaveBenchPro/releases/tag/v0.7.0">Download</a></p>
 
 ![Mehrspur-Ansicht von WaveBench Pro mit farbigen Wellenformen](docs/images/studio-light-0.7.0.png)
 
@@ -70,6 +70,6 @@ Die KI ist kein fest verbauter Chatbot, sondern greift über standardisierte Wer
 
 Das Paket enthält das Studio, eingebaute Effekte, Musik-Stilvorlagen und Dokumentation. Eigene VST3-Plugins, Aufnahmen und Samples bringst du mit; ein KI-Modell oder Anbieter-Abo ist nicht enthalten. Der öffentliche Download unterstützt WAV und WASAPI. Komprimierte Audioformate und ASIO sind darin deaktiviert.
 
-[Bedienungsanleitung](docs/UserGuide.de.md) · [KI verbinden](docs/MCP-Anbindung.md) · [Musik-Stilvorlagen](skills/music/README.md) · [Architektur und selbst bauen](docs/Architecture.md#build-and-packaging)
+[Bedienungsanleitung](docs/UserGuide.de.md) · [Menü-Screenshots](docs/Menu-Screenshots.md) · [KI verbinden](docs/MCP-Anbindung.md) · [Musik-Stilvorlagen](skills/music/README.md) · [Architektur und selbst bauen](docs/Architecture.md#build-and-packaging)
 
 Der eigene Programmcode steht unter der [MIT-Lizenz](LICENSE). Für Fremdkomponenten gelten eigene [Lizenzhinweise](THIRD-PARTY-NOTICES.md). Probleme kannst du mit Versionsnummer und nachvollziehbaren Schritten bei [GitHub Issues](https://github.com/radioman82/WaveBenchPro/issues) melden.
