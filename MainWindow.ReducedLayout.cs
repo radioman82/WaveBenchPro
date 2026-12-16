@@ -26,6 +26,7 @@ public partial class MainWindow
         BrowserSplitterColumn.Width = new GridLength(visible ? 8 : 0);
         VstBrowser.Visibility = BrowserSplitter.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         BrowserToggleButton.ToolTip = visible ? "VST-Browser ausblenden" : "VST-Browser einblenden";
+        if (BrowserMenuItem is not null) BrowserMenuItem.IsChecked = visible;
         if (persist) SaveBrowserLayout();
     }
     private void SaveBrowserLayout()
@@ -77,7 +78,21 @@ public partial class MainWindow
         var time = TimeSpan.FromSeconds(Math.Max(0, value));
         TransportTime.Text = $"{(int)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds:000}";
     }
-    private void ShowEffectCatalog_Click(object sender, RoutedEventArgs e) { SetBrowserVisible(true); RefreshBrowserFilter(); }
+    private void ShowEffectCatalog_Click(object sender, RoutedEventArgs e)
+    {
+        var show = VstBrowser.Visibility != Visibility.Visible;
+        SetBrowserVisible(show);
+        if (show)
+        {
+            RefreshBrowserFilter();
+            BrowserSearch?.Focus();
+            HintText.Content = "VST3-Effektbrowser rechts eingeblendet.";
+        }
+        else
+        {
+            HintText.Content = "VST3-Effektbrowser ausgeblendet.";
+        }
+    }
     private void BrowserChooseInstrument_Click(object sender, RoutedEventArgs e)
     {
         if (MultitrackPanel.Visibility == Visibility.Visible) AddInstrument_Click(sender, e);

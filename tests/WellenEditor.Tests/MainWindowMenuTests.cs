@@ -67,6 +67,23 @@ public sealed class MainWindowMenuTests
                 Assert.Equal(string.Empty, documentSave.InputGestureText);
                 Assert.Equal("Strg+S", projectSave.InputGestureText);
                 Assert.False(FindMenuItem(Assert.IsType<Menu>(window.FindName("MainMenu")), "Auf Auswahl kürzen").IsEnabled);
+
+                var effectsMenu = Assert.IsType<MenuItem>(window.FindName("EditEffectsMenu"));
+                Assert.True(effectsMenu.IsEnabled);
+                Assert.Equal(Visibility.Collapsed, Assert.IsType<MenuItem>(window.FindName("EditAmplitudeMenuItem")).Visibility);
+                Assert.Equal(Visibility.Visible, Assert.IsType<MenuItem>(window.FindName("TrackEffectsMenuItem")).Visibility);
+                Assert.Equal(Visibility.Visible, Assert.IsType<MenuItem>(window.FindName("MultitrackMasterEffectsMenuItem")).Visibility);
+                Assert.True(Assert.IsType<MenuItem>(window.FindName("MultitrackMasterEffectsMenuItem")).IsEnabled);
+
+                var browserMenu = Assert.IsType<MenuItem>(window.FindName("BrowserMenuItem"));
+                var vstBrowser = Assert.IsAssignableFrom<FrameworkElement>(window.FindName("VstBrowser"));
+                var wasVisible = vstBrowser.Visibility == Visibility.Visible;
+                Assert.Equal(wasVisible, browserMenu.IsChecked);
+                browserMenu.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal(!wasVisible, vstBrowser.Visibility == Visibility.Visible);
+                Assert.Equal(!wasVisible, browserMenu.IsChecked);
+                browserMenu.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal(wasVisible, vstBrowser.Visibility == Visibility.Visible);
             }
             finally
             {

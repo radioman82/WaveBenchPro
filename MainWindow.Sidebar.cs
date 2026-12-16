@@ -35,6 +35,11 @@ public partial class MainWindow
         return true;
     }
 
+    private void TrackEffectsMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (selectedTrack is not null) ShowTrackEffects(selectedTrack);
+    }
+
     private void ShowTrackEffects(MultitrackTrack track)
     {
             if (!ProjectIoAvailable() || clipEditSession is not null) return;

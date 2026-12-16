@@ -947,6 +947,11 @@ public partial class MainWindow : Window
             clipSessionVerticalOffset = Sequencer.VerticalOffset;
             clipEditSession = session;
             clipWorkflowDocuments.Add(session.OriginalSource); clipWorkflowDocuments.Add(session.WorkingDocument);
+            if (!openDocuments.Contains(session.WorkingDocument))
+            {
+                var originalIndex = openDocuments.IndexOf(session.OriginalSource);
+                if (originalIndex >= 0) openDocuments.Insert(originalIndex, session.WorkingDocument);
+            }
             ActivateDocument(session.WorkingDocument);
             EditView_Click(this, new RoutedEventArgs());
             var sourceFrame = (int)Math.Clamp(Math.Round((position * project.SampleRate - clip.StartFrame) / clip.DurationScale * clip.Source.SampleRate / project.SampleRate), 0, session.WorkingDocument.FrameCount);

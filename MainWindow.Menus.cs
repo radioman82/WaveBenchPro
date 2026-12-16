@@ -86,7 +86,28 @@ public partial class MainWindow
         SetMenuItemsEnabled("Rückgängig", canUndo);
         SetMenuItemsEnabled("Wiederholen", canRedo);
         var effectsMenu = MainMenu.Items.OfType<MenuItem>().FirstOrDefault(menu => Equals(menu.Header, "_Effekte"));
-        if (effectsMenu is not null) effectsMenu.IsEnabled = hasDocument;
+        if (effectsMenu is not null) effectsMenu.IsEnabled = hasDocument || projectView;
+        var editEffectsVisibility = projectView ? Visibility.Collapsed : Visibility.Visible;
+        var multitrackEffectsVisibility = projectView ? Visibility.Visible : Visibility.Collapsed;
+        if (EditAmplitudeMenuItem is not null) { EditAmplitudeMenuItem.Visibility = editEffectsVisibility; EditAmplitudeMenuItem.IsEnabled = hasDocument; }
+        if (EditFilterMenuItem is not null) { EditFilterMenuItem.Visibility = editEffectsVisibility; EditFilterMenuItem.IsEnabled = hasDocument; }
+        if (EditDynamicsMenuItem is not null) { EditDynamicsMenuItem.Visibility = editEffectsVisibility; EditDynamicsMenuItem.IsEnabled = hasDocument; }
+        if (EditNoiseMenuItem is not null) EditNoiseMenuItem.Visibility = editEffectsVisibility;
+        if (TrackEffectsMenuItem is not null)
+        {
+            TrackEffectsMenuItem.Visibility = multitrackEffectsVisibility;
+            TrackEffectsMenuItem.IsEnabled = projectView && selectedTrack is not null;
+        }
+        if (MultitrackMasterEffectsMenuItem is not null)
+        {
+            MultitrackMasterEffectsMenuItem.Visibility = multitrackEffectsVisibility;
+            MultitrackMasterEffectsMenuItem.IsEnabled = projectView;
+        }
+        if (EditSelectedClipEffectsMenuItem is not null)
+        {
+            EditSelectedClipEffectsMenuItem.Visibility = multitrackEffectsVisibility;
+            EditSelectedClipEffectsMenuItem.IsEnabled = projectView && Sequencer.ActiveTrack is { Clips.Count: > 0 };
+        }
         SpectrogramMenuItem.IsEnabled = !projectView;
         SetMenuItemsEnabled("Audioanalyse…", hasDocument);
         SetMenuItemsEnabled("Samples automatisch erkennen…", hasDocument);
