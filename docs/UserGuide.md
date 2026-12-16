@@ -194,13 +194,11 @@ view or selection. Hovering a command shows a short explanation in the status ba
   and Display groups horizontal/vertical zoom, zoom to selection, previous zoom and full
   view; marker navigation; spectrogram and stereo meter. Light/Dark Surface changes the
   colour scheme. The EditView/MultitrackView buttons remain above the transport.
-- **Effekte (Effects)** – selection-based processing of the active EditView audio:
-  Amplitude (Gain, Normalize, fades, polarity, reverse, DC offset), Filters (high/low
-  pass, equalizer) and Dynamics (compressor, peak clipper). Track and master effects are
-  managed on their tracks or under **Projekt → Master-Effektkette**. Noise Reduction is
-  currently unavailable.
+- **Effekte (Effects)** – context-sensitive to the active view:
+  - In EditView: selection-based processing of the active audio with Amplitude (Gain, Normalize, fades, polarity, reverse, DC offset), Filters (high/low pass, equalizer) and Dynamics (compressor, peak clipper). Noise Reduction is currently unavailable.
+  - In MultitrackView: **Spur-Effektkette…** for the selected track, **Projekt-Master-Effekte…** for the mix bus, and **Ausgewählten Clip in EditView bearbeiten…** (track and master effects remain available on each track and under **Projekt → Master-Effektkette**).
 - **Werkzeuge (Tools)** – Audio Analysis, automatic sample detection, Sample Library and
-  Sample Factory. Under VST Management, open the browser or rescan effects/instruments.
+  Sample Factory. Under VST Management, toggle the right-hand browser with **VST3-Effektbrowser anzeigen** (focuses the search field when opened) or rescan effects/instruments.
   Audio Hardware selects inputs/outputs and settings; Refresh MIDI Inputs detects
   keyboards again; Settings contains folders, scan paths and other options. Block
   Playback is marked experimental. KI / MCP Server configures compatible clients.
