@@ -72,7 +72,7 @@ public static class BatchAudioConverter
                             case ".wav":
                                 working.SaveAsWave(outPath, options.WaveBitsPerSample);
                                 break;
-#if !BETA_PROFILE
+#if !BETA_PROFILE || COMPRESSED_AUDIO
                             case ".flac":
                                 working.SaveAsFlac(outPath);
                                 break;

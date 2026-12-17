@@ -1330,7 +1330,11 @@ public partial class MainWindow : Window
     {
         if (preparingMultitrack) return;
         if (!CheckProjectMediaBeforeExport()) return;
-        var dialog = new SaveFileDialog { Filter = "WAV-Audio (*.wav)|*.wav", FileName = "Mixdown.wav", AddExtension = true };
+        var filter = "WAV-Audio (*.wav)|*.wav";
+#if !BETA_PROFILE || COMPRESSED_AUDIO
+        filter += "|MP3-Audio (*.mp3)|*.mp3|FLAC-Audio (*.flac)|*.flac|OGG Vorbis (*.ogg)|*.ogg|Opus (*.opus)|*.opus";
+#endif
+        var dialog = new SaveFileDialog { Filter = filter, FileName = "Mixdown.wav", AddExtension = true };
         if (dialog.ShowDialog(this) != true) return;
         StopPlayback();
         using var cancellation = new CancellationTokenSource();
@@ -1347,11 +1351,30 @@ public partial class MainWindow : Window
         if (workspace is not null) workspace.IsEnabled = false;
         preparingMultitrack = true;
         progressWindow.Show();
+        var targetExt = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+        var writePath = targetExt == ".wav"
+            ? dialog.FileName
+            : Path.Combine(Path.GetTempPath(), $"wb-mixdown-{Guid.NewGuid():N}.wav");
         try
         {
             var progress = new Progress<double>(value => bar.Value = value * 100);
-            await Task.Run(() => BlockMixdownRenderer.WriteWave(multitrack, dialog.FileName, cancellation.Token, progress));
-            HintText.Content = "Mixdown als WAV gespeichert.";
+            await Task.Run(() => BlockMixdownRenderer.WriteWave(multitrack, writePath, cancellation.Token, progress));
+            if (targetExt != ".wav")
+            {
+                await Task.Run(() =>
+                {
+                    using var mixDoc = AudioDocument.Load(writePath);
+                    switch (targetExt)
+                    {
+                        case ".mp3": mixDoc.SaveAsMp3(dialog.FileName); break;
+                        case ".flac": mixDoc.SaveAsFlac(dialog.FileName); break;
+                        case ".ogg": mixDoc.SaveAsOgg(dialog.FileName); break;
+                        case ".opus": mixDoc.SaveAsOpus(dialog.FileName); break;
+                        default: throw new NotSupportedException($"Format '{targetExt}' wird nicht unterstützt.");
+                    }
+                }, cancellation.Token);
+            }
+            HintText.Content = $"Mixdown als {targetExt.TrimStart('.').ToUpperInvariant()} gespeichert.";
         }
         catch (OperationCanceledException exception)
         {
@@ -1366,6 +1389,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            if (targetExt != ".wav") try { if (File.Exists(writePath)) File.Delete(writePath); } catch { }
             finished = true;
             progressWindow.Close();
             preparingMultitrack = false;
@@ -1420,6 +1444,7 @@ public partial class MainWindow : Window
                 }
             }
             multitrackMixer = provider;
+            provider.MetronomeEnabled = MetronomeButton?.IsChecked == true;
             multitrackPlaybackDocument = AudioDocument.FromSamples(new float[2], 2, multitrack.SampleRate);
             loopSelection = false; // Multitrack mixer wraps internally and accepts live range updates.
             if (isMidiTrackRecording && activeOverlay is not null && midiRecordTrack is not null)
@@ -2325,6 +2350,15 @@ public partial class MainWindow : Window
         if (!finishing && MultitrackPanel.Visibility == Visibility.Visible && liveTrackPreview is not null && previewPlayer is null)
             StartStandaloneLiveTrackPreview();
         HintText.Content = finishing ? "Aufnahme wird abgeschlossen." : "Gestoppt – Cursor am Anfang.";
+    }
+
+    private void MetronomeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var enabled = MetronomeButton.IsChecked == true;
+        if (multitrackMixer is not null) multitrackMixer.MetronomeEnabled = enabled;
+        HintText.Content = enabled
+            ? $"Metronom-Klick aktiv ({multitrack.Bpm:0.#} BPM)."
+            : "Metronom-Klick ausgeschaltet.";
     }
 
     private void LoopToggle_Click(object sender, RoutedEventArgs e)
@@ -3252,7 +3286,7 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock { Text = "Zielformat:", Margin = new Thickness(0, 0, 0, 4) });
         var fmtBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
         fmtBox.Items.Add(".wav");
-#if !BETA_PROFILE
+#if !BETA_PROFILE || COMPRESSED_AUDIO
         fmtBox.Items.Add(".flac");
         fmtBox.Items.Add(".ogg");
         fmtBox.Items.Add(".opus");

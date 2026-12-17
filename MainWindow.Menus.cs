@@ -94,7 +94,6 @@ public partial class MainWindow
         if (EditAmplitudeMenuItem is not null) { EditAmplitudeMenuItem.Visibility = editEffectsVisibility; EditAmplitudeMenuItem.IsEnabled = hasDocument; }
         if (EditFilterMenuItem is not null) { EditFilterMenuItem.Visibility = editEffectsVisibility; EditFilterMenuItem.IsEnabled = hasDocument; }
         if (EditDynamicsMenuItem is not null) { EditDynamicsMenuItem.Visibility = editEffectsVisibility; EditDynamicsMenuItem.IsEnabled = hasDocument; }
-        if (EditNoiseMenuItem is not null) EditNoiseMenuItem.Visibility = editEffectsVisibility;
         if (TrackEffectsMenuItem is not null)
         {
             TrackEffectsMenuItem.Visibility = multitrackEffectsVisibility;
@@ -116,7 +115,7 @@ public partial class MainWindow
         SetMenuItemsEnabled("Projekt-Metadaten…", projectView);
         SetMenuItemsEnabled("Master-Effektkette…", projectView);
         SetMenuItemsEnabled("Mixdown anhören", projectView);
-        SetMenuItemsEnabled("Mixdown als WAV exportieren…", projectView);
+        SetMenuItemsEnabled("Mixdown exportieren…", projectView);
         SetMenuItemsEnabled("Kopieren", canCutCopyDelete);
         SetMenuItemsEnabled("Ausschneiden", canCutCopyDelete);
         SetMenuItemsEnabled("Löschen", canCutCopyDelete);

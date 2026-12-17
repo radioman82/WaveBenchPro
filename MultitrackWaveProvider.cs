@@ -135,10 +135,14 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwar
     public long FrameCount { get; }
     public WaveFormat WaveFormat { get; }
 
+    private bool metronomeEnabled;
+    private readonly double metronomeBpm;
+    public bool MetronomeEnabled { get => Volatile.Read(ref metronomeEnabled); set => Volatile.Write(ref metronomeEnabled, value); }
     public MultitrackWaveProvider(MultitrackProject project, TrackEffectChainRenderer.VstRenderer? vstRenderer = null, bool failOnVstPreparationError = false, ISampleProvider? liveOverlay = null, bool extendForRecording = false)
     {
         EnsureSupportedMasterEffects(project.EffectiveMasterEffects);
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(project.SampleRate, 2);
+        metronomeBpm = project.Bpm;
         this.vstRenderer = vstRenderer;
         this.failOnVstPreparationError = failOnVstPreparationError;
         this.liveOverlay = liveOverlay;
@@ -449,8 +453,32 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwar
                 output[i] += liveOverlayBuffer[i];
         }
         Volatile.Read(ref masterEffects).Process(output);
+        if (Volatile.Read(ref metronomeEnabled)) MixMetronome(output, position, frames);
         // Keep internal mix headroom. Hard clipping here would permanently distort
         // both playback and float mixdowns when several loud tracks are summed.
+    }
+    private void MixMetronome(Span<float> output, long startFrame, int frames)
+    {
+        var sampleRate = Math.Max(1, WaveFormat.SampleRate);
+        var bpm = Math.Clamp(metronomeBpm, 20.0, 400.0);
+        var framesPerBeat = sampleRate * 60.0 / bpm;
+        var clickFrames = (int)Math.Max(1, Math.Round(sampleRate * 0.025));
+        for (var i = 0; i < frames; i++)
+        {
+            var timelineFrame = startFrame + i;
+            if (timelineFrame < 0) continue;
+            var beatIndex = (long)Math.Floor(timelineFrame / framesPerBeat);
+            var beatStart = (long)Math.Round(beatIndex * framesPerBeat);
+            var offsetInBeat = timelineFrame - beatStart;
+            if (offsetInBeat < 0 || offsetInBeat >= clickFrames) continue;
+            var isDownbeat = (beatIndex % 4) == 0;
+            var freq = isDownbeat ? 1200.0 : 800.0;
+            var env = 1.0 - offsetInBeat / (double)clickFrames;
+            env *= env;
+            var amp = (float)((isDownbeat ? 0.35 : 0.22) * env * Math.Sin(2.0 * Math.PI * freq * offsetInBeat / sampleRate));
+            output[i * 2] += amp;
+            output[i * 2 + 1] += amp;
+        }
     }
     public void Rewind() => position = Volatile.Read(ref pendingWindow)!.Start;
 }

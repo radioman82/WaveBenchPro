@@ -21,6 +21,7 @@ Am oberen Fensterrand befindet sich die gemeinsame Transport- und Werkzeugleiste
   - `▶` Wiedergabe starten.
   - `●` Audio- oder MIDI-Aufnahme starten/stoppen (`Strg+R`).
   - `↻` Endlosschleife (Loop) ein-/ausschalten.
+  - `♩` Metronom-Klick während der Mehrspurwiedergabe und -aufnahme ein-/ausschalten.
 - **Verlauf & Zeit:** `↶ Undo` und `↷ Redo` gehen im aktiven Kontext schrittweise zurück bzw. vorwärts (Audioverlauf in EditView, Projektverlauf in MultitrackView). Die Zeitanzeige (`00:00:00.000`) zeigt die aktuelle Cursor- oder Wiedergabeposition.
 - **Stereo-Pegelanzeige:** Zeigt den Ausgangspegel links/rechts in dBFS.
 - **MIDI-Eingang:** Wählt das MIDI-Keyboard zum Spielen und Aufnehmen der aktiven VST3-Instrumentenspur.
@@ -131,7 +132,7 @@ WaveBench Pro arbeitet vollständig eigenständig ohne KI. Wenn ein KI-Assistent
 - **Projekt-Metadaten…** (nur MultitrackView): Zeigt und bearbeitet Projekt-Metadaten (Titel, Künstler, Notizen usw.).
 - **Master-Effektkette…** (nur MultitrackView): Öffnet den Effektketten-Editor für den Master-Bus.
 - **Mixdown anhören** (nur MultitrackView): Rendert den Gesamtmix vorübergehend und spielt ihn ab.
-- **Mixdown als WAV exportieren…** (nur MultitrackView): Rendert und exportiert den Mehrspurmix als WAV-Datei.
+- **Mixdown exportieren…** (nur MultitrackView): Rendert und exportiert den Mehrspurmix als WAV, MP3, FLAC, OGG oder Opus.
 
 ### Ansicht
 - **Projektspalte**: Blendet die linke Projektliste ein oder aus.
@@ -169,7 +170,6 @@ In der **EditView** werden folgende Einträge angezeigt:
 - **Filter → Equalizer…**: Passt Frequenzbereiche der Auswahl an.
 - **Dynamik → Kompressor…**: Verringert den Lautstärkeunterschied zwischen lauten und leisen Signalanteilen.
 - **Dynamik → Peak-Clipper…**: Begrenzt kurze Spitzenpegel.
-- **Rauschminderung (nicht verfügbar)**: Deaktivierter Platzhalter; eine Rauschminderung ist derzeit nicht implementiert.
 
 In der **MultitrackView** wechselt das Menü auf Mehrspur-Befehle:
 - **Spur-Effektkette…**: Öffnet die Effektkette für die aktuell ausgewählte Spur.

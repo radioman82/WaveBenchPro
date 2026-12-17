@@ -99,4 +99,21 @@ public sealed class UsabilityTests
             }
         });
     }
+
+    [Fact]
+    public void MetronomeClickMixesAudiblePulsesWhenEnabled()
+    {
+        using var silence = AudioDocument.FromSamples(new float[44100], 1, 44100);
+        var project = new MultitrackProject();
+        project.Add(silence);
+        var provider = new MultitrackWaveProvider(project, extendForRecording: true);
+        provider.ConfigurePlayback(0, 44100, loop: false);
+        provider.MetronomeEnabled = true;
+
+        var buffer = new byte[44100 * 8];
+        var read = provider.Read(buffer, 0, buffer.Length);
+        Assert.Equal(buffer.Length, read);
+        var floats = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(buffer);
+        Assert.Contains(floats.ToArray(), s => Math.Abs(s) > 0.1f);
+    }
 }

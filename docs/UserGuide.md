@@ -21,6 +21,7 @@ Across the top of the window sits the shared transport and tool bar:
   - `▶` Start playback.
   - `●` Start or stop audio/MIDI recording (`Ctrl+R`).
   - `↻` Toggle loop playback.
+  - `♩` Toggle the metronome click during multitrack playback and recording.
 - **History & Time:** `↶ Undo` and `↷ Redo` step backward/forward in the active context (audio history in EditView, project history in MultitrackView). The time display (`00:00:00.000`) shows the current cursor or playback position.
 - **Stereo Level Meter:** Displays left/right output levels in dBFS.
 - **MIDI Input (`MIDI-Eingang`):** Selects the MIDI keyboard used to play and record the active VST3 instrument track.
@@ -131,7 +132,7 @@ WaveBench Pro runs completely standalone without AI. If you want an AI assistant
 - **Projekt-Metadaten…** (MultitrackView only): Views and edits project metadata (title, artist, notes, etc.).
 - **Master-Effektkette…** (MultitrackView only): Opens the master bus effect chain editor.
 - **Mixdown anhören** (MultitrackView only): Temporarily renders and plays the full multitrack mix.
-- **Mixdown als WAV exportieren…** (MultitrackView only): Renders and exports the multitrack mix as a WAV file.
+- **Mixdown exportieren…** (MultitrackView only): Renders and exports the multitrack mix as WAV, MP3, FLAC, OGG, or Opus.
 
 ### Ansicht (View)
 - **Projektspalte**: Shows or hides the left-hand Projects sidebar.
@@ -169,7 +170,6 @@ In **EditView**, the following entries are shown:
 - **Filter → Equalizer…**: Adjusts frequency bands on the selection.
 - **Dynamik → Kompressor…**: Reduces dynamic range between loud and quiet parts.
 - **Dynamik → Peak-Clipper…**: Limits short transient peaks.
-- **Rauschminderung (nicht verfügbar)**: Disabled placeholder; noise reduction is currently not implemented.
 
 In **MultitrackView**, the menu switches to multitrack actions:
 - **Spur-Effektkette…**: Opens the effect chain for the currently selected track.
