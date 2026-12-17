@@ -1075,6 +1075,7 @@ public partial class MainWindow : Window
         EditViewButton.Style = (Style)FindResource("TabSelectButton");
         MultitrackViewButton.Style = (Style)FindResource("ViewTabActiveButton");
         RefreshMultitrack();
+        RefreshFileList();
         RefreshEditingContext();
         UpdateUndoRedoState();
         if (!isPlaying && !preparingMultitrack) ArmLiveTrackInstrument();
@@ -1114,17 +1115,35 @@ public partial class MainWindow : Window
         RefreshVstEffectStatus();
     }
 
-    private void FileList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void FileList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        BeginFileListDrag(FileList, e, DisplayedDocuments);
+
+    private void OtherOpenFilesList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        BeginFileListDrag(OtherOpenFilesList, e, IndependentDocuments());
+
+    private async void OtherOpenFilesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var independent = IndependentDocuments();
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        var index = item is null ? -1 : OtherOpenFilesList.ItemContainerGenerator.IndexFromContainer(item);
+        if (index >= 0 && index < independent.Length)
+        {
+            await ActivateStandaloneAsync(independent[index]);
+            EditView_Click(this, new RoutedEventArgs());
+        }
+    }
+
+    private void BeginFileListDrag(ListBox sourceList, System.Windows.Input.MouseButtonEventArgs e, IReadOnlyList<AudioDocument> items)
     {
         var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
-        var index = item is null ? -1 : FileList.ItemContainerGenerator.IndexFromContainer(item);
-        dragSourceDocument = index >= 0 && index < DisplayedDocuments.Count ? DisplayedDocuments[index] : null;
+        var index = item is null ? -1 : sourceList.ItemContainerGenerator.IndexFromContainer(item);
+        dragSourceDocument = index >= 0 && index < items.Count ? items[index] : null;
         dragStartPoint = e.GetPosition(FileList);
         if (dragSourceDocument is not null && MultitrackPanel.Visibility == Visibility.Visible)
         {
             if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0) { dragSourceDocument = null; return; }
-            if (!item!.IsSelected) FileList.SelectedIndex = index;
-            draggingDocuments = FileList.SelectedItems.OfType<FileEntry>().Select(entry => entry.Document).ToArray();
+            if (!item!.IsSelected) sourceList.SelectedIndex = index;
+            draggingDocuments = sourceList.SelectedItems.OfType<FileEntry>().Select(entry => entry.Document).ToArray();
             if (draggingDocuments.Count == 0) draggingDocuments = new[] { dragSourceDocument };
             isDocumentDragging = false;
             System.Windows.Input.Mouse.Capture(this, System.Windows.Input.CaptureMode.SubTree);
@@ -1743,6 +1762,7 @@ public partial class MainWindow : Window
         ReplaceItemsSource(FileList, displayItems);
         var currentIndex = document is null ? -1 : DisplayedDocuments.ToList().IndexOf(document);
         if (currentIndex >= 0 && currentIndex < displayItems.Count) FileList.SelectedIndex = currentIndex;
+        RefreshOtherOpenFiles();
         RefreshDocumentTabs();
         isRefreshingFileList = false;
         RefreshEditingContext();

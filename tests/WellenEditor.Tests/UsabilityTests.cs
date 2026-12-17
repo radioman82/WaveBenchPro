@@ -63,4 +63,40 @@ public sealed class UsabilityTests
             view.SelectAllClips(); Assert.Empty(view.SelectedClips);
         });
     }
+
+    [Fact]
+    public void MultitrackGroupsIndependentOpenFilesUnderCollapsedExpander()
+    {
+        using var ui = new AudioControlThread();
+        ui.Invoke(() =>
+        {
+            var window = new MainWindow();
+            var projectSource = AudioDocument.FromSamples(new float[128], 1, 44100, "projekt.wav");
+            var standalone = AudioDocument.FromSamples(new float[128], 1, 44100, "eigenstaendig.wav");
+            try
+            {
+                var openDocs = (List<AudioDocument>)typeof(MainWindow).GetField("openDocuments", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
+                openDocs.Add(projectSource);
+                openDocs.Add(standalone);
+                var project = (MultitrackProject)typeof(MainWindow).GetProperty("multitrack", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
+                project.Add(projectSource);
+                Assert.IsAssignableFrom<FrameworkElement>(window.FindName("MultitrackPanel")).Visibility = Visibility.Visible;
+                typeof(MainWindow).GetMethod("RefreshFileList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(window, null);
+
+                var fileList = Assert.IsType<ListBox>(window.FindName("FileList"));
+                var expander = Assert.IsType<Expander>(window.FindName("OtherOpenFilesExpander"));
+                var otherList = Assert.IsType<ListBox>(window.FindName("OtherOpenFilesList"));
+                Assert.Single(fileList.Items);
+                Assert.Equal(Visibility.Visible, expander.Visibility);
+                Assert.False(expander.IsExpanded);
+                Assert.Single(otherList.Items);
+            }
+            finally
+            {
+                window.Close();
+                projectSource.Dispose();
+                standalone.Dispose();
+            }
+        });
+    }
 }

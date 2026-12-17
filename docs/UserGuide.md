@@ -194,6 +194,8 @@ view or selection. Hovering a command shows a short explanation in the status ba
   and Display groups horizontal/vertical zoom, zoom to selection, previous zoom and full
   view; marker navigation; spectrogram and stereo meter. Light/Dark Surface changes the
   colour scheme. The EditView/MultitrackView buttons remain above the transport.
+- Clicking a project file in EditView preserves its position in the file list and document tabs.
+- In MultitrackView, the Files pane shows project media at the top and places independent EditView files in the collapsed-by-default **Weitere geöffnete Dateien (nicht im Projekt)** section below, ready to drag into tracks when needed.
 - **Effekte (Effects)** – context-sensitive to the active view:
   - In EditView: selection-based processing of the active audio with Amplitude (Gain, Normalize, fades, polarity, reverse, DC offset), Filters (high/low pass, equalizer) and Dynamics (compressor, peak clipper). Noise Reduction is currently unavailable.
   - In MultitrackView: **Spur-Effektkette…** for the selected track, **Projekt-Master-Effekte…** for the mix bus, and **Ausgewählten Clip in EditView bearbeiten…** (track and master effects remain available on each track and under **Projekt → Master-Effektkette**).

@@ -57,6 +57,15 @@ public partial class MainWindow
         return openDocuments.Where(source => !sources.Contains(source) && !clipWorkflowDocuments.Contains(source)).ToArray();
     }
 
+    private void RefreshOtherOpenFiles()
+    {
+        if (OtherOpenFilesExpander is null || OtherOpenFilesList is null) return;
+        var show = MultitrackPanel.Visibility == Visibility.Visible && appSettings.HideUnusedProjectFiles;
+        var independent = show ? IndependentDocuments() : Array.Empty<AudioDocument>();
+        ReplaceItemsSource(OtherOpenFilesList, independent.Select(doc => new FileEntry(doc)).ToList());
+        OtherOpenFilesExpander.Visibility = independent.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private async Task<bool> CompleteClipBeforeMediaActionAsync()
     {
         if (clipEditSession is null) return true;

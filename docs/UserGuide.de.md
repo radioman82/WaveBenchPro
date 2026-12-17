@@ -30,6 +30,7 @@ Noch eine Beta, keine Freigabe für professionelle Produktion.
   rückgängig gemacht werden. Wiederholen stellt den Effekt wieder her. Andere geöffnete Dateien
   werden nicht verändert.
 - Beim Anklicken einer Projektdatei in der EditView bleibt ihre Position in der Dateiliste und in den Dokument-Tabs erhalten.
+- Im Mehrspurmodus zeigt die Dateispalte oben nur Projektmedien; unabhängig in der EditView geöffnete Dateien liegen darunter im standardmäßig eingeklappten Bereich **Weitere geöffnete Dateien (nicht im Projekt)** und lassen sich bei Bedarf direkt in eine Spur ziehen.
 - Die Pfeile **↶ / ↷** stehen oben direkt neben den Transportknöpfen. Sie steuern Undo und Redo
   kontextabhängig für die aktive EditView-Datei oder das Mehrspurprojekt. Play ist rot markiert.
 
