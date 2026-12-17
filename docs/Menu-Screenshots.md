@@ -1,7 +1,7 @@
 # WaveBench Pro – Hauptmenüs im Überblick
 
 Diese Bilder stammen aus dem lokalen WaveBench-Testbuild 0.7.1 Beta. Sie ergänzen
-die ausführliche [Menüreferenz im Benutzerhandbuch (Deutsch)](UserGuide.de.md#menureferenz)
+die ausführliche [Menüreferenz in der Bedienungsanleitung (Deutsch)](Bedienungsanleitung.md#5-vollständige-menüreferenz)
 und die [englische Menüreferenz](UserGuide.md#menu-reference). Die Befehle passen sich
 an die aktive Ansicht und Auswahl an; deshalb sind in der EditView ohne Projekt die
 Projektbefehle deaktiviert. Das Effekte-Menü wurde in der EditView aufgenommen.
