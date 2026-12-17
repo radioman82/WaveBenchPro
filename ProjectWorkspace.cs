@@ -147,6 +147,9 @@ internal sealed class ProjectWorkspace : IDisposable
             case "reorder_tracks":
                 ReorderTracks(request.Payload as ReorderTracksPayload);
                 break;
+            case "quantize_track":
+                QuantizeTrack(request.TargetId!.Value, (QuantizeTrackPayload)request.Payload!);
+                break;
             default:
                 throw new InvalidOperationException($"Unbekannte Projekt-Operation: {request.OperationName}");
         }
@@ -205,8 +208,11 @@ internal sealed class ProjectWorkspace : IDisposable
             case "remove_track":
             case "set_track_effects":
             case "set_track_props":
+            case "quantize_track":
                 if (request.TargetId is null || !Project.Tracks.Any(t => t.Id == request.TargetId.Value))
                     throw new KeyNotFoundException($"Spur {request.TargetId} ist nicht im Projekt.");
+                if (request.OperationName == "quantize_track" && request.Payload is not QuantizeTrackPayload)
+                    throw new ArgumentException("Quantisierungsdaten fehlen.", nameof(request));
                 break;
             case "remove_marker":
                 if (request.TargetId is null || !Project.Markers.Any(m => m.Id == request.TargetId.Value))
@@ -240,6 +246,7 @@ internal sealed class ProjectWorkspace : IDisposable
     internal sealed record SetBpmPayload(double Bpm);
     internal sealed record SetTrackPropsPayload(string? Name = null, double? Gain = null, double? Pan = null, bool? Muted = null, bool? Solo = null, bool? EffectsBypassed = null);
     internal sealed record ReorderTracksPayload(IReadOnlyList<Guid> TrackIdsInNewOrder);
+    internal sealed record QuantizeTrackPayload(string? QuantizedNotes, AudioDocument? RenderedAudio, IReadOnlyList<(Guid ClipId, long StartFrame)>? ClipStarts);
 
     // --- Actual mutators (called only via Execute) ---
     private void ImportAudio(ImportAudioPayload payload)
@@ -311,6 +318,23 @@ internal sealed class ProjectWorkspace : IDisposable
     {
         if (p?.TrackIdsInNewOrder == null) return;
         Project.ReorderTracks(p.TrackIdsInNewOrder);
+    }
+
+    private void QuantizeTrack(Guid trackId, QuantizeTrackPayload payload)
+    {
+        var track = Project.Tracks.First(t => t.Id == trackId);
+        if (payload.QuantizedNotes is not null)
+        {
+            track.InstrumentCustomNotes = payload.QuantizedNotes;
+            track.InstrumentPattern = InstrumentPattern.CustomNotes;
+            track.InstrumentBpm = Project.Bpm;
+        }
+        if (payload.RenderedAudio is not null)
+            track.ReplaceClip(payload.RenderedAudio, 0);
+        if (payload.ClipStarts is not null)
+            foreach (var (clipId, startFrame) in payload.ClipStarts)
+                if (track.Clips.FirstOrDefault(c => c.Id == clipId) is { } clip)
+                    clip.StartFrame = startFrame;
     }
     internal void New()
     {

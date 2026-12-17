@@ -35,7 +35,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 ### 2. MultitrackView — Arrangieren, Aufnehmen & Mischen
 - **Audio- und Instrumentenspuren:** Kombiniere Audiospuren mit VST3-Instrumentenspuren. Audiodateien und VST3-Plugins lassen sich direkt aus den Seitenleisten auf Spuren ziehen.
 - **Live-MIDI-Aufnahme:** Wähle ein MIDI-Keyboard, spiele ein VST3-Instrument live und nimm direkt auf der Timeline auf, während die Wellenform mitwächst. Audio, MIDI-Noten und Plugin-Zustand werden im Projekt gespeichert.
-- **Clip- & Takt-Workflow:** Clips am Taktraster ausrichten, Muster duplizieren oder wiederholen, Spuren einzeln oder gemeinsam stumm-/soloschalten sowie Lautstärke, Panorama und Spur-Effektketten einstellen.
+- **Clip- & Takt-Workflow:** Clips am Taktraster ausrichten, Spuren über den **`Q`**-Button pro Spur auf `1/4`–`1/32` quantisieren, Muster duplizieren oder wiederholen, Spuren einzeln oder gemeinsam stumm-/soloschalten sowie Lautstärke, Panorama und Spur-Effektketten einstellen.
 - **Master-Bus & Mixdown:** Eine Master-Effektkette für den Gesamtmix anlegen, den Mixdown vorhören und als WAV-Datei exportieren.
 
 ![WaveBench Pro MultitrackView mit fünf Spuren und eingeklappten Seitenleisten](docs/images/multiview2.png)

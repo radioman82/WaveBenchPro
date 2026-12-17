@@ -174,6 +174,7 @@ public partial class MainWindow : Window
             else await ShowContextOpenAsync(track.Id, CurrentInsertFrame, samplesOnly: true);
         };
         Sequencer.TrackRecordRequested += track => { selectedTrack = track; Record_Click(this, new RoutedEventArgs()); };
+        Sequencer.TrackQuantizeRequested += (track, gridBeats) => { selectedTrack = track; _ = QuantizeTrackAsync(track, gridBeats); };
         Sequencer.PositionChanged += seconds => UpdateTransportTime(seconds);
         Waveform.InstrumentDropped += descriptor => HintText.Content = "Instrumente bitte auf eine Instrumentenspur oder freie Mehrspurfläche ziehen.";
         Sequencer.EffectsRequested += ShowTrackEffects;
@@ -4201,6 +4202,79 @@ public partial class MainWindow : Window
             Sequencer.IsEnabled = true; FileList.IsEnabled = true; BpmText.IsEnabled = true;
             StartStandaloneLiveTrackPreview();
         }
+    }
+
+    private async Task QuantizeTrackAsync(MultitrackTrack track, double gridBeats)
+    {
+        if (isMidiTrackRecording || midiFinalizing || recorder.IsRecording || preparingMultitrack)
+        {
+            HintText.Content = "Bitte laufende Aufnahme zuerst abschließen.";
+            return;
+        }
+        StopPlayback();
+        StopPreview();
+
+        if (track.IsInstrumentTrack && !string.IsNullOrWhiteSpace(track.InstrumentCustomNotes))
+        {
+            var sourceNotes = Vst3OfflineRenderer.ParseCustomNotes(track.InstrumentCustomNotes, track.InstrumentBpm ?? multitrack.Bpm, out _);
+            var quantized = MidiQuantizer.QuantizeNotes(sourceNotes, multitrack.Bpm, gridBeats);
+            var jsonNotes = System.Text.Json.JsonSerializer.Serialize(quantized);
+
+            if (track.Instrument is null)
+            {
+                var clipStarts = MidiQuantizer.QuantizeClipStarts(track, multitrack.FramesPerBeat, gridBeats);
+                projectWorkspace.ExecuteProject(new("quantize_track", track.Id, track.Name,
+                    new ProjectWorkspace.QuantizeTrackPayload(jsonNotes, null, clipStarts)));
+                RefreshMultitrack();
+                HintText.Content = $"MIDI-Noten von '{track.Name}' auf {MidiQuantizer.GridLabel(gridBeats)} quantisiert (Plugin fehlt, Clips am Raster ausgerichtet).";
+                return;
+            }
+
+            try
+            {
+                var totalDuration = (float)Math.Max(1.0, quantized.Max(n => n.StartSeconds + n.DurationSeconds) + 0.5);
+                var sampleRate = multitrack.SampleRate;
+                var descriptor = track.Instrument;
+                var state = track.InstrumentState;
+                HintText.Content = $"Quantisiere '{track.Name}' auf {MidiQuantizer.GridLabel(gridBeats)} und rendere VSTi…";
+                var samples = await Task.Run(() =>
+                {
+                    var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
+                    var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                    using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
+                    if (state is { Length: > 0 }) plugin.LoadState(state);
+                    var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, quantized, totalDuration);
+                    Vst3OfflineRenderer.NormalizePeak(rendered);
+                    return rendered;
+                });
+                var renderedDoc = AudioDocument.FromSamples(samples, 2, sampleRate, $"{track.Name} (Quantisiert).wav");
+                projectWorkspace.ExecuteProject(new("quantize_track", track.Id, track.Name,
+                    new ProjectWorkspace.QuantizeTrackPayload(jsonNotes, renderedDoc, null)));
+                openDocuments.Add(renderedDoc);
+                RefreshMultitrack();
+                RefreshFileList();
+                RefreshDocumentTabs();
+                Sequencer.SelectTrack(track, track.Clips.LastOrDefault());
+                HintText.Content = $"'{track.Name}' auf {MidiQuantizer.GridLabel(gridBeats)}-Raster quantisiert ({quantized.Count} MIDI-Noten).";
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show(this, $"Quantisierung fehlgeschlagen.\n\n{exception.Message}", "Spur quantisieren", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            return;
+        }
+
+        if (track.Clips.Count == 0)
+        {
+            HintText.Content = $"Spur '{track.Name}' enthält keine Clips oder MIDI-Noten zum Quantisieren.";
+            return;
+        }
+
+        var starts = MidiQuantizer.QuantizeClipStarts(track, multitrack.FramesPerBeat, gridBeats);
+        projectWorkspace.ExecuteProject(new("quantize_track", track.Id, track.Name,
+            new ProjectWorkspace.QuantizeTrackPayload(null, null, starts)));
+        RefreshMultitrack();
+        HintText.Content = $"Clips auf '{track.Name}' auf {MidiQuantizer.GridLabel(gridBeats)}-Raster quantisiert.";
     }
 
     private void ConnectInteractivePreview(VstPluginDialog dialog)

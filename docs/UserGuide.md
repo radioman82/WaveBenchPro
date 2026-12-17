@@ -74,7 +74,7 @@ Use **MultitrackView** to arrange audio clips, play and record VST3 instruments,
 - **Project Header:** Displays the project name, **BPM** input (press `Enter` to apply), and the **`Master FX`** button (opens the master bus effect chain; also accepts dropped VST3 effects).
 - **Global Track Toggles:** `Spuren` `M` and `S` mute or solo all tracks together as a single project Undo step.
 - **Track Buttons (bottom left):** `+ Spur` adds an empty audio track or opens the instrument picker; `− Spur` removes the selected track.
-- **Track Header Controls:** Each track provides Play (`▶`), Remove (`×`), Mute (`M`), Solo (`S`), Record-arm (`R`), Instrument selector (on instrument tracks), `FX` button (track effect chain), and Volume/Pan sliders.
+- **Track Header Controls:** Each track provides Play (`▶`), Remove (`×`), Mute (`M`), Solo (`S`), Record-arm (`R`), Quantize (`Q` — left-click snaps to `1/16`, right-click chooses `1/4`, `1/8`, `1/16`, or `1/32` with Undo support), Instrument selector (on instrument tracks), `FX` button (track effect chain), and Volume/Pan sliders.
 
 ### Arranging Clips & Recording
 - **Placing Audio:** Drag audio files from the `Files` pane onto an existing track or empty space below to create a new track.

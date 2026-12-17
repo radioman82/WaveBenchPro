@@ -35,7 +35,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 ### 2. MultitrackView — Arranging, Recording & Mixing
 - **Audio & Instrument Tracks:** Combine audio tracks with VST3 instrument tracks. Drag audio files or VST3 plugins directly from the sidebars onto tracks.
 - **Live MIDI Recording:** Select a MIDI keyboard, play a VST3 instrument live, and record directly onto the timeline while the waveform grows in real time. Audio, MIDI notes, and plugin state are saved with the project.
-- **Clip & Bar Workflow:** Snap clips to the bar grid, duplicate or repeat patterns, mute/solo individual or all tracks, and adjust per-track Gain, Pan, and effect chains.
+- **Clip & Bar Workflow:** Snap clips to the bar grid, quantize tracks to `1/4`–`1/32` with the per-track **`Q`** button, duplicate or repeat patterns, mute/solo individual or all tracks, and adjust per-track Gain, Pan, and effect chains.
 - **Master Bus & Mixdown:** Add a Master FX chain, audition a temporary mixdown, and export the final mix as a WAV file.
 
 ![WaveBench Pro MultitrackView with five tracks and collapsed sidebars](docs/images/multiview2.png)

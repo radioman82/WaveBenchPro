@@ -223,6 +223,7 @@ public sealed partial class SequencerView : UserControl
         else InstrumentRequested?.Invoke(track);
     }
     public event Action<MultitrackTrack>? TrackRecordRequested;
+    public event Action<MultitrackTrack, double>? TrackQuantizeRequested;
     public event Action<Vst3EffectDescriptor, Guid?>? EffectDropped;
     public event Action<double>? PositionChanged;
     internal (double Zoom, double VerticalZoom, double Cursor, double ScrollX, double ScrollY) ViewSnapshot =>
@@ -565,6 +566,18 @@ public sealed partial class SequencerView : UserControl
             record.Tag = "track-record";
             record.Click += (_, _) => { SelectTrack(track); TrackRecordRequested?.Invoke(track); };
             buttons.Children.Add(record);
+            var quantize = MixerButton("Q", false, Colors.Teal); quantize.ToolTip = "Spur quantisieren (1/16 Note · Rechtsklick für Raster)";
+            quantize.Tag = "track-quantize";
+            quantize.Click += (_, _) => { SelectTrack(track); TrackQuantizeRequested?.Invoke(track, 0.25); };
+            var qMenu = new ContextMenu();
+            foreach (var (label, grid) in new[] { ("1/4 Note", 1.0), ("1/8 Note", 0.5), ("1/16 Note (Standard)", 0.25), ("1/32 Note", 0.125) })
+            {
+                var gridItem = new MenuItem { Header = label };
+                gridItem.Click += (_, _) => { SelectTrack(track); TrackQuantizeRequested?.Invoke(track, grid); };
+                qMenu.Items.Add(gridItem);
+            }
+            quantize.ContextMenu = qMenu;
+            buttons.Children.Add(quantize);
             var activeFx = track.Effects.Count(fx => fx.Enabled);
             var fxButton = MixerButton("FX: " + (track.Effects.Length == 0 ? "keine" : string.Join(", ", track.Effects.Select(effect => effect.Vst?.Name ?? NativeEffects.DisplayName(effect.Kind)))), activeFx > 0, Colors.MediumPurple);
             fxButton.MinWidth = 35; fxButton.ToolTip = "Spur-Effekte bearbeiten";

@@ -74,7 +74,7 @@ Nutze die **MultitrackView**, um Audioclips zu arrangieren, VST3-Instrumente zu 
 - **Projektkopf:** Zeigt den Projektnamen, das **BPM**-Feld (`Enter` übernimmt das Tempo) und den Button **`Master FX`** (öffnet die Master-Effektkette; akzeptiert auch hineingezogene VST3-Effekte).
 - **Globale Spur-Schalter:** `Spuren` `M` und `S` schalten alle Spuren gemeinsam stumm oder solo (als ein Projekt-Undo-Schritt).
 - **Spur-Buttons (unten links):** `+ Spur` fügt eine leere Audiospur hinzu oder öffnet die Instrumentenauswahl; `− Spur` entfernt die ausgewählte Spur.
-- **Spurkopf-Bedienelemente:** Jede Spur bietet Wiedergabe (`▶`), Entfernen (`×`), Stumm (`M`), Solo (`S`), Aufnahmebereitschaft (`R`), Instrumentenwahl (bei Instrumentenspuren), `FX`-Button (Spur-Effektkette) sowie Lautstärke- und Panorama-Regler.
+- **Spurkopf-Bedienelemente:** Jede Spur bietet Wiedergabe (`▶`), Entfernen (`×`), Stumm (`M`), Solo (`S`), Aufnahmebereitschaft (`R`), Quantisieren (`Q` — Linksklick richtet auf `1/16` aus, Rechtsklick wählt `1/4`, `1/8`, `1/16` oder `1/32` mit Undo-Unterstützung), Instrumentenwahl (bei Instrumentenspuren), `FX`-Button (Spur-Effektkette) sowie Lautstärke- und Panorama-Regler.
 
 ### Clips arrangieren & aufnehmen
 - **Audio platzieren:** Ziehe Audiodateien aus der Spalte `Dateien` auf eine vorhandene Spur oder in den freien Bereich darunter, um eine neue Spur anzulegen.

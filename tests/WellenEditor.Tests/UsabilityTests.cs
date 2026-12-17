@@ -116,4 +116,35 @@ public sealed class UsabilityTests
         var floats = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(buffer);
         Assert.Contains(floats.ToArray(), s => Math.Abs(s) > 0.1f);
     }
+
+    [Fact]
+    public void QuantizerSnapsNotesAndClipsAndSupportsWorkspaceUndoRedo()
+    {
+        var notes = new[]
+        {
+            new MidiNoteEvent(60, 0.8f, 0.11, 0.25), // 120 BPM: 1/16 = 0.125s -> 0.125s
+            new MidiNoteEvent(64, 0.8f, 0.49, 0.25)  // -> 0.500s
+        };
+        var snapped = MidiQuantizer.QuantizeNotes(notes, 120, 0.25);
+        Assert.Equal(0.125, snapped[0].StartSeconds, 4);
+        Assert.Equal(0.500, snapped[1].StartSeconds, 4);
+
+        using var audio = AudioDocument.FromSamples(new float[128], 1, 44100);
+        using var workspace = new ProjectWorkspace();
+        var project = new MultitrackProject();
+        project.Add(audio);
+        var track = project.Tracks[0];
+        track.Clips[0].StartFrame = 5600; // ~0.127s -> nearest 1/16 at 120 BPM (5512.5 frames) = 5513
+        workspace.SetProject(project);
+
+        var starts = MidiQuantizer.QuantizeClipStarts(track, project.FramesPerBeat, 0.25);
+        workspace.ExecuteProject(new("quantize_track", track.Id, track.Name,
+            new ProjectWorkspace.QuantizeTrackPayload(null, null, starts)));
+        Assert.Equal(5512, workspace.Project.Tracks[0].Clips[0].StartFrame);
+
+        workspace.Undo();
+        Assert.Equal(5600, workspace.Project.Tracks[0].Clips[0].StartFrame);
+        workspace.Redo();
+        Assert.Equal(5512, workspace.Project.Tracks[0].Clips[0].StartFrame);
+    }
 }
