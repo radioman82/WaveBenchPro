@@ -8,7 +8,7 @@ WaveBench Pro gliedert sich in zwei Hauptarbeitsbereiche — **EditView** für d
 
 ## 1. Oberflächenübersicht & Transportleiste
 
-![WaveBench Pro MultitrackView](images/mehrspur.png)
+![WaveBench Pro MultitrackView](images/multiview.png)
 
 Am oberen Fensterrand befindet sich die gemeinsame Transport- und Werkzeugleiste:
 
@@ -66,7 +66,7 @@ Nutze die **EditView**, um einzelne Audiodateien zu prüfen, zu schneiden, zu be
 
 ## 3. MultitrackView — Arrangieren, Aufnehmen & Mischen
 
-![WaveBench Pro MultitrackView mit fünf Spuren](images/mehrspur2.png)
+![WaveBench Pro MultitrackView mit fünf Spuren](images/multiview2.png)
 
 Nutze die **MultitrackView**, um Audioclips zu arrangieren, VST3-Instrumente zu spielen und aufzunehmen sowie Spuren abzumischen.
 

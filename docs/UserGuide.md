@@ -8,7 +8,7 @@ WaveBench Pro is organized into two main workspaces—**EditView** for single-fi
 
 ## 1. Workspace Overview & Transport Bar
 
-![WaveBench Pro MultitrackView](images/mehrspur.png)
+![WaveBench Pro MultitrackView](images/multiview.png)
 
 Across the top of the window sits the shared transport and tool bar:
 
@@ -66,7 +66,7 @@ Use **EditView** to inspect, cut, repair, and process individual audio files.
 
 ## 3. MultitrackView — Arranging, Recording & Mixing
 
-![WaveBench Pro MultitrackView with five tracks](images/mehrspur2.png)
+![WaveBench Pro MultitrackView with five tracks](images/multiview2.png)
 
 Use **MultitrackView** to arrange audio clips, play and record VST3 instruments, and mix tracks.
 

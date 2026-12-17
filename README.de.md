@@ -16,7 +16,7 @@
 
 > **Status:** WaveBench Pro befindet sich in der Beta-Phase. Prüfe Plugin-Kompatibilität, Audiohardware-Einstellungen und Exporte auf deinem eigenen System, bevor du dich auf ein Projekt verlässt.
 
-![WaveBench Pro MultitrackView mit Audio- und VST3-Instrumentenspuren](docs/images/mehrspur.png)
+![WaveBench Pro MultitrackView mit Audio- und VST3-Instrumentenspuren](docs/images/multiview.png)
 
 WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit einem Mehrspur-Sequenzer (**MultitrackView**) für Windows x64. Du kannst Aufnahmen schneiden, Loops arrangieren, deine installierten VST3-Instrumente per MIDI einspielen, eingebaute sowie VST3-Effekte anwenden und bei Bedarf einen KI-Assistenten über den integrierten MCP-Server einbinden.
 
@@ -38,7 +38,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 - **Clip- & Takt-Workflow:** Clips am Taktraster ausrichten, Muster duplizieren oder wiederholen, Spuren einzeln oder gemeinsam stumm-/soloschalten sowie Lautstärke, Panorama und Spur-Effektketten einstellen.
 - **Master-Bus & Mixdown:** Eine Master-Effektkette für den Gesamtmix anlegen, den Mixdown vorhören und als WAV-Datei exportieren.
 
-![WaveBench Pro MultitrackView mit fünf Spuren und eingeklappten Seitenleisten](docs/images/mehrspur2.png)
+![WaveBench Pro MultitrackView mit fünf Spuren und eingeklappten Seitenleisten](docs/images/multiview2.png)
 
 ### 3. Dateiverwaltung, Samples & Oberfläche
 - **Formate:** Import von WAV, MP3, FLAC, OGG und Opus; Export von Dokumenten und Mehrspur-Mixdowns als WAV; Stapelkonvertierung mehrerer Dateien.
