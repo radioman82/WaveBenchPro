@@ -89,6 +89,8 @@ public partial class MainWindow
         if (effectsMenu is not null) effectsMenu.IsEnabled = hasDocument || projectView;
         var editEffectsVisibility = projectView ? Visibility.Collapsed : Visibility.Visible;
         var multitrackEffectsVisibility = projectView ? Visibility.Visible : Visibility.Collapsed;
+        if (EditEffectRackMenuItem is not null) { EditEffectRackMenuItem.Visibility = editEffectsVisibility; EditEffectRackMenuItem.IsEnabled = hasDocument; }
+        if (EditEffectsSeparator is not null) EditEffectsSeparator.Visibility = editEffectsVisibility;
         if (EditAmplitudeMenuItem is not null) { EditAmplitudeMenuItem.Visibility = editEffectsVisibility; EditAmplitudeMenuItem.IsEnabled = hasDocument; }
         if (EditFilterMenuItem is not null) { EditFilterMenuItem.Visibility = editEffectsVisibility; EditFilterMenuItem.IsEnabled = hasDocument; }
         if (EditDynamicsMenuItem is not null) { EditDynamicsMenuItem.Visibility = editEffectsVisibility; EditDynamicsMenuItem.IsEnabled = hasDocument; }

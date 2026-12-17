@@ -31,8 +31,7 @@ Noch eine Beta, keine Freigabe für professionelle Produktion.
   werden nicht verändert.
 - Beim Anklicken einer Projektdatei in der EditView bleibt ihre Position in der Dateiliste und in den Dokument-Tabs erhalten.
 - Im Mehrspurmodus zeigt die Dateispalte oben nur Projektmedien; unabhängig in der EditView geöffnete Dateien liegen darunter im standardmäßig eingeklappten Bereich **Weitere geöffnete Dateien (nicht im Projekt)** und lassen sich bei Bedarf direkt in eine Spur ziehen.
-- Die Pfeile **↶ / ↷** stehen oben direkt neben den Transportknöpfen. Sie steuern Undo und Redo
-  kontextabhängig für die aktive EditView-Datei oder das Mehrspurprojekt. Play ist rot markiert.
+- Die Pfeile **↶ Undo / ↷ Redo** stehen rechts neben den Transportknöpfen vor der Zeitanzeige. Sie steuern Undo und Redo kontextabhängig für die aktive EditView-Datei oder das Mehrspurprojekt. Play ist rot markiert.
 
 | Bedienweg | Vorbedingung/Ziel | Änderung | Gegenoperation | Prüfung |
 |---|---|---|---|---|
@@ -209,13 +208,13 @@ erscheint seine Kurzbeschreibung unten in der Statuszeile.
   Pegelanzeige schalten. **Helle Oberfläche** und **Dunkle Oberfläche** wechseln das
   Farbschema. Die Ansichtsschalter EditView/MultitrackView bleiben oben neben dem Transport.
 - **Effekte** – kontextabhängig zur aktiven Ansicht:
-  - In der EditView: auswahlbezogene Bearbeitung des aktiven Audios über Amplitude (Verstärken, Normalisieren, Fades, Polarität, Rückwärts, DC-Offset), Filter (Hoch-/Tiefpass, Equalizer) und Dynamik (Kompressor, Peak-Clipper). **Rauschminderung** ist derzeit ausdrücklich nicht verfügbar.
+  - In der EditView: **Effektkette (Native & VST3)…** (auch direkt über den Button **Effekte…** oben rechts in der EditView erreichbar) sowie auswahlbezogene Einzelaktionen über Amplitude (Verstärken, Normalisieren, Fades, Polarität, Rückwärts, DC-Offset), Filter (Hoch-/Tiefpass, Equalizer) und Dynamik (Kompressor, Peak-Clipper). **Rauschminderung** ist derzeit ausdrücklich nicht verfügbar.
   - In der MultitrackView: **Spur-Effektkette…** für die ausgewählte Spur, **Projekt-Master-Effekte…** für den Mixbus sowie **Ausgewählten Clip in EditView bearbeiten…** (alternativ auch direkt bei den Spuren bzw. unter **Projekt → Master-Effektkette**).
 - **Werkzeuge** – Audioanalyse, automatische Sampleerkennung, Samplebibliothek und
   Sample Factory. Unter **VST-Verwaltung** den rechten Browser über **VST3-Effektbrowser anzeigen** ein-/ausblenden (mit Fokus auf das Suchfeld) oder Effekte/Instrumente
   neu scannen. **Audio-Hardware** wählt Ein-/Ausgänge und Parameter; **MIDI-Eingänge
-  aktualisieren** liest Keyboards neu ein; **Einstellungen** enthält Ordner, Scanpfade
-  und weitere Optionen. Blockwiedergabe ist als experimentell gekennzeichnet. Unter
+  aktualisieren** liest Keyboards neu ein; **Einstellungen** enthält Ordner, Scanpfade,
+  Dateilisten-Filter sowie die optionale experimentelle Mehrspur-Blockwiedergabe samt Wiedergabepuffer. Unter
   **KI / MCP-Server** wird die Verbindung zu kompatiblen Clients eingerichtet.
 - **Hilfe** – **Bedienübersicht** fasst Ansichten, Speichern, Transport und Kürzel
   zusammen; **Info zu WaveBench Pro** zeigt Versionsinformationen.

@@ -197,13 +197,12 @@ view or selection. Hovering a command shows a short explanation in the status ba
 - Clicking a project file in EditView preserves its position in the file list and document tabs.
 - In MultitrackView, the Files pane shows project media at the top and places independent EditView files in the collapsed-by-default **Weitere geöffnete Dateien (nicht im Projekt)** section below, ready to drag into tracks when needed.
 - **Effekte (Effects)** – context-sensitive to the active view:
-  - In EditView: selection-based processing of the active audio with Amplitude (Gain, Normalize, fades, polarity, reverse, DC offset), Filters (high/low pass, equalizer) and Dynamics (compressor, peak clipper). Noise Reduction is currently unavailable.
+  - In EditView: **Effektkette (Native & VST3)…** (also directly accessible via the **Effekte…** button at the top right of EditView) as well as selection-based processing with Amplitude (Gain, Normalize, fades, polarity, reverse, DC offset), Filters (high/low pass, equalizer) and Dynamics (compressor, peak clipper). Noise Reduction is currently unavailable.
   - In MultitrackView: **Spur-Effektkette…** for the selected track, **Projekt-Master-Effekte…** for the mix bus, and **Ausgewählten Clip in EditView bearbeiten…** (track and master effects remain available on each track and under **Projekt → Master-Effektkette**).
 - **Werkzeuge (Tools)** – Audio Analysis, automatic sample detection, Sample Library and
   Sample Factory. Under VST Management, toggle the right-hand browser with **VST3-Effektbrowser anzeigen** (focuses the search field when opened) or rescan effects/instruments.
   Audio Hardware selects inputs/outputs and settings; Refresh MIDI Inputs detects
-  keyboards again; Settings contains folders, scan paths and other options. Block
-  Playback is marked experimental. KI / MCP Server configures compatible clients.
+  keyboards again; Settings contains folders, scan paths, file-list filtering and the optional experimental multitrack block playback with buffer size. KI / MCP Server configures compatible clients.
 - **Hilfe (Help)** – Bedienübersicht gives a short guide to views, saving, transport and
   shortcuts; Info zu WaveBench Pro shows version information.
 

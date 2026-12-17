@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private PreparedMultitrackPlayback? blockPlayback;
     private CancellationTokenSource? blockPreparationCancellation;
     private int blockBufferBlocks = 8;
+    private bool useExperimentalBlockPlayback;
     private Task<bool> blockStopPending = Task.FromResult(true);
     private PreparedMultitrackPlayback? retiringBlock;
     private Task unpublishedPreparationCleanup = Task.CompletedTask;
@@ -1112,6 +1113,7 @@ public partial class MainWindow : Window
         ProjectContextText.Text = multitrack.Name + (multitrackDirty ? " *" : "");
         ProjectContextText.ToolTip = ProjectContextText.Text;
         UpdateFileTransferButton();
+        if (EditEffectRackButton is not null) EditEffectRackButton.IsEnabled = document is { FrameCount: > 0 };
         RefreshVstEffectStatus();
     }
 
@@ -1377,7 +1379,7 @@ public partial class MainWindow : Window
     {
         if (preparingMultitrack) return;
         if (isPlaying) return;
-        if (BlockPlaybackMenuItem.IsChecked && liveTrackPreview is null) { await PlayBlockMultitrackAsync(); return; }
+        if (useExperimentalBlockPlayback && liveTrackPreview is null) { await PlayBlockMultitrackAsync(); return; }
         try
         {
             preparingMultitrack = true;
@@ -1454,21 +1456,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BlockPlaybackToggle_Click(object sender, RoutedEventArgs e)
-    {
-        StopPlayback();
-        HintText.Content = BlockPlaybackMenuItem.IsChecked
-            ? "Experimentelle Mehrspur-Wiedergabe aktiviert. Spuren werden vor dem Start auf Disk vorbereitet."
-            : "Bisherige Mehrspur-Wiedergabe aktiviert.";
-    }
-    private void BlockBuffer_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is MenuItem { Tag: string text } && int.TryParse(text, out var blocks))
-        {
-            StopPlayback(); blockBufferBlocks = blocks;
-            HintText.Content = $"Mehrspur-Wiedergabepuffer: {blocks} Blöcke zu je 1024 Frames.";
-        }
-    }
     private async void RestartBlockPlayback()
     {
         if (blockPlayback is null || preparingMultitrack) return;
@@ -3199,7 +3186,7 @@ public partial class MainWindow : Window
             Foreground = UiTheme.Brush("Text")
         };
         var grid = new Grid { Margin = new Thickness(12) };
-        for (var i = 0; i < 6; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var i = 0; i < 8; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(95) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
 
@@ -3416,7 +3403,7 @@ public partial class MainWindow : Window
             Foreground = UiTheme.Brush("Text")
         };
         var grid = new Grid { Margin = new Thickness(14) };
-        for (var i = 0; i < 6; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var i = 0; i < 8; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(175) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -3444,6 +3431,17 @@ public partial class MainWindow : Window
         var waveBox = AddDirRow(2, "Ordner für Wave-Dateien:", appSettings.WavesDirectory);
         var cleanFiles = new CheckBox { Content = "Nicht verwendete Projektdateien automatisch aus der Dateiliste ausblenden", IsChecked = appSettings.HideUnusedProjectFiles, Margin = new Thickness(0, 8, 0, 0) };
         Grid.SetRow(cleanFiles, 4); Grid.SetColumnSpan(cleanFiles, 3); grid.Children.Add(cleanFiles);
+        var blockCheck = new CheckBox { Content = "Mehrspur: Blockwiedergabe (experimentell, vorbereitetes Audio)", IsChecked = useExperimentalBlockPlayback, Margin = new Thickness(0, 8, 0, 0) };
+        Grid.SetRow(blockCheck, 5); Grid.SetColumnSpan(blockCheck, 3); grid.Children.Add(blockCheck);
+        var bufferLabel = new TextBlock { Text = "Wiedergabepuffer:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
+        var bufferCombo = new ComboBox { Margin = new Thickness(0, 8, 8, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
+        bufferCombo.Items.Add(new ComboBoxItem { Content = "4 Blöcke", Tag = 4 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = "8 Blöcke (Standard)", Tag = 8 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = "16 Blöcke", Tag = 16 });
+        bufferCombo.SelectedItem = bufferCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag is int val && val == blockBufferBlocks) ?? bufferCombo.Items[1];
+        Grid.SetRow(bufferLabel, 6); Grid.SetColumn(bufferLabel, 0);
+        Grid.SetRow(bufferCombo, 6); Grid.SetColumn(bufferCombo, 1); Grid.SetColumnSpan(bufferCombo, 2);
+        grid.Children.Add(bufferLabel); grid.Children.Add(bufferCombo);
         string? scanRequest = null;
         var scans = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
         var scanEffects = new Button { Content = "VST3-Effekte scannen…", Margin = new Thickness(0, 0, 8, 0) };
@@ -3458,11 +3456,16 @@ public partial class MainWindow : Window
         var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
-        Grid.SetRow(btns, 5); Grid.SetColumnSpan(btns, 3);
+        Grid.SetRow(btns, 7); Grid.SetColumnSpan(btns, 3);
         grid.Children.Add(btns);
         win.Content = grid;
         if (win.ShowDialog() != true) return;
 
+        var newBlockMode = blockCheck.IsChecked == true;
+        var newBuffer = (bufferCombo.SelectedItem as ComboBoxItem)?.Tag as int? ?? 8;
+        if (newBlockMode != useExperimentalBlockPlayback || newBuffer != blockBufferBlocks) StopPlayback();
+        useExperimentalBlockPlayback = newBlockMode;
+        blockBufferBlocks = newBuffer;
         appSettings.HideUnusedProjectFiles = cleanFiles.IsChecked == true;
         appSettings.ProjectsDirectory = projBox.Text.Trim();
         appSettings.SamplesDirectory = sampBox.Text.Trim();

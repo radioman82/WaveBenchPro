@@ -59,6 +59,9 @@ public sealed class MainWindowMenuTests
                 Assert.Equal("Strg+S", documentSave.InputGestureText);
                 Assert.Equal(string.Empty, projectSave.InputGestureText);
                 Assert.False(FindMenuItem(Assert.IsType<Menu>(window.FindName("MainMenu")), "Auf Auswahl kürzen").IsEnabled);
+                Assert.Equal(Visibility.Visible, Assert.IsType<MenuItem>(window.FindName("EditEffectRackMenuItem")).Visibility);
+                Assert.True(Assert.IsType<MenuItem>(window.FindName("EditEffectRackMenuItem")).IsEnabled);
+                Assert.Equal(Visibility.Visible, Assert.IsType<Button>(window.FindName("EditEffectRackButton")).Visibility);
 
                 Assert.IsAssignableFrom<FrameworkElement>(window.FindName("MultitrackPanel")).Visibility = Visibility.Visible;
                 refresh.Invoke(window, null);
