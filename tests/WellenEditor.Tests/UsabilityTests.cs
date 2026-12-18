@@ -95,6 +95,8 @@ public sealed class UsabilityTests
                 }
                 finally
                 {
+                    var workspace = typeof(MainWindow).GetField("projectWorkspace", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
+                    typeof(ProjectWorkspace).GetMethod("MarkClean", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(workspace, null);
                     window.Close();
                     projectSource.Dispose();
                     standalone.Dispose();
