@@ -18,11 +18,13 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
-      - name: Restore (locked mode)
+      - name: Restore app (locked mode)
         run: dotnet restore WellenEditor.csproj --locked-mode
 
-      - name: Build
-        run: dotnet build WellenEditor.sln --configuration Release --no-restore
+      - name: Build app and MCP server
+        run: |
+          dotnet build WellenEditor.csproj --configuration Release --no-restore
+          dotnet build WaveBench.Mcp/WaveBench.Mcp.csproj --configuration Release
 
       - name: Test Editor (excluding hardware/plugin probes)
         run: dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --configuration Release --filter "Category!=Hardware" --verbosity minimal
