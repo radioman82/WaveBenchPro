@@ -60,7 +60,7 @@
               <Button Grid.Column="1" Content="Befehl kopieren" Click="CopyCommand_Click"/>
             </Grid>
             <CheckBox x:Name="UseLocalPathCheckBox" Content="Aktuellen lokalen Pfad einsetzen (sonst Beispielpfad)" Foreground="#A5B9C1" Margin="2,6,0,2" Checked="PathToggle_Changed" Unchecked="PathToggle_Changed"/>
-            <TextBlock Text="--mcp startet WaveBench mit Oberfläche. Für Hintergrundbetrieb kann --headless ergänzt werden; die GUI-Wiedergabesteuerung ist dann nicht verfügbar." TextWrapping="Wrap" Foreground="#A5B9C1"/>
+            <TextBlock Text="WaveBench.Mcp.exe (bzw. WaveBenchPro.exe --mcp) startet standardmäßig im Hintergrund (headless). Für ein sichtbares Studio-Fenster: WaveBenchPro.exe --mcp --show-ui." TextWrapping="Wrap" Foreground="#A5B9C1"/>
           </StackPanel>
         </GroupBox>
 
@@ -88,7 +88,7 @@
 
         <GroupBox Header="4. Werkzeuge und Musik-Stile">
           <TextBlock Foreground="#A5B9C1" TextWrapping="Wrap" LineHeight="20">
-            WaveBench stellt 27 Werkzeuge bereit: unter anderem für Projekte, Audioanalyse, Samples, VST3-Instrumente, Effekte und Mixdown.&#x0a;
+            WaveBench stellt 33 Werkzeuge bereit: unter anderem für Projekte, Audioanalyse, Samples, Samplebibliothek, VST3-Instrumente, Effekte und Mixdown.&#x0a;
             Musik-Stile liegen als bearbeitbare Markdown-Dateien in skills/music neben der EXE. Mit get_music_skill kann der KI-Client sie auflisten und laden. Eigene .md-Dateien sind möglich.&#x0a;
             Einzelheiten und Beispiele: docs/MCP-Anbindung.md und docs/McpTools.md im Programmordner.
           </TextBlock>

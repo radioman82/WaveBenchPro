@@ -1,9 +1,12 @@
-# Security
+# Security Policy
 
-This is experimental desktop audio software, with no security support SLA or designated long-term supported release.
+## Supported Versions
+Security and stability fixes are provided on the `main` branch for the current `0.7.x` beta series.
 
-Native VST3 plugins execute with the user's permissions in the app process; isolation is not implemented. Use trusted plugins and keep backups.
+## Reporting a Vulnerability
+Please report security issues or unsafe file/plugin-handling bugs via [GitHub Issues](https://github.com/radioman82/WaveBenchPro/issues) without including private audio files, credentials, or sensitive local paths.
 
-Ordinary defects: [Issues](https://github.com/radioman82/WaveBenchPro/issues). For vulnerabilities, first check whether GitHub offers [private vulnerability reporting](https://github.com/radioman82/WaveBenchPro/security/advisories/new) for this repository. This document does not assume/enable that feature. If unavailable, open a minimal issue requesting a private contact route, without exploit details or private data.
-
-No mailbox, response deadline, signing identity or handling service is promised. Review screenshots/logs before sharing.
+## Notes on Third-Party Plugins & Binaries
+- WaveBench Pro hosts third-party 64-bit VST3 plugins **in-process**; only load plugins from trusted sources.
+- The MCP server runs strictly over local `stdio` and does not open any network listening sockets.
+- Portable Windows executables are currently unsigned (`Authenticode: false`); verify downloads against the published `SHA256SUMS.txt` on [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).

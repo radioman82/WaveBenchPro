@@ -20,22 +20,4 @@
   <ItemGroup>
     <ProjectReference Include="..\WellenEditor.csproj" />
   </ItemGroup>
-
-  <Target Name="PublishReplaceableWindowsCodecs" BeforeTargets="_ComputeFilesToBundle"
-          Condition="'$(RuntimeIdentifier)' == 'win-x64' and ('$(BetaProfile)' != 'true' or '$(EnableCompressedAudio)' == 'true')">
-    <ItemGroup>
-      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)"
-          Condition="$([System.String]::Copy(';FLAC.dll;ogg.dll;opus.dll;vorbis.dll;vorbisenc.dll;vorbisfile.dll;sndfile.dll;mpg123.dll;out123.dll;syn123.dll;libmp3lame.dll;libmp3lame.64.dll;').Contains(';%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension);'))">
-        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-      </ResolvedFileToPublish>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
-          Condition="'%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension)' == 'libmp3lame.32.dll'" />
-    </ItemGroup>
-  </Target>
-  <Target Name="RemoveBetaNativeCodecs" BeforeTargets="_ComputeFilesToBundle" Condition="'$(BetaProfile)' == 'true' and '$(EnableCompressedAudio)' != 'true'">
-    <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
-          Condition="$([System.String]::Copy(';FLAC.dll;ogg.dll;opus.dll;vorbis.dll;vorbisenc.dll;vorbisfile.dll;sndfile.dll;mpg123.dll;out123.dll;syn123.dll;libmp3lame.dll;libmp3lame.64.dll;libmp3lame.32.dll;').Contains(';%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension);'))" />
-    </ItemGroup>
-  </Target>
 </Project>

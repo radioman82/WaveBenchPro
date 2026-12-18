@@ -140,7 +140,7 @@ namespace WaveBench.Mcp
                         LibraryToolSchema("update_library_metadata"),
                         new {
                             name = "scan_samples",
-                            description = "Scannt ein Verzeichnis nach Audiodateien und liefert Metadaten (Dauer, erkannte BPM, Taktlaenge, Samplerate) zurueck.",
+                            description = "Scannt ein Verzeichnis nach Audiodateien und liefert Metadaten (Dauer, erkannte BPM, Taktlänge, Samplerate) zurück.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -271,7 +271,7 @@ namespace WaveBench.Mcp
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    filter = new { type = "string", description = "Optionaler Filter fuer Name oder Hersteller" },
+                                    filter = new { type = "string", description = "Optionaler Filter für Name oder Hersteller" },
                                     role = new { type = "string", description = "Optionaler Rollenfilter (z. B. 'Drums', 'Synth', 'Keys', 'Multi')" }
                                 }
                             }
@@ -283,8 +283,8 @@ namespace WaveBench.Mcp
                                 type = "object",
                                 properties = new {
                                     instrument_name = new { type = "string", description = "Name oder Teilname des VST3-Instruments" },
-                                    parameter_filter = new { type = "string", description = "Optionaler Filter fuer Parameternamen (z. B. 'Cutoff', 'Resonance', 'Drum')" },
-                                    max_parameters = new { type = "integer", description = "Maximale Anzahl zurueckgegebener Parameter (Standard: 64)", @default = 64 }
+                                    parameter_filter = new { type = "string", description = "Optionaler Filter für Parameternamen (z. B. 'Cutoff', 'Resonance', 'Drum')" },
+                                    max_parameters = new { type = "integer", description = "Maximale Anzahl zurückgegebener Parameter (Standard: 64)", @default = 64 }
                                 },
                                 required = new[] { "instrument_name" }
                             }
@@ -299,15 +299,15 @@ namespace WaveBench.Mcp
                                     pattern = new {
                                         type = "string",
                                         @enum = new[] { "Bassline", "ChordCMajor", "ChordAMinor", "Arpeggio", "NoteC2", "NoteC3", "NoteC4" },
-                                        description = "Vordefiniertes musikalisches Muster (z. B. 'Bassline' fuer 4-Takt-Basslauf bei 120 BPM, 'ChordCMajor' fuer Akkord, etc.)"
+                                        description = "Vordefiniertes musikalisches Muster (z. B. 'Bassline' für 4-Takt-Basslauf bei 120 BPM, 'ChordCMajor' für Akkord, etc.)"
                                     },
                                     notes = new {
                                         type = "array",
-                                        description = "Optionale benutzerdefinierte MIDI-Noten fuer eigene KI-Kompositionen",
+                                        description = "Optionale benutzerdefinierte MIDI-Noten für eigene KI-Kompositionen",
                                         items = new {
                                             type = "object",
                                             properties = new {
-                                                pitch = new { type = "integer", description = "MIDI-Note (0-127, z. B. 60 fuer C4, 36 fuer C2)" },
+                                                pitch = new { type = "integer", description = "MIDI-Note (0-127, z. B. 60 für C4, 36 für C2)" },
                                                 velocity = new { type = "number", description = "Anschlagsstaerke 0.0 bis 1.0 (Standard: 0.8)", @default = 0.8 },
                                                 start_beat = new { type = "number", description = "Startposition in Beats (0.0 = Anfang)" },
                                                 duration_beats = new { type = "number", description = "Dauer in Beats (z. B. 1.0 = Viertelnote)", @default = 1.0 }
@@ -315,11 +315,11 @@ namespace WaveBench.Mcp
                                             required = new[] { "pitch", "start_beat" }
                                         }
                                     },
-                                    bpm = new { type = "number", description = "Tempo in BPM fuer Noten-Timing (Standard: Projekt-BPM oder 120)", @default = 120.0 },
+                                    bpm = new { type = "number", description = "Tempo in BPM für Noten-Timing (Standard: Projekt-BPM oder 120)", @default = 120.0 },
                                     track_name = new { type = "string", description = "Name der neuen Multitrack-Spur (optional)" },
                                     start_bar = new { type = "number", description = "Taktposition in der Multitrack-Ansicht, 1-basiert (Standard: 1.0)", @default = 1.0 },
                                     insert_into_project = new { type = "boolean", description = "Direkt als neue Spur/Clip in das Projekt einfuegen (Standard: true)", @default = true },
-                                    output_wav_path = new { type = "string", description = "Optionaler individueller Speicherpfad fuer die WAV-Datei" },
+                                    output_wav_path = new { type = "string", description = "Optionaler individueller Speicherpfad für die WAV-Datei" },
                                     program_index = new { type = "integer", description = "Optionaler 0-basierter VST3-Programm-/Preset-Index (falls vom Plugin unterstuetzt)" },
                                     program_name = new { type = "string", description = "Optionaler Programm-/Preset-Name (Teilstring-Suche in ProgramLists)" },
                                     preset_path = new { type = "string", description = "Optionaler Pfad zu einer .vstpreset-Datei" },
@@ -378,29 +378,29 @@ namespace WaveBench.Mcp
                                     clip_index = new { type = "integer", description = "0-basierter Clip-Index (Standard: 0)", @default = 0 },
                                     clip_id = new { type = "string", description = "Optional: Clip-GUID (hat Vorrang vor clip_index)" },
                                     action = new { type = "string", @enum = new[] { "move", "trim", "stretch", "split", "delete", "duplicate", "replace", "parameters", "crossfade" } },
-                                    start_bar = new { type = "number", description = "Neue Taktposition (1-basiert) fuer move/duplicate" },
-                                    duration_scale = new { type = "number", description = "Dauer-Skalierung (>0) fuer stretch; kein Rand-Trim" },
-                                    start_frame = new { type = "integer", description = "Samplegenaue Projektposition fuer move/duplicate" },
-                                    split_frame = new { type = "integer", description = "Samplegenaue Projektposition fuer split" },
+                                    start_bar = new { type = "number", description = "Neue Taktposition (1-basiert) für move/duplicate" },
+                                    duration_scale = new { type = "number", description = "Dauer-Skalierung (>0) für stretch; kein Rand-Trim" },
+                                    start_frame = new { type = "integer", description = "Samplegenaue Projektposition für move/duplicate" },
+                                    split_frame = new { type = "integer", description = "Samplegenaue Projektposition für split" },
                                     gain_db = new { type = "number" },
                                     fade_in_ms = new { type = "number" },
                                     fade_out_ms = new { type = "number" },
-                                    source_offset_frames = new { type = "integer", description = "Nichtdestruktiver Quellanfang fuer trim" },
-                                    source_length_frames = new { type = "integer", description = "Quelllaenge fuer trim; verdecktes Material bleibt erhalten" },
-                                    split_bar = new { type = "number", description = "Taktposition (1-basiert) fuer split" },
-                                    audio_path = new { type = "string", description = "Pfad zur neuen Audiodatei fuer replace" }
+                                    source_offset_frames = new { type = "integer", description = "Nichtdestruktiver Quellanfang für trim" },
+                                    source_length_frames = new { type = "integer", description = "Quelllänge für trim; verdecktes Material bleibt erhalten" },
+                                    split_bar = new { type = "number", description = "Taktposition (1-basiert) für split" },
+                                    audio_path = new { type = "string", description = "Pfad zur neuen Audiodatei für replace" }
                                 },
                                 required = new[] { "track_index", "action" }
                             }
                         },
                         new {
                             name = "checkpoint_project",
-                            description = "Verwaltet In-Memory-Checkpoints fuer Undo/Rollback im aktuellen Projekt.",
+                            description = "Verwaltet In-Memory-Checkpoints für Undo/Rollback im aktuellen Projekt.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     action = new { type = "string", @enum = new[] { "save", "undo", "redo", "list" } },
-                                    label = new { type = "string", description = "Optionales Label fuer save" }
+                                    label = new { type = "string", description = "Optionales Label für save" }
                                 },
                                 required = new[] { "action" }
                             }
@@ -412,8 +412,8 @@ namespace WaveBench.Mcp
                                 type = "object",
                                 properties = new {
                                     target = new { type = "string", @enum = new[] { "mixdown", "track", "file" }, @default = "mixdown" },
-                                    track_index = new { type = "integer", description = "Spur-Index fuer target='track'" },
-                                    path = new { type = "string", description = "Dateipfad fuer target='file'" }
+                                    track_index = new { type = "integer", description = "Spur-Index für target='track'" },
+                                    path = new { type = "string", description = "Dateipfad für target='file'" }
                                 }
                             }
                         },
@@ -424,7 +424,7 @@ namespace WaveBench.Mcp
                                 type = "object",
                                 properties = new {
                                     path = new { type = "string", description = "Pfad zur .mid-Datei" },
-                                    instrument_name = new { type = "string", description = "Optionales VST3-Instrument fuer direktes Rendering" },
+                                    instrument_name = new { type = "string", description = "Optionales VST3-Instrument für direktes Rendering" },
                                     track_name = new { type = "string", description = "Optionaler Spurname" },
                                     start_bar = new { type = "number", description = "Start-Takt (1-basiert)", @default = 1.0 }
                                 },
@@ -452,15 +452,15 @@ namespace WaveBench.Mcp
                                 properties = new {
                                     path = new { type = "string", description = "Eingabe-Audiodatei" },
                                     operation = new { type = "string", @enum = new[] { "detect_silence", "detect_transients", "auto_slice", "crossfade_loop", "normalize", "analyze_loop", "extract_loops", "validate_loop" } },
-                                    output_path = new { type = "string", description = "Zieldatei fuer crossfade_loop/normalize oder Zielordner fuer auto_slice/extract_loops" },
+                                    output_path = new { type = "string", description = "Zieldatei für crossfade_loop/normalize oder Zielordner für auto_slice/extract_loops" },
                                     threshold_db = new { type = "number", @default = -45.0 },
                                     sensitivity = new { type = "number", @default = 0.35 },
                                     crossfade_ms = new { type = "number", @default = 25.0 },
                                     target_peak_db = new { type = "number", @default = -1.0 },
-                                    bars = new { type = "integer", description = "Taktanzahl fuer extract_loops/validate_loop (1, 2, 4, 8, 16)", @default = 4 },
+                                    bars = new { type = "integer", description = "Taktanzahl für extract_loops/validate_loop (1, 2, 4, 8, 16)", @default = 4 },
                                     bpm = new { type = "number", description = "Manuelles Tempo in BPM (optional)" },
                                     downbeat_frame = new { type = "integer", description = "Manueller Downbeat-Frame (optional)" },
-                                    target_bpm = new { type = "number", description = "Ziel-BPM fuer optionales Pitch-Preserving Time-Stretch (optional)" },
+                                    target_bpm = new { type = "number", description = "Ziel-BPM für optionales Pitch-Preserving Time-Stretch (optional)" },
                                     beats_per_bar = new { type = "integer", @default = 4 }
                                 },
                                 required = new[] { "path", "operation" }
@@ -515,7 +515,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "evaluate_mix_quality",
-                            description = "Erstellt eine technische Qualitaetsbewertung inkl. Bewertungsbogen (P4) fuer Mixdown, Spur oder Datei.",
+                            description = "Erstellt eine technische Qualitätsbewertung inkl. Bewertungsbogen (P4) für Mixdown, Spur oder Datei.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -547,7 +547,7 @@ namespace WaveBench.Mcp
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    filter = new { type = "string", description = "Optionaler Filter fuer Name oder Hersteller" },
+                                    filter = new { type = "string", description = "Optionaler Filter für Name oder Hersteller" },
                                     category = new { type = "string", description = "Optionaler Rollen-/Kategorie-Filter (z. B. Reverb, Dynamics, EQ)" },
                                     scan = new { type = "boolean", description = "Optional: VST3-Ordner neu scannen", @default = false }
                                 }
@@ -567,7 +567,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "set_master_effects",
-                            description = "Setzt oder aktualisiert die Master-Effektkette (native Effekte und/oder VST3-Effekte) fuer die Summe des Projekts inkl. optionalem Ketten-Bypass.",
+                            description = "Setzt oder aktualisiert die Master-Effektkette (native Effekte und/oder VST3-Effekte) für die Summe des Projekts inkl. optionalem Ketten-Bypass.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -584,7 +584,7 @@ namespace WaveBench.Mcp
         private async Task<JsonRpcResponse> HandleToolCall(JsonRpcRequest request)
         {
             var call = JsonSerializer.Deserialize<ToolCallRequest>(request.Params?.ToString() ?? "{}", _jsonOptions);
-            if (call == null) return CreateErrorResponse(request.Id, -32602, "Ungueltige ToolCall-Parameter");
+            if (call == null) return CreateErrorResponse(request.Id, -32602, "Ungültige ToolCall-Parameter");
 
             try
             {
@@ -675,7 +675,7 @@ namespace WaveBench.Mcp
                         channels = doc.Channels
                     });
                 }
-                catch { /* Ungueltige Audiodatei ueberspringen */ }
+                catch { /* Ungültige Audiodatei überspringen */ }
             }
 
             return McpContent(JsonSerializer.Serialize(new { count = result.Count, current_project_bpm = _currentProject?.Bpm, files = result }, _jsonOptions));
@@ -1340,7 +1340,7 @@ namespace WaveBench.Mcp
             EnsureProject();
             var idx = args.GetProperty("track_index").GetInt32();
             if (idx < 0 || idx >= _currentProject!.Tracks.Count)
-                throw new ArgumentOutOfRangeException(nameof(idx), "track_index ausserhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(idx), "track_index außerhalb des Bereichs");
 
             var track = _currentProject.Tracks[idx];
             var name = args.TryGetProperty("name", out var n) ? n.GetString() : null;
@@ -1381,7 +1381,7 @@ namespace WaveBench.Mcp
             EnsureProject();
             var trackIdx = args.GetProperty("track_index").GetInt32();
             if (trackIdx < 0 || trackIdx >= _currentProject!.Tracks.Count)
-                throw new ArgumentOutOfRangeException(nameof(trackIdx), "track_index ausserhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(trackIdx), "track_index außerhalb des Bereichs");
             var track = _currentProject.Tracks[trackIdx];
             if (track.Clips.Count == 0) throw new InvalidOperationException("Spur enthaelt keine Clips.");
 
@@ -1393,7 +1393,7 @@ namespace WaveBench.Mcp
                 if (clipIdx < 0) throw new KeyNotFoundException($"Clip {guid} nicht gefunden.");
             }
             if (clipIdx < 0 || clipIdx >= track.Clips.Count)
-                throw new ArgumentOutOfRangeException(nameof(clipIdx), "clip_index ausserhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(clipIdx), "clip_index außerhalb des Bereichs");
 
             var action = args.GetProperty("action").GetString()?.ToLowerInvariant()
                 ?? throw new ArgumentException("action fehlt");
@@ -1518,7 +1518,7 @@ namespace WaveBench.Mcp
             {
                 var idx = args.GetProperty("track_index").GetInt32();
                 if (idx < 0 || idx >= _currentProject!.Tracks.Count)
-                    throw new ArgumentOutOfRangeException(nameof(idx), "track_index ausserhalb des Bereichs");
+                    throw new ArgumentOutOfRangeException(nameof(idx), "track_index außerhalb des Bereichs");
                 var isolated = _currentProject.IsolateTrack(_currentProject.Tracks[idx]);
                 return AnalyzeProjectStreaming(isolated);
             }

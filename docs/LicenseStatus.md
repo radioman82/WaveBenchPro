@@ -8,7 +8,7 @@ The portable Windows x64 package includes the native compressed-audio codec side
 
 ## Managed dependencies
 
-Application restore resolves the NAudio family at 3.3.0 (MIT in NuGet metadata), NAudio.Lame 2.1.0 (MIT wrapper) and org.sndfile.runtime.win-x64 1.2.2. See packages.lock.json for exact dependency resolution.
+Application restore resolves the NAudio family at 3.4.0 (MIT in NuGet metadata), NAudio.Lame 2.1.0 (MIT wrapper) and org.sndfile.runtime.win-x64 1.2.2. See packages.lock.json for exact dependency resolution.
 
 The NAudio 3.3.0 family, including the explicitly added NAudio.Asio 3.3.0 package, records source commit `4f8889e2bd34c3978a25652c6c172fa1502ccba3`. The exact [upstream LICENSE](https://raw.githubusercontent.com/naudio/NAudio/4f8889e2bd34c3978a25652c6c172fa1502ccba3/LICENSE) is now included as licenses/NAudio-MIT.txt (SHA-256 `4b3ae8070462a97121738eed135fc8e6502187bffcbcd4ed8b0ee12e042158d1`). This resolves the earlier source-notice lookup gap, not the separate native-codec gates. The .NET runtime's supplied license/notices are included where available.
 

@@ -6,9 +6,9 @@ The portable Windows x64 package includes the native compressed-audio codec side
 
 | Component | Package / origin | Notice |
 |---|---|---|
-| NAudio Core, MIDI, WinMM, WASAPI and SoundFile | NAudio 3.3.0 family | MIT notice from the exact package source commit in licenses/NAudio-MIT.txt |
-| ASIO driver integration | NAudio.Asio 3.3.0 | MIT in licenses/NAudio-MIT.txt. Uses the machine's installed driver. |
-| VST3 hosting | NAudio.Vst3 3.3.0 | MIT in licenses/NAudio-MIT.txt. VST plugins carry their own terms. |
+| NAudio Core, MIDI, WinMM, WASAPI and SoundFile | NAudio 3.4.0 family | MIT notice in licenses/NAudio-MIT.txt |
+| ASIO driver integration | NAudio.Asio 3.4.0 | MIT in licenses/NAudio-MIT.txt. Uses the machine's installed driver. |
+| VST3 hosting | NAudio.Vst3 3.4.0 | MIT in licenses/NAudio-MIT.txt. VST plugins carry their own terms. |
 | NAudio.Lame | 2.1.0, Corey Murtagh | licenses/NAudio-Lame-MIT.txt; native LAME is separate |
 | libsndfile | org.sndfile.runtime.win-x64 1.2.2 | licenses/libsndfile-COPYING.txt, LGPL texts |
 | libmp3lame | Runtime package and NAudio.Lame native DLLs | LGPL-family terms; exact build/source obligations pending review |
