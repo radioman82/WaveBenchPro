@@ -37,7 +37,7 @@ foreach ($binary in @("WaveBenchPro.exe", "WaveBench.Mcp.exe")) {
         throw "Release identity mismatch in ${binary}: $($identity.FileVersion), $($identity.ProductVersion)"
     }
 }
-# Compressed audio sidecar DLLs are included alongside the EXE; ASIO remains disabled.
+# Compressed audio sidecar DLLs are included alongside the EXE; ASIO is enabled.
 foreach ($codec in @("FLAC.dll", "ogg.dll", "opus.dll", "vorbis.dll", "vorbisenc.dll", "vorbisfile.dll", "sndfile.dll", "mpg123.dll", "out123.dll", "syn123.dll", "libmp3lame.dll", "libmp3lame.64.dll")) {
     if (-not (Test-Path -LiteralPath (Join-Path $publish $codec))) { throw "Missing expected codec sidecar DLL: $codec" }
 }
