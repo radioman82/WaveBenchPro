@@ -106,7 +106,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        RefreshMenuState();
+        UiLocalization.CurrentLanguage = string.Equals(appSettings.UiLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "de";
+        ApplyUiLanguage();
         InitializeBrowserLayout();
         InitializeLayoutOptions();
         recorder.RecordingFaulted += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
@@ -1104,13 +1105,15 @@ public partial class MainWindow : Window
     {
         if (EditingContextText is null || ProjectContextText is null) return;
         RefreshSidebar();
-        var changed = document?.IsModified == true ? " · geändert *" : " · unverändert";
+        var changed = document?.IsModified == true
+            ? UiLocalization.T(" · geändert *", " · modified *")
+            : UiLocalization.T(" · unverändert", " · unchanged");
         var track = clipEditSession is null ? selectedTrack : multitrack.Tracks.FirstOrDefault(t => t.Id == clipEditSession.TrackId);
         var clip = clipEditSession is null ? Sequencer.ActiveClip : track?.Clips.FirstOrDefault(c => c.Id == clipEditSession.ClipId);
         EditingContextText.Text = clipEditSession is null
-            ? "Eigenständige Datei · " + (document?.DisplayName ?? "keine Datei") + changed
-            : $"Clip bearbeiten · {multitrack.Name} · {track?.Name}{changed}";
-        EditingContextText.ToolTip = clipEditSession is null ? document?.SourcePath : $"Projekt {multitrack.Id} · Spur {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Quelle: {clipEditSession.OriginalSource.DisplayName}";
+            ? UiLocalization.T("Eigenständige Datei · ", "Standalone File · ") + (document?.DisplayName ?? UiLocalization.T("keine Datei", "no file")) + changed
+            : UiLocalization.T($"Clip bearbeiten · {multitrack.Name} · {track?.Name}{changed}", $"Edit Clip · {multitrack.Name} · {track?.Name}{changed}");
+        EditingContextText.ToolTip = clipEditSession is null ? document?.SourcePath : UiLocalization.T($"Projekt {multitrack.Id} · Spur {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Quelle: {clipEditSession.OriginalSource.DisplayName}", $"Project {multitrack.Id} · Track {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Source: {clipEditSession.OriginalSource.DisplayName}");
         ProjectContextText.Text = multitrack.Name + (multitrackDirty ? " *" : "");
         ProjectContextText.ToolTip = ProjectContextText.Text;
         UpdateFileTransferButton();
@@ -3438,7 +3441,7 @@ public partial class MainWindow : Window
             Foreground = UiTheme.Brush("Text")
         };
         var grid = new Grid { Margin = new Thickness(14) };
-        for (var i = 0; i < 8; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var i = 0; i < 9; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(175) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -3447,7 +3450,7 @@ public partial class MainWindow : Window
         {
             var tb = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 6, 8, 6) };
             var box = new TextBox { Text = current, Margin = new Thickness(0, 6, 8, 6) };
-            var btn = new Button { Content = "Durchsuchen...", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 6) };
+            var btn = new Button { Content = UiLocalization.T("Durchsuchen...", "Browse..."), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 6) };
             btn.Click += (_, _) =>
             {
                 var dlg = new OpenFolderDialog { Title = label.TrimEnd(':') };
@@ -3461,43 +3464,54 @@ public partial class MainWindow : Window
             return box;
         }
 
-        var projBox = AddDirRow(0, "Ordner für Projekte:", appSettings.ProjectsDirectory);
-        var sampBox = AddDirRow(1, "Ordner für Samplequellen:", appSettings.SamplesDirectory);
-        var waveBox = AddDirRow(2, "Ordner für Wave-Dateien:", appSettings.WavesDirectory);
-        var cleanFiles = new CheckBox { Content = "Nicht verwendete Projektdateien automatisch aus der Dateiliste ausblenden", IsChecked = appSettings.HideUnusedProjectFiles, Margin = new Thickness(0, 8, 0, 0) };
+        var projBox = AddDirRow(0, UiLocalization.T("Ordner für Projekte:", "Projects folder:"), appSettings.ProjectsDirectory);
+        var sampBox = AddDirRow(1, UiLocalization.T("Ordner für Samplequellen:", "Samples folder:"), appSettings.SamplesDirectory);
+        var waveBox = AddDirRow(2, UiLocalization.T("Ordner für Wave-Dateien:", "Wave files folder:"), appSettings.WavesDirectory);
+        var cleanFiles = new CheckBox { Content = UiLocalization.T("Nicht verwendete Projektdateien automatisch aus der Dateiliste ausblenden", "Automatically hide unused project files from the file list"), IsChecked = appSettings.HideUnusedProjectFiles, Margin = new Thickness(0, 8, 0, 0) };
         Grid.SetRow(cleanFiles, 4); Grid.SetColumnSpan(cleanFiles, 3); grid.Children.Add(cleanFiles);
-        var blockCheck = new CheckBox { Content = "Mehrspur: Blockwiedergabe (experimentell, vorbereitetes Audio)", IsChecked = useExperimentalBlockPlayback, Margin = new Thickness(0, 8, 0, 0) };
+        var blockCheck = new CheckBox { Content = UiLocalization.T("Mehrspur: Blockwiedergabe (experimentell, vorbereitetes Audio)", "Multitrack: Block playback (experimental, pre-rendered audio)"), IsChecked = useExperimentalBlockPlayback, Margin = new Thickness(0, 8, 0, 0) };
         Grid.SetRow(blockCheck, 5); Grid.SetColumnSpan(blockCheck, 3); grid.Children.Add(blockCheck);
-        var bufferLabel = new TextBlock { Text = "Wiedergabepuffer:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
+        var bufferLabel = new TextBlock { Text = UiLocalization.T("Wiedergabepuffer:", "Playback buffer:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
         var bufferCombo = new ComboBox { Margin = new Thickness(0, 8, 8, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
-        bufferCombo.Items.Add(new ComboBoxItem { Content = "4 Blöcke", Tag = 4 });
-        bufferCombo.Items.Add(new ComboBoxItem { Content = "8 Blöcke (Standard)", Tag = 8 });
-        bufferCombo.Items.Add(new ComboBoxItem { Content = "16 Blöcke", Tag = 16 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T("4 Blöcke", "4 blocks"), Tag = 4 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T("8 Blöcke (Standard)", "8 blocks (Default)"), Tag = 8 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T("16 Blöcke", "16 blocks"), Tag = 16 });
         bufferCombo.SelectedItem = bufferCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag is int val && val == blockBufferBlocks) ?? bufferCombo.Items[1];
         Grid.SetRow(bufferLabel, 6); Grid.SetColumn(bufferLabel, 0);
         Grid.SetRow(bufferCombo, 6); Grid.SetColumn(bufferCombo, 1); Grid.SetColumnSpan(bufferCombo, 2);
         grid.Children.Add(bufferLabel); grid.Children.Add(bufferCombo);
+
+        var langLabel = new TextBlock { Text = UiLocalization.T("Sprache / Language:", "Language / Sprache:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
+        var langCombo = new ComboBox { Margin = new Thickness(0, 8, 8, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
+        langCombo.Items.Add(new ComboBoxItem { Content = "Deutsch", Tag = "de" });
+        langCombo.Items.Add(new ComboBoxItem { Content = "English", Tag = "en" });
+        langCombo.SelectedIndex = UiLocalization.IsEnglish ? 1 : 0;
+        Grid.SetRow(langLabel, 7); Grid.SetColumn(langLabel, 0);
+        Grid.SetRow(langCombo, 7); Grid.SetColumn(langCombo, 1); Grid.SetColumnSpan(langCombo, 2);
+        grid.Children.Add(langLabel); grid.Children.Add(langCombo);
+
         string? scanRequest = null;
         var scans = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-        var scanEffects = new Button { Content = "VST3-Effekte scannen…", Margin = new Thickness(0, 0, 8, 0) };
-        var scanInstruments = new Button { Content = "VST3-Instrumente scannen…" };
+        var scanEffects = new Button { Content = UiLocalization.T("VST3-Effekte scannen…", "Scan VST3 Effects…"), Margin = new Thickness(0, 0, 8, 0) };
+        var scanInstruments = new Button { Content = UiLocalization.T("VST3-Instrumente scannen…", "Scan VST3 Instruments…") };
         scanEffects.Click += (_, _) => { scanRequest = "effects"; win.DialogResult = true; };
         scanInstruments.Click += (_, _) => { scanRequest = "instruments"; win.DialogResult = true; };
         scans.Children.Add(scanEffects); scans.Children.Add(scanInstruments);
         Grid.SetRow(scans, 3); Grid.SetColumnSpan(scans, 3); grid.Children.Add(scans);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        var ok = new Button { Content = "Speichern", Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.T("Speichern", "Save"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
-        Grid.SetRow(btns, 7); Grid.SetColumnSpan(btns, 3);
+        Grid.SetRow(btns, 8); Grid.SetColumnSpan(btns, 3);
         grid.Children.Add(btns);
         win.Content = grid;
         if (win.ShowDialog() != true) return;
 
         var newBlockMode = blockCheck.IsChecked == true;
         var newBuffer = (bufferCombo.SelectedItem as ComboBoxItem)?.Tag as int? ?? 8;
+        var selectedLang = (langCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "de";
         if (newBlockMode != useExperimentalBlockPlayback || newBuffer != blockBufferBlocks) StopPlayback();
         useExperimentalBlockPlayback = newBlockMode;
         blockBufferBlocks = newBuffer;
@@ -3505,9 +3519,12 @@ public partial class MainWindow : Window
         appSettings.ProjectsDirectory = projBox.Text.Trim();
         appSettings.SamplesDirectory = sampBox.Text.Trim();
         appSettings.WavesDirectory = waveBox.Text.Trim();
-        appSettings.Save();
+        if (!string.Equals(UiLocalization.CurrentLanguage, selectedLang, StringComparison.OrdinalIgnoreCase))
+            SetUiLanguage(selectedLang);
+        else
+            appSettings.Save();
         RefreshFileList(); RefreshDocumentTabs(); RefreshProjectsList();
-        HintText.Content = "Einstellungen (Standardordner) gespeichert.";
+        HintText.Content = UiLocalization.T("Einstellungen (Standardordner) gespeichert.", "Settings saved.");
         if (scanRequest == "effects") ScanVst_Click(this, new RoutedEventArgs());
         else if (scanRequest == "instruments") ScanVsti_Click(this, new RoutedEventArgs());
     }
@@ -4590,8 +4607,8 @@ public partial class MainWindow : Window
     private void About_Click(object sender, RoutedEventArgs e)
     {
         var version = typeof(MainWindow).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? "unbekannt";
-        MessageBox.Show(this, $"WaveBench Pro {version}\nAudio-Editor und Mehrspur-Sequenzer für Windows", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? UiLocalization.T("unbekannt", "unknown");
+        MessageBox.Show(this, $"WaveBench Pro {version}\n{UiLocalization.T("Audio-Editor und Mehrspur-Sequenzer für Windows", "Audio Editor and Multitrack Sequencer for Windows")}", UiLocalization.T("Info", "About"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
     private async void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e)

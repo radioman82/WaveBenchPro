@@ -124,4 +124,43 @@ public sealed class MainWindowMenuTests
         Assert.True(thread.Join(TimeSpan.FromSeconds(15)), "WPF-Menütest blieb hängen.");
         if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
     }
+
+    [Fact]
+    public void UiLanguageSwitchesMenusTooltipsAndMenuStateLive()
+    {
+        OnSta(() =>
+        {
+            var previousLanguage = UiLocalization.CurrentLanguage;
+            var window = new MainWindow();
+            var document = AudioDocument.CreateEmpty();
+            try
+            {
+                typeof(MainWindow).GetField("document", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, document);
+                var setLanguage = typeof(MainWindow).GetMethod("SetUiLanguage", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                setLanguage.Invoke(window, new object[] { "en" });
+
+                var menu = Assert.IsType<Menu>(window.FindName("MainMenu"));
+                Assert.Equal(new[] { "_File", "_Edit", "_Project", "_View", "_Effects", "_Tools", "_Help" },
+                    menu.Items.OfType<MenuItem>().Select(item => item.Header).ToArray());
+
+                var documentSave = Assert.IsType<MenuItem>(window.FindName("DocumentSaveMenuItem"));
+                Assert.True(documentSave.IsEnabled);
+                Assert.Equal("Ctrl+S", documentSave.InputGestureText);
+                Assert.True(Assert.IsType<MenuItem>(window.FindName("EnglishLanguageMenuItem")).IsChecked);
+                Assert.False(Assert.IsType<MenuItem>(window.FindName("GermanLanguageMenuItem")).IsChecked);
+                Assert.False(FindMenuItem(menu, "Trim to Selection").IsEnabled);
+
+                var items = Descendants(menu).ToArray();
+                Assert.All(items.Where(item => item.Items.Count == 0 && item.IsEnabled),
+                    item => Assert.False(string.IsNullOrWhiteSpace(item.ToolTip as string), $"Tooltip missing: {item.Header}"));
+            }
+            finally
+            {
+                typeof(MainWindow).GetMethod("SetUiLanguage", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(window, new object[] { previousLanguage });
+                window.Close();
+                document.Dispose();
+            }
+        });
+    }
 }

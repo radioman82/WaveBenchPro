@@ -21,7 +21,7 @@
   <a href="https://github.com/radioman82/WaveBenchPro/releases">Releases</a>
 </p>
 
-> **Status & UI Language:** WaveBench Pro is currently in **beta**. The application's menus and dialogs are in **German**; this README and the [User Guide](docs/UserGuide.md) provide English explanations alongside the German menu labels.
+> **Status & UI Language:** WaveBench Pro is currently in **beta**. The application supports **German and English** UI languages, switchable live via **View → Language / Sprache** (**Ansicht → Sprache / Language**) or **Settings…** (**Einstellungen…**).
 
 ![WaveBench Pro MultitrackView](docs/images/multiview.png)
 

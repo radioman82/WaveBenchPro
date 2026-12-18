@@ -21,6 +21,7 @@ public sealed class AppSettings
     public bool FilesPaneVisible { get; set; } = true;
     public bool DarkTheme { get; set; }
     public bool HideUnusedProjectFiles { get; set; } = true;
+    public string UiLanguage { get; set; } = "de";
 
     public bool IsProjectHidden(string path) => (HiddenProjects ?? new()).Contains(Path.GetFullPath(path), StringComparer.OrdinalIgnoreCase);
     public void HideProject(string path)

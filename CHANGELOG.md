@@ -2,6 +2,7 @@
 
 ## 0.7.3 — 2026-12-18 — Stabilitäts-, MCP-, Lizenz- und Dokumentationsbereinigung
 
+- **Sprachumschalter (Deutsch / English):** Die Oberfläche (Menüs, Tastenkürzel-Hinweise, Tooltips, Dialoge, Seitenleisten und Spurbeschriftungen) lässt sich über `Ansicht → Sprache / Language` sowie in `Einstellungen…` im laufenden Betrieb zwischen Deutsch und Englisch umschalten und wird in `AppSettings.UiLanguage` gespeichert.
 - **Fehlerbehandlung (`App.xaml.cs`):** Unbehandelte UI-Exceptions zeigen einen sichtbaren Dialog mit Pfad zu `crash.log` (statt stillem Verschlucken), `crash.log` rotiert ab 1 MB, `TaskScheduler.UnobservedTaskException` wird protokolliert.
 - **MCP-Einrichtung (`McpClientInstaller`, `McpServerWindow`):** Vor dem Schreiben fremder Client-Konfigurationen erscheint eine Bestätigung mit Zielpfad; bestehende Dateien erhalten automatisch ein `.bak`-Backup und werden atomisch ersetzt. Startbefehl zwischen Dialog und Installer vereinheitlicht; `--show-ui` und `--headless` dokumentiert.
 - **Menü- und Bedienkonsistenz:** Doppelter Eintrag `Projekt → Master-Effektkette…` entfernt (bleibt unter `Effekte → Projekt-Master-Effekte…` und `Master FX`), `Projekt portabel speichern…` in EditView deaktiviert, `WaveformContextMenu` und Clip-Kontextmenü bereinigt, `Tab`-Taste von Wiedergabe getrennt (Fokusnavigation), `Strg+M` im Menü angezeigt.

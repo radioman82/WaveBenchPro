@@ -19,7 +19,7 @@ internal sealed class ExportDialog : Window
     private readonly ComboBox rangeBox = new() { Width = 250 };
     private readonly ComboBox qualityBox = new() { Width = 150 };
     private readonly TextBlock hintBlock = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly CheckBox libraryBox = new() { Content = "WAV zusätzlich in Samplebibliothek übernehmen", Margin = new Thickness(0, 0, 0, 8) };
+    private readonly CheckBox libraryBox = new() { Content = UiLocalization.T("WAV zusätzlich in Samplebibliothek übernehmen", "Also add WAV to sample library"), Margin = new Thickness(0, 0, 0, 8) };
 
     public ExportDialog(Window owner, AudioDocument document, Selection? selection)
     {
@@ -27,7 +27,7 @@ internal sealed class ExportDialog : Window
         this.selection = selection;
 
         Owner = owner;
-        Title = "WaveBench Pro – Exportieren";
+        Title = UiLocalization.T("WaveBench Pro – Exportieren", "WaveBench Pro – Export");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -47,28 +47,28 @@ internal sealed class ExportDialog : Window
 #endif
         formatBox.SelectedIndex = 0;
 
-        rangeBox.Items.Add("Gesamte Datei");
+        rangeBox.Items.Add(UiLocalization.T("Gesamte Datei", "Entire file"));
         if (selection.HasValue && selection.Value.Length > 0)
         {
             var start = selection.Value.StartSample / (double)document.SampleRate;
             var end = selection.Value.EndSample / (double)document.SampleRate;
-            rangeBox.Items.Add($"Nur Auswahl ({TimeText(start)} – {TimeText(end)})");
+            rangeBox.Items.Add(UiLocalization.T($"Nur Auswahl ({TimeText(start)} – {TimeText(end)})", $"Selection only ({TimeText(start)} – {TimeText(end)})"));
         }
         rangeBox.SelectedIndex = 0;
 
         hintBlock.Foreground = (Brush)FindResource("Muted");
         hintBlock.Margin = new Thickness(0, 0, 0, 8);
-        hintBlock.Text = "Der Export erstellt eine Kopie. Das geöffnete Dokument bleibt unverändert.";
+        hintBlock.Text = UiLocalization.T("Der Export erstellt eine Kopie. Das geöffnete Dokument bleibt unverändert.", "Export creates a copy. The open document remains unchanged.");
 
         BuildQualityItems();
         pathBox.Text = ExportPathResolver.Resolve($"{DefaultStem}_export{Extension}", document.SourcePath);
 
-        var browseButton = new Button { Content = "Durchsuchen...", Margin = new Thickness(8, 0, 0, 0), MinWidth = 110 };
+        var browseButton = new Button { Content = UiLocalization.T("Durchsuchen...", "Browse..."), Margin = new Thickness(8, 0, 0, 0), MinWidth = 110 };
         browseButton.Click += Browse_Click;
 
-        var exportButton = new Button { Content = "Exportieren", IsDefault = true, MinWidth = 120 };
+        var exportButton = new Button { Content = UiLocalization.T("Exportieren", "Export"), IsDefault = true, MinWidth = 120 };
         exportButton.Click += Export_Click;
-        var cancelButton = new Button { Content = "Abbrechen", IsCancel = true, MinWidth = 110 };
+        var cancelButton = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), IsCancel = true, MinWidth = 110 };
         cancelButton.Click += (_, _) => { DialogResult = false; Close(); };
 
         var grid = new Grid { Margin = new Thickness(18) };
@@ -83,10 +83,10 @@ internal sealed class ExportDialog : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        AddRow(grid, 0, "Zieldatei", pathBox, browseButton);
+        AddRow(grid, 0, UiLocalization.T("Zieldatei", "Target file"), pathBox, browseButton);
         AddRow(grid, 1, "Format", formatBox, null);
-        AddRow(grid, 2, "Bereich", rangeBox, null);
-        AddRow(grid, 3, "Qualität", qualityBox, null);
+        AddRow(grid, 2, UiLocalization.T("Bereich", "Range"), rangeBox, null);
+        AddRow(grid, 3, UiLocalization.T("Qualität", "Quality"), qualityBox, null);
 
         Grid.SetRow(hintBlock, 4);
         Grid.SetColumn(hintBlock, 1);

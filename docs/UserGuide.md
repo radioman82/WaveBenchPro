@@ -2,7 +2,7 @@
 
 > **Note:** WaveBench Pro is a Windows x64 audio editor and multitrack workstation currently in beta. Test audio hardware, third-party VST3 plugins, and exported files on your system before relying on a project.
 
-WaveBench Pro is organized into two main workspaces—**EditView** for single-file audio editing and **MultitrackView** for arranging, recording, and mixing—plus an optional **AI / MCP** interface. The application menu and UI labels are in German; this guide lists the German menu labels alongside their English descriptions.
+WaveBench Pro is organized into two main workspaces—**EditView** for single-file audio editing and **MultitrackView** for arranging, recording, and mixing—plus an optional **AI / MCP** interface. You can switch the UI language live between **German** and **English** under **View → Language / Sprache** (**Ansicht → Sprache / Language**) or in **Settings…** (**Einstellungen…**).
 
 ---
 
@@ -150,8 +150,9 @@ WaveBench Pro runs completely standalone without AI. If you want an AI assistant
 - **Zoom, Marker und Anzeige → Marker → Alle Marker löschen**: Removes all markers from the active document.
 - **Zoom, Marker und Anzeige → Spektrogramm** (EditView only): Toggles the frequency spectrogram view.
 - **Zoom, Marker und Anzeige → Stereo-Pegelanzeige** (`Ctrl+M`): Shows or hides the stereo level meter in the top bar.
-- **Helle Oberfläche**: Switches to the light UI theme.
-- **Dunkle Oberfläche**: Switches to the dark UI theme.
+- **Helle Oberfläche** (*Light Theme*): Switches to the light UI theme.
+- **Dunkle Oberfläche** (*Dark Theme*): Switches to the dark UI theme.
+- **Sprache / Language → Deutsch / English**: Switches the application's menus, tooltips, dialogs, and track labels live between German and English and persists the choice.
 
 ### Effekte (Effects)
 
@@ -185,7 +186,7 @@ In **MultitrackView**, the menu switches to multitrack actions:
 - **VST-Verwaltung → VST3-Instrumente neu scannen**: Rescans installed VST3 instrument plugins.
 - **Audio-Hardware…**: Selects the audio output/input device, sample rate, and buffer parameters.
 - **MIDI-Eingänge aktualisieren**: Refreshes the list of connected MIDI input devices.
-- **Einstellungen…**: Configures default folders (projects, sample sources, wave files), VST3 plugin scan buttons, hiding unused project files, and experimental multitrack block playback with buffer size (`4`, `8`, or `16` blocks).
+- **Einstellungen…** (*Settings…*): Configures default folders (projects, sample sources, wave files), VST3 plugin scan buttons, hiding unused project files, experimental multitrack block playback with buffer size (`4`, `8`, or `16` blocks), and the UI language (`Deutsch` / `English`).
 - **KI / MCP-Server → Für Hermes / Codex / Antigravity / Claude Desktop / Claude Code einrichten**: Configures MCP integration for the chosen AI client.
 - **KI / MCP-Server → Erweiterte Einstellungen und Befehle…**: Opens the advanced MCP configuration dialog.
 

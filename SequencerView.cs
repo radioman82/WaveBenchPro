@@ -522,7 +522,7 @@ public sealed partial class SequencerView : UserControl
             var color = TrackColor(value.Tracks.ToList().IndexOf(track));
             var panel = new StackPanel { Margin = new Thickness(5, 3, 5, 3) };
             var title = new DockPanel();
-            var expand = new Button { Content = track.Expanded ? "▾" : "▸", Width = 32, Padding = new Thickness(4), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Spurregler ein-/ausklappen" };
+            var expand = new Button { Content = track.Expanded ? "▾" : "▸", Width = 32, Padding = new Thickness(4), Margin = new Thickness(0, 0, 4, 0), ToolTip = UiLocalization.T("Spurregler ein-/ausklappen", "Expand/collapse track controls") };
             expand.Click += (_, _) => { track.Expanded = !track.Expanded; SetProject(value); };
             title.Children.Add(expand);
             var remove = new Button
@@ -538,7 +538,7 @@ public sealed partial class SequencerView : UserControl
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand,
-                ToolTip = "Diese Spur entfernen"
+                ToolTip = UiLocalization.T("Diese Spur entfernen", "Remove this track")
             };
             remove.MouseEnter += (_, _) => { remove.Background = new SolidColorBrush(Color.FromArgb(0x44, 0xAA, 0x33, 0x33)); remove.Foreground = Brushes.OrangeRed; };
             remove.MouseLeave += (_, _) => { remove.Background = Brushes.Transparent; remove.Foreground = Brushes.IndianRed; };
@@ -560,17 +560,23 @@ public sealed partial class SequencerView : UserControl
             }
             mute.Click += (_, _) => { track.Muted = !track.Muted; RefreshMixerButtons(); ProjectChanged?.Invoke(); };
             solo.Click += (_, _) => { track.Solo = !track.Solo; RefreshMixerButtons(); ProjectChanged?.Invoke(); };
-            mute.ToolTip = "Spur stummschalten"; solo.ToolTip = "Spur solo";
+            mute.ToolTip = UiLocalization.T("Spur stummschalten", "Mute track"); solo.ToolTip = UiLocalization.T("Spur solo", "Solo track");
             buttons.Children.Add(mute); buttons.Children.Add(solo);
-            var record = MixerButton("R", false, Colors.IndianRed); record.ToolTip = "Aufnahme auf dieser Spur starten/stoppen";
+            var record = MixerButton("R", false, Colors.IndianRed); record.ToolTip = UiLocalization.T("Aufnahme auf dieser Spur starten/stoppen", "Start/stop recording on this track");
             record.Tag = "track-record";
             record.Click += (_, _) => { SelectTrack(track); TrackRecordRequested?.Invoke(track); };
             buttons.Children.Add(record);
-            var quantize = MixerButton("Q", false, Colors.Teal); quantize.ToolTip = "Spur quantisieren (1/16 Note · Rechtsklick für Raster)";
+            var quantize = MixerButton("Q", false, Colors.Teal); quantize.ToolTip = UiLocalization.T("Spur quantisieren (1/16 Note · Rechtsklick für Raster)", "Quantize track (1/16 note · right-click for grid)");
             quantize.Tag = "track-quantize";
             quantize.Click += (_, _) => { SelectTrack(track); TrackQuantizeRequested?.Invoke(track, 0.25); };
             var qMenu = new ContextMenu();
-            foreach (var (label, grid) in new[] { ("1/4 Note", 1.0), ("1/8 Note", 0.5), ("1/16 Note (Standard)", 0.25), ("1/32 Note", 0.125) })
+            foreach (var (label, grid) in new[]
+            {
+                (UiLocalization.T("1/4 Note", "1/4 Note"), 1.0),
+                (UiLocalization.T("1/8 Note", "1/8 Note"), 0.5),
+                (UiLocalization.T("1/16 Note (Standard)", "1/16 Note (Default)"), 0.25),
+                (UiLocalization.T("1/32 Note", "1/32 Note"), 0.125)
+            })
             {
                 var gridItem = new MenuItem { Header = label };
                 gridItem.Click += (_, _) => { SelectTrack(track); TrackQuantizeRequested?.Invoke(track, grid); };
@@ -579,8 +585,8 @@ public sealed partial class SequencerView : UserControl
             quantize.ContextMenu = qMenu;
             buttons.Children.Add(quantize);
             var activeFx = track.Effects.Count(fx => fx.Enabled);
-            var fxButton = MixerButton("FX: " + (track.Effects.Length == 0 ? "keine" : string.Join(", ", track.Effects.Select(effect => effect.Vst?.Name ?? NativeEffects.DisplayName(effect.Kind)))), activeFx > 0, Colors.MediumPurple);
-            fxButton.MinWidth = 35; fxButton.ToolTip = "Spur-Effekte bearbeiten";
+            var fxButton = MixerButton("FX: " + (track.Effects.Length == 0 ? UiLocalization.T("keine", "none") : string.Join(", ", track.Effects.Select(effect => effect.Vst?.Name ?? NativeEffects.DisplayName(effect.Kind)))), activeFx > 0, Colors.MediumPurple);
+            fxButton.MinWidth = 35; fxButton.ToolTip = UiLocalization.T("Spur-Effekte bearbeiten", "Edit track effects");
             if (activeFx > 0) fxButton.Foreground = Brushes.White;
             fxButton.Click += (_, _) => EffectsRequested?.Invoke(track);
 
@@ -589,13 +595,15 @@ public sealed partial class SequencerView : UserControl
             var vstiButton = MixerButton(track.Instrument?.Name ?? track.MissingInstrument?.Name ?? "Audio", isVstTrack, isVstTrack ? Colors.SlateBlue : Colors.DarkSlateGray);
             vstiButton.MinWidth = 42; vstiButton.Tag = isVstTrack ? "instrument-editor" : "audio-source";
             if (isVstTrack) vstiButton.Foreground = Brushes.White;
-            vstiButton.ToolTip = isVstTrack ? "VST-Instrument dieser Spur öffnen und anpassen (Doppelklick auf die Spur öffnet es ebenfalls)" : "Audiosamples auswählen und in diese Spur einfügen – Startordner unter Einstellungen festlegen";
+            vstiButton.ToolTip = isVstTrack
+                ? UiLocalization.T("VST-Instrument dieser Spur öffnen und anpassen (Doppelklick auf die Spur öffnet es ebenfalls)", "Open and edit this track's VST instrument (double-clicking the track also opens it)")
+                : UiLocalization.T("Audiosamples auswählen und in diese Spur einfügen – Startordner unter Einstellungen festlegen", "Select and insert audio samples into this track – set default folder in Settings");
             vstiButton.Click += (_, _) => RequestTrackSource(track);
 
 
             panel.Children.Add(buttons);
             var instrumentRow = new DockPanel();
-            var choose = new Button { Content = "▾", Tag = "track-source-choose", Width = 24, Padding = new Thickness(1), ToolTip = isVstTrack ? "Instrument wählen / wechseln" : "Audiosamples aus den eingestellten Sampleordnern wählen" };
+            var choose = new Button { Content = "▾", Tag = "track-source-choose", Width = 24, Padding = new Thickness(1), ToolTip = isVstTrack ? UiLocalization.T("Instrument wählen / wechseln", "Choose / switch instrument") : UiLocalization.T("Audiosamples aus den eingestellten Sampleordnern wählen", "Choose audio samples from configured sample folders") };
             DockPanel.SetDock(choose, Dock.Right); choose.Click += (_, _) => RequestTrackSource(track, chooseInstrument: true);
             instrumentRow.Children.Add(choose); instrumentRow.Children.Add(vstiButton); panel.Children.Add(instrumentRow);
             panel.Children.Add(fxButton);

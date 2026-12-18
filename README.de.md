@@ -21,7 +21,7 @@
   <a href="https://github.com/radioman82/WaveBenchPro/releases">Releases</a>
 </p>
 
-> **Status:** WaveBench Pro befindet sich in der **Beta-Phase**. Prüfe Plugin-Kompatibilität, Audiohardware-Einstellungen und Exporte auf deinem eigenen System, bevor du dich auf ein Projekt verlässt.
+> **Status & Sprache:** WaveBench Pro befindet sich in der **Beta-Phase**. Die Oberfläche lässt sich im laufenden Betrieb über **Ansicht → Sprache / Language** oder **Einstellungen…** zwischen **Deutsch** und **Englisch** umschalten. Prüfe Plugin-Kompatibilität, Audiohardware-Einstellungen und Exporte auf deinem eigenen System, bevor du dich auf ein Projekt verlässt.
 
 ![WaveBench Pro MultitrackView](docs/images/multiview.png)
 

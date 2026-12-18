@@ -152,6 +152,7 @@ WaveBench Pro arbeitet vollständig eigenständig ohne KI. Wenn ein KI-Assistent
 - **Zoom, Marker und Anzeige → Stereo-Pegelanzeige** (`Strg+M`): Blendet die Stereo-Pegelanzeige in der oberen Leiste ein oder aus.
 - **Helle Oberfläche**: Wechselt zum hellen Farbschema.
 - **Dunkle Oberfläche**: Wechselt zum dunklen Farbschema.
+- **Sprache / Language → Deutsch / English**: Schaltet Menüs, Tooltips, Dialoge und Spurbeschriftungen im laufenden Betrieb zwischen Deutsch und Englisch um und speichert die Auswahl.
 
 ### Effekte
 
@@ -185,7 +186,7 @@ In der **MultitrackView** wechselt das Menü auf Mehrspur-Befehle:
 - **VST-Verwaltung → VST3-Instrumente neu scannen**: Sucht installierte VST3-Instrument-Plugins erneut.
 - **Audio-Hardware…**: Wählt Audio-Ein-/Ausgabegerät, Abtastrate und Pufferparameter.
 - **MIDI-Eingänge aktualisieren**: Liest verbundene MIDI-Eingabegeräte erneut ein.
-- **Einstellungen…**: Konfiguriert Standardordner (Projekte, Samplequellen, Wave-Dateien), VST3-Plugin-Scans, das Ausblenden ungenutzter Projektdateien sowie die optionale experimentelle Mehrspur-Blockwiedergabe samt Puffergröße (`4`, `8` oder `16` Blöcke).
+- **Einstellungen…**: Konfiguriert Standardordner (Projekte, Samplequellen, Wave-Dateien), VST3-Plugin-Scans, das Ausblenden ungenutzter Projektdateien, die optionale experimentelle Mehrspur-Blockwiedergabe samt Puffergröße (`4`, `8` oder `16` Blöcke) sowie die UI-Sprache (`Deutsch` / `English`).
 - **KI / MCP-Server → Für Hermes / Codex / Antigravity / Claude Desktop / Claude Code einrichten**: Richtet die MCP-Anbindung für den gewählten KI-Client ein.
 - **KI / MCP-Server → Erweiterte Einstellungen und Befehle…**: Öffnet den Dialog für erweiterte MCP-Einstellungen.
 
