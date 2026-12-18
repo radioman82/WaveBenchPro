@@ -106,6 +106,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        UiLocalization.HookStatusTranslation(HintText);
         UiLocalization.CurrentLanguage = string.Equals(appSettings.UiLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "de";
         ApplyUiLanguage();
         InitializeBrowserLayout();
@@ -772,7 +773,7 @@ public partial class MainWindow : Window
             if (mode == ProjectSaveMode.Portable)
             {
                 var bytes = multitrack.Tracks.SelectMany(track => track.Clips).Select(clip => clip.Source).Distinct().Sum(source => checked(source.FrameCount * (long)source.Channels * 4));
-                if (bytes > 64L * 1024 * 1024 && MessageBox.Show(this, $"Die portable Kopie benötigt ungefähr {bytes / 1048576d:0.0} MiB Audio-Assets. Fortfahren?", "Portables Projekt", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
+                if (bytes > 64L * 1024 * 1024 && MessageBox.Show(this, UiLocalization.T($"Die portable Kopie benötigt ungefähr {bytes / 1048576d:0.0} MiB Audio-Assets. Fortfahren?", $"The portable copy requires approximately {bytes / 1048576d:0.0} MiB of audio assets. Continue?"), UiLocalization.T("Portables Projekt", "Portable Project"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
             }
             CaptureProjectView();
             HintText.Content = "Projekt wird gespeichert …";
@@ -782,7 +783,7 @@ public partial class MainWindow : Window
             HintText.Content = "Projekt gespeichert: " + Path.GetFileName(multitrackProjectPath); return true;
         }
         catch (OperationCanceledException) { HintText.Content = "Projektspeichern abgebrochen; bisherige Datei bleibt erhalten."; return false; }
-        catch (Exception exception) { MessageBox.Show(this, "Projekt konnte nicht gespeichert werden.\n\n" + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); return false; }
+        catch (Exception exception) { MessageBox.Show(this, UiLocalization.T("Projekt konnte nicht gespeichert werden.\n\n", "Project could not be saved.\n\n") + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); return false; }
     }
 
     private async Task<bool> ConfirmProjectDiscardAsync()
@@ -790,7 +791,7 @@ public partial class MainWindow : Window
         if (clipEditSession is not null && !await ResolveClipSessionAsync(true, false)) return false;
         if (!ProjectIoAvailable()) return false;
         if (!multitrackDirty || (multitrack.Tracks.Count == 0 && multitrackProjectPath is null)) return true;
-        var answer = MessageBox.Show(this, "Das Mehrspurprojekt enthält ungespeicherte Änderungen.\n\nSpeichern?", "WaveBench Pro", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+        var answer = MessageBox.Show(this, UiLocalization.T("Das Mehrspurprojekt enthält ungespeicherte Änderungen.\n\nSpeichern?", "The multitrack project has unsaved changes.\n\nSave?"), "WaveBench Pro", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.Yes) return await SaveProjectAsync(false) && !multitrackDirty;
         try { await ProjectRecovery.ResolveAsync(multitrack.Id, CancellationToken.None); }
@@ -984,7 +985,7 @@ public partial class MainWindow : Window
         if (!ProjectIoAvailable()) return false;
         if (apply is null && session.HasChanges)
         {
-            var choice = MessageBox.Show(this, "Clipbearbeitung übernehmen?\n\nJa: Übernehmen · Nein: Verwerfen · Abbrechen: Weiterbearbeiten", "Clip bearbeiten", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            var choice = MessageBox.Show(this, UiLocalization.T("Clipbearbeitung übernehmen?\n\nJa: Übernehmen · Nein: Verwerfen · Abbrechen: Weiterbearbeiten", "Apply clip edits?\n\nYes: Apply · No: Discard · Cancel: Keep editing"), UiLocalization.T("Clip bearbeiten", "Edit Clip"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             if (choice == MessageBoxResult.Cancel) return false;
             apply = choice == MessageBoxResult.Yes;
         }

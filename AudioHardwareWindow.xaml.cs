@@ -10,11 +10,12 @@ public partial class AudioHardwareWindow : Window
     public AudioHardwareWindow()
     {
         InitializeComponent();
+        UiLocalization.ApplyDialogEn(this);
         OutputBackendBox.ItemsSource = new[] { new Choice<AudioBackendKind>("WASAPI Shared", AudioBackendKind.WasapiShared), new("WASAPI Exclusive", AudioBackendKind.WasapiExclusive), new("ASIO", AudioBackendKind.Asio) };
         InputBackendBox.ItemsSource = new[] { new Choice<AudioBackendKind>("WASAPI Shared", AudioBackendKind.WasapiShared), new("WASAPI Loopback (Shared)", AudioBackendKind.WasapiLoopback), new("ASIO", AudioBackendKind.Asio) };
         foreach (var box in new[] { OutputRateBox, InputRateBox })
-            box.ItemsSource = new[] { new Choice<int>("Quelle / Gerätemix", 0), new("44,1 kHz", 44100), new("48 kHz", 48000), new("96 kHz", 96000), new("192 kHz", 192000) };
-        OutputEncodingBox.ItemsSource = new[] { new Choice<AudioSampleEncoding>("Quellformat", AudioSampleEncoding.Source), new("PCM 16 Bit", AudioSampleEncoding.Pcm16), new("PCM 24 Bit", AudioSampleEncoding.Pcm24), new("PCM 32 Bit", AudioSampleEncoding.Pcm32), new("Float32", AudioSampleEncoding.Float32) };
+            box.ItemsSource = new[] { new Choice<int>(UiLocalization.T("Quelle / Gerätemix", "Source / Device Mix"), 0), new("44,1 kHz", 44100), new("48 kHz", 48000), new("96 kHz", 96000), new("192 kHz", 192000) };
+        OutputEncodingBox.ItemsSource = new[] { new Choice<AudioSampleEncoding>(UiLocalization.T("Quellformat", "Source Format"), AudioSampleEncoding.Source), new("PCM 16 Bit", AudioSampleEncoding.Pcm16), new("PCM 24 Bit", AudioSampleEncoding.Pcm24), new("PCM 32 Bit", AudioSampleEncoding.Pcm32), new("Float32", AudioSampleEncoding.Float32) };
         Select(OutputBackendBox, AudioHardwareSettings.Output.Backend); Select(InputBackendBox, AudioHardwareSettings.Input.Backend);
         Select(OutputRateBox, AudioHardwareSettings.Output.SampleRate); Select(InputRateBox, AudioHardwareSettings.Input.SampleRate);
         Select(OutputEncodingBox, AudioHardwareSettings.Output.Encoding);
@@ -26,7 +27,7 @@ public partial class AudioHardwareWindow : Window
         HardwareErrorText.Text = AudioHardwareSettings.LoadError ?? "";
         MonitorInputBox.IsChecked = AudioHardwareSettings.MonitorInput;
     }
-    private static T Value<T>(ComboBox box) => box.SelectedItem is Choice<T> item ? item.Value : throw new InvalidOperationException("Bitte einen Eintrag auswählen.");
+    private static T Value<T>(ComboBox box) => box.SelectedItem is Choice<T> item ? item.Value : throw new InvalidOperationException(UiLocalization.T("Bitte einen Eintrag auswählen.", "Please select an entry."));
     private static void Select<T>(ComboBox box, T value) => box.SelectedItem = box.Items.Cast<Choice<T>>().FirstOrDefault(x => EqualityComparer<T>.Default.Equals(x.Value, value));
     private void LoadDevices(bool output, string? desiredId)
     {
@@ -35,8 +36,8 @@ public partial class AudioHardwareWindow : Window
             var mode = Value<AudioBackendKind>(output ? OutputBackendBox : InputBackendBox);
             var box = output ? OutputDeviceBox : InputDeviceBox;
             var items = AudioHardwareBackend.Default.Enumerate(mode, output ? AudioDirection.Output : AudioDirection.Input).ToList();
-            if (output && mode != AudioBackendKind.Asio) items.Insert(0, new("Windows-Standardgerät (beim Start gebunden)", null));
-            if (desiredId is not null && items.All(x => x.Id != desiredId)) items.Add(new("Nicht verfügbar — gespeichertes Gerät", desiredId));
+            if (output && mode != AudioBackendKind.Asio) items.Insert(0, new(UiLocalization.T("Windows-Standardgerät (beim Start gebunden)", "Windows Default Device (bound at startup)"), null));
+            if (desiredId is not null && items.All(x => x.Id != desiredId)) items.Add(new(UiLocalization.T("Nicht verfügbar — gespeichertes Gerät", "Unavailable — saved device"), desiredId));
             box.ItemsSource = items;
             box.SelectedItem = items.FirstOrDefault(x => x.Id == desiredId);
         }
@@ -76,7 +77,7 @@ public partial class AudioHardwareWindow : Window
         try
         {
             var settings = Read(output);
-            if (settings.Backend != AudioBackendKind.Asio) throw new InvalidOperationException("Das Control-Panel ist nur bei ausgewähltem ASIO-Treiber verfügbar.");
+            if (settings.Backend != AudioBackendKind.Asio) throw new InvalidOperationException(UiLocalization.T("Das Control-Panel ist nur bei ausgewähltem ASIO-Treiber verfügbar.", "The control panel is only available when an ASIO driver is selected."));
             AudioHardwareBackend.Default.ShowControlPanel(settings.DeviceId!);
         }
         catch (Exception e) { CapabilitiesText.Text = e.Message; }

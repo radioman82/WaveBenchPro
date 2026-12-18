@@ -69,7 +69,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 ## Systemvoraussetzungen & bekannte Grenzen
 
 - **Betriebssystem:** Windows 10 / 11 (x64). Für das portable ZIP ist keine separate .NET-Installation nötig.
-- **Audio & Plugins:** WASAPI (Shared/Exclusive-Wiedergabe, Shared-Aufnahme) und 64-Bit-VST3-Plugins. **ASIO ist im öffentlichen Beta-Paket deaktiviert.**
+- **Audio & Plugins:** WASAPI (Shared/Exclusive-Wiedergabe, Shared-Aufnahme), ASIO (in der Beta experimentell) und 64-Bit-VST3-Plugins.
 - **Bekannte Grenzen:**
   - Die Clipbearbeitung in der EditView ist auf **128 MiB** Arbeitsaudio begrenzt; 64-Bit-**RF64** (>4 GB WAV) wird nicht unterstützt.
   - Live-VST3-Instrumente und Plugin-Editoren laufen **im selben Prozess** — ein fehlerhaftes Drittanbieter-Plugin kann WaveBench zum Absturz bringen.

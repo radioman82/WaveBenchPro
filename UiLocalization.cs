@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
@@ -364,5 +366,230 @@ internal static class UiLocalization
         ["Ausgewählte Spur entfernen"] = "Remove Selected Track",
         ["F2 oder Rechtsklick zum Umbenennen"] = "F2 or right-click to rename",
         ["Doppelklick öffnet das Projekt · F2 oder Rechtsklick zum Umbenennen"] = "Double-click to open · F2 or right-click to rename"
+    };
+
+    public static void ApplyDialogEn(DependencyObject root)
+    {
+        if (!IsEnglish) return;
+        if (root is Window w && DialogTranslationsEn.TryGetValue(w.Title, out var titleEn))
+            w.Title = titleEn;
+        if (root is HeaderedContentControl hcc && hcc.Header is string hdr && DialogTranslationsEn.TryGetValue(hdr, out var hdrEn))
+            hcc.Header = hdrEn;
+        if (root is ContentControl cc && cc.Content is string content && DialogTranslationsEn.TryGetValue(content, out var contentEn))
+            cc.Content = contentEn;
+        if (root is TextBlock tb && DialogTranslationsEn.TryGetValue(tb.Text, out var textEn))
+            tb.Text = textEn;
+        if (root is FrameworkElement fe && fe.ToolTip is string tip && DialogTranslationsEn.TryGetValue(tip, out var tipEn))
+            fe.ToolTip = tipEn;
+
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is DependencyObject dep)
+                ApplyDialogEn(dep);
+        }
+    }
+
+    private static readonly Dictionary<string, string> DialogTranslationsEn = new(StringComparer.Ordinal)
+    {
+        // AudioHardwareWindow
+        ["Audio-Hardware"] = "Audio Hardware",
+        ["Shared bleibt Standard. Ein anderer Modus wird nur durch Ihre Auswahl übernommen."] = "Shared remains the default. Another mode is only applied if you select it.",
+        ["Übernehmen"] = "Apply",
+        ["Abbrechen"] = "Cancel",
+        ["Wiedergabe"] = "Playback",
+        ["Backend / Modus"] = "Backend / Mode",
+        ["Gerät / Treiber"] = "Device / Driver",
+        ["Rate / Ausgabeformat"] = "Rate / Output Format",
+        ["WASAPI-Puffer (ms)"] = "WASAPI Buffer (ms)",
+        ["ASIO: Kanäle / Frames"] = "ASIO: Channels / Frames",
+        ["Kanalnummern ab 1, z.B. 1,2; leer = erste Quellkanäle"] = "1-based channel numbers, e.g. 1,2; empty = first source channels",
+        ["Leer = bevorzugter Treiberpuffer; sonst exakte Framezahl"] = "Empty = preferred driver buffer; otherwise exact frame count",
+        ["Formate und Puffer abfragen"] = "Query Formats & Buffer",
+        ["ASIO-Control-Panel"] = "ASIO Control Panel",
+        ["Aufnahme"] = "Recording",
+        ["Rate / WASAPI-ms"] = "Rate / WASAPI ms",
+        ["Kanalnummern ab 1, z.B. 1,2; leer = erste zwei Eingänge"] = "1-based channel numbers, e.g. 1,2; empty = first two inputs",
+        ["Leer = bevorzugter Treiberpuffer"] = "Empty = preferred driver buffer",
+        ["Fähigkeiten abfragen"] = "Query Capabilities",
+        ["ASIO-Eingang während der Aufnahme abhören"] = "Monitor ASIO input during recording",
+        ["Zum Abhören Kopfhörer verwenden. Aufnahme und Ausgabe müssen denselben ASIO-Treiber nutzen. Die Einstellung gilt bis zum Programmende."] = "Use headphones for monitoring. Input and output must use the same ASIO driver. This setting applies until the application exits.",
+        ["ASIO und WASAPI Exclusive können das Gerät für andere Programme belegen. Der gewählte Backend-Modus bleibt verbindlich."] = "ASIO and WASAPI Exclusive may lock the device for other applications. The selected backend mode remains binding.",
+
+        // McpServerWindow
+        ["KI & MCP-Server Verbindung"] = "AI & MCP Server Connection",
+        ["KI & MCP-Server (Model Context Protocol)"] = "AI & MCP Server (Model Context Protocol)",
+        ["Verbinde einen MCP-kompatiblen KI-Client mit WaveBench Pro. Die KI und ihr Zugang werden im jeweiligen Client eingerichtet; WaveBench stellt die lokalen Audio-Werkzeuge bereit."] = "Connect an MCP-compatible AI client to WaveBench Pro. The AI and its credentials are configured in your client; WaveBench provides the local audio tools.",
+        ["Schließen"] = "Close",
+        ["1. Ausführbare Datei (MCP-Server)"] = "1. Executable (MCP Server)",
+        ["Startbefehl für einen lokalen MCP-Client (stdio):"] = "Launch command for a local MCP client (stdio):",
+        ["Befehl kopieren"] = "Copy Command",
+        ["Aktuellen lokalen Pfad einsetzen (sonst Beispielpfad)"] = "Use current local path (otherwise example path)",
+        ["WaveBench.Mcp.exe (bzw. WaveBenchPro.exe --mcp) startet standardmäßig im Hintergrund (headless). Für ein sichtbares Studio-Fenster: WaveBenchPro.exe --mcp --show-ui."] = "WaveBench.Mcp.exe (or WaveBenchPro.exe --mcp) starts headless by default. For a visible studio window: WaveBenchPro.exe --mcp --show-ui.",
+        ["2. Konfiguration für Hermes Agent"] = "2. Configuration for Hermes Agent",
+        ["CLI-Befehl (im Terminal ausführen):"] = "CLI command (run in terminal):",
+        ["CLI-Befehl kopieren"] = "Copy CLI Command",
+        ["3. Beispiel für MCP-Clients mit JSON-Konfiguration"] = "3. Example for JSON-configured MCP Clients",
+        ["Beispiel für einen Client mit mcpServers. Speicherort und Format hängen vom Client ab. Codex verwendet TOML; nutze dafür den Menüpunkt 'Für Codex einrichten'."] = "Example for a client using mcpServers. Location and format depend on the client. Codex uses TOML; use the 'Configure for Codex' menu item for that.",
+        ["JSON-Konfiguration kopieren"] = "Copy JSON Configuration",
+        ["4. Werkzeuge und Musik-Stile"] = "4. Tools and Music Styles"
+    };
+
+    private static bool translatingHint;
+
+    public static void HookStatusTranslation(StatusBarItem hint)
+    {
+        if (hint is null) return;
+        var descriptor = DependencyPropertyDescriptor.FromProperty(ContentControl.ContentProperty, typeof(StatusBarItem));
+        descriptor?.AddValueChanged(hint, (_, _) =>
+        {
+            if (translatingHint || !IsEnglish || hint.Content is not string text || string.IsNullOrWhiteSpace(text))
+                return;
+            var translated = TranslateStatusText(text);
+            if (!string.Equals(translated, text, StringComparison.Ordinal))
+            {
+                translatingHint = true;
+                try { hint.Content = translated; }
+                finally { translatingHint = false; }
+            }
+        });
+    }
+
+    public static string TranslateStatusText(string text)
+    {
+        if (!IsEnglish || string.IsNullOrEmpty(text)) return text;
+        if (StatusTranslationsEn.TryGetValue(text, out var exact)) return exact;
+        foreach (var (dePrefix, enPrefix) in StatusPrefixesEn)
+        {
+            if (text.StartsWith(dePrefix, StringComparison.Ordinal))
+                return enPrefix + text[dePrefix.Length..];
+        }
+        return text;
+    }
+
+    private static readonly (string De, string En)[] StatusPrefixesEn =
+    [
+        ("Projekt gespeichert: ", "Project saved: "),
+        ("Projekt umbenannt: ", "Project renamed: "),
+        ("Umbenennen nicht möglich: ", "Cannot rename: "),
+        ("Recovery-Aufräumen zurückgestellt: ", "Recovery cleanup deferred: "),
+        ("Datei geöffnet: ", "File opened: "),
+        ("Datei gespeichert: ", "File saved: "),
+        ("Gespeichert: ", "Saved: "),
+        ("Exportiert: ", "Exported: "),
+        ("Mixdown erstellt: ", "Mixdown created: ")
+    ];
+
+    private static readonly Dictionary<string, string> StatusTranslationsEn = new(StringComparer.Ordinal)
+    {
+        ["Alle Marker gelöscht."] = "All markers deleted.",
+        ["Alle Projekt-Marker gelöscht."] = "All project markers deleted.",
+        ["Audio-Hardwarezuordnung gespeichert."] = "Audio hardware assignment saved.",
+        ["Audiofreigabe noch nicht abgeschlossen; aktuelles Projekt bleibt erhalten."] = "Audio release not yet complete; current project kept.",
+        ["Audiosamples auf eine Audiospur oder freie Fläche ziehen."] = "Drag audio samples onto an audio track or empty area.",
+        ["Audiospur für Aufnahme ausgewählt. ● startet die Aufnahme an der Cursorposition."] = "Audio track selected for recording. ● starts recording at the cursor position.",
+        ["Audiovorbereitung abgebrochen."] = "Audio preparation cancelled.",
+        ["Auf Auswahl gezoomt."] = "Zoomed to selection.",
+        ["Aufnahme benötigt einen ausgewählten Audioeingang."] = "Recording requires a selected audio input.",
+        ["Aufnahme läuft – mit Stopp abschließen. Pause gilt für die Wiedergabe."] = "Recording in progress – stop to finish. Pause is for playback.",
+        ["Aufnahme leer – keine Audiodaten übernommen."] = "Recording empty – no audio data captured.",
+        ["Aufnahme übernommen."] = "Recording applied.",
+        ["Ausgewählten Clip entfernt. Rückgängig stellt ihn wieder her; Originaldatei bleibt gespeichert."] = "Selected clip removed. Undo restores it; original file remains on disk.",
+        ["Auswahl kopiert."] = "Selection copied.",
+        ["Auswahl präzise gesetzt."] = "Selection set precisely.",
+        ["Beim Instrumentenwechsel genau ein Instrument auswählen."] = "Select exactly one instrument when switching instruments.",
+        ["Bitte BPM als Zahl eingeben, z. B. 120."] = "Please enter BPM as a number, e.g. 120.",
+        ["Bitte die Clipbearbeitung vor einer Aufnahme übernehmen oder verwerfen."] = "Please apply or discard the clip edit before recording.",
+        ["Bitte die Clipbearbeitung zuerst übernehmen oder verwerfen."] = "Please apply or discard the clip edit first.",
+        ["Bitte die Liveaufnahme zuerst abschließen."] = "Please finish live recording first.",
+        ["Bitte die Liveaufnahme zuerst mit Stopp abschließen."] = "Please stop live recording first.",
+        ["Bitte die zu entfernende Datei in der linken Liste auswählen."] = "Please select the file to remove in the left list.",
+        ["Bitte ein Projekt in der Liste auswählen."] = "Please select a project in the list.",
+        ["Bitte laufende Aufnahme zuerst abschließen."] = "Please finish the active recording first.",
+        ["Bitte laufende Projekt-I/O oder Aufnahme zuerst abschließen."] = "Please finish active project I/O or recording first.",
+        ["Bitte laufenden Vorgang kurz abwarten."] = "Please wait for the current operation to finish.",
+        ["Bitte zuerst Aufnahme bzw. Vorbereitung beenden."] = "Please stop recording or preparation first.",
+        ["Bitte zuerst eine Spur anklicken."] = "Please click a track first.",
+        ["Bitte zuerst einen Bereich markieren."] = "Please select a range first.",
+        ["BPM muss zwischen 30 und 300 liegen."] = "BPM must be between 30 and 300.",
+        ["Clip an der Cursorlinie getrennt. Die Teile lassen sich jetzt verschieben."] = "Clip split at cursor. Both parts can now be moved.",
+        ["Clip bearbeiten. Zurück zu MultitrackView übernimmt die Änderung direkt in dieselbe Spur; Verwerfen bleibt möglich."] = "Editing clip. Back to Multitrack applies changes directly to the same track; discarding remains possible.",
+        ["Clip erst übernehmen und zurückkehren; Trennen und Verschieben erfolgen in Mehrspur."] = "Apply and return from clip edit first; splitting and moving happen in Multitrack.",
+        ["Clip im Beat-Raster platziert. Projekt abspielen startet alle Spuren."] = "Clip placed on beat grid. Play starts all tracks.",
+        ["Clipbearbeitung öffnen abgebrochen."] = "Opening clip edit cancelled.",
+        ["Das Aufnahme-Zieldokument kann erst nach dem Stoppen der Aufnahme geschlossen werden."] = "The recording target document can only be closed after stopping recording.",
+        ["Die Effektkette ist umgangen oder enthält keine aktiven Effekte; die WAV blieb unverändert."] = "Effect chain is bypassed or has no active effects; WAV remained unchanged.",
+        ["Diese Effektkette ist bereits gerendert. Für einen neuen Undo-Schritt zuerst einen weiteren Effekt hinzufügen."] = "This effect chain is already rendered. Add another effect for a new undo step.",
+        ["Effekt bitte auf eine Spur oder auf Master FX ziehen."] = "Drag effect onto a track or Master FX.",
+        ["Effekt zur Kette hinzugefügt; Rückgängig ist verfügbar."] = "Effect added to chain; Undo is available.",
+        ["Einen Clip anklicken oder mit Umschalt+Ziehen einen Zeitbereich auf der Spur markieren."] = "Click a clip or Shift+drag to select a time range on the track.",
+        ["Einmal innerhalb des gewünschten Clips klicken, dann Trennen am Cursor wählen."] = "Click inside the desired clip, then choose Split at Cursor.",
+        ["Einzeldatei wiederhergestellt. Bitte unter neuem Namen speichern; das geöffnete Projekt blieb erhalten."] = "Single file recovered. Please save under a new name; open project remained untouched.",
+        ["Export fehlgeschlagen."] = "Export failed.",
+        ["Export wegen fehlender/ungültiger Projektmedien gestoppt."] = "Export stopped due to missing/invalid project media.",
+        ["Export wird gerendert…"] = "Rendering export…",
+        ["Für diesen Clip Übernehmen und zurück oder Verwerfen und zurück wählen."] = "Choose Back to Multitrack or Discard Changes for this clip.",
+        ["Im markierten Bereich liegt auf dieser Spur kein Audio."] = "No audio on this track in the selected range.",
+        ["Instrument gewechselt; MIDI/Audioclips erhalten. Live-Spiel bzw. Rendern bewusst starten."] = "Instrument switched; MIDI/audio clips kept. Start live play or render when ready.",
+        ["Instrument nicht spielbereit. Bitte den MIDI-Eingang oben und die Audioausgabe prüfen."] = "Instrument not ready. Please check MIDI input above and audio output.",
+        ["Instrument-Vorschau aktiv: Notenmuster läuft in Schleife – Klänge und Regler im Plugin wirken sofort hörbar."] = "Instrument preview active: pattern looping – sound and parameter changes are audible immediately.",
+        ["Instrumente bitte auf eine Instrumentenspur oder freie Fläche ziehen."] = "Drag instruments onto an instrument track or empty area.",
+        ["Instrumente bitte auf eine Instrumentenspur oder freie Mehrspurfläche ziehen."] = "Drag instruments onto an instrument track or empty multitrack area.",
+        ["Instrumente im Mehrspurmodus hinzufügen; Doppelklick öffnet die vorhandene Instrumentenvorschau."] = "Add instruments in MultitrackView; double-click opens the existing instrument preview.",
+        ["Kein gültiges Pluginziel. Instrumente gehören auf Instrumentenspuren."] = "Invalid plugin target. Instruments belong on instrument tracks.",
+        ["Kein Marker am Cursor gefunden."] = "No marker found at cursor.",
+        ["Kein vorheriger Zoom im Verlauf."] = "No previous zoom in history.",
+        ["Keine Audioclips zum Abspielen vorhanden."] = "No audio clips to play.",
+        ["Keine Datei geladen."] = "No file loaded.",
+        ["Keine frühere Auswahl zum Wiederherstellen vorhanden."] = "No previous selection to restore.",
+        ["Keine VST3-Effekte gefunden."] = "No VST3 effects found.",
+        ["Keine VST3-Instrumente ausgewählt."] = "No VST3 instruments selected.",
+        ["Letzte Auswahl wiederhergestellt."] = "Last selection restored.",
+        ["Liste der in dieser Sitzung geöffneten Projekte aktualisiert."] = "Session project list updated.",
+        ["Liveaufnahme gestoppt; Teilaufnahme wird gesichert."] = "Live recording stopped; partial take is being saved.",
+        ["Liveaufnahme leer – keine Audiodaten übernommen."] = "Live recording empty – no audio data captured.",
+        ["Liveaufnahme wird abgeschlossen. Danach kann das Fenster geschlossen werden."] = "Finishing live recording. The window can be closed afterwards.",
+        ["Loop-Bereich aufgehoben."] = "Loop range cleared.",
+        ["Loop-Bereich gesetzt – Endlosschleife aktiv."] = "Loop range set – loop playback active.",
+        ["Markierter Bereich entfernt. Andere Clips bleiben an ihrer Position; die Lücke bleibt erhalten."] = "Selected range removed. Other clips stay in place; gap is preserved.",
+        ["Medium aus dem Projekt entfernt. Datei bleibt geöffnet und gespeichert; Rückgängig stellt die Platzierungen wieder her."] = "Media removed from project. File stays open and saved; Undo restores placements.",
+        ["Mehrspur-Mixdown wird gerendert…"] = "Rendering multitrack mixdown…",
+        ["Mehrspur-Wiedergabe wird vorbereitet…"] = "Preparing multitrack playback…",
+        ["Mixdown abgebrochen."] = "Mixdown cancelled.",
+        ["Mixdown erstellt – die Originalspuren bleiben unverändert."] = "Mixdown created – original tracks remain unchanged.",
+        ["Multi-Out-Instrument-Vorschau aktiv (Schleife)."] = "Multi-out instrument preview active (looping).",
+        ["Neue leere Spur angelegt. Benennen und dann eine Datei links auf die Spur ziehen."] = "New empty track created. Rename it and drag a file from the left onto the track.",
+        ["Öffnen abgebrochen; Projekt unverändert."] = "Open cancelled; project unchanged.",
+        ["Pausiert – Play setzt an dieser Cursorposition fort."] = "Paused – Play resumes from this cursor position.",
+        ["Projekt entfernt. Die Projektdatei bleibt gespeichert und kann erneut geöffnet werden."] = "Project removed. The project file stays on disk and can be reopened.",
+        ["Projekt geschlossen."] = "Project closed.",
+        ["Projekt geschlossen. Eigenständige geöffnete Dateien bleiben erhalten."] = "Project closed. Standalone open files remain open.",
+        ["Projekt wiederhergestellt; Änderungen sind noch nicht manuell gespeichert."] = "Project recovered; changes are not yet manually saved.",
+        ["Projekt wird gespeichert …"] = "Saving project…",
+        ["Projekt wird noch gespeichert — bitte einen Moment warten."] = "Project is still saving — please wait a moment.",
+        ["Projekt-Autosave fehlgeschlagen; bitte manuell speichern."] = "Project autosave failed; please save manually.",
+        ["Projekt-Metadaten aktualisiert."] = "Project metadata updated.",
+        ["Projekterstellung abgebrochen; bisheriges Projekt bleibt erhalten."] = "Project creation cancelled; current project kept.",
+        ["Projektöffnen abgebrochen; aktuelles Projekt bleibt erhalten."] = "Project open cancelled; current project kept.",
+        ["Projektspeichern abgebrochen; bisherige Datei bleibt erhalten."] = "Project save cancelled; previous file kept.",
+        ["Sample Factory / Bibliotheksübernahme fehlgeschlagen."] = "Sample Factory / library import failed.",
+        ["Sample Factory rendert..."] = "Sample Factory rendering...",
+        ["Spektrogramm wird berechnet…"] = "Computing spectrogram…",
+        ["Stapelkonvertierung läuft..."] = "Batch conversion running...",
+        ["Ungültiger Dateiname."] = "Invalid file name.",
+        ["Vorheriger Zoom wiederhergestellt."] = "Previous zoom restored.",
+        ["VST3-Effektbrowser ausgeblendet."] = "VST3 effect browser hidden.",
+        ["VST3-Effektbrowser rechts eingeblendet."] = "VST3 effect browser shown on the right.",
+        ["VST3-Instrument konnte nicht geladen werden (Details siehe Dialog)."] = "VST3 instrument could not be loaded (see dialog for details).",
+        ["VST3-Instrument konnte nicht geladen werden."] = "VST3 instrument could not be loaded.",
+        ["VST3-Instrumente Scan-Dialog wird geöffnet …"] = "Opening VST3 instruments scan dialog…",
+        ["VST3-Instrumenten-Scan fehlgeschlagen."] = "VST3 instruments scan failed.",
+        ["VST3-Scan fehlgeschlagen."] = "VST3 scan failed.",
+        ["VST3-Scan-Dialog wird geöffnet …"] = "Opening VST3 scan dialog…",
+        ["VSTi-Vorhören aktiv – Sound wählen und danach übernehmen."] = "VSTi preview active – choose a sound and apply.",
+        ["Weiterbearbeiten: Änderungen sind noch nicht in Mehrspur übernommen."] = "Continue editing: changes are not yet applied to Multitrack.",
+        ["Wiedergabe beendet."] = "Playback finished.",
+        ["Wiederherstellen abgebrochen."] = "Recovery cancelled.",
+        ["Zuerst die aktuelle Clipbearbeitung übernehmen oder verwerfen."] = "Please apply or discard the current clip edit first.",
+        ["Zwei getrennte Dokumente erstellt. EditView bleibt geöffnet; das Mehrspurprojekt ist unverändert. Teile bei Bedarf bewusst nach Mehrspur ziehen."] = "Created two separate documents. EditView stays open; the multitrack project is unchanged. Drag parts to Multitrack if needed."
     };
 }

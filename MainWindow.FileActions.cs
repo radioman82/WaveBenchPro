@@ -148,12 +148,12 @@ public partial class MainWindow
             ImportDocuments(sources, null, CurrentInsertFrame);
             MultitrackView_Click(this, new RoutedEventArgs());
             HintText.Content = sources.Length == 1
-                ? $"'{sources[0].DisplayName}' als neue Audiospur übernommen."
-                : $"{sources.Length} ausgewählte Dateien als eigene Audiospuren übernommen.";
+                ? UiLocalization.T($"'{sources[0].DisplayName}' als neue Audiospur übernommen.", $"Added '{sources[0].DisplayName}' as a new audio track.")
+                : UiLocalization.T($"{sources.Length} ausgewählte Dateien als eigene Audiospuren übernommen.", $"Added {sources.Length} selected files as separate audio tracks.");
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, "Dateien ins Mehrspurprojekt übernehmen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, exception.Message, UiLocalization.T("Dateien ins Mehrspurprojekt übernehmen", "Add Files to Multitrack Project"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -163,14 +163,14 @@ public partial class MainWindow
     {
         if (document is not { FrameCount: > 0 } target)
         {
-            MessageBox.Show(this, "Bitte zuerst eine Audiodatei öffnen.", "EditView-Effektkette", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, UiLocalization.T("Bitte zuerst eine Audiodatei öffnen.", "Please open an audio file first."), UiLocalization.T("EditView-Effektkette", "EditView Effect Chain"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         if (!pendingEditEffectChains.TryGetValue(target, out var slots))
             pendingEditEffectChains[target] = slots = new List<TrackEffectSlot>();
         slots.Add(TrackEffectSlot.ForVst(descriptor));
         RefreshVstEffectStatus();
-        HintText.Content = $"'{descriptor.DisplayName}' zur EditView-Effektkette hinzugefügt. Noch nicht gerendert.";
+        HintText.Content = UiLocalization.T($"'{descriptor.DisplayName}' zur EditView-Effektkette hinzugefügt. Noch nicht gerendert.", $"Added '{descriptor.DisplayName}' to the EditView effect chain. Not yet rendered.");
         if (openRack) OpenEditViewEffectRack();
     }
 

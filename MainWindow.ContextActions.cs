@@ -94,7 +94,7 @@ public partial class MainWindow
             }
         }
         catch (OperationCanceledException) { HintText.Content = "Öffnen abgebrochen; Projekt unverändert."; }
-        catch (Exception exception) { MessageBox.Show(this, exception.Message, "Datei öffnen / einfügen", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception exception) { MessageBox.Show(this, exception.Message, UiLocalization.T("Datei öffnen / einfügen", "Open / Insert File"), MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private async Task<bool> EnsureImportProjectAsync() => multitrackProjectPath is not null || multitrack.Tracks.Count > 0 ||
@@ -109,14 +109,18 @@ public partial class MainWindow
         Sequencer.SelectTrack(selectedTrack, selectedTrack.Clips.Last());
         Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
         RefreshFileList(); RefreshDocumentTabs();
-        HintText.Content = $"{sources.Count} Audiodatei(en) direkt ins Mehrspurprojekt eingefügt. Rückgängig entfernt den gesamten Import.";
+        HintText.Content = UiLocalization.T(
+            $"{sources.Count} Audiodatei(en) direkt ins Mehrspurprojekt eingefügt. Rückgängig entfernt den gesamten Import.",
+            $"{sources.Count} audio file(s) inserted directly into the multitrack project. Undo removes the entire import.");
     }
 
     private IReadOnlyList<Vst3InstrumentDescriptor> ChooseInstruments()
     {
         if (vstInstruments.Count == 0)
         {
-            MessageBox.Show(this, "Keine VST3-Instrumente im Katalog. Bitte über VSTi scannen den vorhandenen Katalog aktualisieren.", "Instrument hinzufügen");
+            MessageBox.Show(this,
+                UiLocalization.T("Keine VST3-Instrumente im Katalog. Bitte über VSTi scannen den vorhandenen Katalog aktualisieren.", "No VST3 instruments in catalog. Please refresh the catalog via Scan VST3 Instruments."),
+                UiLocalization.T("Instrument hinzufügen", "Add Instrument"));
             return Array.Empty<Vst3InstrumentDescriptor>();
         }
         var picker = new InstrumentPickerWindow(vstInstruments) { Owner = this, Background = Background, Foreground = Foreground };

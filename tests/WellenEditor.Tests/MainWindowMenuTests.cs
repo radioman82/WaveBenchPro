@@ -153,6 +153,8 @@ public sealed class MainWindowMenuTests
                 var items = Descendants(menu).ToArray();
                 Assert.All(items.Where(item => item.Items.Count == 0 && item.IsEnabled),
                     item => Assert.False(string.IsNullOrWhiteSpace(item.ToolTip as string), $"Tooltip missing: {item.Header}"));
+                Assert.Equal("Playback finished.", UiLocalization.TranslateStatusText("Wiedergabe beendet."));
+                Assert.Equal("Project saved: demo.wbproj", UiLocalization.TranslateStatusText("Projekt gespeichert: demo.wbproj"));
             }
             finally
             {

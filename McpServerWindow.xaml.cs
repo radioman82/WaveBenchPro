@@ -14,6 +14,14 @@ namespace WellenEditor
         public McpServerWindow()
         {
             InitializeComponent();
+            UiLocalization.ApplyDialogEn(this);
+            if (UiLocalization.IsEnglish)
+            {
+                ToolsInfoText.Text =
+                    "WaveBench provides 33 tools: including projects, audio analysis, samples, sample library, VST3 instruments, effects, and mixdown.\n" +
+                    "Music styles are stored as editable Markdown files in skills/music next to the EXE. AI clients can list and load them via get_music_skill. Custom .md files are supported.\n" +
+                    "Details and examples: docs/AI_SETUP.md and docs/McpTools.md in the program folder.";
+            }
 
             var resolved = WellenEditor.Mcp.McpClientInstaller.ResolveServerCommand();
             _actualPath = resolved.Command;
@@ -44,19 +52,19 @@ namespace WellenEditor
         private void CopyCommand_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(ExePathBox.Text);
-            SetStatus("Befehl in Zwischenablage kopiert!");
+            SetStatus(UiLocalization.T("Befehl in Zwischenablage kopiert!", "Command copied to clipboard!"));
         }
 
         private void CopyHermesCli_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(HermesCliBox.Text);
-            SetStatus("Hermes-CLI-Befehl in Zwischenablage kopiert!");
+            SetStatus(UiLocalization.T("Hermes-CLI-Befehl in Zwischenablage kopiert!", "Hermes CLI command copied to clipboard!"));
         }
 
         private void CopyJson_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(JsonConfigBox.Text);
-            SetStatus("JSON-Konfiguration in Zwischenablage kopiert!");
+            SetStatus(UiLocalization.T("JSON-Konfiguration in Zwischenablage kopiert!", "JSON configuration copied to clipboard!"));
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
