@@ -155,6 +155,12 @@ public sealed class MainWindowMenuTests
                     item => Assert.False(string.IsNullOrWhiteSpace(item.ToolTip as string), $"Tooltip missing: {item.Header}"));
                 Assert.Equal("Playback finished.", UiLocalization.TranslateStatusText("Wiedergabe beendet."));
                 Assert.Equal("Project saved: demo.wbproj", UiLocalization.TranslateStatusText("Projekt gespeichert: demo.wbproj"));
+                Assert.Equal("WaveBench Pro – Preview", AppDialog.FormatTitle("Preview"));
+                Assert.Contains("crash.log", AppDialog.AppendErrorHelp("Boom"));
+                var diag = AboutDiagnosticsWindow.BuildDiagnosticsSummary();
+                Assert.Contains("Version:", diag);
+                Assert.Contains("crash.log:", diag);
+                Assert.Contains("Audio Output:", diag);
             }
             finally
             {

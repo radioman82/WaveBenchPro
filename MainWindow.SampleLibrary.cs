@@ -12,7 +12,7 @@ public partial class MainWindow
         if (dialog.ShowDialog() != true) return;
         var previous = appSettings.SampleLibrary ?? new();
         try { appSettings.SampleLibrary = dialog.Result; appSettings.Save(); HintText.Content = "Bibliothekseinstellungen gespeichert; Cloud-Synchronisierung unbekannt."; }
-        catch (Exception ex) { appSettings.SampleLibrary = previous; MessageBox.Show(this, ex.Message, "Samplebibliothek"); }
+        catch (Exception ex) { appSettings.SampleLibrary = previous; AppDialog.ShowWarning(this, ex.Message, UiLocalization.T("Samplebibliothek", "Sample Library")); }
     }
 
     internal void AddLibraryPlaces(CommonItemDialog dialog)

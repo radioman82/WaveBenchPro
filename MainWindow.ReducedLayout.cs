@@ -139,11 +139,11 @@ public partial class MainWindow
         var used = MultitrackPanel.Visibility == Visibility.Visible && multitrack.Tracks.Any(track => track.Clips.Any(clip => ReferenceEquals(clip.Source, source)));
         if (used)
         {
-            if (!(confirmed ?? MessageBox.Show(this,
+            if (!(confirmed ?? AppDialog.ConfirmYesNo(this,
                 UiLocalization.T(
                     "Die Datei wird im Projekt verwendet. Alle ihre Platzierungen entfernen und die Datei aus der Liste schließen?\nDie Originaldatei bleibt gespeichert. Rückgängig stellt die Platzierungen wieder her.",
                     "This file is used in the project. Remove all its placements and close the file from the list?\nThe original file remains on disk. Undo restores the placements."),
-                UiLocalization.T("Projektmedium entfernen", "Remove Project Media"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)) return false;
+                UiLocalization.T("Projektmedium entfernen", "Remove Project Media")) == MessageBoxResult.Yes)) return false;
         }
         // Confirm save/discard before changing the project. Detach placements
         // first, then close the list entry; keep the source alive through Undo.
@@ -170,11 +170,11 @@ public partial class MainWindow
         var track = multitrack.Tracks.FirstOrDefault(item => item.Id == id);
         if (track is null || clipEditSession is not null || !ProjectIoAvailable()) return false;
         if ((track.Clips.Count > 0 || track.IsInstrumentTrack || track.Effects.Length > 0) &&
-            !(confirmed ?? MessageBox.Show(this,
+            !(confirmed ?? AppDialog.ConfirmYesNo(this,
                 UiLocalization.T(
                     $"Spur „{track.Name}“ mit ihren Platzierungen und Zuordnungen entfernen? Originaldateien bleiben erhalten; Rückgängig ist möglich.",
                     $"Remove track \"{track.Name}\" along with its placements and assignments? Original files remain on disk; Undo is available."),
-                UiLocalization.T("Spur entfernen", "Remove Track"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)) return false;
+                UiLocalization.T("Spur entfernen", "Remove Track")) == MessageBoxResult.Yes)) return false;
         if (!await StopForProjectAsync()) return false;
         DisposeLiveTrackInstrument();
         projectWorkspace.ExecuteProject(new("remove_track", TargetId: id));
@@ -193,11 +193,11 @@ public partial class MainWindow
         if (track is null || !track.IsInstrumentTrack && track.Clips.Count == 0)
         { await AddInstrumentAsync(targetId, descriptor); return true; }
         if (!track.IsInstrumentTrack) { HintText.Content = "Instrumente bitte auf eine Instrumentenspur oder freie Fläche ziehen."; return false; }
-        if (!(confirmed ?? MessageBox.Show(this,
+        if (!(confirmed ?? AppDialog.ConfirmYesNo(this,
                 UiLocalization.T(
                     $"Instrument auf „{track.Name}“ durch „{descriptor.Name}“ ersetzen?\nMIDI und vorhandene Audioclips bleiben erhalten; der bisherige Pluginzustand wird über Rückgängig wiederherstellbar.",
                     $"Replace instrument on \"{track.Name}\" with \"{descriptor.Name}\"?\nMIDI and existing audio clips are preserved; the previous plugin state can be restored via Undo."),
-                UiLocalization.T("Instrument wechseln", "Switch Instrument"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)) return false;
+                UiLocalization.T("Instrument wechseln", "Switch Instrument")) == MessageBoxResult.Yes)) return false;
         if (!await StopForProjectAsync()) return false;
         DisposeLiveTrackInstrument();
         projectWorkspace.ExecuteProject(new("replace_instrument", TargetId: track.Id, Payload: new ProjectWorkspace.AssignInstrumentPayload(descriptor)));

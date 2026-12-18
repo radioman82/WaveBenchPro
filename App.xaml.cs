@@ -8,6 +8,10 @@ namespace WellenEditor;
 
 public partial class App : Application
 {
+    internal const string GitHubIssuesUrl = "https://github.com/radioman82/WaveBenchPro/issues";
+    internal static string CrashLogPath => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "crash.log");
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool AttachConsole(int dwProcessId);
     private const int ATTACH_PARENT_PROCESS = -1;
@@ -28,8 +32,10 @@ public partial class App : Application
         {
             var logPath = LogCrash("DispatcherUnhandledException", args.Exception);
             var answer = MessageBox.Show(
-                $"Es ist ein unerwarteter Fehler aufgetreten:\n\n{args.Exception.Message}\n\nDiagnose-Log:\n{logPath}\n\nAnwendung weiter ausführen (Ja) oder sicher beenden (Nein)?",
-                "WaveBench Pro – Unerwarteter Fehler",
+                UiLocalization.T(
+                    $"Es ist ein unerwarteter Fehler aufgetreten:\n\n{args.Exception.Message}\n\nDiagnose-Log:\n{logPath}\n\nFehlermeldungen: {GitHubIssuesUrl}\n\nAnwendung weiter ausführen (Ja) oder sicher beenden (Nein)?",
+                    $"An unexpected error occurred:\n\n{args.Exception.Message}\n\nDiagnostics log:\n{logPath}\n\nReport issues: {GitHubIssuesUrl}\n\nContinue running (Yes) or exit safely (No)?"),
+                AppDialog.FormatTitle(UiLocalization.T("Unerwarteter Fehler", "Unexpected Error")),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Error);
             args.Handled = answer == MessageBoxResult.Yes;
@@ -96,9 +102,8 @@ public partial class App : Application
 
     private static string LogCrash(string kind, Exception ex)
     {
-        var dir = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro");
-        var path = System.IO.Path.Combine(dir, "crash.log");
+        var path = CrashLogPath;
+        var dir = System.IO.Path.GetDirectoryName(path)!;
         try
         {
             System.IO.Directory.CreateDirectory(dir);

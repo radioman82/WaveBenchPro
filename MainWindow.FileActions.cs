@@ -153,7 +153,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, UiLocalization.T("Dateien ins Mehrspurprojekt übernehmen", "Add Files to Multitrack Project"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Dateien ins Mehrspurprojekt übernehmen", "Add Files to Multitrack Project"));
         }
     }
 
@@ -163,7 +163,7 @@ public partial class MainWindow
     {
         if (document is not { FrameCount: > 0 } target)
         {
-            MessageBox.Show(this, UiLocalization.T("Bitte zuerst eine Audiodatei öffnen.", "Please open an audio file first."), UiLocalization.T("EditView-Effektkette", "EditView Effect Chain"), MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst eine Audiodatei öffnen.", "Please open an audio file first."), UiLocalization.T("EditView-Effektkette", "EditView Effect Chain"));
             return;
         }
         if (!pendingEditEffectChains.TryGetValue(target, out var slots))

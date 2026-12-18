@@ -750,7 +750,7 @@ internal sealed class VstPluginDialog : Window
                     if (previewSamples.Length > 0 && previewSamples.Max(Math.Abs) < 1e-6f)
                     {
                         setLiveBtnState?.Invoke(false);
-                        MessageBox.Show(this, UiLocalization.T("Keine hörbare Ausgabe auf die gesendeten MIDI-Noten. Bitte den geladenen Sound und seinen MIDI-Eingang prüfen: erster Port, Kanal 1 (bei Drum-Kits gegebenenfalls Kanal 10).", "No audible output for the sent MIDI notes. Please check the loaded sound and its MIDI input: port 1, channel 1 (or channel 10 for drum kits)."), UiLocalization.T("Vorschau", "Preview"), MessageBoxButton.OK, MessageBoxImage.Information);
+                        AppDialog.ShowInfo(this, UiLocalization.T("Keine hörbare Ausgabe auf die gesendeten MIDI-Noten. Bitte den geladenen Sound und seinen MIDI-Eingang prüfen: erster Port, Kanal 1 (bei Drum-Kits gegebenenfalls Kanal 10).", "No audible output for the sent MIDI notes. Please check the loaded sound and its MIDI input: port 1, channel 1 (or channel 10 for drum kits)."), UiLocalization.T("Vorschau", "Preview"));
                         return;
                     }
                     LiveSamplesPreviewRequested?.Invoke(previewSamples, sampleRate);

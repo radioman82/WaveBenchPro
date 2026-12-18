@@ -200,7 +200,7 @@ public partial class MainWindow
 
     private void HelpOverview_Click(object sender, RoutedEventArgs e)
     {
-        MessageBox.Show(this,
+        AppDialog.ShowInfo(this,
             UiLocalization.T(
                 "WaveBench Pro – kurze Bedienübersicht\n\n" +
                 "1. Ansichten: EditView bearbeitet einzelne Audiodateien; MultitrackView arrangiert Spuren, Clips und Instrumente.\n" +
@@ -214,6 +214,6 @@ public partial class MainWindow
                 "3. Transport: Space plays/pauses, Stop returns to start, Record Ctrl+R, Metronome ♩, Loop ↻, per-track Quantize Q.\n" +
                 "4. Lists & Rename: F2 or right-click renames the selected project or file.\n" +
                 "5. Shortcuts: Ctrl+N New, Ctrl+O Open, Ctrl+E Export/Mixdown, Ctrl+Z/Y Undo/Redo, F2/Shift+F2 Markers."),
-            UiLocalization.T("Bedienübersicht", "Quick Guide"), MessageBoxButton.OK, MessageBoxImage.Information);
+            UiLocalization.T("Bedienübersicht", "Quick Guide"));
     }
 }

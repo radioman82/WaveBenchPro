@@ -773,7 +773,7 @@ public partial class MainWindow : Window
             if (mode == ProjectSaveMode.Portable)
             {
                 var bytes = multitrack.Tracks.SelectMany(track => track.Clips).Select(clip => clip.Source).Distinct().Sum(source => checked(source.FrameCount * (long)source.Channels * 4));
-                if (bytes > 64L * 1024 * 1024 && MessageBox.Show(this, UiLocalization.T($"Die portable Kopie benötigt ungefähr {bytes / 1048576d:0.0} MiB Audio-Assets. Fortfahren?", $"The portable copy requires approximately {bytes / 1048576d:0.0} MiB of audio assets. Continue?"), UiLocalization.T("Portables Projekt", "Portable Project"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
+                if (bytes > 64L * 1024 * 1024 && AppDialog.ConfirmYesNo(this, UiLocalization.T($"Die portable Kopie benötigt ungefähr {bytes / 1048576d:0.0} MiB Audio-Assets. Fortfahren?", $"The portable copy requires approximately {bytes / 1048576d:0.0} MiB of audio assets. Continue?"), UiLocalization.T("Portables Projekt", "Portable Project")) != MessageBoxResult.Yes) return false;
             }
             CaptureProjectView();
             HintText.Content = "Projekt wird gespeichert …";
@@ -783,7 +783,7 @@ public partial class MainWindow : Window
             HintText.Content = "Projekt gespeichert: " + Path.GetFileName(multitrackProjectPath); return true;
         }
         catch (OperationCanceledException) { HintText.Content = "Projektspeichern abgebrochen; bisherige Datei bleibt erhalten."; return false; }
-        catch (Exception exception) { MessageBox.Show(this, UiLocalization.T("Projekt konnte nicht gespeichert werden.\n\n", "Project could not be saved.\n\n") + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); return false; }
+        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T("Projekt konnte nicht gespeichert werden.\n\n", "Project could not be saved.\n\n") + exception.Message, UiLocalization.T("Projekt speichern", "Save Project")); return false; }
     }
 
     private async Task<bool> ConfirmProjectDiscardAsync()
@@ -791,7 +791,7 @@ public partial class MainWindow : Window
         if (clipEditSession is not null && !await ResolveClipSessionAsync(true, false)) return false;
         if (!ProjectIoAvailable()) return false;
         if (!multitrackDirty || (multitrack.Tracks.Count == 0 && multitrackProjectPath is null)) return true;
-        var answer = MessageBox.Show(this, UiLocalization.T("Das Mehrspurprojekt enthält ungespeicherte Änderungen.\n\nSpeichern?", "The multitrack project has unsaved changes.\n\nSave?"), "WaveBench Pro", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+        var answer = AppDialog.ConfirmYesNoCancel(this, UiLocalization.T("Das Mehrspurprojekt enthält ungespeicherte Änderungen.\n\nSpeichern?", "The multitrack project has unsaved changes.\n\nSave?"), UiLocalization.T("Projekt", "Project"), MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.Yes) return await SaveProjectAsync(false) && !multitrackDirty;
         try { await ProjectRecovery.ResolveAsync(multitrack.Id, CancellationToken.None); }
@@ -985,7 +985,7 @@ public partial class MainWindow : Window
         if (!ProjectIoAvailable()) return false;
         if (apply is null && session.HasChanges)
         {
-            var choice = MessageBox.Show(this, UiLocalization.T("Clipbearbeitung übernehmen?\n\nJa: Übernehmen · Nein: Verwerfen · Abbrechen: Weiterbearbeiten", "Apply clip edits?\n\nYes: Apply · No: Discard · Cancel: Keep editing"), UiLocalization.T("Clip bearbeiten", "Edit Clip"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            var choice = AppDialog.ConfirmYesNoCancel(this, UiLocalization.T("Clipbearbeitung übernehmen?\n\nJa: Übernehmen · Nein: Verwerfen · Abbrechen: Weiterbearbeiten", "Apply clip edits?\n\nYes: Apply · No: Discard · Cancel: Keep editing"), UiLocalization.T("Clip bearbeiten", "Edit Clip"));
             if (choice == MessageBoxResult.Cancel) return false;
             apply = choice == MessageBoxResult.Yes;
         }
@@ -1326,7 +1326,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             var cleanup = exception.Data["MixdownCleanupError"] as string;
-            MessageBox.Show(this, $"Mixdown fehlgeschlagen.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Mixdown fehlgeschlagen.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}", $"Mixdown failed.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}"), "Mixdown");
         }
         finally { if (workspace is not null) workspace.IsEnabled = true; }
     }
@@ -1385,12 +1385,12 @@ public partial class MainWindow : Window
         {
             HintText.Content = "Mixdown abgebrochen.";
             if (exception.Data["MixdownCleanupError"] is string cleanup)
-                MessageBox.Show(this, cleanup, "Mixdown", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowWarning(this, cleanup, "Mixdown");
         }
         catch (Exception exception)
         {
             var cleanup = exception.Data["MixdownCleanupError"] as string;
-            MessageBox.Show(this, $"Mixdown fehlgeschlagen.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Mixdown fehlgeschlagen.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}", $"Mixdown failed.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}"), "Mixdown");
         }
         finally
         {
@@ -1476,7 +1476,7 @@ public partial class MainWindow : Window
         {
             StopPlayback();
             if (isMidiTrackRecording) await FinishMidiTrackRecordingAsync();
-            MessageBox.Show(this, $"Mehrspur-Wiedergabe konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Mehrspur-Wiedergabe konnte nicht gestartet werden.\n\n{exception.Message}", $"Multitrack playback could not be started.\n\n{exception.Message}"), UiLocalization.T("Wiedergabe", "Playback"));
         }
         finally
         {
@@ -1679,7 +1679,7 @@ public partial class MainWindow : Window
             if (switchToEditView) EditView_Click(this, new RoutedEventArgs());
             HintText.Content = $"Audio geladen: {loaded.DisplayName}. Mit der Maus einen Bereich markieren.";
         }
-        catch (Exception exception) { MessageBox.Show(this, $"Die Datei konnte nicht geöffnet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T($"Die Datei konnte nicht geöffnet werden.\n\n{exception.Message}", $"The file could not be opened.\n\n{exception.Message}"), UiLocalization.T("Datei öffnen", "Open File")); }
     }
 
     private void EditorPanel_DragOver(object sender, DragEventArgs e)
@@ -4607,9 +4607,7 @@ public partial class MainWindow : Window
     }
     private void About_Click(object sender, RoutedEventArgs e)
     {
-        var version = typeof(MainWindow).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? UiLocalization.T("unbekannt", "unknown");
-        MessageBox.Show(this, $"WaveBench Pro {version}\n{UiLocalization.T("Audio-Editor und Mehrspur-Sequenzer für Windows", "Audio Editor and Multitrack Sequencer for Windows")}", UiLocalization.T("Info", "About"), MessageBoxButton.OK, MessageBoxImage.Information);
+        new AboutDiagnosticsWindow(this).ShowDialog();
     }
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
     private async void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e)
