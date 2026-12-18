@@ -20,6 +20,16 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        var vstJobIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-job", StringComparison.OrdinalIgnoreCase));
+        bool isVstJob = vstJobIndex >= 0 && vstJobIndex + 1 < e.Args.Length;
+        bool isMcp = e.Args.Any(a =>
+            a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
+            a.Equals("mcp", StringComparison.OrdinalIgnoreCase));
+        // MCP is headless unless the operator explicitly requests a visible host.
+        bool isHeadless = !e.Args.Any(a => a.Equals("--show-ui", StringComparison.OrdinalIgnoreCase)) ||
+            e.Args.Any(a => a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
+        bool suppressCrashDialog = isVstJob || (isMcp && isHeadless);
+
         // Absturzursache protokollieren statt still zu sterben: in Datei + Debug-Ausgabe.
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             LogCrash("AppDomain.UnhandledException", (Exception)args.ExceptionObject);
@@ -31,6 +41,13 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             var logPath = LogCrash("DispatcherUnhandledException", args.Exception);
+            if (suppressCrashDialog)
+            {
+                Console.Error.WriteLine($"Fatal UI exception logged to {logPath}: {args.Exception.Message}");
+                args.Handled = true;
+                Shutdown(1);
+                return;
+            }
             var answer = MessageBox.Show(
                 UiLocalization.T(
                     $"Es ist ein unerwarteter Fehler aufgetreten:\n\n{args.Exception.Message}\n\nDiagnose-Log:\n{logPath}\n\nFehlermeldungen: {GitHubIssuesUrl}\n\nAnwendung weiter ausführen (Ja) oder sicher beenden (Nein)?",
@@ -42,21 +59,12 @@ public partial class App : Application
             if (!args.Handled) Shutdown(1);
         };
 
-        var vstJobIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-job", StringComparison.OrdinalIgnoreCase));
-        if (vstJobIndex >= 0 && vstJobIndex + 1 < e.Args.Length)
+        if (isVstJob)
         {
             var exitCode = WellenEditor.Mcp.VstJobRunner.ExecuteJobFile(e.Args[vstJobIndex + 1]);
             Shutdown(exitCode);
             return;
         }
-
-        bool isMcp = e.Args.Any(a =>
-            a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
-            a.Equals("mcp", StringComparison.OrdinalIgnoreCase));
-
-        // MCP is headless unless the operator explicitly requests a visible host.
-        bool isHeadless = !e.Args.Any(a => a.Equals("--show-ui", StringComparison.OrdinalIgnoreCase)) ||
-            e.Args.Any(a => a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
 
         if (isMcp)
         {

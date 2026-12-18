@@ -288,4 +288,19 @@ public sealed class ProjectStorageTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void ValidateProjectMediaAllowsInMemoryGeneratedClips()
+    {
+        var project = new MultitrackProject();
+        var doc = AudioDocument.FromSamples(new float[8820], 2, 44100, "B-3 V2 (Quantisiert).wav");
+        try
+        {
+            var track = project.AddEmptyTrack();
+            track.Name = "B-3 V2";
+            track.SetClip(doc, 0);
+            Assert.Empty(ProjectStorage.ValidateProjectMedia(project));
+        }
+        finally { doc.Dispose(); }
+    }
 }

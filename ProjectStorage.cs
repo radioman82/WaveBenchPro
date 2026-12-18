@@ -78,12 +78,15 @@ internal static class ProjectStorage
                     continue;
                 }
 
-                if (!string.IsNullOrWhiteSpace(path))
+                if (!string.IsNullOrWhiteSpace(path) && (src.IsStreaming || Path.IsPathRooted(path)))
                 {
                     if (!File.Exists(path))
                     {
-                        issues.Add(new MediaIssue(track.Name, i + 1, clipName, path,
-                            inMemory ? "Quelldatei fehlt auf Datenträger (Audiodaten noch im Speicher)." : "Quelldatei fehlt oder ist nicht lesbar.", inMemory));
+                        if (src.IsStreaming || src.FrameCount <= 0)
+                        {
+                            issues.Add(new MediaIssue(track.Name, i + 1, clipName, path,
+                                inMemory ? "Quelldatei fehlt auf Datenträger (Audiodaten noch im Speicher)." : "Quelldatei fehlt oder ist nicht lesbar.", inMemory));
+                        }
                     }
                     else if (src.OriginalSourceChanged)
                     {
