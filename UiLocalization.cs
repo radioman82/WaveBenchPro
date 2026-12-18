@@ -470,6 +470,9 @@ internal static class UiLocalization
     [
         ("Projekt gespeichert: ", "Project saved: "),
         ("Projekt umbenannt: ", "Project renamed: "),
+        ("Neues Mehrspurprojekt ", "New multitrack project "),
+        ("Audio geladen: ", "Audio loaded: "),
+        ("Datei geladen: ", "File loaded: "),
         ("Umbenennen nicht möglich: ", "Cannot rename: "),
         ("Recovery-Aufräumen zurückgestellt: ", "Recovery cleanup deferred: "),
         ("Datei geöffnet: ", "File opened: "),
@@ -481,6 +484,7 @@ internal static class UiLocalization
 
     private static readonly Dictionary<string, string> StatusTranslationsEn = new(StringComparer.Ordinal)
     {
+        ["Bereit"] = "Ready",
         ["Alle Marker gelöscht."] = "All markers deleted.",
         ["Alle Projekt-Marker gelöscht."] = "All project markers deleted.",
         ["Audio-Hardwarezuordnung gespeichert."] = "Audio hardware assignment saved.",

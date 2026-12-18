@@ -339,7 +339,7 @@ internal sealed class VstPluginDialog : Window
         if (!isInstrument) return toolbar;
         return new Expander
         {
-            Header = "Notenmuster und Rendern", Content = toolbar,
+            Header = UiLocalization.T("Notenmuster und Rendern", "Note Patterns and Rendering"), Content = toolbar,
             IsExpanded = !isEditingTrack, Margin = new Thickness(0, 6, 0, 0),
             Foreground = foreground, Tag = "instrument-patterns"
         };
@@ -400,8 +400,8 @@ internal sealed class VstPluginDialog : Window
         var headerText = new TextBlock
         {
             Text = isInstrument
-                ? $"{descriptor.DisplayName} · Instrument"
-                : $"{descriptor.DisplayName} auf die Auswahl anwenden (ohne Auswahl auf gesamten Clip).",
+                ? UiLocalization.T($"{descriptor.DisplayName} · Instrument", $"{descriptor.DisplayName} · Instrument")
+                : UiLocalization.T($"{descriptor.DisplayName} auf die Auswahl anwenden (ohne Auswahl auf gesamten Clip).", $"Apply {descriptor.DisplayName} to selection (or entire clip if no selection)."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)Application.Current.FindResource("Text"),
             FontSize = 14,
@@ -501,7 +501,9 @@ internal sealed class VstPluginDialog : Window
 
             var noViewText = new TextBlock
             {
-                Text = "Dieses Plugin stellt keine native Benutzeroberfläche bereit.\nDie Parameter können rechts mit den Drehreglern eingestellt werden.",
+                Text = UiLocalization.T(
+                    "Dieses Plugin stellt keine native Benutzeroberfläche bereit.\nDie Parameter können rechts mit den Drehreglern eingestellt werden.",
+                    "This plugin does not provide a native UI.\nParameters can be adjusted using the knobs on the right."),
                 Foreground = Application.Current.TryFindResource("Muted") as Brush ?? Brushes.Gray,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -796,12 +798,12 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
                 Foreground = Foreground,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(52, 211, 153)),
-                ToolTip = "Spielt das Notenmuster live ab (Taste: TAB zum Starten/Stoppen). Regler und Presets im Plugin wirken sofort."
+                ToolTip = UiLocalization.T("Spielt das Notenmuster live ab (Taste: TAB zum Starten/Stoppen). Regler und Presets im Plugin wirken sofort.", "Plays the note pattern live. Controls and presets in the plugin take effect immediately.")
             };
 
             var volLabel = new TextBlock
             {
-                Text = "Lautstärke:",
+                Text = UiLocalization.T("Lautstärke:", "Volume:"),
                 Foreground = Foreground,
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -816,7 +818,7 @@ internal sealed class VstPluginDialog : Window
                 Height = 22,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = "Vorhör-Lautstärke (20% bis 250%, 100% = unverzerrter Originalpegel)"
+                ToolTip = UiLocalization.T("Vorhör-Lautstärke (20% bis 250%, 100% = unverzerrter Originalpegel)", "Preview volume (20% to 250%, 100% = unity gain)")
             };
             var volText = new TextBlock
             {
@@ -841,13 +843,13 @@ internal sealed class VstPluginDialog : Window
                 isLivePlaying = playing;
                 if (playing)
                 {
-                    liveBtn.Content = "■ Stopp";
+                    liveBtn.Content = UiLocalization.T("■ Stopp", "■ Stop");
                     liveBtn.Background = new SolidColorBrush(Color.FromRgb(220, 38, 38));
                     liveBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(248, 113, 113));
                 }
                 else
                 {
-                    liveBtn.Content = "▶ Vorhören";
+                    liveBtn.Content = UiLocalization.T("▶ Vorhören", "▶ Preview");
                     liveBtn.Background = new SolidColorBrush(Color.FromRgb(16, 185, 129));
                     liveBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(52, 211, 153));
                 }
@@ -888,7 +890,7 @@ internal sealed class VstPluginDialog : Window
                 LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
                 StartInteractive();
             };
-            directPlayBox.Unchecked += (_, _) => { StopInteractive(); if (playStatus is not null) playStatus.Text = "Spielen ausgeschaltet"; };
+            directPlayBox.Unchecked += (_, _) => { StopInteractive(); if (playStatus is not null) playStatus.Text = UiLocalization.T("Spielen ausgeschaltet", "Play disabled"); };
             setLiveBtnState = UpdateLiveButton;
             if (plugin == null && multiOutSession == null)
             {
@@ -920,7 +922,7 @@ internal sealed class VstPluginDialog : Window
 
             var multitrackBtn = new Button
             {
-                Content = isEditingTrack ? "Muster als Clip übernehmen" : "Muster in Mehrspur einfügen",
+                Content = isEditingTrack ? UiLocalization.T("Muster als Clip übernehmen", "Apply Pattern as Clip") : UiLocalization.T("Muster in Mehrspur einfügen", "Insert Pattern into Multitrack"),
                 MinWidth = isEditingTrack ? 185 : 195,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -930,7 +932,9 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(37, 99, 235)),
                 Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(96, 165, 250)),
-                ToolTip = isEditingTrack ? "Rendert den geänderten Klang und aktualisiert diese Spur (keine neue Spur)." : "Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View."
+                ToolTip = isEditingTrack
+                    ? UiLocalization.T("Rendert den geänderten Klang und aktualisiert diese Spur (keine neue Spur).", "Renders the updated sound and updates this track (no new track).")
+                    : UiLocalization.T("Rendert das ausgewählte Muster und legt es direkt als neue Spur in die Multitrack View.", "Renders the selected pattern and adds it as a new track in MultitrackView.")
             };
             float[] RenderInstrumentSelection(InstrumentPattern pat)
             {
@@ -966,7 +970,7 @@ internal sealed class VstPluginDialog : Window
                     var samples = RenderInstrumentSelection(pat);
                     if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
                     {
-                        var res = MessageBox.Show(this, "Die MIDI-Vorschau bleibt stumm. Bitte geladenen Sound sowie MIDI-Port und Kanal im Instrument prüfen.\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                        var res = AppDialog.ConfirmYesNo(this, UiLocalization.T("Die MIDI-Vorschau bleibt stumm. Bitte geladenen Sound sowie MIDI-Port und Kanal im Instrument prüfen.\nTrotzdem als leeren Clip einfügen?", "MIDI preview is silent. Please check the loaded sound as well as MIDI port and channel in the instrument.\nInsert as an empty clip anyway?"), null, MessageBoxImage.Warning);
                         if (res != MessageBoxResult.Yes) return;
                     }
 
@@ -979,13 +983,13 @@ internal sealed class VstPluginDialog : Window
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, $"Rendering fehlgeschlagen: {ex.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+                    AppDialog.ShowError(this, UiLocalization.T($"Rendering fehlgeschlagen: {ex.Message}", $"Rendering failed: {ex.Message}"), "VST3");
                 }
             };
 
             var editViewBtn = new Button
             {
-                Content = "In Edit View öffnen ♫",
+                Content = UiLocalization.T("In Edit View öffnen ♫", "Open in EditView ♫"),
                 MinWidth = 145,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -995,7 +999,7 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
                 Foreground = Foreground,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
-                ToolTip = "Rendert das ausgewählte Muster und öffnet es als Wellenform in der Einzelansicht."
+                ToolTip = UiLocalization.T("Rendert das ausgewählte Muster und öffnet es als Wellenform in der Einzelansicht.", "Renders the selected pattern and opens it as a waveform in EditView.")
             };
             editViewBtn.Click += async (_, _) =>
             {
@@ -1034,7 +1038,7 @@ internal sealed class VstPluginDialog : Window
             {
                 var presetLabel = new TextBlock
                 {
-                    Text = "Klang:",
+                    Text = UiLocalization.T("Klang:", "Sound:"),
                     Foreground = Foreground,
                     FontSize = 11,
                     VerticalAlignment = VerticalAlignment.Center,
@@ -1047,7 +1051,7 @@ internal sealed class VstPluginDialog : Window
                     Margin = new Thickness(0, 0, 8, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                     FontSize = 11,
-                    ToolTip = "Plugin-Preset direkt umschalten (wirkt auch live beim Vorhören)."
+                    ToolTip = UiLocalization.T("Plugin-Preset direkt umschalten (wirkt auch live beim Vorhören).", "Switch plugin preset directly (also takes effect live during preview).")
                 };
                 var programs = plugin.ProgramLists[0].Programs;
                 for (var idx = 0; idx < programs.Count; idx++)
@@ -1092,7 +1096,7 @@ internal sealed class VstPluginDialog : Window
             if (!isEditingTrack) toolbar.Children.Add(editViewBtn);
             if (isEditingTrack) footerActions.Children.Add(new TextBlock
             {
-                Text = "Sound und Preset werden beim Schließen in der Spur gespeichert.",
+                Text = UiLocalization.T("Sound und Preset werden beim Schließen in der Spur gespeichert.", "Sound and preset are saved in the track when closing."),
                 VerticalAlignment = VerticalAlignment.Center, Foreground = Foreground,
                 TextWrapping = TextWrapping.Wrap, FontSize = 12
             });
@@ -1109,13 +1113,13 @@ internal sealed class VstPluginDialog : Window
                 FontWeight = FontWeights.Bold,
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
                 Foreground = Foreground,
-                ToolTip = "Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar."
+                ToolTip = UiLocalization.T("Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar.", "Loops the selection through the plugin – plugin controls take effect immediately.")
             };
             liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin, InstrumentPattern.Bassline120Bpm, null, currentBpm);
 
             var okBtn = new Button
             {
-                Content = "Anwenden",
+                Content = UiLocalization.T("Anwenden", "Apply"),
                 IsDefault = true,
                 MinWidth = 95,
                 Height = 32,
@@ -1132,7 +1136,7 @@ internal sealed class VstPluginDialog : Window
 
         var closeBtn = new Button
         {
-            Content = isInstrument ? "Schließen" : "Abbrechen",
+            Content = isInstrument ? UiLocalization.T("Schließen", "Close") : UiLocalization.T("Abbrechen", "Cancel"),
             Tag = "plugin-close",
             IsCancel = true,
             MinWidth = 90,

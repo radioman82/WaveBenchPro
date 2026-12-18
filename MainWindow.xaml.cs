@@ -1684,7 +1684,9 @@ public partial class MainWindow : Window
             ActivateDocument(loaded);
             RecordRecentAudio(fullPath);
             if (switchToEditView) EditView_Click(this, new RoutedEventArgs());
-            HintText.Content = $"Audio geladen: {loaded.DisplayName}. Mit der Maus einen Bereich markieren.";
+            HintText.Content = UiLocalization.T(
+                $"Audio geladen: {loaded.DisplayName}. Mit der Maus einen Bereich markieren.",
+                $"Audio loaded: {loaded.DisplayName}. Drag with the mouse to select a range.");
         }
         catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T($"Die Datei konnte nicht geöffnet werden.\n\n{exception.Message}", $"The file could not be opened.\n\n{exception.Message}"), UiLocalization.T("Datei öffnen", "Open File")); }
     }

@@ -101,8 +101,8 @@ public partial class MainWindow
     private void ProjectsPlus_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
-        var create = new MenuItem { Header = "Neues Mehrspurprojekt…" }; create.Click += NewProject_Click;
-        var open = new MenuItem { Header = "Projekt öffnen…" }; open.Click += OpenProject_Click;
+        var create = new MenuItem { Header = UiLocalization.T("Neues Mehrspurprojekt…", "New Multitrack Project…") }; create.Click += NewProject_Click;
+        var open = new MenuItem { Header = UiLocalization.T("Projekt öffnen…", "Open Project…") }; open.Click += OpenProject_Click;
         menu.Items.Add(create); menu.Items.Add(open); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
     private async void ProjectsMinus_Click(object sender, RoutedEventArgs e)
