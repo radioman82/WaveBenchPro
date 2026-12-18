@@ -7,7 +7,7 @@ namespace WellenEditor
 {
     public partial class McpServerWindow : Window
     {
-        private const string ExamplePath = @"C:\Program Files\WaveBenchPro\WaveBench.Mcp.exe";
+        private const string ExamplePath = @"C:\Program Files\WaveBenchPro\WaveBenchPro.exe";
         private readonly string _actualPath;
         private readonly string[] _actualArgs;
 
@@ -34,7 +34,7 @@ namespace WellenEditor
         private void PathToggle_Changed(object sender, RoutedEventArgs e)
         {
             var useLocal = UseLocalPathCheckBox.IsChecked == true;
-            UpdateDisplayPaths(useLocal ? _actualPath : ExamplePath, useLocal ? _actualArgs : Array.Empty<string>());
+            UpdateDisplayPaths(useLocal ? _actualPath : ExamplePath, useLocal ? _actualArgs : new[] { "--mcp" });
         }
 
         private void UpdateDisplayPaths(string exePath, string[] args)
