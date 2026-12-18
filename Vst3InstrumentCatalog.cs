@@ -18,15 +18,16 @@ public sealed record Vst3InstrumentDescriptor(string Name, string Vendor, string
 /// <summary>Durchsucht Verzeichnisse rekursiv und liest die exportierten Instrumenten-Klassen aus.</summary>
 public static class Vst3InstrumentCatalog
 {
-    /// <summary>Alle bekannten Standard-VST3-Ordner plus die Wurzel jedes fixen Laufwerks.</summary>
+    /// <summary>Alle bekannten Standard-VST3-Ordner auf fixen Laufwerken.</summary>
     public static IReadOnlyList<string> GetDefaultFolders()
     {
         var folders = new HashSet<string>(Vst3PluginScanner.DefaultSearchPaths, StringComparer.OrdinalIgnoreCase);
         foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed))
         {
             var root = drive.RootDirectory.FullName;
-            folders.Add(root);
             folders.Add(Path.Combine(root, "Program Files", "Common Files", "VST3"));
+            folders.Add(Path.Combine(root, "VST3"));
+            folders.Add(Path.Combine(root, "VSTPlugins"));
         }
         return folders.OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
     }
