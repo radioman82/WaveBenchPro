@@ -23,7 +23,7 @@
 
 > **Status & UI Language:** WaveBench Pro is currently in **beta**. The application supports **German and English** UI languages, switchable live via **View → Language / Sprache** (**Ansicht → Sprache / Language**) or **Settings…** (**Einstellungen…**).
 
-![WaveBench Pro MultitrackView](docs/images/multiview.png)
+![WaveBench Pro MultitrackView (Dark Theme)](docs/images/mult11.png)
 
 WaveBench Pro combines a single-file waveform editor (**EditView**) with a multitrack arranger (**MultitrackView**) for Windows x64. You can edit recordings, arrange loops, play and record your installed VST3 instruments via MIDI, apply built-in and VST3 effects, and optionally connect an AI assistant through the built-in MCP server.
 
@@ -45,7 +45,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 - **Built-in & VST3 Effects:** Apply single effects (`Effekte` menu: `Amplitude`, `Filter`, `Dynamik`) or open the combined effect chain via the **`Effekte…`** button (`Effektkette (Native & VST3)…`) with preview and single-step Undo/Redo.
 - **Clip Editing from Multitrack:** Double-clicking a clip in MultitrackView opens an isolated working copy in EditView; returning applies the edit back to that placement while keeping the original source file untouched.
 
-![WaveBench Pro EditView](docs/images/editview.png)
+![WaveBench Pro EditView with Waveform Selection](docs/images/editsel1.png)
 
 ### 2. MultitrackView — Arranging, Recording & Mixing
 - **Audio & Instrument Tracks:** Combine audio tracks with VST3 instrument tracks. Drag audio files or VST3 plugins directly from the sidebars onto tracks.

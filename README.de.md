@@ -23,7 +23,7 @@
 
 > **Status & Sprache:** WaveBench Pro befindet sich in der **Beta-Phase**. Die Oberfläche lässt sich im laufenden Betrieb über **Ansicht → Sprache / Language** oder **Einstellungen…** zwischen **Deutsch** und **Englisch** umschalten. Prüfe Plugin-Kompatibilität, Audiohardware-Einstellungen und Exporte auf deinem eigenen System, bevor du dich auf ein Projekt verlässt.
 
-![WaveBench Pro MultitrackView](docs/images/multiview.png)
+![WaveBench Pro MultitrackView (Dunkle Oberfläche)](docs/images/mult11.png)
 
 WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit einem Mehrspur-Sequenzer (**MultitrackView**) für Windows x64. Du kannst Aufnahmen schneiden, Loops arrangieren, deine installierten VST3-Instrumente per MIDI einspielen, eingebaute sowie VST3-Effekte anwenden und bei Bedarf einen KI-Assistenten über den integrierten MCP-Server einbinden.
 
@@ -45,7 +45,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 - **Eingebaute & VST3-Effekte:** Direkte Einzeleffekte über das Menü `Effekte` (`Amplitude`, `Filter`, `Dynamik`) anwenden oder über den Button **`Effekte…`** (`Effektkette (Native & VST3)…`) eine kombinierte Effektkette mit Vorhörfunktion in einem Undo-Schritt rendern.
 - **Clipbearbeitung aus der Mehrspur:** Ein Doppelklick auf einen Clip in der MultitrackView öffnet eine isolierte Arbeitskopie in der EditView; beim Zurückwechseln wird die Änderung in genau diese Platzierung übernommen, während die Originaldatei unverändert bleibt.
 
-![WaveBench Pro EditView](docs/images/editview.png)
+![WaveBench Pro EditView mit Auswahl und Kontextmenü](docs/images/editsel1.png)
 
 ### 2. MultitrackView — Arrangieren, Aufnehmen & Mischen
 - **Audio- und Instrumentenspuren:** Kombiniere Audiospuren mit VST3-Instrumentenspuren. Audiodateien und VST3-Plugins lassen sich direkt aus den Seitenleisten auf Spuren ziehen.
