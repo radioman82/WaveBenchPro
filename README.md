@@ -87,7 +87,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 
 ## Building from Source
 
-Requires Windows x64 and the .NET 9 SDK matching [global.json](global.json):
+Requires Windows x64 and the .NET 10 SDK matching [global.json](global.json):
 
 ```powershell
 dotnet restore WellenEditor.csproj --locked-mode

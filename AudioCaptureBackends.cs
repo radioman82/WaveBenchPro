@@ -162,7 +162,7 @@ internal sealed class AsioRecordingCapture : ISpanRecordingCapture, IFixedPacket
             previousPacketTick = now;
             if (warmed && thread == lastCallbackThread)
                 Interlocked.Add(ref betweenCallbackAllocatedBytes, Math.Max(0, allocation - lastExitAllocated));
-            var floats = MemoryMarshal.Cast<byte, float>(interleaved);
+            var floats = MemoryMarshal.Cast<byte, float>(interleaved.AsSpan());
             for (var channel = 0; channel < inputs.Length; channel++)
             {
                 Marshal.Copy(inputs[channel], nativeChannel, 0, nativeChannel.Length);

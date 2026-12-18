@@ -87,7 +87,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 
 ## Aus dem Quellcode bauen
 
-Erfordert Windows x64 und das .NET-9-SDK gemäß [global.json](global.json):
+Erfordert Windows x64 und das .NET-10-SDK gemäß [global.json](global.json):
 
 ```powershell
 dotnet restore WellenEditor.csproj --locked-mode

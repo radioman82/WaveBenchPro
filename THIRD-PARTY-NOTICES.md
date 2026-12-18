@@ -16,7 +16,7 @@ The portable Windows x64 package includes the native compressed-audio codec side
 | FLAC | Runtime package | licenses/FLAC-COPYING.Xiph.txt |
 | Ogg / Vorbis | Runtime package | licenses/libogg-COPYING.txt, libvorbis-COPYING.txt |
 | Opus | Runtime package | licenses/Opus-COPYING.txt |
-| .NET / WPF runtime | Microsoft.NETCore.App.Runtime.win-x64 and Microsoft.WindowsDesktop.App.Runtime.win-x64 9.0.23 | Supplied runtime LICENSE and THIRD-PARTY-NOTICES in licenses/ |
+| .NET / WPF runtime | Microsoft.NETCore.App.Runtime.win-x64 and Microsoft.WindowsDesktop.App.Runtime.win-x64 (10.0.x) | Supplied runtime LICENSE and THIRD-PARTY-NOTICES in licenses/ |
 | System.Numerics.Tensors | 9.0.0, source revision `9d5a6a9aa463d6d10b0b0ba6d5982cc82f363dc3` | MIT. The package license and notices match the two Microsoft.NETCore.App.Runtime notice files byte for byte. |
 
 See [license status](docs/LicenseStatus.md), [native binary inventory](docs/NativeDependencies.json) and [license source URLs](licenses/SOURCES.json). Native codec terms are not superseded by an aggregate NuGet package's license label.
