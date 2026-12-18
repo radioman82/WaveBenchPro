@@ -2,7 +2,7 @@
 
 ## Application and documents
 
-WaveBench Pro is a Windows x64 WPF application targeting .NET 9 with NAudio 3.3.0, VST3/SoundFile hosting, NAudio.Lame and a Windows libsndfile runtime.
+WaveBench Pro is a Windows x64 WPF application targeting .NET 10 with NAudio 3.4.0, VST3/SoundFile hosting, NAudio.Lame and a Windows libsndfile runtime.
 
 AudioDocument owns state and undo. WAVs can reference source segments with independent IAudioSource readers; compressed imports decode into memory. Waveform peaks/spectra are separate background work. History has no fixed count limit, but disk/memory capacity still applies.
 
@@ -40,7 +40,7 @@ Recording uses a dedicated writer and preallocated bounded packet queue. Native 
 
 ## Hardware backends
 
-AudioHardwareBackend centralizes endpoint enumeration, capability queries and playback/capture adapters. NAudio 3.3.0 WasapiPlayerBuilder / WasapiRecorderBuilder replace obsolete WASAPI constructors. The ordinary development build has an ASIO adapter with optional input monitoring. The public beta publish profile disables ASIO while including the native compressed-audio codecs (WAV, MP3, FLAC, OGG, Opus). Shared remains the default. Exclusive playback validates the explicit source/output format without an implicit backend fallback.
+AudioHardwareBackend centralizes endpoint enumeration, capability queries and playback/capture adapters. NAudio 3.4.0 WasapiPlayerBuilder / WasapiRecorderBuilder replace obsolete WASAPI constructors. Both development and portable builds include ASIO (with optional input monitoring) and WASAPI (Shared/Exclusive) alongside native compressed-audio codecs (WAV, MP3, FLAC, OGG, Opus). Shared remains the default. Exclusive playback validates the explicit source/output format without an implicit backend fallback.
 
 Both previous and prepared multitrack engines feed the same hardware abstraction. File-backed and live-plugin providers use HardwareReadAhead: the producer runs file IO/plugin processing and the native callback copies bounded blocks. Memory-backed previous-engine audio and already buffered prepared playback avoid an additional queue. No cross-session cache reuse or mixer architecture change was added.
 
@@ -60,9 +60,9 @@ dotnet build .\WellenEditor.csproj -c Release --no-restore
 powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Portable.ps1
 ```
 
-The script requires a clean committed source tree, performs locked restore/self-contained win-x64 Release publish into a fresh ignored directory, copies public instructions/notices, creates a ZIP and computes SHA256SUMS.txt. It packages both the studio and standalone MCP executable with matching versions and source commit. BUILD.json records source identity and binary hashes. It rejects existing directories rather than deleting them. Extract the complete ZIP, keeping the files together.
+The script requires a clean committed source tree, performs locked restore/self-contained win-x64 Release publish into a fresh ignored directory, copies public instructions/notices, creates a ZIP and computes SHA256SUMS.txt. It packages the single `WaveBenchPro.exe` binary (which also hosts `--mcp` and `--vst-job` modes) with embedded version and source commit. BUILD.json records source identity and binary hashes. It rejects existing directories rather than deleting them. Extract the complete ZIP, keeping the files together.
 
-Public packages use `BetaProfile=true`: WAV and WASAPI are available; MP3, FLAC, OGG, Opus and ASIO are disabled. They cannot be enabled by dropping codec DLLs beside the EXE. Ordinary source builds omit that property; the relevant packages are restored through NuGet, with additional project-local codec sidecars used where configured.
+Public packages use `BetaProfile=true` with `EnableCompressedAudio=true`: WAV, MP3, FLAC, OGG, Opus, WASAPI, and ASIO are all enabled. Ordinary source builds also restore all relevant packages through NuGet, with codec sidecars copied beside the output binary.
 
 Deterministic compiler paths are enabled. This is a repeatable procedure, not a claim of byte-identical output across toolchains/ZIP timestamps.
 

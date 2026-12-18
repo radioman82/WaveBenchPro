@@ -12,17 +12,17 @@ internal sealed class InstrumentPickerWindow : Window
 
     internal InstrumentPickerWindow(IReadOnlyList<Vst3InstrumentDescriptor> instruments)
     {
-        Title = "VST-Instrumente hinzufügen";
+        Title = UiLocalization.T("VST-Instrumente hinzufügen", "Add VST Instruments");
         Width = 620; Height = 440; MinWidth = 580; MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new DockPanel { Margin = new Thickness(12) };
-        var hint = new TextBlock { Text = "Mehrere auswählen: Strg + Klick · Bereich: Umschalt + Klick · Alle: Strg + A",
+        var hint = new TextBlock { Text = UiLocalization.T("Mehrere auswählen: Strg + Klick · Bereich: Umschalt + Klick · Alle: Strg + A", "Select multiple: Ctrl + Click · Range: Shift + Click · All: Ctrl + A"),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(hint, Dock.Top); panel.Children.Add(hint);
         var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        var all = new Button { Content = "Alle hinzufügen", IsEnabled = instruments.Count > 0 };
-        var ok = new Button { Content = "Auswahl hinzufügen", IsDefault = true };
-        var cancel = new Button { Content = "Abbrechen", IsCancel = true };
+        var all = new Button { Content = UiLocalization.T("Alle hinzufügen", "Add All"), IsEnabled = instruments.Count > 0 };
+        var ok = new Button { Content = UiLocalization.T("Auswahl hinzufügen", "Add Selected"), IsDefault = true };
+        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), IsCancel = true };
         foreach (var button in new[] { all, ok, cancel })
         {
             button.Margin = new Thickness(4); button.Padding = new Thickness(12, 4, 12, 4);

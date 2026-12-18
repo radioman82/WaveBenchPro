@@ -186,7 +186,7 @@ In der **MultitrackView** wechselt das Menü auf Mehrspur-Befehle:
 - **VST-Verwaltung → VST3-Effektbrowser anzeigen**: Blendet den rechten VST-Browser ein oder aus und fokussiert beim Öffnen das Suchfeld.
 - **VST-Verwaltung → VST3-Effekte neu scannen**: Sucht installierte VST3-Effekt-Plugins erneut.
 - **VST-Verwaltung → VST3-Instrumente neu scannen**: Sucht installierte VST3-Instrument-Plugins erneut.
-- **Audio-Hardware…**: Wählt Audio-Ein-/Ausgabegerät, Abtastrate und Pufferparameter.
+- **Audio-Hardware…**: Konfiguriert **WASAPI** (Shared/Exclusive) und **ASIO** (Geräte/Treiber, Abtastrate, Kanal-/Frame-Puffer, ASIO-Control-Panel und Eingangs-Monitoring).
 - **MIDI-Eingänge aktualisieren**: Liest verbundene MIDI-Eingabegeräte erneut ein.
 - **Einstellungen…**: Konfiguriert Standardordner (Projekte, Samplequellen, Wave-Dateien), VST3-Plugin-Scans, das Ausblenden ungenutzter Projektdateien, die optionale experimentelle Mehrspur-Blockwiedergabe samt Puffergröße (`4`, `8` oder `16` Blöcke) sowie die UI-Sprache (`Deutsch` / `English`).
 - **KI / MCP-Server → Für Hermes / Codex / Antigravity / Claude Desktop / Claude Code einrichten**: Richtet die MCP-Anbindung für den gewählten KI-Client ein.
@@ -194,7 +194,7 @@ In der **MultitrackView** wechselt das Menü auf Mehrspur-Befehle:
 
 ### Hilfe
 - **Bedienübersicht**: Zeigt eine kompakte Übersicht zu Ansichten, Speichern, Transport und Tastenkürzeln.
-- **Info zu WaveBench Pro**: Zeigt Versions- und Programminformationen.
+- **Info zu WaveBench Pro**: Öffnet den „Über & Diagnose“-Dialog mit Version, Commit/Build, .NET-Runtime, aktiven Audio-Backends, `crash.log`-Pfad und GitHub-Issues-Link.
 
 ---
 

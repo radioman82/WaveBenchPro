@@ -61,7 +61,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 
 ### 4. Optionale KI- / MCP-Anbindung
 - WaveBench Pro arbeitet vollständig eigenständig ohne KI.
-- Kompatible MCP-Clients (Hermes, Codex, Antigravity, Claude Desktop, Claude Code) lassen sich über **Werkzeuge → KI / MCP-Server** einrichten (legt vor Änderungen an bestehenden Konfigurationen automatisch eine `.bak`-Sicherung an).
+- Kompatible MCP-Clients (Hermes, Codex, Antigravity, Claude Desktop, Claude Code) lassen sich über **Werkzeuge → KI / MCP-Server** einrichten (legt vor Änderungen an bestehenden Konfigurationen automatisch ein `.bak-YYYYMMDD-HHmmss`-Backup an).
 - Musik-Stilvorlagen für den Assistenten liegen unter `skills/music/`.
 
 ---
@@ -74,7 +74,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
   - Die Clipbearbeitung in der EditView ist auf **128 MiB** Arbeitsaudio begrenzt; 64-Bit-**RF64** (>4 GB WAV) wird nicht unterstützt.
   - Live-VST3-Instrumente und Plugin-Editoren laufen **im selben Prozess** — ein fehlerhaftes Drittanbieter-Plugin kann WaveBench zum Absturz bringen.
   - Die EXE-Dateien sind **unsigniert** (`Authenticode: false`), daher kann Windows SmartScreen beim ersten Start eine Warnung anzeigen.
-  - Entpackte Paketgröße ca. 300 MB (`WaveBenchPro.exe`, `WaveBench.Mcp.exe` sowie Codec-DLLs).
+  - Entpackte Paketgröße ca. 167 MiB (einzelne Self-Contained-EXE `WaveBenchPro.exe` inkl. `--mcp`-Modus sowie Sidecar-Codec-DLLs).
 
 ---
 

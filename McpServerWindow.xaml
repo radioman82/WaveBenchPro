@@ -60,7 +60,7 @@
               <Button Grid.Column="1" Content="Befehl kopieren" Click="CopyCommand_Click"/>
             </Grid>
             <CheckBox x:Name="UseLocalPathCheckBox" Content="Aktuellen lokalen Pfad einsetzen (sonst Beispielpfad)" Foreground="#A5B9C1" Margin="2,6,0,2" Checked="PathToggle_Changed" Unchecked="PathToggle_Changed"/>
-            <TextBlock Text="WaveBench.Mcp.exe (bzw. WaveBenchPro.exe --mcp) startet standardmäßig im Hintergrund (headless). Für ein sichtbares Studio-Fenster: WaveBenchPro.exe --mcp --show-ui." TextWrapping="Wrap" Foreground="#A5B9C1"/>
+            <TextBlock Text="WaveBenchPro.exe --mcp startet standardmäßig im Hintergrund (headless). Für ein sichtbares Studio-Fenster: WaveBenchPro.exe --mcp --show-ui." TextWrapping="Wrap" Foreground="#A5B9C1"/>
           </StackPanel>
         </GroupBox>
 

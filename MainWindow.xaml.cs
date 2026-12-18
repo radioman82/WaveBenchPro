@@ -121,7 +121,7 @@ public partial class MainWindow : Window
             hardwareMonitor = new AudioDeviceMonitor();
             hardwareMonitor.Changed += change => Dispatcher.BeginInvoke(new Action(() => HardwareChanged(change)));
         }
-        catch (Exception e) { HardwareStatusText.Text = "Geräteüberwachung nicht verfügbar: " + e.Message; }
+        catch (Exception e) { HardwareStatusText.Text = UiLocalization.T("Geräteüberwachung nicht verfügbar: ", "Device monitoring unavailable: ") + e.Message; }
         Closed += (_, _) => { deferredTrackActivation.Dispose(); hardwareMonitor?.Dispose(); projectWorkspace.Dispose(); projectRecoveryTimer.Stop(); };
         PreviewMouseMove += FileList_PreviewMouseMove;
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
@@ -1748,12 +1748,12 @@ public partial class MainWindow : Window
         RefreshEditingContext();
         if (document is null)
         {
-            DurationText.Text = "Länge: 0:00.000";
-            FormatText.Text = "Rate: — · Kanäle: —";
+            DurationText.Text = UiLocalization.T("Länge: 0:00.000", "Length: 0:00.000");
+            FormatText.Text = UiLocalization.T("Rate: — · Kanäle: —", "Rate: — · Channels: —");
             ViewRangeText.Text = "0:00.000 – 0:00.000";
             return;
         }
-        DurationText.Text = $"Länge: {FormatTime(document.Duration)}";
+        DurationText.Text = UiLocalization.T($"Länge: {FormatTime(document.Duration)}", $"Length: {FormatTime(document.Duration)}");
         FormatText.Text = $"{document.SampleRate:N0} Hz · {ChannelText(document.Channels)} · 32-bit float";
         ViewRangeText.Text = $"0:00.000 – {FormatTime(document.Duration)}";
     }
@@ -1797,7 +1797,7 @@ public partial class MainWindow : Window
     private async void NewDocument_Click(object sender, RoutedEventArgs e)
     {
         if (!await ResolveClipSessionAsync(true, false)) return;
-        var name = $"Unbenannt {nextUntitledNumber++}.wav";
+        var name = UiLocalization.T($"Unbenannt {nextUntitledNumber++}.wav", $"Untitled {nextUntitledNumber++}.wav");
         var newDoc = AudioDocument.CreateEmpty(2, 44100, name);
         openDocuments.Add(newDoc);
         ActivateDocument(newDoc);
@@ -1819,7 +1819,7 @@ public partial class MainWindow : Window
         var extracted = document.Extract(selection);
         if (!await ResolveClipSessionAsync(true, false)) return;
         var newDocument = AudioDocument.FromSamples(extracted.Samples, extracted.Channels, extracted.SampleRate);
-        newDocument.DisplayName = $"Unbenannt {nextUntitledNumber++}";
+        newDocument.DisplayName = UiLocalization.T($"Unbenannt {nextUntitledNumber++}", $"Untitled {nextUntitledNumber++}");
         newDocument.MarkModified();
         openDocuments.Add(newDocument);
         ActivateDocument(newDocument);
@@ -3435,7 +3435,7 @@ public partial class MainWindow : Window
     {
         var invalid = Path.GetInvalidFileNameChars();
         var clean = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
-        return string.IsNullOrWhiteSpace(clean) ? "Unbenannt" : clean;
+        return string.IsNullOrWhiteSpace(clean) ? UiLocalization.T("Unbenannt", "Untitled") : clean;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
@@ -4536,7 +4536,7 @@ public partial class MainWindow : Window
     {
         if (document is null) return;
         Waveform.UpdateDocument(document); if (cursor.HasValue) Waveform.SetCursor(cursor.Value);
-        DurationText.Text = $"Länge: {FormatTime(document.Duration)}"; ViewRangeText.Text = $"0:00.000 – {FormatTime(document.Duration)}"; UpdateSelectionText();
+        DurationText.Text = UiLocalization.T($"Länge: {FormatTime(document.Duration)}", $"Length: {FormatTime(document.Duration)}"); ViewRangeText.Text = $"0:00.000 – {FormatTime(document.Duration)}"; UpdateSelectionText();
         UpdateUndoRedoState();
         RefreshDocumentTabs();
         RefreshEditingContext();

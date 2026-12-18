@@ -40,7 +40,7 @@ Replace the example path with your extracted folder. Add only the `wavebench` en
 }
 ```
 
-For a visible workspace, use `"args": ["--mcp", "--show-ui"]`. `--headless` explicitly requests background operation and takes precedence over `--show-ui`. `WaveBench.Mcp.exe` is also available for background clients, without these arguments.
+For a visible workspace, use `"args": ["--mcp", "--show-ui"]`. `--headless` explicitly requests background operation and takes precedence over `--show-ui`.
 
 ## 3. Make your first idea
 

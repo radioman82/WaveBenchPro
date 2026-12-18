@@ -216,7 +216,9 @@ public partial class MainWindow
         RefreshMenuState();
         RefreshProjectsList();
         RefreshEditingContext();
+        RefreshDocumentInfo();
         RefreshMultitrack();
+        Waveform?.InvalidateVisual();
     }
 
     private void WaveformContextMenu_Opened(object sender, RoutedEventArgs e) => RefreshMenuState();

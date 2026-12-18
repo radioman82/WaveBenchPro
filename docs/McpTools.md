@@ -18,7 +18,7 @@ remains required for compatibility, but generation then stages locally and retur
 is retained. Library actions never configure Hermes/9Router or access Google OAuth.
 
 The current development build exposes **33** JSON-RPC 2.0 tools over `stdio`
-(`WaveBenchPro.exe --mcp` or `WaveBench.Mcp.exe`).
+(`WaveBenchPro.exe --mcp`).
 
 ## Project & Track Management
 - `create_project` — Creates a new multitrack project (`name`, `bpm`, `sample_rate`).

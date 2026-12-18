@@ -61,7 +61,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 
 ### 4. Optional AI / MCP Integration
 - WaveBench Pro runs completely standalone without AI.
-- Compatible MCP clients (Hermes, Codex, Antigravity, Claude Desktop, Claude Code) can be configured via **Werkzeuge → KI / MCP-Server** (creates a `.bak` backup before updating existing configs).
+- Compatible MCP clients (Hermes, Codex, Antigravity, Claude Desktop, Claude Code) can be configured via **Werkzeuge → KI / MCP-Server** (creates a timestamped `.bak-YYYYMMDD-HHmmss` backup before updating existing configs).
 - Style and arrangement guides for the assistant live in `skills/music/`.
 
 ---
@@ -74,7 +74,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
   - Clip editing in EditView is bounded to **128 MiB** of working audio; 64-bit **RF64** (>4 GB WAV) is not supported.
   - Live VST3 instruments and plugin editors run **in-process**—an unstable third-party plugin can crash or hang the application.
   - The portable executables are **unsigned** (`Authenticode: false`), so Windows SmartScreen may show a warning on first launch.
-  - Unpacked package size is ~300 MB (two self-contained executables: `WaveBenchPro.exe` and `WaveBench.Mcp.exe`, plus sidecar codec DLLs).
+  - Unpacked package size is ~167 MiB (single self-contained `WaveBenchPro.exe` with built-in `--mcp` mode, plus sidecar codec DLLs).
 
 ---
 

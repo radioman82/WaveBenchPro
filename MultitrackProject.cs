@@ -273,7 +273,7 @@ public sealed class MultitrackTrack
         Source = source;
         Number = number;
         ProjectSampleRate = projectSampleRate;
-        name = source is null ? $"Spur {number}" : source.DisplayName;
+        name = source is null ? UiLocalization.T($"Spur {number}", $"Track {number}") : source.DisplayName;
         if (source is not null) Clips.Add(new MultitrackClip(source, 0));
     }
 
@@ -282,7 +282,7 @@ public sealed class MultitrackTrack
     public Guid Id { get; internal set; } = Guid.NewGuid();
     public int ProjectSampleRate { get; }
     public AudioDocument? Source { get; private set; }
-    public string Name { get => name; set => name = string.IsNullOrWhiteSpace(value) ? $"Spur {Number}" : value.Trim(); }
+    public string Name { get => name; set => name = string.IsNullOrWhiteSpace(value) ? UiLocalization.T($"Spur {Number}", $"Track {Number}") : value.Trim(); }
     public long StartFrame { get => Clips.FirstOrDefault()?.StartFrame ?? 0; set { if (Clips.Count > 0) Clips[0].StartFrame = Math.Max(0, value); } }
     public List<MultitrackClip> Clips { get; } = new();
     public double Gain { get; set; } = 1;
@@ -318,13 +318,13 @@ public sealed class MultitrackTrack
     public string StartText => TimeSpan.FromSeconds(StartFrame / (double)Math.Max(1, ProjectSampleRate)).ToString(@"m\:ss\.fff");
     public double ClipLeft { get; private set; }
     public double ClipWidth { get; private set; } = 36;
-    public string ClipLabel => Source is null ? "Audio aus der linken Dateiliste hier ablegen" : Source.DisplayName;
+    public string ClipLabel => Source is null ? UiLocalization.T("Audio aus der linken Dateiliste hier ablegen", "Drop audio from the left file list here") : Source.DisplayName;
 
     internal void SetClip(AudioDocument source, long startFrame)
     {
         Source = source;
         Clips.Add(new MultitrackClip(source, Math.Max(0, startFrame)));
-        if (name.StartsWith("Spur ", StringComparison.Ordinal)) name = source.DisplayName;
+        if (name.StartsWith("Spur ", StringComparison.Ordinal) || name.StartsWith("Track ", StringComparison.Ordinal)) name = source.DisplayName;
     }
 
     internal int RemoveSourceClips(AudioDocument source)
@@ -348,7 +348,7 @@ public sealed class MultitrackTrack
         Source = source;
         Clips.Clear();
         Clips.Add(new MultitrackClip(source, Math.Max(0, startFrame)));
-        if (name.StartsWith("Spur ", StringComparison.Ordinal)) name = source.DisplayName;
+        if (name.StartsWith("Spur ", StringComparison.Ordinal) || name.StartsWith("Track ", StringComparison.Ordinal)) name = source.DisplayName;
     }
 
     internal void ReplaceClipsSource(AudioDocument source)

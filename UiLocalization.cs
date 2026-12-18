@@ -365,7 +365,21 @@ internal static class UiLocalization
         ["Spur hinzufügen"] = "Add Track",
         ["Ausgewählte Spur entfernen"] = "Remove Selected Track",
         ["F2 oder Rechtsklick zum Umbenennen"] = "F2 or right-click to rename",
-        ["Doppelklick öffnet das Projekt · F2 oder Rechtsklick zum Umbenennen"] = "Double-click to open · F2 or right-click to rename"
+        ["Doppelklick öffnet das Projekt · F2 oder Rechtsklick zum Umbenennen"] = "Double-click to open · F2 or right-click to rename",
+        ["Zeitachse / horizontaler Zoom"] = "Timeline / horizontal zoom",
+        ["Zeitachse verkleinern"] = "Zoom out horizontally",
+        ["Zeitachse vergrößern"] = "Zoom in horizontally",
+        ["Horizontalen Zoom zurücksetzen"] = "Reset horizontal zoom",
+        ["Spurhöhe / vertikaler Zoom"] = "Track height / vertical zoom",
+        ["Vertikal verkleinern"] = "Zoom out vertically",
+        ["Vertikal vergrößern"] = "Zoom in vertically",
+        ["Vertikalen Zoom zurücksetzen"] = "Reset vertical zoom",
+        ["Audiodatei öffnen (Strg+O)"] = "Open audio file (Ctrl+O)",
+        ["Nicht im Projekt · In die Spuren ziehen oder Doppelklick für EditView"] = "Not in project · Drag onto tracks or double-click for EditView",
+        ["Spuren vertikal verschieben"] = "Scroll tracks vertically",
+        ["Spurhöhe vergrößern"] = "Increase track height",
+        ["Spurhöhe verkleinern"] = "Decrease track height",
+        ["Spurhöhe zurücksetzen"] = "Reset track height"
     };
 
     public static void ApplyDialogEn(DependencyObject root)
@@ -424,7 +438,7 @@ internal static class UiLocalization
         ["Startbefehl für einen lokalen MCP-Client (stdio):"] = "Launch command for a local MCP client (stdio):",
         ["Befehl kopieren"] = "Copy Command",
         ["Aktuellen lokalen Pfad einsetzen (sonst Beispielpfad)"] = "Use current local path (otherwise example path)",
-        ["WaveBench.Mcp.exe (bzw. WaveBenchPro.exe --mcp) startet standardmäßig im Hintergrund (headless). Für ein sichtbares Studio-Fenster: WaveBenchPro.exe --mcp --show-ui."] = "WaveBench.Mcp.exe (or WaveBenchPro.exe --mcp) starts headless by default. For a visible studio window: WaveBenchPro.exe --mcp --show-ui.",
+        ["WaveBenchPro.exe --mcp startet standardmäßig im Hintergrund (headless). Für ein sichtbares Studio-Fenster: WaveBenchPro.exe --mcp --show-ui."] = "WaveBenchPro.exe --mcp starts headless by default. For a visible studio window: WaveBenchPro.exe --mcp --show-ui.",
         ["2. Konfiguration für Hermes Agent"] = "2. Configuration for Hermes Agent",
         ["CLI-Befehl (im Terminal ausführen):"] = "CLI command (run in terminal):",
         ["CLI-Befehl kopieren"] = "Copy CLI Command",
@@ -470,6 +484,8 @@ internal static class UiLocalization
     [
         ("Projekt gespeichert: ", "Project saved: "),
         ("Projekt umbenannt: ", "Project renamed: "),
+        ("Spur ausgewählt: ", "Track selected: "),
+        ("Länge: ", "Length: "),
         ("Neues Mehrspurprojekt ", "New multitrack project "),
         ("Audio geladen: ", "Audio loaded: "),
         ("Datei geladen: ", "File loaded: "),

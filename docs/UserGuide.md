@@ -186,7 +186,7 @@ In **MultitrackView**, the menu switches to multitrack actions:
 - **VST-Verwaltung → VST3-Effektbrowser anzeigen**: Toggles the right-hand VST-Browser panel and focuses its search box when opened.
 - **VST-Verwaltung → VST3-Effekte neu scannen**: Rescans installed VST3 effect plugins.
 - **VST-Verwaltung → VST3-Instrumente neu scannen**: Rescans installed VST3 instrument plugins.
-- **Audio-Hardware…**: Selects the audio output/input device, sample rate, and buffer parameters.
+- **Audio-Hardware…** (*Audio Hardware…*): Configures **WASAPI** (Shared/Exclusive) and **ASIO** output/input devices, sample rate, channel/frame buffers, ASIO control panel, and input monitoring.
 - **MIDI-Eingänge aktualisieren**: Refreshes the list of connected MIDI input devices.
 - **Einstellungen…** (*Settings…*): Configures default folders (projects, sample sources, wave files), VST3 plugin scan buttons, hiding unused project files, experimental multitrack block playback with buffer size (`4`, `8`, or `16` blocks), and the UI language (`Deutsch` / `English`).
 - **KI / MCP-Server → Für Hermes / Codex / Antigravity / Claude Desktop / Claude Code einrichten**: Configures MCP integration for the chosen AI client.
@@ -194,7 +194,7 @@ In **MultitrackView**, the menu switches to multitrack actions:
 
 ### Hilfe (Help)
 - **Bedienübersicht**: Displays a concise summary of views, saving, transport, and shortcuts.
-- **Info zu WaveBench Pro**: Shows version and application information.
+- **Info zu WaveBench Pro** (*About WaveBench Pro*): Opens the About & Diagnostics dialog showing version, commit/build, .NET runtime, active audio backends, `crash.log` path, and GitHub Issues link.
 
 ---
 

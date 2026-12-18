@@ -40,7 +40,7 @@ Ersetze den Beispielpfad durch deinen entpackten Ordner. Ergänze bei einer vorh
 }
 ```
 
-Für ein sichtbares Studiofenster lautet die Argumentliste `"args": ["--mcp", "--show-ui"]`. `--headless` fordert ausdrücklich Hintergrundbetrieb an und hat Vorrang vor `--show-ui`. Für Hintergrund-Clients steht auch `WaveBench.Mcp.exe` ohne diese Argumente bereit.
+Für ein sichtbares Studiofenster lautet die Argumentliste `"args": ["--mcp", "--show-ui"]`. `--headless` fordert ausdrücklich Hintergrundbetrieb an und hat Vorrang vor `--show-ui`.
 
 ## 3. Die erste Idee ausprobieren
 

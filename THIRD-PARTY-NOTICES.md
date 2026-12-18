@@ -2,7 +2,7 @@
 
 WaveBench Pro's own code is licensed under the MIT License in [LICENSE](LICENSE). Third-party software has separate licenses.
 
-The portable Windows x64 package includes the native compressed-audio codec sidecar DLLs listed below (for WAV, MP3, FLAC, OGG Vorbis, and Opus import/export), while ASIO remains disabled in the public beta profile. Sidecar DLLs sit beside the executable so LGPL libraries can be replaced.
+The portable Windows x64 package includes the native compressed-audio codec sidecar DLLs listed below (for WAV, MP3, FLAC, OGG Vorbis, and Opus import/export) as well as ASIO and WASAPI audio hardware support. Sidecar DLLs sit beside the executable so LGPL libraries can be replaced.
 
 | Component | Package / origin | Notice |
 |---|---|---|

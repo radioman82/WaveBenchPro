@@ -442,7 +442,7 @@ public sealed partial class SequencerView : UserControl
         navigator.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         navigator.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var scroll = new System.Windows.Controls.Primitives.ScrollBar
-        { Orientation = Orientation.Vertical, Minimum = 0, SmallChange = 32, MinWidth = 24, ToolTip = "Spuren vertikal verschieben", Tag = "track-vertical-scroll" };
+        { Orientation = Orientation.Vertical, Minimum = 0, SmallChange = 32, MinWidth = 24, ToolTip = UiLocalization.T("Spuren vertikal verschieben", "Scroll tracks vertically"), Tag = "track-vertical-scroll" };
         Grid.SetRow(scroll, 1); navigator.Children.Add(scroll);
         scroll.ValueChanged += (_, e) => vertical.ScrollToVerticalOffset(e.NewValue);
         vertical.ScrollChanged += (_, _) =>
@@ -457,9 +457,9 @@ public sealed partial class SequencerView : UserControl
             var button = new Button { Content = label, Tag = tag, FontSize = 24, Height = 36, Padding = new Thickness(0), ToolTip = tip };
             button.Click += (_, _) => action(); Grid.SetRow(button, row); navigator.Children.Add(button);
         }
-        AddZoomButton("+", "track-zoom-in", "Spurhöhe vergrößern", 0, () => ZoomVertical(1.25));
-        AddZoomButton("−", "track-zoom-out", "Spurhöhe verkleinern", 2, () => ZoomVertical(1 / 1.25));
-        AddZoomButton("↺", "track-zoom-reset", "Spurhöhe zurücksetzen", 3, ResetVerticalZoom);
+        AddZoomButton("+", "track-zoom-in", UiLocalization.T("Spurhöhe vergrößern", "Increase track height"), 0, () => ZoomVertical(1.25));
+        AddZoomButton("−", "track-zoom-out", UiLocalization.T("Spurhöhe verkleinern", "Decrease track height"), 2, () => ZoomVertical(1 / 1.25));
+        AddZoomButton("↺", "track-zoom-reset", UiLocalization.T("Spurhöhe zurücksetzen", "Reset track height"), 3, ResetVerticalZoom);
         var viewport = new DockPanel(); DockPanel.SetDock(navigator, Dock.Right);
         viewport.Children.Add(navigator); viewport.Children.Add(vertical);
         Content = viewport;
