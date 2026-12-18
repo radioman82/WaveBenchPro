@@ -295,6 +295,7 @@ internal static class UiLocalization
         {
             var currentContent = element switch
             {
+                HeaderedContentControl hcc => hcc.Header,
                 ContentControl cc => cc.Content,
                 TextBlock tb => tb.Text,
                 _ => null
@@ -303,7 +304,9 @@ internal static class UiLocalization
             ControlOriginalsMap.Add(element, orig);
         }
 
-        if (element is ContentControl contentControl && orig.Content is not null)
+        if (element is HeaderedContentControl headered && orig.Content is not null)
+            headered.Header = IsEnglish ? enContent : orig.Content;
+        else if (element is ContentControl contentControl && orig.Content is not null)
             contentControl.Content = IsEnglish ? enContent : orig.Content;
         else if (element is TextBlock textBlock && orig.Content is not null)
             textBlock.Text = IsEnglish ? enContent : orig.Content.ToString()!;

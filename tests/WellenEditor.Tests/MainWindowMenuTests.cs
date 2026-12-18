@@ -165,6 +165,12 @@ public sealed class MainWindowMenuTests
                 Assert.Contains("Version:", diag);
                 Assert.Contains("crash.log:", diag);
                 Assert.Contains("Audio Output:", diag);
+                var instExpander = Assert.IsType<Expander>(window.FindName("InstrumentCategory"));
+                var fxExpander = Assert.IsType<Expander>(window.FindName("EffectCategory"));
+                Assert.Equal("Instruments", instExpander.Header);
+                Assert.Equal("Effects", fxExpander.Header);
+                Assert.IsNotType<string>(instExpander.Content);
+                Assert.IsType<ListBox>(fxExpander.Content);
             }
             finally
             {
