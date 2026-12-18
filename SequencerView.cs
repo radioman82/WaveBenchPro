@@ -1110,7 +1110,6 @@ public sealed partial class SequencerView : UserControl
                     menu.Items.Add(colors);
                     var copyItem = new MenuItem { Header = "Kopieren" };
                     copyItem.Click += (_, _) => owner.CopySelectedClip();
-                    var repeatPattern = new MenuItem { Header = "Auswahl als Taktmuster 4× wiederholen" }; repeatPattern.Click += (_, _) => owner.RepeatSelectedPattern(3); menu.Items.Add(repeatPattern);
                     menu.Items.Add(copyItem);
                     var cutItem = new MenuItem { Header = "Ausschneiden" };
                     cutItem.Click += (_, _) => owner.CopySelectedClip(cut: true);
@@ -1170,7 +1169,7 @@ public sealed partial class SequencerView : UserControl
                     if (row >= 0 && row < project.Tracks.Count && project.Tracks[row].IsInstrumentTrack)
                     {
                         var targetTrack = project.Tracks[row];
-                        var itemVst = new MenuItem { Header = "🎹 VST-Instrument bearbeiten..." };
+                        var itemVst = new MenuItem { Header = "VST-Instrument bearbeiten…" };
                         itemVst.Click += (_, _) => owner.InstrumentRequested?.Invoke(targetTrack);
                         menu.Items.Add(itemVst);
                     }
@@ -1179,13 +1178,13 @@ public sealed partial class SequencerView : UserControl
                     var durFrames = clickedClip.SourceFrameCount * clickedClip.DurationScale * project.SampleRate / clickedClip.Source.SampleRate;
                     var clipEndBeat = clipStartBeat + durFrames / project.FramesPerBeat;
 
-                    var itemClipLoop = new MenuItem { Header = $"🔁 Loop auf '{clickedClip.Source.DisplayName}' setzen" };
+                    var itemClipLoop = new MenuItem { Header = $"Loop auf '{clickedClip.Source.DisplayName}' setzen" };
                     itemClipLoop.Click += (_, _) => owner.SetPlaybackRangeBeats(Math.Round(clipStartBeat), Math.Round(clipEndBeat));
                     menu.Items.Add(itemClipLoop);
 
                     var targetTrackForDup = project.Tracks[row];
                     var clipForDup = clickedClip;
-                    var itemDup1 = new MenuItem { Header = "📋 Clip vervielfältigen (+1)" };
+                    var itemDup1 = new MenuItem { Header = "Clip vervielfältigen (+1)" };
                     itemDup1.Click += (_, _) =>
                     {
                         owner.ClipEditStarting?.Invoke();
@@ -1195,7 +1194,7 @@ public sealed partial class SequencerView : UserControl
                     };
                     menu.Items.Add(itemDup1);
 
-                    var itemDup4 = new MenuItem { Header = "📋 Clip 4× wiederholen (+3)" };
+                    var itemDup4 = new MenuItem { Header = "Clip 4× wiederholen (+3)" };
                     itemDup4.Click += (_, _) =>
                     {
                         owner.ClipEditStarting?.Invoke();
@@ -1204,6 +1203,9 @@ public sealed partial class SequencerView : UserControl
                         owner.ProjectChanged?.Invoke();
                     };
                     menu.Items.Add(itemDup4);
+                    var repeatPattern = new MenuItem { Header = "Auswahl als Taktmuster 4× wiederholen" };
+                    repeatPattern.Click += (_, _) => owner.RepeatSelectedPattern(3);
+                    menu.Items.Add(repeatPattern);
 
                     var itemClipGain = new MenuItem { Header = "🎚️ Clip-Lautstärke & Fades..." };
                     itemClipGain.Click += (_, _) =>

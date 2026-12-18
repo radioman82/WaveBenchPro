@@ -7,34 +7,38 @@ namespace WellenEditor
 {
     public partial class McpServerWindow : Window
     {
-        private const string ExamplePath = @"C:\Pfad\zu\WaveBenchPro.exe";
+        private const string ExamplePath = @"C:\Program Files\WaveBenchPro\WaveBench.Mcp.exe";
         private readonly string _actualPath;
+        private readonly string[] _actualArgs;
 
         public McpServerWindow()
         {
             InitializeComponent();
 
-            _actualPath = Environment.ProcessPath 
-                          ?? Process.GetCurrentProcess().MainModule?.FileName 
-                          ?? Path.Combine(AppContext.BaseDirectory, "WaveBenchPro.exe");
+            var resolved = WellenEditor.Mcp.McpClientInstaller.ResolveServerCommand();
+            _actualPath = resolved.Command;
+            _actualArgs = resolved.Args;
 
             UseLocalPathCheckBox.IsChecked = true;
-            UpdateDisplayPaths(_actualPath);
+            UpdateDisplayPaths(_actualPath, _actualArgs);
         }
 
         private void PathToggle_Changed(object sender, RoutedEventArgs e)
         {
             var useLocal = UseLocalPathCheckBox.IsChecked == true;
-            UpdateDisplayPaths(useLocal ? _actualPath : ExamplePath);
+            UpdateDisplayPaths(useLocal ? _actualPath : ExamplePath, useLocal ? _actualArgs : Array.Empty<string>());
         }
 
-        private void UpdateDisplayPaths(string exePath)
+        private void UpdateDisplayPaths(string exePath, string[] args)
         {
-            ExePathBox.Text = $"\"{exePath}\" --mcp";
-            HermesCliBox.Text = $"hermes mcp add wavebench --command \"{exePath}\" --args --mcp";
+            var argsText = args.Length == 0 ? "" : " " + string.Join(" ", args);
+            ExePathBox.Text = $"\"{exePath}\"{argsText}";
+            var hermesArgs = args.Length == 0 ? "" : $" --args {string.Join(" ", args)}";
+            HermesCliBox.Text = $"hermes mcp add wavebench --command \"{exePath}\"{hermesArgs}";
 
             var escapedPath = exePath.Replace("\\", "\\\\");
-            JsonConfigBox.Text = $"{{\n  \"mcpServers\": {{\n    \"wavebench\": {{\n      \"command\": \"{escapedPath}\",\n      \"args\": [\"--mcp\"]\n    }}\n  }}\n}}";
+            var jsonArgs = args.Length == 0 ? "[]" : "[" + string.Join(", ", Array.ConvertAll(args, a => $"\"{a}\"")) + "]";
+            JsonConfigBox.Text = $"{{\n  \"mcpServers\": {{\n    \"wavebench\": {{\n      \"command\": \"{escapedPath}\",\n      \"args\": {jsonArgs}\n    }}\n  }}\n}}";
         }
 
         private void CopyCommand_Click(object sender, RoutedEventArgs e)

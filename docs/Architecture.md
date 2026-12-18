@@ -40,7 +40,7 @@ Recording uses a dedicated writer and preallocated bounded packet queue. Native 
 
 ## Hardware backends
 
-AudioHardwareBackend centralizes endpoint enumeration, capability queries and playback/capture adapters. NAudio 3.3.0 WasapiPlayerBuilder / WasapiRecorderBuilder replace obsolete WASAPI constructors. The ordinary development build has an ASIO adapter with optional input monitoring. The public WAV-only publish profile disables ASIO and compressed formats. Shared remains the default. Exclusive playback validates the explicit source/output format without an implicit backend fallback.
+AudioHardwareBackend centralizes endpoint enumeration, capability queries and playback/capture adapters. NAudio 3.3.0 WasapiPlayerBuilder / WasapiRecorderBuilder replace obsolete WASAPI constructors. The ordinary development build has an ASIO adapter with optional input monitoring. The public beta publish profile disables ASIO while including the native compressed-audio codecs (WAV, MP3, FLAC, OGG, Opus). Shared remains the default. Exclusive playback validates the explicit source/output format without an implicit backend fallback.
 
 Both previous and prepared multitrack engines feed the same hardware abstraction. File-backed and live-plugin providers use HardwareReadAhead: the producer runs file IO/plugin processing and the native callback copies bounded blocks. Memory-backed previous-engine audio and already buffered prepared playback avoid an additional queue. No cross-session cache reuse or mixer architecture change was added.
 

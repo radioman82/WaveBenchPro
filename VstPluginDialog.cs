@@ -723,7 +723,7 @@ internal sealed class VstPluginDialog : Window
             bool isLivePlaying = false;
             Action<bool>? setLiveBtnState = null;
 
-            void TriggerLivePreview()
+            async void TriggerLivePreview()
             {
                 StopInteractive();
                 if (playStatus is not null) playStatus.Text = "Muster-Vorschau aktiv. Zum freien Spielen die Vorschau stoppen.";
@@ -741,7 +741,7 @@ internal sealed class VstPluginDialog : Window
                     var previewSamples = multiOutSession.Render(sampleRate, currentBpm, previewNotes, dur + 0.5f);
                     if (previewSamples.Length > 0 && previewSamples.Max(Math.Abs) < 1e-6f)
                     {
-                        System.Threading.Thread.Sleep(150);
+                        await System.Threading.Tasks.Task.Delay(150);
                         previewSamples = multiOutSession.Render(sampleRate, currentBpm, previewNotes, dur + 0.5f);
                     }
                     if (previewSamples.Length > 0 && previewSamples.Max(Math.Abs) < 1e-6f)
@@ -947,14 +947,14 @@ internal sealed class VstPluginDialog : Window
                 return multiOutSession!.Render(sampleRate, currentBpm, targetNotes, dur + 1.0f);
             }
 
-            multitrackBtn.Click += (_, _) =>
+            multitrackBtn.Click += async (_, _) =>
             {
                 try
                 {
                     StopInteractive();
                     UpdateLiveButton(false);
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
-                    System.Threading.Thread.Sleep(30);
+                    await System.Threading.Tasks.Task.Delay(30);
 
                     var pat = GetSelectedPattern();
                     SelectedPattern = pat;
@@ -994,14 +994,14 @@ internal sealed class VstPluginDialog : Window
                 BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 ToolTip = "Rendert das ausgewählte Muster und öffnet es als Wellenform in der Einzelansicht."
             };
-            editViewBtn.Click += (_, _) =>
+            editViewBtn.Click += async (_, _) =>
             {
                 try
                 {
                     StopInteractive();
                     UpdateLiveButton(false);
                     LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
-                    System.Threading.Thread.Sleep(30);
+                    await System.Threading.Tasks.Task.Delay(30);
 
                     var pat = GetSelectedPattern();
                     SelectedPattern = pat;

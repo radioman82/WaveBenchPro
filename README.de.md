@@ -7,18 +7,33 @@
 <p align="center"><strong>Windows-Audioeditor und Mehrspur-Arbeitsumgebung für Hobbyproduzenten.</strong></p>
 
 <p align="center">
+  <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Version-0.7.3-397eaa" alt="Version 0.7.3" /></a>
+  <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&amp;logoColor=white" alt="Windows x64" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-51718c" alt="MIT-Lizenz" /></a>
+</p>
+
+<p align="center">
   <a href="README.md">English</a> ·
   <a href="docs/Bedienungsanleitung.md">Bedienungsanleitung</a> ·
   <a href="docs/UserGuide.md">User Guide (EN)</a> ·
   <a href="docs/MCP-Anbindung.md">KI / MCP-Einrichtung</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/radioman82/WaveBenchPro/releases">Releases</a>
 </p>
 
-> **Status:** WaveBench Pro befindet sich in der Beta-Phase. Prüfe Plugin-Kompatibilität, Audiohardware-Einstellungen und Exporte auf deinem eigenen System, bevor du dich auf ein Projekt verlässt.
+> **Status:** WaveBench Pro befindet sich in der **Beta-Phase**. Prüfe Plugin-Kompatibilität, Audiohardware-Einstellungen und Exporte auf deinem eigenen System, bevor du dich auf ein Projekt verlässt.
 
-![WaveBench Pro MultitrackView mit Audio- und VST3-Instrumentenspuren](docs/images/multiview.png)
+![WaveBench Pro MultitrackView](docs/images/multiview.png)
 
 WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit einem Mehrspur-Sequenzer (**MultitrackView**) für Windows x64. Du kannst Aufnahmen schneiden, Loops arrangieren, deine installierten VST3-Instrumente per MIDI einspielen, eingebaute sowie VST3-Effekte anwenden und bei Bedarf einen KI-Assistenten über den integrierten MCP-Server einbinden.
+
+## Inhalt
+
+- [Wesentliche Funktionen](#wesentliche-funktionen-für-hobbyproduzenten)
+- [Systemvoraussetzungen & bekannte Grenzen](#systemvoraussetzungen--bekannte-grenzen)
+- [Erste Schritte](#erste-schritte)
+- [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen)
+- [Lizenz](#lizenz)
 
 ---
 
@@ -27,39 +42,59 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 ### 1. EditView — Einzelspur-Audiobearbeitung
 - **Wellenform & Spektrogramm:** Horizontal und vertikal zoomen, Frequenzen im Spektrogramm prüfen und mit Markern navigieren.
 - **Präziser Schnitt & Auswahl:** Ausschneiden, Kopieren, Einfügen, Löschen, am Cursor teilen, auf Auswahl kürzen, Stille einfügen oder Start-/Endpunkte exakt eingeben.
-- **Eingebaute & VST3-Effekte:** Direkte Einzeleffekte anwenden (Verstärken, Normalisieren, Ein-/Ausblenden, Polarität umkehren, Audio rückwärts, DC-Offset entfernen, Hoch-/Tiefpass, Equalizer, Kompressor, Peak-Clipper) oder eine kombinierte Kette aus eingebauten und VST3-Effekten mit Vorhörfunktion in einem Undo-Schritt rendern.
+- **Eingebaute & VST3-Effekte:** Direkte Einzeleffekte über das Menü `Effekte` (`Amplitude`, `Filter`, `Dynamik`) anwenden oder über den Button **`Effekte…`** (`Effektkette (Native & VST3)…`) eine kombinierte Effektkette mit Vorhörfunktion in einem Undo-Schritt rendern.
 - **Clipbearbeitung aus der Mehrspur:** Ein Doppelklick auf einen Clip in der MultitrackView öffnet eine isolierte Arbeitskopie in der EditView; beim Zurückwechseln wird die Änderung in genau diese Platzierung übernommen, während die Originaldatei unverändert bleibt.
 
-![WaveBench Pro EditView mit Effektketten-Editor](docs/images/editview.png)
+![WaveBench Pro EditView](docs/images/editview.png)
 
 ### 2. MultitrackView — Arrangieren, Aufnehmen & Mischen
 - **Audio- und Instrumentenspuren:** Kombiniere Audiospuren mit VST3-Instrumentenspuren. Audiodateien und VST3-Plugins lassen sich direkt aus den Seitenleisten auf Spuren ziehen.
-- **Live-MIDI-Aufnahme:** Wähle ein MIDI-Keyboard, spiele ein VST3-Instrument live und nimm direkt auf der Timeline auf, während die Wellenform mitwächst. Audio, MIDI-Noten und Plugin-Zustand werden im Projekt gespeichert.
+- **Live-MIDI-Aufnahme & Metronom:** Wähle ein MIDI-Keyboard (`MIDI-Eingang`), schalte bei Bedarf den Metronom-Klick (`♩`) zu, spiele ein VST3-Instrument live und nimm direkt auf der Timeline auf, während die Wellenform mitwächst. Audio, MIDI-Noten und Plugin-Zustand werden im Projekt gespeichert.
 - **Clip- & Takt-Workflow:** Clips am Taktraster ausrichten, Spuren über den **`Q`**-Button pro Spur auf `1/4`–`1/32` quantisieren, Muster duplizieren oder wiederholen, Spuren einzeln oder gemeinsam stumm-/soloschalten sowie Lautstärke, Panorama und Spur-Effektketten einstellen.
-- **Master-Bus & Mixdown:** Eine Master-Effektkette für den Gesamtmix anlegen, den Mixdown vorhören und als WAV-Datei exportieren.
-
-![WaveBench Pro MultitrackView mit fünf Spuren und eingeklappten Seitenleisten](docs/images/multiview2.png)
+- **Master-Bus & Mixdown:** Eine Master-Effektkette (`Master FX` oder `Effekte → Projekt-Master-Effekte…`) anlegen, den Mixdown vorhören und als WAV, MP3, FLAC, OGG Vorbis oder Opus exportieren.
 
 ### 3. Dateiverwaltung, Samples & Oberfläche
-- **Formate:** Import von WAV, MP3, FLAC, OGG und Opus; Export von Dokumenten und Mehrspur-Mixdowns als WAV; Stapelkonvertierung mehrerer Dateien.
-- **Zwei Projektspeicher-Modi:** `.wbproj` mit Dateiverweisen für die tägliche Arbeit speichern oder **portabel speichern**, um alle verwendeten Audiodateien in einen eigenständigen Projektordner zu kopieren.
+- **Formate:** Import und Export von WAV, MP3, FLAC, OGG Vorbis und Opus; Stapelkonvertierung mehrerer Dateien (`Datei → Stapelkonvertierung…`).
+- **Zwei Projektspeicher-Modi:** `.wbproj` mit Dateiverweisen für die tägliche Arbeit speichern (`Projekt speichern`) oder **portabel speichern** (`Projekt portabel speichern…`), um alle verwendeten Audiodateien in einen eigenständigen Projektordner zu kopieren.
 - **Sample-Werkzeuge:** Samples automatisch anhand des Taktrasters erkennen, Sampleordner in der Samplebibliothek verwalten und einfache Test-/Drum-Samples in der Sample Factory erzeugen.
-- **Anpassbare Oberfläche:** Helles und dunkles Farbschema umschalten sowie die Seitenleisten für Projekte, Dateien und VST-Browser unabhängig ein- und ausblenden.
+- **Anpassbare Oberfläche:** Helles und dunkles Farbschema umschalten (`☀` / `☾`) sowie die Seitenleisten für Projekte, Dateien und VST-Browser unabhängig ein- und ausblenden. In der MultitrackView bleiben unabhängige EditView-Dateien unter `Weitere geöffnete Dateien (nicht im Projekt)` getrennt.
 
 ### 4. Optionale KI- / MCP-Anbindung
-- WaveBench Pro funktioniert vollständig eigenständig ohne KI.
-- Wenn du einen kompatiblen MCP-Client nutzt (z. B. Hermes, Codex, Antigravity, Claude Desktop oder Claude Code), kannst du ihn direkt unter **Werkzeuge → KI / MCP-Server** einrichten.
-- Der verbundene Assistent kann Projekte anlegen, Spuren hinzufügen, Clips platzieren, installierte VST3-Instrumente laden und Arrangements vorbereiten, die du anschließend im Studio anhörst und verfeinerst.
+- WaveBench Pro arbeitet vollständig eigenständig ohne KI.
+- Kompatible MCP-Clients (Hermes, Codex, Antigravity, Claude Desktop, Claude Code) lassen sich über **Werkzeuge → KI / MCP-Server** einrichten (legt vor Änderungen an bestehenden Konfigurationen automatisch eine `.bak`-Sicherung an).
+- Musik-Stilvorlagen für den Assistenten liegen unter `skills/music/`.
+
+---
+
+## Systemvoraussetzungen & bekannte Grenzen
+
+- **Betriebssystem:** Windows 10 / 11 (x64). Für das portable ZIP ist keine separate .NET-Installation nötig.
+- **Audio & Plugins:** WASAPI (Shared/Exclusive-Wiedergabe, Shared-Aufnahme) und 64-Bit-VST3-Plugins. **ASIO ist im öffentlichen Beta-Paket deaktiviert.**
+- **Bekannte Grenzen:**
+  - Die Clipbearbeitung in der EditView ist auf **128 MiB** Arbeitsaudio begrenzt; 64-Bit-**RF64** (>4 GB WAV) wird nicht unterstützt.
+  - Live-VST3-Instrumente und Plugin-Editoren laufen **im selben Prozess** — ein fehlerhaftes Drittanbieter-Plugin kann WaveBench zum Absturz bringen.
+  - Die EXE-Dateien sind **unsigniert** (`Authenticode: false`), daher kann Windows SmartScreen beim ersten Start eine Warnung anzeigen.
+  - Entpackte Paketgröße ca. 300 MB (`WaveBenchPro.exe`, `WaveBench.Mcp.exe` sowie Codec-DLLs).
 
 ---
 
 ## Erste Schritte
 
-1. Lade ein Release-Paket von [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) herunter und entpacke das Archiv in einen beschreibbaren Ordner.
-2. Starte `WaveBenchPro.exe` (eigenständiges Windows-x64-Paket; keine separate .NET-Installation nötig).
-3. Wähle dein Audiogerät unter **Werkzeuge → Audio-Hardware…** und scanne deine VST3-Ordner über **Werkzeuge → VST-Verwaltung** oder **Einstellungen…**.
-4. Lies die [Bedienungsanleitung](docs/Bedienungsanleitung.md) für eine vollständige Übersicht zu EditView, MultitrackView, KI/MCP und jedem einzelnen Menüeintrag.
+1. Lade `WaveBenchPro-<version>-win-x64.zip` von [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) herunter und entpacke das Archiv in einen beschreibbaren Ordner.
+2. Starte `WaveBenchPro.exe`.
+3. Wähle dein Audiogerät unter **Werkzeuge → Audio-Hardware…** und scanne deine VST3-Ordner über **Werkzeuge → VST-Verwaltung** oder **Werkzeuge → Einstellungen…**.
+4. Lies die [Bedienungsanleitung](docs/Bedienungsanleitung.md) für eine vollständige Übersicht und Menüreferenz.
+
+## Aus dem Quellcode bauen
+
+Erfordert Windows x64 und das .NET-9-SDK gemäß [global.json](global.json):
+
+```powershell
+dotnet restore WellenEditor.csproj --locked-mode
+dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --filter "Category!=Hardware"
+pwsh -File scripts/Publish-Portable.ps1
+```
 
 ## Lizenz
 
-Der eigene Quellcode von WaveBench Pro steht unter der [MIT-Lizenz](LICENSE). Hinweise zu Drittkomponenten stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Der eigene Quellcode von WaveBench Pro steht unter der [MIT-Lizenz](LICENSE). Hinweise zu Drittkomponenten und mitgelieferten LGPL-/Open-Source-Codecs stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) und `licenses/`. Siehe auch [CONTRIBUTING.md](CONTRIBUTING.md) und [SECURITY.md](SECURITY.md).

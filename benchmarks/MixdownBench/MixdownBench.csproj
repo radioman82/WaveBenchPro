@@ -7,7 +7,7 @@
     <SelfContained>true</SelfContained>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>WellenEditor.Tests</AssemblyName>
+    <AssemblyName>MixdownBench</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\WellenEditor.csproj" />

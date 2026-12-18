@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a crash, audio/UI issue, or unexpected behavior in WaveBench Pro
+title: "[Bug]: "
+labels: [ "bug" ]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: WaveBench Pro Version
+      placeholder: e.g. 0.7.3
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the problem?
+      placeholder: |
+        1. Open EditView / MultitrackView
+        2. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash log or environment details (optional)
+      description: "If WaveBench showed an error dialog, attach `%LOCALAPPDATA%\\WaveBenchPro\\crash.log` (without private paths) and your Windows/audio device details."

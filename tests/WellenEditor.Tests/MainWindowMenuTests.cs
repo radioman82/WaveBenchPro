@@ -25,7 +25,7 @@ public sealed class MainWindowMenuTests
                 Assert.Single(items, item => Equals(item.Header, "Spektrogramm"));
                 Assert.Single(items, item => Equals(item.Header, "Stereo-Pegelanzeige"));
                 Assert.Single(items, item => Equals(item.Header, "Audioanalyse…"));
-                Assert.Single(items, item => Equals(item.Header, "Master-Effektkette…"));
+                Assert.Single(items, item => Equals(item.Header, "Projekt-Master-Effekte…"));
                 Assert.All(items.Where(item => item.Items.Count == 0 && item.IsEnabled),
                     item => Assert.False(string.IsNullOrWhiteSpace(item.ToolTip as string), $"Tooltip fehlt: {item.Header}"));
 
@@ -56,6 +56,7 @@ public sealed class MainWindowMenuTests
                 var projectSave = Assert.IsType<MenuItem>(window.FindName("ProjectSaveMenuItem"));
                 Assert.True(documentSave.IsEnabled);
                 Assert.False(projectSave.IsEnabled);
+                Assert.False(Assert.IsType<MenuItem>(window.FindName("ProjectSavePortableMenuItem")).IsEnabled);
                 Assert.Equal("Strg+S", documentSave.InputGestureText);
                 Assert.Equal(string.Empty, projectSave.InputGestureText);
                 Assert.False(FindMenuItem(Assert.IsType<Menu>(window.FindName("MainMenu")), "Auf Auswahl kürzen").IsEnabled);
@@ -67,6 +68,7 @@ public sealed class MainWindowMenuTests
                 refresh.Invoke(window, null);
                 Assert.False(documentSave.IsEnabled);
                 Assert.True(projectSave.IsEnabled);
+                Assert.True(Assert.IsType<MenuItem>(window.FindName("ProjectSavePortableMenuItem")).IsEnabled);
                 Assert.Equal(string.Empty, documentSave.InputGestureText);
                 Assert.Equal("Strg+S", projectSave.InputGestureText);
                 Assert.False(FindMenuItem(Assert.IsType<Menu>(window.FindName("MainMenu")), "Auf Auswahl kürzen").IsEnabled);

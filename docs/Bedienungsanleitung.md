@@ -66,7 +66,7 @@ Nutze die **EditView**, um einzelne Audiodateien zu prüfen, zu schneiden, zu be
 
 ## 3. MultitrackView — Arrangieren, Aufnehmen & Mischen
 
-![WaveBench Pro MultitrackView mit fünf Spuren](images/multiview2.png)
+![WaveBench Pro MultitrackView](images/multiview.png)
 
 Nutze die **MultitrackView**, um Audioclips zu arrangieren, VST3-Instrumente zu spielen und aufzunehmen sowie Spuren abzumischen.
 
@@ -130,7 +130,6 @@ WaveBench Pro arbeitet vollständig eigenständig ohne KI. Wenn ein KI-Assistent
 - **Projekt speichern → Projekt speichern unter…** (`Strg+Umschalt+S`, nur MultitrackView): Speichert das Projekt unter einem neuen Namen oder Speicherort.
 - **Projekt speichern → Projekt portabel speichern…**: Speichert das Projekt und kopiert alle benötigten Audiodateien in den Medienordner des Projekts für Backups oder die Weitergabe.
 - **Projekt-Metadaten…** (nur MultitrackView): Zeigt und bearbeitet Projekt-Metadaten (Titel, Künstler, Notizen usw.).
-- **Master-Effektkette…** (nur MultitrackView): Öffnet den Effektketten-Editor für den Master-Bus.
 - **Mixdown anhören** (nur MultitrackView): Rendert den Gesamtmix vorübergehend und spielt ihn ab.
 - **Mixdown exportieren…** (nur MultitrackView): Rendert und exportiert den Mehrspurmix als WAV, MP3, FLAC, OGG oder Opus.
 
@@ -150,7 +149,7 @@ WaveBench Pro arbeitet vollständig eigenständig ohne KI. Wenn ein KI-Assistent
 - **Zoom, Marker und Anzeige → Marker → Marker am Cursor entfernen**: Entfernt den Marker an der Cursorposition.
 - **Zoom, Marker und Anzeige → Marker → Alle Marker löschen**: Entfernt alle Marker des aktiven Dokuments.
 - **Zoom, Marker und Anzeige → Spektrogramm** (nur EditView): Schaltet die Frequenz-Spektrogramm-Ansicht um.
-- **Zoom, Marker und Anzeige → Stereo-Pegelanzeige**: Blendet die Stereo-Pegelanzeige in der oberen Leiste ein oder aus.
+- **Zoom, Marker und Anzeige → Stereo-Pegelanzeige** (`Strg+M`): Blendet die Stereo-Pegelanzeige in der oberen Leiste ein oder aus.
 - **Helle Oberfläche**: Wechselt zum hellen Farbschema.
 - **Dunkle Oberfläche**: Wechselt zum dunklen Farbschema.
 

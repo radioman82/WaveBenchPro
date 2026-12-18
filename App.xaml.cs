@@ -19,10 +19,21 @@ public partial class App : Application
         // Absturzursache protokollieren statt still zu sterben: in Datei + Debug-Ausgabe.
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             LogCrash("AppDomain.UnhandledException", (Exception)args.ExceptionObject);
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogCrash("TaskScheduler.UnobservedTaskException", args.Exception);
+            args.SetObserved();
+        };
         DispatcherUnhandledException += (_, args) =>
         {
-            LogCrash("DispatcherUnhandledException", args.Exception);
-            args.Handled = true; // verhindert sofortigen Absturz, damit der Dialog lesbar bleibt
+            var logPath = LogCrash("DispatcherUnhandledException", args.Exception);
+            var answer = MessageBox.Show(
+                $"Es ist ein unerwarteter Fehler aufgetreten:\n\n{args.Exception.Message}\n\nDiagnose-Log:\n{logPath}\n\nAnwendung weiter ausführen (Ja) oder sicher beenden (Nein)?",
+                "WaveBench Pro – Unerwarteter Fehler",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Error);
+            args.Handled = answer == MessageBoxResult.Yes;
+            if (!args.Handled) Shutdown(1);
         };
 
         var vstJobIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-job", StringComparison.OrdinalIgnoreCase));
@@ -83,14 +94,20 @@ public partial class App : Application
         guiWindow.Show();
     }
 
-    private static void LogCrash(string kind, Exception ex)
+    private static string LogCrash(string kind, Exception ex)
     {
+        var dir = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro");
+        var path = System.IO.Path.Combine(dir, "crash.log");
         try
         {
-            var dir = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro");
             System.IO.Directory.CreateDirectory(dir);
-            var path = System.IO.Path.Combine(dir, "crash.log");
+            const long maxLogBytes = 1024 * 1024;
+            if (System.IO.File.Exists(path) && new System.IO.FileInfo(path).Length > maxLogBytes)
+            {
+                var backup = path + ".1";
+                System.IO.File.Move(path, backup, overwrite: true);
+            }
             var sb = new System.Text.StringBuilder();
             sb.AppendLine($"=== {DateTime.Now:yyyy-MM-dd HH:mm:ss} {kind} ===");
             var cur = ex;
@@ -107,5 +124,6 @@ public partial class App : Application
             System.Diagnostics.Debug.WriteLine(sb.ToString());
         }
         catch { }
+        return path;
     }
 }

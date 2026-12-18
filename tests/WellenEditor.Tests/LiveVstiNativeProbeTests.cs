@@ -33,6 +33,7 @@ public sealed class LiveVstiNativeProbeTests
     }
 
     [Fact]
+    [Trait("Category", "Hardware")]
     public async Task OptInDx7SharedOutputRecordsLiveAudioMidiAndPeaks()
     {
         var root = Environment.GetEnvironmentVariable("WAVEBENCH_NATIVE_LIVE_PROBE");
@@ -164,8 +165,9 @@ public sealed class LiveVstiNativeProbeTests
             using var workspace = new ProjectWorkspace(); workspace.SetProject(project);
             workspace.ExecuteProject(new("record_instrument_take", TargetId: track.Id,
                 Payload: new ProjectWorkspace.InstrumentTakePayload(recorded, 0, JsonSerializer.Serialize(notes), state)));
-            var projectPath = @"C:\Users\fred\Desktop\WaveBench Pro v0.4 Test\Projekte\Live-VSTi-Abnahme-20261209.wbproj";
-            if (File.Exists(projectPath)) projectPath = Path.Combine(Path.GetDirectoryName(projectPath)!, "Live-VSTi-Abnahme-20261209-" + Guid.NewGuid().ToString("N")[..8] + ".wbproj");
+            var projectDir = Path.Combine(Path.GetTempPath(), "wb-live-vsti-probe-" + Guid.NewGuid().ToString("N")[..8]);
+            Directory.CreateDirectory(projectDir);
+            var projectPath = Path.Combine(projectDir, "Live-VSTi-Abnahme.wbproj");
             await workspace.SaveAsync(projectPath, ProjectSaveMode.Portable, CancellationToken.None);
             var loaded = await ProjectStorage.LoadReferenceAsync(projectPath, CancellationToken.None);
             try

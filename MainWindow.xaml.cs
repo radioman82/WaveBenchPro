@@ -4696,7 +4696,7 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (key == System.Windows.Input.Key.Space || key == System.Windows.Input.Key.Tab)
+        if (key == System.Windows.Input.Key.Space)
         {
             Play_Click(this, new RoutedEventArgs());
             e.Handled = true;
@@ -4845,6 +4845,12 @@ public partial class MainWindow : Window
             return;
         try
         {
+            var preview = WellenEditor.Mcp.McpClientInstaller.PreviewInstall(target);
+            var confirm = MessageBox.Show(this,
+                $"WaveBench Pro MCP-Server für {preview.ClientName} einrichten?\n\nZieldatei:\n{preview.ConfigPath}\n\nStartbefehl:\n{preview.CommandLine}\n\nFalls die Datei bereits existiert, wird zuvor automatisch eine .bak-Sicherung angelegt.",
+                "KI / MCP-Server einrichten", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+
             var result = WellenEditor.Mcp.McpClientInstaller.Install(target);
             HintText.Content = $"MCP-Server für {result.ClientName} eingerichtet ({result.ConfigPath}).";
             MessageBox.Show(this,

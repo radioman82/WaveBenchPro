@@ -10,6 +10,7 @@ namespace WellenEditorTests;
 public sealed class HalionNativeProbeTests
 {
     [Fact]
+    [Trait("Category", "Hardware")]
     public void OptInNativeStateAndLiveMidiWithoutDeviceOrWindow()
     {
         var output = Environment.GetEnvironmentVariable("WAVEBENCH_HALION_PROBE");

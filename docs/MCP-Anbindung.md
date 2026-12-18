@@ -10,7 +10,7 @@ Entpacke den vollständigen [Windows-Download](https://github.com/radioman82/Wav
 
 ## 2. Deinen Assistenten verbinden
 
-Öffne WaveBench und wähle **Optionen → KI / MCP-Server**. Gibt es dort einen Einrichtungsmenüpunkt für dein KI-Programm, nutze ihn und folge den Hinweisen. Starte danach das KI-Programm beziehungsweise seine MCP-Verbindung neu.
+Öffne WaveBench und wähle **Werkzeuge → KI / MCP-Server**. Gibt es dort einen Einrichtungsmenüpunkt für dein KI-Programm, nutze ihn und folge den Hinweisen. Starte danach das KI-Programm beziehungsweise seine MCP-Verbindung neu.
 
 Für andere passende Clients findest du unter **Erweiterte Einstellungen / Befehle…** den tatsächlichen Programmpfad. Trage WaveBench in deinem KI-Programm als lokalen MCP-Server ein:
 

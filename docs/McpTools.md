@@ -1,6 +1,6 @@
 # WaveBench MCP Server – Tool Reference (33 Tools, development)
 
-Public 0.6.2 has 27 tools. The six filesystem-library tools below belong to the later
+WaveBench Pro includes 33 MCP tools (27 core editing/project/VSTi tools plus the six filesystem-library tools below).
 development build. See [Sample library](SampleLibrary.md) for schemas, errors and safety.
 
 ## Configured sample library

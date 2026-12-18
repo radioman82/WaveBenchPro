@@ -104,15 +104,21 @@ namespace WaveBench.Mcp
 
         private JsonRpcResponse HandleInitialize(JsonRpcRequest request)
         {
+            var requested = request.Params is JsonElement p &&
+                p.ValueKind == JsonValueKind.Object &&
+                p.TryGetProperty("protocolVersion", out var v) && v.ValueKind == JsonValueKind.String
+                ? v.GetString()
+                : null;
+            var negotiated = requested is "2024-11-05" or "2025-03-26" or "2025-06-18" ? requested : "2024-11-05";
             return new JsonRpcResponse
             {
                 Id = request.Id,
                 Result = new
                 {
-                    protocolVersion = "2024-11-05",
+                    protocolVersion = negotiated,
                     capabilities = new { tools = new { } },
                     serverInfo = new { name = "WaveBench.Mcp", version = BuildIdentity.Version },
-                    instructions = "WICHTIG FUER MUSIKPRODUKTION: 1) Lade vor dem Komponieren immer zuerst get_music_skill(skill='list') sowie den passenden Genre-Skill (z.B. 'italo-disco') und 'arrangement-mixing'. 2) Pruefe VST3-Instrumente mit list_instruments / get_instrument_details / audition_instrument_presets und VST3-Effekte mit list_vst_effects / audition_effect, bevor du render_instrument_clip oder set_track_effects aufrufst."
+                    instructions = "For music production, load get_music_skill(skill='list') plus the relevant genre and 'arrangement-mixing' guides first, and inspect instruments/effects with list_instruments / get_instrument_details / audition_instrument_presets and list_vst_effects / audition_effect before rendering."
                 }
             };
         }
@@ -683,6 +689,7 @@ namespace WaveBench.Mcp
 
             _currentProject = MultitrackProject.Restore(sampleRate, bpm, name);
             _hasPrivateProject = true;
+            foreach (var doc in _loadedDocuments.Values) doc.Dispose();
             _loadedDocuments.Clear();
 
             return McpContent($"Projekt '{name}' erstellt (BPM: {bpm}, SampleRate: {sampleRate}, ID: {_currentProject.Id})");

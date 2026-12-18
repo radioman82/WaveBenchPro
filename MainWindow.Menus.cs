@@ -69,6 +69,7 @@ public partial class MainWindow
         DocumentExportMenuItem.IsEnabled = hasDocument;
         ProjectSaveMenuItem.IsEnabled = projectView;
         ProjectSaveAsMenuItem.IsEnabled = projectView;
+        if (ProjectSavePortableMenuItem is not null) ProjectSavePortableMenuItem.IsEnabled = projectView;
 
         // Strg+S and Strg+Umschalt+S are context-sensitive in the application.
         DocumentSaveMenuItem.InputGestureText = hasDocument ? "Strg+S" : string.Empty;
@@ -113,7 +114,6 @@ public partial class MainWindow
         SetMenuItemsEnabled("Audioanalyse…", hasDocument);
         SetMenuItemsEnabled("Samples automatisch erkennen…", hasDocument);
         SetMenuItemsEnabled("Projekt-Metadaten…", projectView);
-        SetMenuItemsEnabled("Master-Effektkette…", projectView);
         SetMenuItemsEnabled("Mixdown anhören", projectView);
         SetMenuItemsEnabled("Mixdown exportieren…", projectView);
         SetMenuItemsEnabled("Kopieren", canCutCopyDelete);

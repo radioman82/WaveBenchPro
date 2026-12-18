@@ -5,7 +5,7 @@ not replace the existing release ZIP or imply A01–A19 completion. UI labels
 remain German. Older screenshots may show different control positions.
 
 Current outstanding requirements and the complete practical acceptance plan:
-[To-do and test acceptance](TODO-und-Testabnahme.md). The user confirmed rendered
+The user confirmed rendered
 VSTi splitting works. Menus now use bright bold enabled entries, gray italic disabled entries with a dash, and a distinct hover border. Actual multi-DPI acceptance remains pending.
 
 ## Standalone EditView: no automatic project transfer
@@ -186,4 +186,4 @@ Standalone documents and open clip copies receive portable recovery generations.
 
 Re-rendering an instrument track asks for a new muted-old-track version or explicit replacement of the previous audio edits. Missing plugin identity, preset and MIDI survive repeated saves.
 
-GUI clip operations and MCP edit_clip use ClipOperations and project history. MCP defaults to headless; --show-ui is explicit. Legacy project/track MCP operations are not yet all migrated to this clip-operation contract. See [P0-01 report](P001-Ergebnis.md) for verified scope and remaining acceptance.
+GUI clip operations and MCP edit_clip use ClipOperations and project history. MCP defaults to headless; --show-ui is explicit. Legacy project/track MCP operations are not yet all migrated to this clip-operation contract.

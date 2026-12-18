@@ -2,7 +2,7 @@
 
 WaveBench Pro's own code is licensed under the MIT License in [LICENSE](LICENSE). Third-party software has separate licenses.
 
-The public WAV-only publish profile excludes the native compressed-audio codecs listed below and supports WAV files. The codec entries document dependencies of the ordinary development build and earlier packages.
+The portable Windows x64 package includes the native compressed-audio codec sidecar DLLs listed below (for WAV, MP3, FLAC, OGG Vorbis, and Opus import/export), while ASIO remains disabled in the public beta profile. Sidecar DLLs sit beside the executable so LGPL libraries can be replaced.
 
 | Component | Package / origin | Notice |
 |---|---|---|
@@ -23,4 +23,4 @@ See [license status](docs/LicenseStatus.md), [native binary inventory](docs/Nati
 
 VST is a registered trademark of Steinberg Media Technologies GmbH. WaveBench Pro hosts VST3 through NAudio; no Steinberg endorsement or third-party plugin license is implied.
 
-The WAV-only portable package includes no installed VST plugins or user audio material. The documented native-codec licensing and acceptance questions remain open for packages containing those codecs.
+The portable package includes no installed VST plugins or user audio material. All bundled third-party license texts are included in `licenses/`.

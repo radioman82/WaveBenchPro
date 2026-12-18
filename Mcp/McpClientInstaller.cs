@@ -33,6 +33,45 @@ public static class McpClientInstaller
         return (processExe, new[] { "--mcp" });
     }
 
+    public static McpInstallResult PreviewInstall(McpClientTarget target, string? userProfileOverride = null, string? appDataOverride = null)
+    {
+        var userProfile = userProfileOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var appData = appDataOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var (command, args) = ResolveServerCommand();
+        var cmdDisplay = args.Length == 0 ? $"\"{command}\"" : $"\"{command}\" {string.Join(" ", args)}";
+        return target switch
+        {
+            McpClientTarget.Antigravity => new("Antigravity", Path.Combine(userProfile, ".gemini", "antigravity", "mcp_config.json"), cmdDisplay),
+            McpClientTarget.ClaudeDesktop => new("Claude Desktop", Path.Combine(appData, "Claude", "claude_desktop_config.json"), cmdDisplay),
+            McpClientTarget.ClaudeCode => new("Claude Code", Path.Combine(userProfile, ".claude.json"), cmdDisplay),
+            McpClientTarget.Codex => new("Codex", Path.Combine(userProfile, ".codex", "config.toml"), cmdDisplay),
+            McpClientTarget.Hermes => new("Hermes", Path.Combine(userProfile, ".hermes", "config.yaml"), cmdDisplay),
+            _ => throw new ArgumentOutOfRangeException(nameof(target))
+        };
+    }
+
+    private static void WriteFileAtomicallyWithBackup(string configPath, string content)
+    {
+        var dir = Path.GetDirectoryName(configPath)!;
+        Directory.CreateDirectory(dir);
+        if (File.Exists(configPath))
+        {
+            var backupPath = $"{configPath}.bak-{DateTime.Now:yyyyMMdd-HHmmss}";
+            File.Copy(configPath, backupPath, overwrite: true);
+        }
+        var tempPath = Path.Combine(dir, $".{Path.GetFileName(configPath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.WriteAllText(tempPath, content, new UTF8Encoding(false));
+            if (File.Exists(configPath)) File.Replace(tempPath, configPath, null);
+            else File.Move(tempPath, configPath);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) try { File.Delete(tempPath); } catch { }
+        }
+    }
+
     public static McpInstallResult Install(McpClientTarget target, string? userProfileOverride = null, string? appDataOverride = null)
     {
         var userProfile = userProfileOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -71,9 +110,16 @@ public static class McpClientInstaller
         if (File.Exists(configPath))
         {
             var existing = File.ReadAllText(configPath, Encoding.UTF8);
-            root = string.IsNullOrWhiteSpace(existing)
-                ? new JsonObject()
-                : JsonNode.Parse(existing) as JsonObject ?? new JsonObject();
+            try
+            {
+                root = string.IsNullOrWhiteSpace(existing)
+                    ? new JsonObject()
+                    : JsonNode.Parse(existing) as JsonObject ?? throw new InvalidDataException("Die Konfigurationsdatei enthält kein JSON-Objekt.");
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidDataException)
+            {
+                throw new InvalidDataException($"Ungültige JSON-Konfiguration in '{configPath}': {ex.Message}", ex);
+            }
         }
         else
         {
@@ -96,7 +142,7 @@ public static class McpClientInstaller
         };
 
         var options = new JsonSerializerOptions { WriteIndented = true };
-        File.WriteAllText(configPath, root.ToJsonString(options) + Environment.NewLine, Encoding.UTF8);
+        WriteFileAtomicallyWithBackup(configPath, root.ToJsonString(options) + Environment.NewLine);
         return new McpInstallResult(clientName, configPath, cmdDisplay);
     }
 
@@ -115,7 +161,7 @@ public static class McpClientInstaller
         var pattern = new Regex(@"(?ms)^\[mcp_servers\.wavebench\]\r?\n.*?(?=^\[|\z)");
         var cleaned = pattern.Replace(existing, "").TrimEnd();
         var updated = string.IsNullOrEmpty(cleaned) ? section : cleaned + Environment.NewLine + Environment.NewLine + section;
-        File.WriteAllText(configPath, updated, Encoding.UTF8);
+        WriteFileAtomicallyWithBackup(configPath, updated);
         return new McpInstallResult("Codex", configPath, cmdDisplay);
     }
 
@@ -142,7 +188,10 @@ public static class McpClientInstaller
                 return new McpInstallResult("Hermes (CLI)", configPath, $"hermes {cliArgs}");
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Hermes CLI fallback to config.yaml: {ex.Message}");
+        }
 
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
         var existing = File.Exists(configPath) ? File.ReadAllText(configPath, Encoding.UTF8) : "";
@@ -155,13 +204,13 @@ public static class McpClientInstaller
         if (!Regex.IsMatch(existing, @"(?m)^mcp_servers:\s*$"))
         {
             var prefix = string.IsNullOrWhiteSpace(existing) ? "" : existing.TrimEnd() + Environment.NewLine + Environment.NewLine;
-            File.WriteAllText(configPath, prefix + "mcp_servers:\n" + entry, Encoding.UTF8);
+            WriteFileAtomicallyWithBackup(configPath, prefix + "mcp_servers:\n" + entry);
         }
         else
         {
             var withoutOld = Regex.Replace(existing, @"(?ms)^  wavebench:\r?\n(?:    .*\r?\n)*", "");
             var updated = Regex.Replace(withoutOld, @"(?m)^mcp_servers:\s*\r?\n", "mcp_servers:\n" + entry);
-            File.WriteAllText(configPath, updated, Encoding.UTF8);
+            WriteFileAtomicallyWithBackup(configPath, updated);
         }
 
         return new McpInstallResult("Hermes", configPath, cmdDisplay);

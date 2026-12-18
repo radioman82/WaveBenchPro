@@ -139,6 +139,7 @@ public class InteractiveVstPreviewTests
     });
 
     [Fact]
+    [Trait("Category", "Hardware")]
     public void Dx7LiveOverlay_WavePlusMidiRecording_ProducesAudioAndDisposesCleanly() => OnSta(() =>
     {
         const string dx7Path = @"C:\Program Files\Common Files\VST3\Arturia\DX7 V.vst3";

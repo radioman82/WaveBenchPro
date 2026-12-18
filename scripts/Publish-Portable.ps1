@@ -1,7 +1,7 @@
 param(
     [string]$Dotnet = "dotnet",
     [string]$OutputDirectory,
-    [string]$ReleaseStatus = "draft-pending-acceptance"
+    [string]$ReleaseStatus = "beta"
 )
 $ErrorActionPreference = "Stop"
 function Get-Sha256([string]$Path) {
@@ -20,7 +20,8 @@ if (Test-Path -LiteralPath $OutputDirectory) { throw "Use a fresh output directo
 $status = & git -C $projectRoot status --porcelain
 if ($LASTEXITCODE -ne 0 -or $status) { throw "Commit source changes before packaging." }
 $commit = (& git -C $projectRoot rev-parse HEAD).Trim()
-$publish = Join-Path $OutputDirectory "WaveBenchPro"
+$publishRoot = Join-Path $OutputDirectory "package"
+$publish = Join-Path $publishRoot "WaveBenchPro-$version"
 New-Item -ItemType Directory -Path $publish -Force | Out-Null
 & $Dotnet restore (Join-Path $projectRoot "WellenEditor.csproj") --locked-mode
 if ($LASTEXITCODE -ne 0) { throw "Restore failed." }
@@ -36,9 +37,9 @@ foreach ($binary in @("WaveBenchPro.exe", "WaveBench.Mcp.exe")) {
         throw "Release identity mismatch in ${binary}: $($identity.FileVersion), $($identity.ProductVersion)"
     }
 }
-# Compressed audio is included in the current beta; ASIO remains disabled.
-foreach ($codec in @("FLAC.dll", "ogg.dll", "opus.dll", "vorbis.dll", "vorbisenc.dll", "vorbisfile.dll", "sndfile.dll", "mpg123.dll", "out123.dll", "syn123.dll", "libmp3lame.dll", "libmp3lame.64.dll", "libmp3lame.32.dll")) {
-    if (Test-Path -LiteralPath (Join-Path $publish $codec)) { Write-Verbose "Included audio codec: $codec" }
+# Compressed audio sidecar DLLs are included alongside the EXE; ASIO remains disabled.
+foreach ($codec in @("FLAC.dll", "ogg.dll", "opus.dll", "vorbis.dll", "vorbisenc.dll", "vorbisfile.dll", "sndfile.dll", "mpg123.dll", "out123.dll", "syn123.dll", "libmp3lame.dll", "libmp3lame.64.dll")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $publish $codec))) { throw "Missing expected codec sidecar DLL: $codec" }
 }
 foreach ($name in @("LICENSE", "README.md", "README.de.md", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "global.json", "packages.lock.json")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $publish
@@ -48,6 +49,8 @@ foreach ($name in @("docs", "licenses", "skills")) {
     New-Item -ItemType Directory -Path $destination -Force | Out-Null
     Copy-Item -Path (Join-Path (Join-Path $projectRoot $name) "*") -Destination $destination -Recurse -Force
 }
+$archiveDocs = Join-Path $publish "docs\archive"
+if (Test-Path -LiteralPath $archiveDocs) { Remove-Item -LiteralPath $archiveDocs -Recurse -Force }
 foreach ($file in (Get-ChildItem -LiteralPath $publish -File -Recurse)) {
     if ($file.Extension -in @(".wav", ".mp3", ".flac", ".ogg", ".opus", ".vst3")) {
         if ($file.FullName -eq (Join-Path $publish "docs\examples\silence.wav")) { continue }
@@ -73,7 +76,7 @@ $buildInfo = [ordered]@{
 $buildInfo | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $publish "BUILD.json") -Encoding UTF8
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = Join-Path $OutputDirectory "WaveBenchPro-$version-win-x64.zip"
-[IO.Compression.ZipFile]::CreateFromDirectory($publish, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
+[IO.Compression.ZipFile]::CreateFromDirectory($publishRoot, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
 $digest = Get-Sha256 $archive
 "$digest  $([IO.Path]::GetFileName($archive))" | Set-Content -LiteralPath (Join-Path $OutputDirectory "SHA256SUMS.txt") -Encoding ASCII
 Write-Host "Package: $archive"

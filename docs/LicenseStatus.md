@@ -4,7 +4,7 @@
 
 The owner selected the [MIT License](../LICENSE) for the project's own code. The MIT License permits commercial use and redistribution, including sale, subject to its notice requirements. Third-party components remain subject to their own licenses.
 
-The public WAV-only package has limited acceptance testing; full clean-machine and audio-hardware acceptance remains outstanding. The native-codec questions below remain open for packages that include those codecs. Contributor rights and any previous grants should be verified for the relevant contributions.
+The portable Windows x64 package includes the native compressed-audio codec sidecar DLLs listed below alongside `WaveBenchPro.exe` (for WAV, MP3, FLAC, OGG Vorbis, and Opus import/export), while ASIO remains disabled in the public beta profile. Clean-machine and full audio-hardware acceptance remain ongoing during beta.
 
 ## Managed dependencies
 
@@ -14,7 +14,7 @@ The NAudio 3.3.0 family, including the explicitly added NAudio.Asio 3.3.0 packag
 
 ## Native codecs
 
-The beta.3 publish profile excludes the native compressed-audio codec binaries and restricts the UI and import path to WAV. The historical codec inventories below describe the ordinary development build and earlier packages. Their source and licensing questions remain open for any future package that includes them.
+The current portable Windows x64 profile includes the native compressed-audio codec sidecar DLLs alongside `WaveBenchPro.exe` (excluded from the single-file bundle so LGPL libraries remain replaceable) and enables WAV, MP3, FLAC, OGG Vorbis, and Opus import/export.
 
 The runtime package contains sndfile, FLAC, Ogg, Vorbis, Opus, mpg123/out123/syn123 and libmp3lame DLLs. NAudio.Lame supplies native LAME binaries for both Windows architectures. The ordinary development configuration retains codec support. The [native dependency inventory](NativeDependencies.json) records hashes from the restored packages.
 
@@ -29,14 +29,12 @@ The runtime package metadata says Apache-2.0, while the upstream [libsndfile lic
 
 For libraries distributed under LGPL 2.1, review the applicable route in [section 6](https://spdx.org/licenses/LGPL-2.1-only.html), including notices, permitted modification/reverse engineering for debugging modifications, corresponding source and replacement or relinking as applicable. A local FLAC import with the previous package loaded the extracted sndfile.dll despite a replacement beside the executable. The current publishing target excludes codec DLLs from the single-file bundle and verifies their sidecar hashes against the restored packages. Exact source/build material and the applicable distribution route still require review.
 
-## Publication gates
+## Release checklist
 
-Before publishing a package with the native compressed-audio codecs, or claiming full acceptance:
+Before a non-beta production release:
 
-1. Verify contributor rights and prior grants for included contributions.
-2. Confirm native DLL provenance, corresponding source/rebuild information and library replacement requirements as applicable; retain all required notices.
-3. Resolve the difference between runtime package metadata and native upstream terms.
-4. Retain the now-confirmed NAudio 3.3.0 MIT notice and exact package/source manifest.
-5. Complete hardware acceptance and test the complete archive on a clean supported Windows machine.
+1. Retain all required third-party notices in `licenses/` and `THIRD-PARTY-NOTICES.md`, keeping LGPL codec DLLs as replaceable sidecars beside the executable.
+2. Complete hardware acceptance and test the complete archive on a clean supported Windows machine.
+3. Add Authenticode code signing if distributing outside GitHub Releases.
 
 The files in licenses/ are third-party texts, not a license grant for WaveBench Pro. They are a preparation inventory, not a declaration that every redistribution condition has been fulfilled. No third-party VST plugin or commercial sample is bundled.

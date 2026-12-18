@@ -66,7 +66,7 @@ Use **EditView** to inspect, cut, repair, and process individual audio files.
 
 ## 3. MultitrackView — Arranging, Recording & Mixing
 
-![WaveBench Pro MultitrackView with five tracks](images/multiview2.png)
+![WaveBench Pro MultitrackView](images/multiview.png)
 
 Use **MultitrackView** to arrange audio clips, play and record VST3 instruments, and mix tracks.
 
@@ -130,7 +130,6 @@ WaveBench Pro runs completely standalone without AI. If you want an AI assistant
 - **Projekt speichern → Projekt speichern unter…** (`Ctrl+Shift+S`, MultitrackView only): Saves the project under a new name/location.
 - **Projekt speichern → Projekt portabel speichern…**: Saves the project and copies all required audio media into the project's media folder for backup or transfer to another PC.
 - **Projekt-Metadaten…** (MultitrackView only): Views and edits project metadata (title, artist, notes, etc.).
-- **Master-Effektkette…** (MultitrackView only): Opens the master bus effect chain editor.
 - **Mixdown anhören** (MultitrackView only): Temporarily renders and plays the full multitrack mix.
 - **Mixdown exportieren…** (MultitrackView only): Renders and exports the multitrack mix as WAV, MP3, FLAC, OGG, or Opus.
 
@@ -150,7 +149,7 @@ WaveBench Pro runs completely standalone without AI. If you want an AI assistant
 - **Zoom, Marker und Anzeige → Marker → Marker am Cursor entfernen**: Removes the marker at the cursor position.
 - **Zoom, Marker und Anzeige → Marker → Alle Marker löschen**: Removes all markers from the active document.
 - **Zoom, Marker und Anzeige → Spektrogramm** (EditView only): Toggles the frequency spectrogram view.
-- **Zoom, Marker und Anzeige → Stereo-Pegelanzeige**: Shows or hides the stereo level meter in the top bar.
+- **Zoom, Marker und Anzeige → Stereo-Pegelanzeige** (`Ctrl+M`): Shows or hides the stereo level meter in the top bar.
 - **Helle Oberfläche**: Switches to the light UI theme.
 - **Dunkle Oberfläche**: Switches to the dark UI theme.
 
@@ -205,7 +204,7 @@ In **MultitrackView**, the menu switches to multitrack actions:
 | `Ctrl+O` | Open audio file (EditView) or import into project (MultitrackView) |
 | `Ctrl+S` | Save active document (EditView) or save project (MultitrackView) |
 | `Ctrl+Shift+S` | Save active document/project as |
-| `Ctrl+E` | Export active document (EditView) or export mixdown as WAV (MultitrackView) |
+| `Ctrl+E` | Export active document (EditView) or export mixdown (WAV/MP3/FLAC/OGG/Opus) (MultitrackView) |
 | `Ctrl+W` | Close active audio document |
 | `Ctrl+R` | Start / Stop recording |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |

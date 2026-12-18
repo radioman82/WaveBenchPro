@@ -1,11 +1,10 @@
 # Samplebibliothek — lokaler Entwicklungsstand
 
-Diese Erweiterung folgt auf die öffentliche Version 0.6.2. Keine öffentliche Freigabe.
-Die [Handbücher 0.6.2](UserGuide.de.md) beschreiben weiterhin genau das öffentliche Paket.
+Die [Bedienungsanleitung](Bedienungsanleitung.md) und der [User Guide](UserGuide.md) beschreiben das aktuelle Paket.
 
 ## Bedienung / operation
 
-**Optionen → Samplebibliothek...** öffnet die kompakte Einstellung. Einen vorhandenen
+**Werkzeuge → Samplebibliothek…** öffnet die kompakte Einstellung. Einen vorhandenen
 lokalen Bibliotheksordner wählen, optional einen Drive-/NAS-/OneDrive-/Dropbox-Ordner,
 Bibliothek aktivieren und Speicherziel Lokal/Synchronisationsordner/Beide einstellen.
 Cachepfad ist optional; die Transfergrenze ist in MiB je Datei angegeben.
@@ -17,11 +16,11 @@ Für isolierte Paketprüfungen kann der gestartete Prozess `WAVEBENCH_SETTINGS_P
 auf eine separate JSON-Datei setzen. Ohne diese Variable gilt der normale
 Benutzer-Einstellungsordner. Die Paketprüfung verändert damit keine produktiven Einstellungen.
 
-In English: open **Options → Sample library (Optionen → Samplebibliothek...)**, choose
+In English: open **Werkzeuge → Samplebibliothek…**, choose
 an existing local root and optional filesystem sync root, enable the library and choose
 Local/Sync folder/Both. Save persists the same settings for GUI and MCP. Reachable
 means filesystem-accessible; provider synchronization remains unknown. No cloud account
-is required. This feature is outside the public 0.6.2 guides.
+is required.
 
 Die konfigurierten Wurzeln erscheinen als Orte in den Öffnen-/Speichern-/Exportdialogen.
 Audio aus diesen Wurzeln wird vor dem kontextbezogenen Öffnen/Import vollständig lokal
@@ -90,7 +89,7 @@ werden ausdrücklich als unvollständig geführt.
 
 ## MCP-Schemata und Beispiele
 
-`tools/list` der tatsächlich verwendeten EXE ist maßgeblich; öffentliche 0.6.2: 27,
+`tools/list` der tatsächlich verwendeten EXE ist maßgeblich (aktuell 33 Werkzeuge: 27 Kernwerkzeuge plus 6 Bibliothek-Werkzeuge).
 dieser Entwicklungsstand: 33 Tools. Bibliotheksoperationen lesen die konfigurierten
 Wurzeln und begrenzen relative Pfade darauf. Traversal, absolute Quellpfade, ADS und
 Symlinks/Junctions werden abgewiesen. Cloud-Platzhalter dürfen normale Datei-I/O zur

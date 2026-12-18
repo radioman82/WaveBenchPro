@@ -10,7 +10,7 @@ Extract the complete [Windows download](https://github.com/radioman82/WaveBenchP
 
 ## 2. Connect your assistant
 
-Open WaveBench and choose **Optionen → KI / MCP-Server**. If your AI application has a setup entry, use it and follow its prompts. Restart or reload the AI application's MCP connection afterwards.
+Open WaveBench and choose **Werkzeuge → KI / MCP-Server**. If your AI application has a setup entry, use it and follow its prompts. Restart or reload the AI application's MCP connection afterwards.
 
 For other compatible clients, open **Erweiterte Einstellungen / Befehle…** to find WaveBench's actual executable path. Add it as a local MCP server in your AI application:
 
@@ -56,7 +56,7 @@ Or start with your own recordings:
 
 > “Open this project, tell me which tracks it contains and check the mix for clipping. Ask me before changing it.”
 
-Use full paths for your project and sample folders. The public download supports WAV. VST3 instruments and effects must be installed separately and discovered in WaveBench's plugin catalog. Your client controls when tools run and which approvals it requests.
+Use full paths for your project and sample folders. The public download supports WAV, MP3, FLAC, OGG Vorbis, and Opus. VST3 instruments and effects must be installed separately and discovered in WaveBench's plugin catalog. Your client controls when tools run and which approvals it requests.
 
 ## Make it your studio
 
