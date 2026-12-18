@@ -40,11 +40,11 @@
       },
       "NAudio.SoundFile": {
         "type": "Direct",
-        "requested": "[3.3.0, )",
-        "resolved": "3.3.0",
-        "contentHash": "Rbux/1YwVmJqAH+2XTUogGwZvxrYItw4TWC0aeR4r00oY//bBUq15XYnEVMMDx3Ednhe53hslbldwn0SNDI2Rw==",
+        "requested": "[3.4.0, )",
+        "resolved": "3.4.0",
+        "contentHash": "pR8Yeor1tTadpuk0p1Ck6wgVj6qkrKrm0vXlQ850K9J7fuv1Ts/6k6BADoqJG4OZIv0/hOik/39IpJKv5Xhoiw==",
         "dependencies": {
-          "NAudio.Core": "3.3.0"
+          "NAudio.Core": "3.4.0"
         }
       },
       "NAudio.Vst3": {
@@ -65,8 +65,8 @@
       },
       "NAudio.Core": {
         "type": "Transitive",
-        "resolved": "3.3.0",
-        "contentHash": "xU3f1/5jBTfdjauhcPbjo0O1Ow+PVTPnjMo0KbV7twkWRcoY3GnVmA3mbUXxAePtJ2eUbWgteHWfFjOAvGovLg==",
+        "resolved": "3.4.0",
+        "contentHash": "O3zk7vTHEqe1escA5HSZKf8AxLVnlJd53MHrfYVsq6ejnveksW7Yg4PJzb4T1tfiNBabAY75Xng1Bfa+XOXdMQ==",
         "dependencies": {
           "System.Numerics.Tensors": "9.0.0"
         }
