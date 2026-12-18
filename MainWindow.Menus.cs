@@ -153,13 +153,16 @@ public partial class MainWindow
     private void GermanLanguage_Click(object sender, RoutedEventArgs e) => SetUiLanguage("de");
     private void EnglishLanguage_Click(object sender, RoutedEventArgs e) => SetUiLanguage("en");
 
-    internal void SetUiLanguage(string language)
+    internal void SetUiLanguage(string language, bool persist = true)
     {
         UiLocalization.CurrentLanguage = string.Equals(language, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "de";
-        var fresh = AppSettings.Load();
-        fresh.UiLanguage = UiLocalization.CurrentLanguage;
-        fresh.Save();
-        appSettings = fresh;
+        if (persist)
+        {
+            var fresh = AppSettings.Load();
+            fresh.UiLanguage = UiLocalization.CurrentLanguage;
+            fresh.Save();
+            appSettings = fresh;
+        }
         ApplyUiLanguage();
         HintText.Content = UiLocalization.T("Oberfläche auf Deutsch umgestellt.", "UI language switched to English.");
     }
@@ -192,8 +195,15 @@ public partial class MainWindow
         UiLocalization.ApplyControl(ClipApplyButton, "Back to Multitrack");
         UiLocalization.ApplyControl(ClipDiscardButton, "Discard Changes");
         UiLocalization.ApplyToVisualTreeTooltips(this);
+        if (LiveMidiCombo is not null)
+        {
+            foreach (var item in LiveMidiCombo.Items.OfType<ComboBoxItem>().Where(i => i.Tag is null))
+                item.Content = UiLocalization.T("MIDI Aus", "MIDI Off");
+        }
         RefreshMenuState();
+        RefreshProjectsList();
         RefreshEditingContext();
+        RefreshMultitrack();
     }
 
     private void WaveformContextMenu_Opened(object sender, RoutedEventArgs e) => RefreshMenuState();

@@ -123,13 +123,13 @@ internal sealed class TrackEffectsWindow : Window
                 setEffects(draft.Slots); setBypass(draftBypass); publish();
                 committed = draft.Slots.ToArray(); committedBypass = draftBypass;
             }
-            hint.Text = "Effektkette übernommen.";
+            hint.Text = UiLocalization.T("Effektkette übernommen.", "Effect chain applied.");
             if (closeAfterApply) Close();
         }
         catch (Exception exception)
         {
-            hint.Text = "Effektkette konnte nicht gerendert werden: " + exception.Message;
-            MessageBox.Show(this, exception.Message, "Effektkette anwenden", MessageBoxButton.OK, MessageBoxImage.Error);
+            hint.Text = UiLocalization.T("Effektkette konnte nicht gerendert werden: ", "Effect chain could not be rendered: ") + exception.Message;
+            AppDialog.ShowError(this, exception.Message, UiLocalization.T("Effektkette anwenden", "Apply Effect Chain"));
         }
     }
     private void Listen()
@@ -137,13 +137,13 @@ internal sealed class TrackEffectsWindow : Window
         try
         {
             StopListening(); setEffects(draft.Slots); setBypass(draftBypass); previewPublish(); play(); previewing = true;
-            hint.Text = "Vorschau der zusammengestellten Kette. Übernehmen rendert die gesamte Kette als einen Audiobearbeitungsschritt.";
+            hint.Text = UiLocalization.T("Vorschau der zusammengestellten Kette. Übernehmen rendert die gesamte Kette als einen Audiobearbeitungsschritt.", "Previewing assembled chain. Apply renders the entire chain as a single audio edit step.");
         }
         catch (Exception exception)
         {
             try { stop(); } catch { }
-            hint.Text = "Vorschau fehlgeschlagen: " + exception.Message;
-            MessageBox.Show(this, exception.Message, "Effektvorschau", MessageBoxButton.OK, MessageBoxImage.Warning);
+            hint.Text = UiLocalization.T("Vorschau fehlgeschlagen: ", "Preview failed: ") + exception.Message;
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Effektvorschau", "Effect Preview"));
         }
     }
     private void StopListening()
@@ -155,7 +155,7 @@ internal sealed class TrackEffectsWindow : Window
     {
         if (!committed.SequenceEqual(draft.Slots) || committedBypass != draftBypass)
         {
-            var answer = MessageBox.Show(this, "Änderungen an der Effektkette übernehmen?", "Effektkette", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            var answer = AppDialog.ConfirmYesNoCancel(this, UiLocalization.T("Änderungen an der Effektkette übernehmen?", "Apply changes to the effect chain?"), UiLocalization.T("Effektkette", "Effect Chain"));
             if (answer == MessageBoxResult.Cancel) { e.Cancel = true; return; }
             if (answer == MessageBoxResult.Yes) ApplyDraft();
         }
@@ -180,7 +180,7 @@ internal sealed class TrackEffectsWindow : Window
             if (dialog.LoadErrorText is not null) dialog.ShowDialog();
             else if (dialog.ShowDialog() == true) draft.Update(slot with { VstState = dialog.ResultState });
         }
-        catch (Exception exception) { MessageBox.Show(this, exception.Message, "VST3-Effekt", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception exception) { AppDialog.ShowError(this, exception.Message, "VST3"); }
         StopListening(); Refresh(slot.Id);
     }
     private void Refresh(Guid? selected = null)
@@ -192,7 +192,7 @@ internal sealed class TrackEffectsWindow : Window
             var enabled = new CheckBox { IsChecked = slot.Enabled, VerticalAlignment = VerticalAlignment.Center, Foreground = Foreground, Margin = new Thickness(0, 0, 8, 0) };
             enabled.Click += (_, _) => draft.Update(slot with { Enabled = enabled.IsChecked == true }); row.Children.Add(enabled);
             var controls = new StackPanel { Orientation = Orientation.Horizontal };
-            AddButton(controls, "Bearbeiten…", () => { var current = draft.Slots.First(item => item.Id == slot.Id); if (current.Vst is not null) EditVst(current, false); else Edit(current); });
+            AddButton(controls, UiLocalization.T("Bearbeiten…", "Edit…"), () => { var current = draft.Slots.First(item => item.Id == slot.Id); if (current.Vst is not null) EditVst(current, false); else Edit(current); });
             AddButton(controls, "×", () => { draft.Remove(slot.Id); Refresh(); }); DockPanel.SetDock(controls, Dock.Right); row.Children.Add(controls);
             row.Children.Add(new TextBlock { Text = slot.Vst?.DisplayName ?? NativeEffects.DisplayName(slot.Kind), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
             var item = new ListBoxItem { Content = row, Tag = slot.Id, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(3) }; chain.Items.Add(item);

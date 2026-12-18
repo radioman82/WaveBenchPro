@@ -243,7 +243,7 @@ public partial class MainWindow
             HintText.Content = $"Effektkette in '{target.DisplayName}' gerendert: {renderedNames}. Undo macht den ganzen Schritt rückgängig; die Slots bleiben im Rack erhalten.";
         }
 
-        var window = new TrackEffectsWindow(this, "EditView-Effektkette · " + target.DisplayName, effects,
+        var window = new TrackEffectsWindow(this, UiLocalization.T("EditView-Effektkette · ", "EditView Effect Chain · ") + target.DisplayName, effects,
             SetEffects, bypass, SetBypass, target.SampleRate, Publish,
             () =>
             {
@@ -293,16 +293,16 @@ public partial class MainWindow
         VstEffectStatusPanel.Visibility = Visibility.Visible;
         var pieces = new List<string>();
         if (document.AppliedEffectChains.Count > 0)
-            pieces.Add("Gerendert: " + string.Join(" | ", document.AppliedEffectChains));
+            pieces.Add(UiLocalization.T("Gerendert: ", "Rendered: ") + string.Join(" | ", document.AppliedEffectChains));
         if (pendingEditEffectChains.TryGetValue(document, out var pending) && pending.Count > 0 &&
             !EffectSlotsMatch(pending, document.LastAppliedEffectSlots))
-            pieces.Add("Effektkette: " + string.Join(" → ", pending.Select(EffectSlotDisplayName)));
-        if (pieces.Count == 0) pieces.Add("Keine Effekte angewendet");
+            pieces.Add(UiLocalization.T("Effektkette: ", "Effect chain: ") + string.Join(" → ", pending.Select(EffectSlotDisplayName)));
+        if (pieces.Count == 0) pieces.Add(UiLocalization.T("Keine Effekte angewendet", "No effects applied"));
         VstEffectStatusText.Text = string.Join("   •   ", pieces);
-        VstEffectStatusText.ToolTip = VstEffectStatusText.Text + "\nÜbernehmen rendert die gesamte Effektkette als einen Undo-Schritt.";
+        VstEffectStatusText.ToolTip = VstEffectStatusText.Text + UiLocalization.T("\nÜbernehmen rendert die gesamte Effektkette als einen Undo-Schritt.", "\nApply renders the entire effect chain as one Undo step.");
         EditEffectRackButton.Content = pendingEditEffectChains.TryGetValue(document, out var queuedEffects) && queuedEffects.Count > 0
-            ? "Effektkette bearbeiten…"
-            : "Effekte hinzufügen…";
+            ? UiLocalization.T("Effektkette bearbeiten…", "Edit Effect Chain…")
+            : UiLocalization.T("Effekte hinzufügen…", "Add Effects…");
     }
 
     private void UpdateFileTransferButton()

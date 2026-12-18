@@ -214,7 +214,9 @@ public partial class MainWindow : Window
             multitrackDirty = true;
             RestartBlockPlayback();
             BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
-            MultitrackInfo.Text = $"{multitrack.Tracks.Count} Spuren · {multitrack.Bpm:0.##} BPM";
+            MultitrackInfo.Text = UiLocalization.T(
+                $"{multitrack.Tracks.Count} Spuren · {multitrack.Bpm:0.##} BPM",
+                $"{multitrack.Tracks.Count} tracks · {multitrack.Bpm:0.##} BPM");
             UpdateSelectionText();
             HintText.Content = "Clip im Beat-Raster platziert. Projekt abspielen startet alle Spuren.";
         };
@@ -441,16 +443,16 @@ public partial class MainWindow : Window
         string candidatePath;
         do
         {
-            defaultName = $"Neues Projekt {idx++}";
+            defaultName = UiLocalization.T($"Neues Projekt {idx++}", $"New Project {idx++}");
             candidatePath = Path.Combine(targetDir, defaultName + ".wbproj");
         }
         while (File.Exists(candidatePath));
 
         var win = new Window
         {
-            Title = "Neues Projekt erstellen",
+            Title = UiLocalization.T("Neues Projekt erstellen", "Create New Project"),
             Width = 360,
-            Height = 145,
+            SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ResizeMode = ResizeMode.NoResize,
@@ -458,13 +460,13 @@ public partial class MainWindow : Window
             Foreground = UiTheme.Brush("Text")
         };
         var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(new TextBlock { Text = "Projektname:", Margin = new Thickness(0, 0, 0, 6) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Projektname:", "Project name:"), Margin = new Thickness(0, 0, 0, 6) });
         var nameBox = new TextBox { Text = defaultName, MaxLength = 200, Margin = new Thickness(0, 0, 0, 12) };
         nameBox.SelectAll();
         panel.Children.Add(nameBox);
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "Erstellen", Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.T("Erstellen", "Create"), Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         panel.Children.Add(btns);
@@ -529,7 +531,7 @@ public partial class MainWindow : Window
         {
             ReplaceItemsSource(ProjectsList, new[]
             {
-                new ListBoxItem { Content = "Keine Projekte geöffnet", Foreground = (Brush)FindResource("Muted"), IsEnabled = false }
+                new ListBoxItem { Content = UiLocalization.T("Keine Projekte geöffnet", "No projects open"), Foreground = (TryFindResource("Muted") as Brush) ?? UiTheme.Brush("Muted"), IsEnabled = false }
             });
             ProjectsList.SelectedItem = null;
         }
@@ -1111,11 +1113,14 @@ public partial class MainWindow : Window
             : UiLocalization.T(" · unverändert", " · unchanged");
         var track = clipEditSession is null ? selectedTrack : multitrack.Tracks.FirstOrDefault(t => t.Id == clipEditSession.TrackId);
         var clip = clipEditSession is null ? Sequencer.ActiveClip : track?.Clips.FirstOrDefault(c => c.Id == clipEditSession.ClipId);
+        var projectName = multitrack.Name == "Unbenanntes Projekt"
+            ? UiLocalization.T("Unbenanntes Projekt", "Untitled Project")
+            : multitrack.Name;
         EditingContextText.Text = clipEditSession is null
             ? UiLocalization.T("Eigenständige Datei · ", "Standalone File · ") + (document?.DisplayName ?? UiLocalization.T("keine Datei", "no file")) + changed
-            : UiLocalization.T($"Clip bearbeiten · {multitrack.Name} · {track?.Name}{changed}", $"Edit Clip · {multitrack.Name} · {track?.Name}{changed}");
+            : UiLocalization.T($"Clip bearbeiten · {projectName} · {track?.Name}{changed}", $"Edit Clip · {projectName} · {track?.Name}{changed}");
         EditingContextText.ToolTip = clipEditSession is null ? document?.SourcePath : UiLocalization.T($"Projekt {multitrack.Id} · Spur {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Quelle: {clipEditSession.OriginalSource.DisplayName}", $"Project {multitrack.Id} · Track {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Source: {clipEditSession.OriginalSource.DisplayName}");
-        ProjectContextText.Text = multitrack.Name + (multitrackDirty ? " *" : "");
+        ProjectContextText.Text = projectName + (multitrackDirty ? " *" : "");
         ProjectContextText.ToolTip = ProjectContextText.Text;
         UpdateFileTransferButton();
         if (EditEffectRackButton is not null) EditEffectRackButton.IsEnabled = document is { FrameCount: > 0 };
@@ -1633,8 +1638,10 @@ public partial class MainWindow : Window
         if (!BpmText.IsKeyboardFocusWithin)
             BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
         MultitrackInfo.Text = multitrack.Tracks.Count == 0
-            ? "Noch keine Spuren"
-            : $"{multitrack.Tracks.Count} Spur(en) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz";
+            ? UiLocalization.T("Noch keine Spuren", "No tracks yet")
+            : UiLocalization.T(
+                $"{multitrack.Tracks.Count} Spur(en) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz",
+                $"{multitrack.Tracks.Count} track(s) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz");
         UpdateSelectionText();
         RefreshEditingContext();
         UpdateUndoRedoState();
@@ -3432,9 +3439,9 @@ public partial class MainWindow : Window
     {
         var win = new Window
         {
-            Title = "Einstellungen (Standardordner)",
-            Width = 620,
-            Height = 315,
+            Title = UiLocalization.T("Einstellungen (Standardordner)", "Settings"),
+            Width = 640,
+            SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ResizeMode = ResizeMode.NoResize,
@@ -4050,7 +4057,7 @@ public partial class MainWindow : Window
             LiveMidiCombo.Items.Clear();
             for (var i = 0; i < NAudio.Midi.MidiIn.NumberOfDevices; i++)
                 LiveMidiCombo.Items.Add(new ComboBoxItem { Content = NAudio.Midi.MidiIn.DeviceInfo(i).ProductName, Tag = i });
-            LiveMidiCombo.Items.Add(new ComboBoxItem { Content = "MIDI Aus" });
+            LiveMidiCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T("MIDI Aus", "MIDI Off") });
             // Merely opening/editing a project must not open the first MIDI input
             // and start an arbitrary selected plugin without an operator choice.
             LiveMidiCombo.SelectedIndex = LiveMidiCombo.Items.Count - 1;

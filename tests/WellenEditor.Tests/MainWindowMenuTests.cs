@@ -14,9 +14,11 @@ public sealed class MainWindowMenuTests
     {
         OnSta(() =>
         {
+            var previousLanguage = UiLocalization.CurrentLanguage;
             var window = new MainWindow();
             try
             {
+                window.SetUiLanguage("de", persist: false);
                 var menu = Assert.IsType<Menu>(window.FindName("MainMenu"));
                 Assert.Equal(new[] { "_Datei", "_Bearbeiten", "_Projekt", "_Ansicht", "_Effekte", "_Werkzeuge", "_Hilfe" },
                     menu.Items.OfType<MenuItem>().Select(item => item.Header).ToArray());
@@ -35,7 +37,7 @@ public sealed class MainWindowMenuTests
                 Assert.DoesNotContain(waveformItems, item => Equals(item.Header, "Neue Audiodatei"));
                 Assert.Contains(waveformItems, item => Equals(item.Header, "Einfügen"));
             }
-            finally { window.Close(); }
+            finally { UiLocalization.CurrentLanguage = previousLanguage; window.Close(); }
         });
     }
 
@@ -44,10 +46,12 @@ public sealed class MainWindowMenuTests
     {
         OnSta(() =>
         {
+            var previousLanguage = UiLocalization.CurrentLanguage;
             var window = new MainWindow();
             var document = AudioDocument.CreateEmpty();
             try
             {
+                window.SetUiLanguage("de", persist: false);
                 typeof(MainWindow).GetField("document", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, document);
                 var refresh = typeof(MainWindow).GetMethod("RefreshMenuState", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 refresh.Invoke(window, null);
@@ -92,6 +96,7 @@ public sealed class MainWindowMenuTests
             }
             finally
             {
+                UiLocalization.CurrentLanguage = previousLanguage;
                 window.Close();
                 document.Dispose();
             }
@@ -136,8 +141,7 @@ public sealed class MainWindowMenuTests
             try
             {
                 typeof(MainWindow).GetField("document", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, document);
-                var setLanguage = typeof(MainWindow).GetMethod("SetUiLanguage", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                setLanguage.Invoke(window, new object[] { "en" });
+                window.SetUiLanguage("en", persist: false);
 
                 var menu = Assert.IsType<Menu>(window.FindName("MainMenu"));
                 Assert.Equal(new[] { "_File", "_Edit", "_Project", "_View", "_Effects", "_Tools", "_Help" },
@@ -164,8 +168,7 @@ public sealed class MainWindowMenuTests
             }
             finally
             {
-                typeof(MainWindow).GetMethod("SetUiLanguage", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(window, new object[] { previousLanguage });
+                window.SetUiLanguage(previousLanguage, persist: false);
                 window.Close();
                 document.Dispose();
             }

@@ -32,8 +32,8 @@ public partial class MainWindow
         AllMuteButton.IsEnabled = AllSoloButton.IsEnabled = total > 0;
         AllMuteButton.IsChecked = muted == 0 ? false : muted == total ? true : null;
         AllSoloButton.IsChecked = solo == 0 ? false : solo == total ? true : null;
-        AllMuteButton.ToolTip = $"Alle Spuren stumm ein/aus ({muted}/{total} stumm)";
-        AllSoloButton.ToolTip = $"Alle Spuren Solo ein/aus ({solo}/{total} Solo)";
+        AllMuteButton.ToolTip = UiLocalization.T($"Alle Spuren stumm ein/aus ({muted}/{total} stumm)", $"Toggle mute all tracks ({muted}/{total} muted)");
+        AllSoloButton.ToolTip = UiLocalization.T($"Alle Spuren Solo ein/aus ({solo}/{total} Solo)", $"Toggle solo all tracks ({solo}/{total} solo)");
     }
     private long? pausedAudioFrame;
     private AudioDocument? pausedAudioDocument;
