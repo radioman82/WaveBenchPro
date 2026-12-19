@@ -57,7 +57,7 @@ public sealed class UsabilityTests
             var view = new SequencerView(); view.SetProject(project);
             for(int i=0;i<15;i++)view.ZoomVertical(.8);
             view.Measure(new Size(900,600)); view.Arrange(new Rect(0,0,900,600));view.UpdateLayout();
-            var heads=(StackPanel)typeof(SequencerView).GetField("heads",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
+            var heads = view.TrackHeadersPanel;
             var header=(Border)heads.Children[1];
             Assert.True(header.Height>=header.Child.DesiredSize.Height,$"Header {header.Height}, content {header.Child.DesiredSize.Height}");
             view.SelectAllClips(); Assert.Empty(view.SelectedClips);
@@ -77,13 +77,13 @@ public sealed class UsabilityTests
                 var standalone = AudioDocument.FromSamples(new float[128], 1, 44100, "eigenstaendig.wav");
                 try
                 {
-                    var openDocs = (List<AudioDocument>)typeof(MainWindow).GetField("openDocuments", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
+                    var openDocs = window.OpenDocumentsForTest;
                     openDocs.Add(projectSource);
                     openDocs.Add(standalone);
-                    var project = (MultitrackProject)typeof(MainWindow).GetProperty("multitrack", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
+                    var project = window.ActiveProjectForTest;
                     project.Add(projectSource);
                     Assert.IsAssignableFrom<FrameworkElement>(window.FindName("MultitrackPanel")).Visibility = Visibility.Visible;
-                    typeof(MainWindow).GetMethod("RefreshFileList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(window, null);
+                    window.RefreshFileListForTest();
 
                     var fileList = Assert.IsType<ListBox>(window.FindName("FileList"));
                     var expander = Assert.IsType<Expander>(window.FindName("OtherOpenFilesExpander"));
@@ -95,8 +95,7 @@ public sealed class UsabilityTests
                 }
                 finally
                 {
-                    var workspace = typeof(MainWindow).GetField("projectWorkspace", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
-                    typeof(ProjectWorkspace).GetMethod("MarkClean", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(workspace, null);
+                    window.ProjectWorkspaceForTest.MarkClean();
                     window.Close();
                     projectSource.Dispose();
                     standalone.Dispose();

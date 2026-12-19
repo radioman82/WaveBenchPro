@@ -1030,7 +1030,7 @@ internal sealed class VstPluginDialog : Window
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, $"Rendering fehlgeschlagen: {ex.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+                    AppDialog.ShowError(this, UiLocalization.T($"Rendering fehlgeschlagen: {ex.Message}", $"Rendering failed: {ex.Message}"));
                 }
             };
 

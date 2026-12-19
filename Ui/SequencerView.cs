@@ -10,6 +10,7 @@ namespace WellenEditor;
 public sealed partial class SequencerView : UserControl
 {
     private readonly StackPanel heads = new();
+    internal StackPanel TrackHeadersPanel => heads;
     internal void RefreshTheme()
     {
         Background = UiTheme.Brush("WaveSurface");

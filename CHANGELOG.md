@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.8 — 2026-12-19 — Struktur-Refactoring, AppDialog/Trace-Hygiene, .resx & Reflection-freie Tests
+
+- **Projektstruktur & Monolith-Abbau:** Über 110 C#-Dateien per `git mv` in `Audio/`, `Vst/`, `Project/` und `Ui/` organisiert; `MainWindow.xaml.cs` von 4.975 auf 3.030 Zeilen verkleinert (`MainWindow.Playback.cs`, `MainWindow.SampleTools.cs`, `MainWindow.VstHosting.cs`).
+- **Fehler- & Dialog-Hygiene:** Verbleibende `MessageBox.Show`-Aufrufe in `MainWindow.xaml.cs`, `MainWindow.SampleTools.cs`, `MainWindow.VstHosting.cs`, `ExportDialog.cs`, `SelectionDialog.cs` und `VstPluginDialog.cs` auf `AppDialog` umgestellt; stille Cleanup-`catch`-Blöcke protokollieren über `AppDialog.TraceCatch`.
+- **`.resx`-Ressourcen & Reflection-freie Tests:** `Resources/Strings.resx` und `Resources/Strings.en.resx` über `ResourceManager` in `UiLocalization` angebunden; `BindingFlags`-Reflection aus `MainWindowMenuTests.cs` und `UsabilityTests.cs` durch `internal`-Testzugänge ersetzt.
+
 ## 0.7.7 — 2026-12-19 — Zentrale Versionierung, Solution/EditorConfig, CI-Release-Automation & UX-Fixes
 
 - **Zentrale Versionierung (`Directory.Build.props`) & Solution:** Version für `WellenEditor.csproj`, `WaveBench.Mcp.csproj` und `scripts/Publish-Portable.ps1` in `Directory.Build.props` vereinheitlicht; `WaveBenchPro.sln` und `.editorconfig` ergänzt.

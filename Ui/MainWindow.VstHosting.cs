@@ -215,7 +215,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, BuildFullErrorText("Fehler beim Öffnen des VST3-Instruments.", exception), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, BuildFullErrorText("Fehler beim Öffnen des VST3-Instruments.", exception));
         }
         finally
         {
@@ -241,7 +241,7 @@ public partial class MainWindow
         {
             if (vstInstruments.Count == 0)
             {
-                MessageBox.Show(this, "Keine VST3-Instrumente verfügbar. Bitte zuerst über 'VSTi scannen' nach Instrumenten suchen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+                AppDialog.ShowInfo(this, UiLocalization.T("Keine VST3-Instrumente verfügbar. Bitte zuerst über 'VSTi scannen' nach Instrumenten suchen.", "No VST3 instruments available. Please scan for instruments first."));
                 return;
             }
             if (VstInstrumentsList.SelectedItem is Vst3InstrumentDescriptor selected)
@@ -250,9 +250,10 @@ public partial class MainWindow
             }
             else
             {
-                MessageBox.Show(this,
-                    $"Der Spur „{track.Name}“ ist kein VST3-Instrument zugeordnet (oder das gespeicherte Instrument ist nicht mehr im VSTi-Katalog).\n\nBitte wähle links im Tab „Instrumente“ das gewünschte VSTi aus und ziehe es auf die Spur oder klicke erneut auf „VSTi“.",
-                    "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+                AppDialog.ShowInfo(this,
+                    UiLocalization.T(
+                        $"Der Spur „{track.Name}“ ist kein VST3-Instrument zugeordnet (oder das gespeicherte Instrument ist nicht mehr im VSTi-Katalog).\n\nBitte wähle links im Tab „Instrumente“ das gewünschte VSTi aus und ziehe es auf die Spur oder klicke erneut auf „VSTi“.",
+                        $"Track \"{track.Name}\" has no VST3 instrument assigned (or the saved instrument is no longer in the VSTi catalog).\n\nPlease select a VSTi in the Instruments list and drag it onto the track or click the instrument button again."));
                 return;
             }
         }
@@ -317,9 +318,11 @@ public partial class MainWindow
             {
                 if (dialog.UpdateExistingTrack && track.Clips.Count > 0)
                 {
-                    var choice = MessageBox.Show(this,
-                        "Neue Instrumentenfassung übernehmen?\n\nJa: Neue Spurversion anlegen; bisherige Spur mit allen Schnitten stumm behalten.\nNein: Bisherige Audiobearbeitung ausdrücklich verwerfen und durch eine neue Fassung ersetzen.\nAbbrechen: Bisherige Fassung unverändert lassen.",
-                        "Instrument neu rendern – Audiobearbeitung schützen", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                    var choice = AppDialog.ConfirmYesNoCancel(this,
+                        UiLocalization.T(
+                            "Neue Instrumentenfassung übernehmen?\n\nJa: Neue Spurversion anlegen; bisherige Spur mit allen Schnitten stumm behalten.\nNein: Bisherige Audiobearbeitung ausdrücklich verwerfen und durch eine neue Fassung ersetzen.\nAbbrechen: Bisherige Fassung unverändert lassen.",
+                            "Apply new instrument render?\n\nYes: Create a new track version; keep the previous track with all edits muted.\nNo: Discard previous audio edits and replace with the new render.\nCancel: Keep the previous version unchanged."),
+                        UiLocalization.T("Instrument neu rendern – Audiobearbeitung schützen", "Re-render Instrument – Protect Audio Edits"));
                     if (choice == MessageBoxResult.Cancel) return;
                     track = InstrumentAudioVersions.Apply(multitrack, track, dialog.RenderedAudio, choice == MessageBoxResult.Yes);
                     selectedTrack = track;
@@ -352,7 +355,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, BuildFullErrorText("Fehler beim Bearbeiten des VST3-Instruments.", exception), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, BuildFullErrorText("Fehler beim Bearbeiten des VST3-Instruments.", exception));
         }
         finally
         {
@@ -425,7 +428,7 @@ public partial class MainWindow
             // and start an arbitrary selected plugin without an operator choice.
             LiveMidiCombo.SelectedIndex = LiveMidiCombo.Items.Count - 1;
         }
-        catch { }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "ArmLiveTrackInstrument"); }
         finally { suppressLiveMidiCombo = false; }
     }
 
@@ -435,7 +438,7 @@ public partial class MainWindow
         var device = (LiveMidiCombo.SelectedItem as ComboBoxItem)?.Tag as int?;
         if (liveTrackPreview is not null)
         {
-            try { liveTrackPreview.SetInput(device); } catch { }
+            try { liveTrackPreview.SetInput(device); } catch (Exception ex) { AppDialog.TraceCatch(ex, "LiveTrack.SetInput"); }
             if (!device.HasValue) DisposeLiveTrackInstrument();
             else if (!isPlaying && !preparingMultitrack) StartStandaloneLiveTrackPreview();
         }
@@ -467,11 +470,11 @@ public partial class MainWindow
         multitrackMixer?.SetLiveOverlay(null);
         if (previewPlayer is not null && liveTrackPreview is not null)
             StopPreview();
-        try { liveTrackPreview?.Dispose(); } catch { }
+        try { liveTrackPreview?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.Preview"); }
         liveTrackPreview = null;
-        try { liveTrackPlugin?.Dispose(); } catch { }
+        try { liveTrackPlugin?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.Plugin"); }
         liveTrackPlugin = null;
-        try { liveTrackMultiOut?.Dispose(); } catch { }
+        try { liveTrackMultiOut?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.MultiOut"); }
         liveTrackMultiOut = null;
         liveTrackTarget = null;
     }
@@ -493,7 +496,7 @@ public partial class MainWindow
         }
         if (ReferenceEquals(liveTrackTarget, selectedTrack) && liveTrackPreview is not null)
         {
-            try { liveTrackPreview.SetInput(device); } catch { }
+            try { liveTrackPreview.SetInput(device); } catch (Exception ex) { AppDialog.TraceCatch(ex, "LiveTrack.SetInput"); }
             StartStandaloneLiveTrackPreview();
             return;
         }

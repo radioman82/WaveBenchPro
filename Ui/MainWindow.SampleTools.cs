@@ -45,13 +45,13 @@ public partial class MainWindow
             }
             else
             {
-                MessageBox.Show(this, "Bitte zuerst eine Audiodatei oder ein Projekt öffnen.", "Audioanalyse", MessageBoxButton.OK, MessageBoxImage.Information);
+                AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst eine Audiodatei oder ein Projekt öffnen.", "Please open an audio file or project first."), UiLocalization.T("Audioanalyse", "Audio Analysis"));
                 return;
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Audioanalyse fehlgeschlagen: {ex.Message}", "Audioanalyse", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Audioanalyse fehlgeschlagen: {ex.Message}", $"Audio analysis failed: {ex.Message}"), UiLocalization.T("Audioanalyse", "Audio Analysis"));
             return;
         }
 
@@ -102,7 +102,7 @@ public partial class MainWindow
     {
         if (document is null || document.FrameCount == 0)
         {
-            MessageBox.Show(this, "Bitte zuerst eine Audiodatei in der Wellenform-Ansicht öffnen.", "Sample-Erkennung", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst eine Audiodatei in der Wellenform-Ansicht öffnen.", "Please open an audio file in EditView first."), UiLocalization.T("Sample-Erkennung", "Sample Detection"));
             return;
         }
         if (MultitrackPanel.Visibility == Visibility.Visible)
@@ -180,7 +180,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, UiLocalization.T($"Loop-Extraktion fehlgeschlagen: {ex.Message}", $"Loop extraction failed: {ex.Message}"), UiLocalization.T("Sample-Erkennung", "Sample Detection"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning(this, UiLocalization.T($"Loop-Extraktion fehlgeschlagen: {ex.Message}", $"Loop extraction failed: {ex.Message}"), UiLocalization.T("Sample-Erkennung", "Sample Detection"));
             return;
         }
 
@@ -200,9 +200,9 @@ public partial class MainWindow
         if (validatedCount < extractions.Count)
         {
             var firstIssue = extractions.FirstOrDefault(x => x.Validation.Status != LoopValidationStatus.Validated)?.Validation.Issues.FirstOrDefault() ?? UiLocalization.T("Siehe Validierungsstatus", "See validation status");
-            MessageBox.Show(this,
+            AppDialog.ShowWarning(this,
                 UiLocalization.T($"{validatedCount} von {extractions.Count} Loops validiert.\nHinweis: {firstIssue}", $"{validatedCount} of {extractions.Count} loops validated.\nNote: {firstIssue}"),
-                UiLocalization.T("Loop-Validierung", "Loop Validation"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                UiLocalization.T("Loop-Validierung", "Loop Validation"));
         }
 
         if (exportCb.IsChecked == true)
@@ -344,7 +344,7 @@ public partial class MainWindow
             new Progress<(int Done, int Total, string File)>(p => HintText.Content = $"Konvertiere ({p.Done}/{p.Total}): {p.File}"));
         HintText.Content = $"Stapelkonvertierung abgeschlossen: {res.Succeeded} ok, {res.Failed} Fehler.";
         if (res.Errors.Count > 0)
-            MessageBox.Show(this, string.Join("\n", res.Errors.Take(10)), "Stapelkonvertierung – Hinweise", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning(this, string.Join("\n", res.Errors.Take(10)), UiLocalization.T("Stapelkonvertierung – Hinweise", "Batch Conversion – Notes"));
     }
 
     private async void SampleFactory_Click(object sender, RoutedEventArgs e)

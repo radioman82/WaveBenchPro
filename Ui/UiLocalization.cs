@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Globalization;
+using System.Resources;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -8,9 +10,10 @@ using System.Windows.Media.Media3D;
 
 namespace WellenEditor;
 
-/// <summary>Zentrale UI-Lokalisierung (Deutsch / Englisch) ohne Neustart.</summary>
+/// <summary>Zentrale UI-Lokalisierung (Deutsch / Englisch) mit .resx-ResourceManager ohne Neustart.</summary>
 internal static class UiLocalization
 {
+    private static readonly ResourceManager Resources = new("WellenEditor.Resources.Strings", typeof(UiLocalization).Assembly);
     private sealed record MenuOriginals(string Header, string? ToolTip, string? Gesture);
     private sealed record ControlOriginals(object? Content, string? ToolTip);
 
@@ -19,6 +22,9 @@ internal static class UiLocalization
 
     public static string CurrentLanguage { get; set; } = "de";
     public static bool IsEnglish => string.Equals(CurrentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+
+    public static string GetResource(string key, string fallback = "") =>
+        Resources.GetString(key, IsEnglish ? CultureInfo.GetCultureInfo("en") : CultureInfo.InvariantCulture) ?? fallback;
 
     public static string T(string de, string en) => IsEnglish ? en : de;
 

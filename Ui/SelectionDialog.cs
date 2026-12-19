@@ -59,7 +59,7 @@ internal sealed class SelectionDialog : Window
     {
         if (!TryParse(startBox.Text, out var start) || !TryParse(endBox.Text, out var end) || end <= start)
         {
-            MessageBox.Show(this, "Bitte einen gültigen Bereich eingeben; Ende muss nach Start liegen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte einen gültigen Bereich eingeben; Ende muss nach Start liegen.", "Please enter a valid range; end must be after start."));
             return;
         }
         Result = new Selection(start, end);

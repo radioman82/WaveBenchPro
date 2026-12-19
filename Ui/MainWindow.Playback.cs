@@ -394,12 +394,12 @@ public partial class MainWindow
 
     private void StopPreview()
     {
-        try { activeInstrumentPreviewProvider?.Stop(); } catch { }
+        try { activeInstrumentPreviewProvider?.Stop(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "StopPreview.Provider"); }
         activeInstrumentPreviewProvider = null;
         var oldPlayer = previewPlayer;
         previewPlayer = null;
         if (oldPlayer is null) return;
-        try { oldPlayer.Stop(); } catch { }
+        try { oldPlayer.Stop(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "StopPreview.Player"); }
         if (hardwareLifetime.Retire(oldPlayer, null) is { } error)
         {
             AudioHardwareSettings.RequireReselection(AudioDirection.Output);

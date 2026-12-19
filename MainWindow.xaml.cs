@@ -257,7 +257,7 @@ public partial class MainWindow : Window
             if (hardwareLifetime.HasPending)
             {
                 e.Cancel = true;
-                MessageBox.Show(this, "Ein Audiogerät ist noch nicht sicher freigegeben. Bitte Stopp erneut versuchen; aktive Ressourcen werden nicht parallel freigegeben.", "Audio-Hardware", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowWarning(this, UiLocalization.T("Ein Audiogerät ist noch nicht sicher freigegeben. Bitte Stopp erneut versuchen; aktive Ressourcen werden nicht parallel freigegeben.", "An audio device is not yet safely released. Please try Stop again; active resources are not released in parallel."), UiLocalization.T("Audio-Hardware", "Audio Hardware"));
                 return;
             }
             if (recordingStopPending || preparingMultitrack)
@@ -269,7 +269,7 @@ public partial class MainWindow : Window
             if (recorder.IsFinalizationPending)
             {
                 e.Cancel = true;
-                MessageBox.Show(this, "Die Aufnahme wird noch abgeschlossen. Bitte das Programm geöffnet lassen, bis der Datenträger wieder reagiert.", "Aufnahme", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowWarning(this, UiLocalization.T("Die Aufnahme wird noch abgeschlossen. Bitte das Programm geöffnet lassen, bis der Datenträger wieder reagiert.", "Recording is still finalizing. Please keep the application open until disk I/O responds."), UiLocalization.T("Aufnahme", "Recording"));
                 return;
             }
             if (!await ConfirmProjectDiscardAsync())
@@ -290,7 +290,7 @@ public partial class MainWindow : Window
                 try { await Task.Run(recorder.Cancel); }
                 catch (Exception exception)
                 {
-                    MessageBox.Show(this, exception.Message, "Aufnahme", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Aufnahme", "Recording"));
                     return;
                 }
                 finally { recordingStopPending = false; }
@@ -304,7 +304,7 @@ public partial class MainWindow : Window
             if (!DisposeRecorderForClose()) return;
             if (hardwareLifetime.HasPending)
             {
-                MessageBox.Show(this, "Ein Audiogerät wird noch freigegeben. Bitte kurz warten und erneut schließen.", "Audio-Hardware", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowWarning(this, UiLocalization.T("Ein Audiogerät wird noch freigegeben. Bitte kurz warten und erneut schließen.", "An audio device is still releasing. Please wait a moment and close again."), UiLocalization.T("Audio-Hardware", "Audio Hardware"));
                 return;
             }
             projectRecoveryTimer.Stop();
@@ -1851,7 +1851,7 @@ public partial class MainWindow : Window
                 HintText.Content = "Clip an der Cursorlinie getrennt. Die Teile lassen sich jetzt verschieben.";
             }
             catch (Exception exception)
-            { MessageBox.Show(this, exception.Message, "Trennen am Cursor", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Trennen am Cursor", "Split at Cursor")); }
             return;
         }
         if (clipEditSession is not null)
@@ -1860,7 +1860,7 @@ public partial class MainWindow : Window
         var frame = Waveform.CursorSample;
         if (frame <= 0 || frame >= document.FrameCount)
         {
-            MessageBox.Show(this, "Bitte den Cursor innerhalb der Audiodatei positionieren.", "Am Cursor teilen", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte den Cursor innerhalb der Audiodatei positionieren.", "Please position the cursor inside the audio file."), UiLocalization.T("Am Cursor teilen", "Split at Cursor"));
             return;
         }
         if (!ProjectIoAvailable() || !await StopForProjectAsync()) return;
@@ -1874,7 +1874,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, "Datei am Cursor teilen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Datei am Cursor teilen", "Split File at Cursor"));
         }
     }
 
@@ -1882,7 +1882,7 @@ public partial class MainWindow : Window
     {
         if (document is null || Waveform.GetSelection() is not Selection selection || selection.Length <= 0)
         {
-            MessageBox.Show(this, "Bitte zuerst einen Bereich in der Wellenform markieren.", "Auf Auswahl kürzen", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst einen Bereich in der Wellenform markieren.", "Please select a range in the waveform first."), UiLocalization.T("Auf Auswahl kürzen", "Trim to Selection"));
             return;
         }
         StopPlayback();
@@ -3001,20 +3001,20 @@ public partial class MainWindow : Window
         try
         {
             var preview = WellenEditor.Mcp.McpClientInstaller.PreviewInstall(target);
-            var confirm = MessageBox.Show(this,
+            var confirm = AppDialog.ConfirmYesNo(this,
                 UiLocalization.T(
                     $"WaveBench Pro MCP-Server für {preview.ClientName} einrichten?\n\nZieldatei:\n{preview.ConfigPath}\n\nStartbefehl:\n{preview.CommandLine}\n\nFalls die Datei bereits existiert, wird zuvor automatisch eine .bak-Sicherung angelegt.",
                     $"Configure WaveBench Pro MCP server for {preview.ClientName}?\n\nTarget file:\n{preview.ConfigPath}\n\nLaunch command:\n{preview.CommandLine}\n\nIf the file already exists, a .bak backup will be created automatically."),
-                UiLocalization.T("KI / MCP-Server einrichten", "Configure AI / MCP Server"), MessageBoxButton.YesNo, MessageBoxImage.Question);
+                UiLocalization.T("KI / MCP-Server einrichten", "Configure AI / MCP Server"));
             if (confirm != MessageBoxResult.Yes) return;
 
             var result = WellenEditor.Mcp.McpClientInstaller.Install(target);
             HintText.Content = $"MCP-Server für {result.ClientName} eingerichtet ({result.ConfigPath}).";
-            MessageBox.Show(this,
+            AppDialog.ShowInfo(this,
                 UiLocalization.T(
                     $"WaveBench Pro MCP-Server wurde für {result.ClientName} eingerichtet.\n\nKonfiguration:\n{result.ConfigPath}\n\nStartbefehl:\n{result.CommandLine}",
                     $"WaveBench Pro MCP server has been configured for {result.ClientName}.\n\nConfiguration:\n{result.ConfigPath}\n\nLaunch command:\n{result.CommandLine}"),
-                UiLocalization.T("KI / MCP-Server", "AI / MCP Server"), MessageBoxButton.OK, MessageBoxImage.Information);
+                UiLocalization.T("KI / MCP-Server", "AI / MCP Server"));
         }
         catch (Exception ex)
         {

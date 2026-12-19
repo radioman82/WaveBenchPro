@@ -211,7 +211,7 @@ internal sealed class ExportDialog : Window
         var raw = TargetPath;
         if (raw.Length == 0)
         {
-            MessageBox.Show(this, "Bitte einen Zieldateinamen angeben.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte einen Zieldateinamen angeben.", "Please specify a target file name."));
             return;
         }
 
@@ -219,23 +219,23 @@ internal sealed class ExportDialog : Window
         try { fullPath = ExportPathResolver.Resolve(WithExtension(raw, Extension), document.SourcePath); }
         catch (Exception exception)
         {
-            MessageBox.Show(this, $"Ungültiger Zielpfad.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning(this, UiLocalization.T($"Ungültiger Zielpfad.\n\n{exception.Message}", $"Invalid target path.\n\n{exception.Message}"));
             return;
         }
 
         var directory = Path.GetDirectoryName(fullPath);
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
         {
-            MessageBox.Show(this, "Das Zielverzeichnis existiert nicht.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning(this, UiLocalization.T("Das Zielverzeichnis existiert nicht.", "The target directory does not exist."));
             return;
         }
         if (ExportSelection && (!selection.HasValue || selection.Value.Length <= 0))
         {
-            MessageBox.Show(this, "Es ist keine Auswahl markiert.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Es ist keine Auswahl markiert.", "No selection is active."));
             return;
         }
         if (File.Exists(fullPath) &&
-            MessageBox.Show(this, $"„{Path.GetFileName(fullPath)}“ existiert bereits. Überschreiben?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            AppDialog.ConfirmYesNo(this, UiLocalization.T($"„{Path.GetFileName(fullPath)}“ existiert bereits. Überschreiben?", $"\"{Path.GetFileName(fullPath)}\" already exists. Overwrite?")) != MessageBoxResult.Yes)
             return;
 
         pathBox.Text = fullPath;

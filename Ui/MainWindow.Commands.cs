@@ -69,6 +69,13 @@ internal sealed record EditingContextSnapshot(
 
 public partial class MainWindow
 {
+    internal AudioDocument? ActiveDocumentForTest { get => document; set => document = value; }
+    internal List<AudioDocument> OpenDocumentsForTest => openDocuments;
+    internal MultitrackProject ActiveProjectForTest => multitrack;
+    internal ProjectWorkspace ProjectWorkspaceForTest => projectWorkspace;
+    internal void RefreshMenuStateForTest() => RefreshMenuState();
+    internal void RefreshFileListForTest() => RefreshFileList();
+
     private void RegisterEditingCommandBindings()
     {
         void Bind(ICommand command, EditingCommandKind kind)

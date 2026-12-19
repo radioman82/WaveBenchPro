@@ -52,9 +52,8 @@ public sealed class MainWindowMenuTests
             try
             {
                 window.SetUiLanguage("de", persist: false);
-                typeof(MainWindow).GetField("document", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, document);
-                var refresh = typeof(MainWindow).GetMethod("RefreshMenuState", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                refresh.Invoke(window, null);
+                window.ActiveDocumentForTest = document;
+                window.RefreshMenuStateForTest();
 
                 var documentSave = Assert.IsType<MenuItem>(window.FindName("DocumentSaveMenuItem"));
                 var projectSave = Assert.IsType<MenuItem>(window.FindName("ProjectSaveMenuItem"));
@@ -69,7 +68,7 @@ public sealed class MainWindowMenuTests
                 Assert.Equal(Visibility.Visible, Assert.IsType<Button>(window.FindName("EditEffectRackButton")).Visibility);
 
                 Assert.IsAssignableFrom<FrameworkElement>(window.FindName("MultitrackPanel")).Visibility = Visibility.Visible;
-                refresh.Invoke(window, null);
+                window.RefreshMenuStateForTest();
                 Assert.False(documentSave.IsEnabled);
                 Assert.True(projectSave.IsEnabled);
                 Assert.True(Assert.IsType<MenuItem>(window.FindName("ProjectSavePortableMenuItem")).IsEnabled);
@@ -140,7 +139,7 @@ public sealed class MainWindowMenuTests
             var document = AudioDocument.CreateEmpty();
             try
             {
-                typeof(MainWindow).GetField("document", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, document);
+                window.ActiveDocumentForTest = document;
                 window.SetUiLanguage("en", persist: false);
 
                 var menu = Assert.IsType<Menu>(window.FindName("MainMenu"));
@@ -282,5 +281,25 @@ public sealed class MainWindowMenuTests
         Assert.Equal(AudioBackendKind.Asio, asio.Backend);
         Assert.Equal([0, 1], asio.Channels);
         Assert.Equal(256, asio.AsioBufferFrames);
+    }
+
+    [Fact]
+    public void ResxResourceManagerResolvesGermanAndEnglishStrings()
+    {
+        var previous = UiLocalization.CurrentLanguage;
+        try
+        {
+            UiLocalization.CurrentLanguage = "de";
+            Assert.Equal("Bereit", UiLocalization.GetResource("Status_Ready"));
+            Assert.Equal("Abbrechen", UiLocalization.GetResource("Common_Cancel"));
+
+            UiLocalization.CurrentLanguage = "en";
+            Assert.Equal("Ready", UiLocalization.GetResource("Status_Ready"));
+            Assert.Equal("Cancel", UiLocalization.GetResource("Common_Cancel"));
+        }
+        finally
+        {
+            UiLocalization.CurrentLanguage = previous;
+        }
     }
 }

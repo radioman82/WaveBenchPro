@@ -37,6 +37,9 @@ internal static class AppDialog
     internal static MessageBoxResult ConfirmYesNoCancel(Window? owner, string message, string? section = null, MessageBoxImage icon = MessageBoxImage.Question) =>
         Show(owner, message, FormatTitle(section), MessageBoxButton.YesNoCancel, icon);
 
+    internal static void TraceCatch(Exception exception, string context) =>
+        System.Diagnostics.Trace.TraceWarning($"[{context}] {exception.GetType().Name}: {exception.Message}");
+
     private static MessageBoxResult Show(Window? owner, string message, string title, MessageBoxButton buttons, MessageBoxImage icon) =>
         owner is not null ? MessageBox.Show(owner, message, title, buttons, icon) : MessageBox.Show(message, title, buttons, icon);
 }
