@@ -20,6 +20,7 @@ TestResults/
 *.user
 *.suo
 __pycache__/
+.hermes/
 *.log
 *.tmp
 *.wbpeaks
