@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.11 — 2026-12-19 — Dynamischer Fenstertitel & lesbare Available-Sample-Namen
+
+- **Dynamischer Fenstertitel:** `MainWindow.xaml` hatte noch hartcodiert `WaveBench Pro 0.7.3` stehen; der Titel wird jetzt im Konstruktor direkt aus `BuildIdentity.Version` (`WaveBench Pro 0.7.11`) gesetzt.
+- **Lesbare Sample-Namen auch aus `Available/`:** `MaterializeAsync` in `SampleLibrary.cs` behält den lesbaren Dateinamen bei, und `TryResolveLibraryDisplayName` in `MainWindow.xaml.cs` löst Hash-Dateien sowohl aus `Available/` als auch aus `Samples/Imported/` anhand von `Knowledge/InstrumentCatalog/` auf.
+
 ## 0.7.10 — 2026-12-19 — Release-Workflow, SHA256-LF, ZIP-Filter & McpServer-Aufteilung
 
 - **Getrennter Release-Workflow (`.github/workflows/release.yml`):** Tag-Pushes (`v*`) laufen nicht mehr doppelt über `ci.yml`, sondern direkt über `release.yml` (Test + Package + automatische Release-Notes aus `CHANGELOG.md`).

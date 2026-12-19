@@ -204,7 +204,12 @@ public sealed class SampleLibrary
                 Math.Max(1L, settings.CacheLimitMb) * 1024 * 1024);
             var entry = await Task.Run(() => Inspect(temp, "unknown", [], null, null, "library", "unknown", null), token);
             // Project references point to durable local media, never the clearable transfer cache.
-            var durable = SafePath(LocalRoot, "Available/" + entry.Sha256 + ".wav");
+            var preferredName = Path.GetFileName(relativePath);
+            var durableName = !string.IsNullOrWhiteSpace(preferredName) &&
+                              !string.Equals(Path.GetFileNameWithoutExtension(preferredName), entry.Sha256, StringComparison.OrdinalIgnoreCase)
+                ? preferredName
+                : entry.Sha256 + ".wav";
+            var durable = SafePath(LocalRoot, "Available/" + durableName);
             await AtomicCopyAsync(temp, durable, entry.Sha256, progress, token);
             return durable;
         }

@@ -106,6 +106,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = $"WaveBench Pro {BuildIdentity.Version}";
         RegisterEditingCommandBindings();
         UiLocalization.HookStatusTranslation(HintText);
         UiLocalization.CurrentLanguage = string.Equals(appSettings.UiLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "de";
@@ -1699,26 +1700,39 @@ public partial class MainWindow : Window
         catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T($"Die Datei konnte nicht geöffnet werden.\n\n{exception.Message}", $"The file could not be opened.\n\n{exception.Message}"), UiLocalization.T("Datei öffnen", "Open File")); }
     }
 
-    private static string? TryResolveLibraryDisplayName(string fullPath, string hash)
+    private string? TryResolveLibraryDisplayName(string fullPath, string hash)
     {
         try
         {
-            var importedDir = Path.GetDirectoryName(fullPath);
-            var samplesDir = importedDir is null ? null : Path.GetDirectoryName(importedDir);
-            var rootDir = samplesDir is null ? null : Path.GetDirectoryName(samplesDir);
-            if (string.IsNullOrWhiteSpace(rootDir)) return null;
-            var metaPath = Path.Combine(rootDir, "Knowledge", "InstrumentCatalog", $"{hash}.json");
-            if (!File.Exists(metaPath)) return null;
-            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(metaPath));
-            if (doc.RootElement.TryGetProperty("source", out var src) &&
-                src.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                src.TryGetProperty("fileName", out var fn) &&
-                fn.GetString() is { Length: > 0 } fileName)
-                return fileName;
-            if (doc.RootElement.TryGetProperty("origin", out var origin) &&
-                origin.GetString() is { Length: > 0 } originName &&
-                originName != "unknown" && originName != "export")
-                return $"{originName}_{hash[..8]}.wav";
+            var parent1 = Path.GetDirectoryName(fullPath);
+            var parent2 = parent1 is null ? null : Path.GetDirectoryName(parent1);
+            var parent3 = parent2 is null ? null : Path.GetDirectoryName(parent2);
+            var candidates = new[] { parent2, parent3, appSettings.SampleLibrary?.LocalPath }
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var rootDir in candidates)
+            {
+                var metaPath = Path.Combine(rootDir!, "Knowledge", "InstrumentCatalog", $"{hash}.json");
+                if (!File.Exists(metaPath)) continue;
+                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(metaPath));
+                if (doc.RootElement.TryGetProperty("source", out var src) &&
+                    src.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    src.TryGetProperty("fileName", out var fn) &&
+                    fn.GetString() is { Length: > 0 } fileName)
+                    return fileName;
+                if (doc.RootElement.TryGetProperty("relativePath", out var rel) &&
+                    rel.GetString() is { Length: > 0 } relPath)
+                {
+                    var relName = Path.GetFileName(relPath);
+                    if (!string.Equals(Path.GetFileNameWithoutExtension(relName), hash, StringComparison.OrdinalIgnoreCase))
+                        return relName;
+                }
+                if (doc.RootElement.TryGetProperty("origin", out var origin) &&
+                    origin.GetString() is { Length: > 0 } originName &&
+                    originName != "unknown" && originName != "export")
+                    return $"{originName}_{hash[..8]}.wav";
+            }
         }
         catch (Exception ex) { AppDialog.TraceCatch(ex, "ResolveLibraryDisplayName"); }
         return null;
