@@ -47,18 +47,19 @@ jobs:
           $section = [regex]::Match($changelog, $pattern)
           $highlights = if ($section.Success) { $section.Groups[1].Value.Trim() } else { "Maintenance and stability update." }
 
-          $notes = @"
-## WaveBench Pro $tag (Beta)
-
-> **Beta & Unsigned Build:** Executables are unsigned, so Windows SmartScreen may show a warning on first launch.
-
-### Highlights
-$highlights
-
-### Verification
-- **Source Commit:** ``${{ github.sha }}``
-- **ZIP SHA-256:** ``$sha``
-"@
+          $notesLines = @(
+            "## WaveBench Pro $tag (Beta)",
+            "",
+            "> **Beta & Unsigned Build:** Executables are unsigned, so Windows SmartScreen may show a warning on first launch.",
+            "",
+            "### Highlights",
+            $highlights,
+            "",
+            "### Verification",
+            "- **Source Commit:** ``${{ github.sha }}``",
+            "- **ZIP SHA-256:** ``$sha``"
+          )
+          $notes = $notesLines -join "`n"
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
           [IO.File]::WriteAllText($notesFile, $notes, [System.Text.UTF8Encoding]::new($false))
           gh release create $tag $zip $sums --title "WaveBench Pro $tag (Beta)" --notes-file $notesFile --verify-tag
