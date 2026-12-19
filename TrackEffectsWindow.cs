@@ -30,12 +30,12 @@ internal sealed class TrackEffectsWindow : Window
 
     public TrackEffectsWindow(Window owner, MultitrackTrack track, Action publish, Action play, Action stop,
         IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null)
-        : this(owner, $"Spur-Effekte – {track.Name}", track.Effects, track.SetEffects, track.EffectsBypassed,
+        : this(owner, UiLocalization.T($"Spur-Effekte – {track.Name}", $"Track Effects – {track.Name}"), track.Effects, track.SetEffects, track.EffectsBypassed,
             value => track.EffectsBypassed = value, track.ProjectSampleRate, publish, play, stop, vstEffects, livePreview, previewPublish) { }
 
     public TrackEffectsWindow(Window owner, MultitrackProject project, Action publish, Action play, Action stop,
         IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null)
-        : this(owner, $"Master-Effekte – {project.Name}", project.MasterEffects, project.SetMasterEffects, project.MasterEffectsBypassed,
+        : this(owner, UiLocalization.T($"Master-Effekte – {project.Name}", $"Master Effects – {project.Name}"), project.MasterEffects, project.SetMasterEffects, project.MasterEffectsBypassed,
             value => project.MasterEffectsBypassed = value, project.SampleRate, publish, play, stop, vstEffects, livePreview, previewPublish) { }
 
     internal TrackEffectsWindow(Window owner, string title, IEnumerable<TrackEffectSlot> effects,

@@ -11,7 +11,7 @@ public partial class MainWindow
         var dialog = new SampleLibraryWindow(this, appSettings.SampleLibrary ?? new());
         if (dialog.ShowDialog() != true) return;
         var previous = appSettings.SampleLibrary ?? new();
-        try { appSettings.SampleLibrary = dialog.Result; appSettings.Save(); HintText.Content = "Bibliothekseinstellungen gespeichert; Cloud-Synchronisierung unbekannt."; }
+        try { appSettings.SampleLibrary = dialog.Result; appSettings.Save(); HintText.Content = UiLocalization.T("Samplebibliothek gespeichert.", "Sample Library settings saved."); }
         catch (Exception ex) { appSettings.SampleLibrary = previous; AppDialog.ShowWarning(this, ex.Message, UiLocalization.T("Samplebibliothek", "Sample Library")); }
     }
 
@@ -31,7 +31,10 @@ public partial class MainWindow
             category: factory?.Role ?? "unknown", styles: factory is null ? [] : [factory.Style],
             bpm: factory?.Bpm, key: factory?.Key, origin: factory?.InstrumentName ?? "export",
             source: factory is null ? null : System.Text.Json.JsonSerializer.SerializeToElement(factory), token: token), token));
-        return string.Join("; ", result.Targets.Select(t => $"{t.Root}: {t.Status}{(t.Error is null ? "" : " – " + t.Error)}")) +
-            $". Lokale Fehler-/Wiederholungskopie: {result.RecoveryPath}";
+        var saved = result.Targets.FirstOrDefault(t => t.Path is not null)?.Path ?? result.RecoveryPath;
+        var errors = string.Join("; ", result.Targets.Where(t => t.Error is not null).Select(t => $"{t.Root}: {t.Error}"));
+        return string.IsNullOrEmpty(errors)
+            ? UiLocalization.T($"In Samplebibliothek gespeichert: {saved}", $"Saved to Sample Library: {saved}")
+            : UiLocalization.T($"In Samplebibliothek gespeichert ({saved}) · Hinweis: {errors}", $"Saved to Sample Library ({saved}) · Note: {errors}");
     }
 }

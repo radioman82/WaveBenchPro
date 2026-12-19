@@ -218,6 +218,15 @@ public partial class MainWindow
         RefreshEditingContext();
         RefreshDocumentInfo();
         RefreshMultitrack();
+        RefreshBrowserFilter();
+        UpdateUndoRedoState();
+        if (BrowserToggleButton is not null && VstBrowser is not null)
+        {
+            var visible = VstBrowser.Visibility == Visibility.Visible;
+            BrowserToggleButton.ToolTip = visible
+                ? UiLocalization.T("VST-Browser ausblenden", "Hide VST Browser")
+                : UiLocalization.T("VST-Browser einblenden", "Show VST Browser");
+        }
         Waveform?.InvalidateVisual();
     }
 

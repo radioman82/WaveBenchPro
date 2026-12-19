@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.4 — 2026-12-19 — Vollständige EN-Lokalisierung, vereinfachte Samplebibliothek & EditingContext-Umbau
+
+- **Vollständige englische UI-Lokalisierung:** Statusleiste (statische und dynamische Meldungen in EditView und MultitrackView), VST-Browser-Platzhalter, alle `+`/`−`/Zoom-/Transport-/Pegelanzeige-/Theme-Tooltips, Spur-`R`-Button, Marker-Dialoge, Samplebibliothek, Sample Factory, Auto-Detect Samples, VST3-Scan-Dialoge, MCP-Einrichtungsdialoge, Effekt-Dialoge (inkl. Presets) und Projekt-Wiederherstellung vollständig ins Englische übersetzt; unnötiges Präfix `Nur dieser Clip:` in EditView entfernt.
+- **Samplebibliothek vereinfacht:** Schlanker Hauptdialog mit `Sample-Ordner` und `Ordner öffnen`; Cloud-Sync- und Cache-Optionen in `Erweitert (Cloud-Sync & Cache)` zusammengefasst; verständliche Statusmeldung nach Export/Übernahme.
+- **Bedienungsarchitektur (`EditingContextSnapshot` / `MainWindow.Commands.cs`):** Einheitliche Kontextprüfung und Befehlsausführung für `Undo`, `Redo`, `Cut`, `Copy`, `Paste`, `Delete`, `SelectAll`, `Save`, `SaveAs` und `Export`; `Strg+A` funktioniert nun auch in MultitrackView ohne geöffnetes EditView-Dokument; `UpdateUndoRedoState` überschreibt keine MultitrackView-Statusmeldungen mehr.
+- **Dokumentations-Matrizen & CI-Bereinigung:** `docs/FUNCTION_MATRIX.md`, `docs/WORKFLOW_MATRIX.md`, `docs/STATE_MODEL.md` und `docs/TEST_MATRIX.md` ergänzt.
+
 ## 0.7.3 — 2026-12-18 — Stabilitäts-, MCP-, Lizenz- und Dokumentationsbereinigung
 
 - **Sprachumschalter (Deutsch / English):** Die Oberfläche (Menüs, Tastenkürzel-Hinweise, Tooltips, Dialoge, Seitenleisten und Spurbeschriftungen) lässt sich über `Ansicht → Sprache / Language` sowie in `Einstellungen…` im laufenden Betrieb zwischen Deutsch und Englisch umschalten und wird in `AppSettings.UiLanguage` gespeichert.

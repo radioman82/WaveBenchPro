@@ -25,7 +25,9 @@ public partial class MainWindow
         BrowserColumn.Width = new GridLength(visible ? lastBrowserWidth : 0);
         BrowserSplitterColumn.Width = new GridLength(visible ? 8 : 0);
         VstBrowser.Visibility = BrowserSplitter.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        BrowserToggleButton.ToolTip = visible ? "VST-Browser ausblenden" : "VST-Browser einblenden";
+        BrowserToggleButton.ToolTip = visible
+            ? UiLocalization.T("VST-Browser ausblenden", "Hide VST Browser")
+            : UiLocalization.T("VST-Browser einblenden", "Show VST Browser");
         if (BrowserMenuItem is not null) BrowserMenuItem.IsChecked = visible;
         if (persist) SaveBrowserLayout();
     }
@@ -55,8 +57,18 @@ public partial class MainWindow
         if (VstEffectsList is null || VstInstrumentsList is null || BrowserSearch is null) return;
         var query = BrowserSearch.Text.Trim();
         bool Match(string name) => query.Length == 0 || name.Contains(query, StringComparison.OrdinalIgnoreCase);
-        ReplaceItemsSource(VstInstrumentsList, vstInstruments.Where(item => Match(item.DisplayName)).ToList());
-        ReplaceItemsSource(VstEffectsList, vstEffects.Where(item => Match(item.DisplayName)).ToList());
+        var mutedBrush = TryFindResource("Muted") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Gray;
+        var filteredInstruments = vstInstruments.Where(item => Match(item.DisplayName)).ToList();
+        if (filteredInstruments.Count == 0 && query.Length == 0 && vstInstruments.Count == 0)
+            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.T("Noch nicht gescannt", "Not scanned yet"), Foreground = mutedBrush } });
+        else
+            ReplaceItemsSource(VstInstrumentsList, filteredInstruments);
+
+        var filteredEffects = vstEffects.Where(item => Match(item.DisplayName)).ToList();
+        if (filteredEffects.Count == 0 && query.Length == 0 && vstEffects.Count == 0)
+            ReplaceItemsSource(VstEffectsList, new[] { new ListBoxItem { Content = UiLocalization.T("Noch nicht gescannt", "Not scanned yet"), Foreground = mutedBrush } });
+        else
+            ReplaceItemsSource(VstEffectsList, filteredEffects);
     }
     internal void RefreshSidebar()
     {

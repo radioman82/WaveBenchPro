@@ -382,7 +382,17 @@ internal static class UiLocalization
         ["Spuren vertikal verschieben"] = "Scroll tracks vertically",
         ["Spurhöhe vergrößern"] = "Increase track height",
         ["Spurhöhe verkleinern"] = "Decrease track height",
-        ["Spurhöhe zurücksetzen"] = "Reset track height"
+        ["Spurhöhe zurücksetzen"] = "Reset track height",
+        ["Dateispalte wieder ausklappen"] = "Reopen Files pane",
+        ["Projektspalte wieder ausklappen"] = "Reopen Projects pane",
+        ["Dokument aktivieren"] = "Activate document",
+        ["Dokument schließen (Strg+W)"] = "Close document (Ctrl+W)",
+        ["Diese Spur nicht wiedergeben"] = "Mute this track",
+        ["Nur diese Spur wiedergeben"] = "Solo this track",
+        ["Lautstärke"] = "Volume",
+        ["Panorama"] = "Pan",
+        ["Spurkopf-Breite anpassen"] = "Resize track header width",
+        ["dBFS: farbiger Balken = Peak, heller Streifen unten = RMS. Zahl und senkrechter Strich halten den Peak kurz fest. Rot ab −1 dBFS. CLIP = 0 dBFS erreicht; Klick löscht die CLIP-Merkung."] = "dBFS: colored bar = Peak, bright bottom strip = RMS. Number and vertical line hold recent peak. Red from −1 dBFS. CLIP = 0 dBFS reached; click clears CLIP indicator."
     };
 
     public static void ApplyDialogEn(DependencyObject root)
@@ -480,11 +490,66 @@ internal static class UiLocalization
             if (text.StartsWith(dePrefix, StringComparison.Ordinal))
                 return enPrefix + text[dePrefix.Length..];
         }
+        return TranslateDynamicStatusText(text);
+    }
+
+    private static string TranslateDynamicStatusText(string text)
+    {
+        if (text.EndsWith(" gespeicherte VST3-Effekte geladen. Doppelklick wendet ein Plugin an.", StringComparison.Ordinal))
+            return text.Replace(" gespeicherte VST3-Effekte geladen. Doppelklick wendet ein Plugin an.", " cached VST3 effects loaded. Double-click to apply a plugin.", StringComparison.Ordinal);
+        if (text.EndsWith(" VST3-Effekte verfügbar. Doppelklick auf ein Plugin wendet es auf die geöffnete Audiodatei an.", StringComparison.Ordinal))
+            return text.Replace(" VST3-Effekte verfügbar. Doppelklick auf ein Plugin wendet es auf die geöffnete Audiodatei an.", " VST3 effects available. Double-click a plugin to apply it to the open audio file.", StringComparison.Ordinal);
+        if (text.EndsWith(" VST3-Instrumente verfügbar. Doppelklick oder 'Öffnen' startet das Plugin.", StringComparison.Ordinal))
+            return text.Replace(" VST3-Instrumente verfügbar. Doppelklick oder 'Öffnen' startet das Plugin.", " VST3 instruments available. Double-click or click 'Open' to launch.", StringComparison.Ordinal);
+        if (text.EndsWith(" aus der Instrumentenliste entfernt.", StringComparison.Ordinal))
+            return text.Replace(" aus der Instrumentenliste entfernt.", " removed from instrument list.", StringComparison.Ordinal);
+        if (text.EndsWith(" geöffnet.", StringComparison.Ordinal) && text.StartsWith("VST3-Instrument '", StringComparison.Ordinal))
+            return "VST3 instrument '" + text["VST3-Instrument '".Length..^" geöffnet.".Length] + " opened.";
+        if (text.EndsWith(" s Stille eingefügt.", StringComparison.Ordinal))
+            return text.Replace(" s Stille eingefügt.", " s of silence inserted.", StringComparison.Ordinal);
+        if (text.EndsWith(" angewendet.", StringComparison.Ordinal))
+            return text[..^" angewendet.".Length] + " applied.";
+        if (text.StartsWith("Marker '", StringComparison.Ordinal) && text.EndsWith(" gesetzt.", StringComparison.Ordinal))
+            return text.Replace("Marker '", "Marker '", StringComparison.Ordinal).Replace("' bei ", "' set at ", StringComparison.Ordinal)[..^" gesetzt.".Length] + ".";
+        if (text.StartsWith("Marker '", StringComparison.Ordinal) && text.EndsWith("' entfernt.", StringComparison.Ordinal))
+            return text[..^"' entfernt.".Length] + "' removed.";
+        if (text.StartsWith("Neues Dokument '", StringComparison.Ordinal) && text.EndsWith("' erstellt.", StringComparison.Ordinal))
+            return "New document '" + text["Neues Dokument '".Length..^"' erstellt.".Length] + "' created.";
+        if (text.StartsWith("Auf Auswahl gekürzt (", StringComparison.Ordinal))
+            return text.Replace("Auf Auswahl gekürzt (", "Trimmed to selection (", StringComparison.Ordinal).Replace(" Samples).", " samples).", StringComparison.Ordinal);
+        if (text.Contains(" aus Auswahl erstellt: ", StringComparison.Ordinal))
+            return text.Replace(" aus Auswahl erstellt: ", " created from selection: ", StringComparison.Ordinal).Replace(" Samples.", " samples.", StringComparison.Ordinal);
+        if (text.StartsWith("Dokument '", StringComparison.Ordinal) && text.EndsWith("' ist bereits geöffnet.", StringComparison.Ordinal))
+            return "Document '" + text["Dokument '".Length..^"' ist bereits geöffnet.".Length] + "' is already open.";
+        if (text.StartsWith("Effektkette in '", StringComparison.Ordinal) && text.EndsWith("' gerendert.", StringComparison.Ordinal))
+            return "Effect chain rendered into '" + text["Effektkette in '".Length..^"' gerendert.".Length] + "'.";
+        if (text.StartsWith("Spur '", StringComparison.Ordinal) && text.EndsWith("' erfolgreich aktualisiert.", StringComparison.Ordinal))
+            return "Track '" + text["Spur '".Length..^"' erfolgreich aktualisiert.".Length] + "' updated successfully.";
+        if (text.StartsWith("Spur '", StringComparison.Ordinal) && text.Contains("' spielbereit über MIDI-Keyboard", StringComparison.Ordinal))
+            return text.Replace("Spur '", "Track '", StringComparison.Ordinal).Replace("' spielbereit über MIDI-Keyboard", "' ready to play via MIDI keyboard", StringComparison.Ordinal);
+        if (text.StartsWith("Aufnahme läuft (", StringComparison.Ordinal))
+            return text.Replace("Aufnahme läuft (", "Recording (", StringComparison.Ordinal).Replace("Kanäle", "ch", StringComparison.Ordinal);
+        if (text.StartsWith("Aufnahme an Position ", StringComparison.Ordinal) && text.EndsWith(" eingefügt.", StringComparison.Ordinal))
+            return text.Replace("Aufnahme an Position ", "Recording inserted at sample ", StringComparison.Ordinal)[..^" eingefügt.".Length] + ".";
+        if (text.StartsWith("Sample Factory abgeschlossen: ", StringComparison.Ordinal))
+            return text.Replace("Sample Factory abgeschlossen: ", "Sample Factory finished: ", StringComparison.Ordinal).Replace(" Datei(en) + Manifest erstellt.", " file(s) + manifest created.", StringComparison.Ordinal);
+        if (text.StartsWith("Stapelkonvertierung abgeschlossen: ", StringComparison.Ordinal))
+            return text.Replace("Stapelkonvertierung abgeschlossen: ", "Batch conversion finished: ", StringComparison.Ordinal).Replace(" fehlgeschlagen", " failed", StringComparison.Ordinal);
+        if (text.StartsWith("MCP-Server für ", StringComparison.Ordinal) && text.Contains(" eingerichtet (", StringComparison.Ordinal))
+            return text.Replace("MCP-Server für ", "MCP server configured for ", StringComparison.Ordinal).Replace(" eingerichtet (", " (", StringComparison.Ordinal);
         return text;
     }
 
     private static readonly (string De, string En)[] StatusPrefixesEn =
     [
+        ("▶ Wiedergabe: ", "▶ Playing: "),
+        ("Vorschau: ", "Preview: "),
+        ("Live-Vorschau: ", "Live preview: "),
+        ("Wiedergabefehler: ", "Playback error: "),
+        ("Renderfehler: ", "Render error: "),
+        ("Fehler bei der Audiofreigabe: ", "Audio release error: "),
+        ("Wiederherstellung konnte nicht abgeschlossen werden: ", "Recovery could not be completed: "),
+        ("Live-VSTi für Spur nicht bereit: ", "Live VSTi not ready for track: "),
         ("Projekt gespeichert: ", "Project saved: "),
         ("Projekt umbenannt: ", "Project renamed: "),
         ("Spur ausgewählt: ", "Track selected: "),
@@ -504,6 +569,24 @@ internal static class UiLocalization
     private static readonly Dictionary<string, string> StatusTranslationsEn = new(StringComparer.Ordinal)
     {
         ["Bereit"] = "Ready",
+        ["Cursor am Anfang."] = "Cursor at start.",
+        ["Cursor am Ende."] = "Cursor at end.",
+        ["Rückgängig möglich."] = "Undo available.",
+        ["Keine Rückgängig-Schritte."] = "Nothing to undo.",
+        ["Kein Projektschritt zum Wiederholen."] = "No project step to redo.",
+        ["Kein Projektschritt zum Rückgängigmachen."] = "No project step to undo.",
+        ["Projektschritt wiederholt."] = "Project step redone.",
+        ["Projektschritt rückgängig gemacht."] = "Project step undone.",
+        ["Kein weiterer Marker."] = "No next marker.",
+        ["Kein vorheriger Marker."] = "No previous marker.",
+        ["Dateiname unverändert."] = "File name unchanged.",
+        ["Normalisierung abgeschlossen."] = "Normalization complete.",
+        ["Einblenden angewendet."] = "Fade in applied.",
+        ["Ausblenden angewendet."] = "Fade out applied.",
+        ["Bereich durch Stille ersetzt."] = "Selection replaced with silence.",
+        ["Polarität umgekehrt."] = "Polarity inverted.",
+        ["Audio rückwärts angeordnet."] = "Audio reversed.",
+        ["DC-Offset entfernt."] = "DC offset removed.",
         ["Alle Marker gelöscht."] = "All markers deleted.",
         ["Alle Projekt-Marker gelöscht."] = "All project markers deleted.",
         ["Audio-Hardwarezuordnung gespeichert."] = "Audio hardware assignment saved.",

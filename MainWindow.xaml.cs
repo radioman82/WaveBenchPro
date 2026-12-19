@@ -372,6 +372,7 @@ public partial class MainWindow : Window
             RefreshProjectsList();
             RefreshLiveMidiDevices();
             RefreshBrowserFilter();
+            ApplyUiLanguage();
         };
     }
 
@@ -967,7 +968,7 @@ public partial class MainWindow : Window
                 int Map(long frame) => (int)Math.Clamp(Math.Round((frame - clip.StartFrame) / clip.DurationScale * clip.Source.SampleRate / project.SampleRate), 0, session.WorkingDocument.FrameCount);
                 if (Map(selectionEnd) > Map(selectionStart)) Waveform.SetSelection(Map(selectionStart), Map(selectionEnd));
             }
-            ClipEditLabel.Text = "Nur dieser Clip: " + clip.DisplayName;
+            ClipEditLabel.Text = clip.DisplayName;
             ClipEditBar.Visibility = Visibility.Visible;
             RefreshEditingContext();
             HintText.Content = "Clip bearbeiten. Zurück zu MultitrackView übernimmt die Änderung direkt in dieselbe Spur; Verwerfen bleibt möglich.";
@@ -3013,7 +3014,10 @@ public partial class MainWindow : Window
     }
 
     private string? PromptMarkerName(string defaultName) =>
-        PromptTextInput("Marker setzen", "Marker-Bezeichnung:", defaultName);
+        PromptTextInput(
+            UiLocalization.T("Marker setzen", "Add Marker"),
+            UiLocalization.T("Marker-Bezeichnung:", "Marker name:"),
+            defaultName);
 
     private void AudioAnalysis_Click(object sender, RoutedEventArgs e)
     {
@@ -3113,7 +3117,7 @@ public partial class MainWindow : Window
         var detectedDownbeatMs = analysis.DownbeatFrame * 1000.0 / document.SampleRate;
         var win = new Window
         {
-            Title = "Samples automatisch erkennen (1 / 2 / 4 / 8 / 16 Takte)",
+            Title = UiLocalization.T("Samples automatisch erkennen (1 / 2 / 4 / 8 / 16 Takte)", "Auto-Detect Samples (1 / 2 / 4 / 8 / 16 Bars)"),
             Width = 430,
             Height = 330,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -3125,35 +3129,37 @@ public partial class MainWindow : Window
         var panel = new StackPanel { Margin = new Thickness(12) };
         panel.Children.Add(new TextBlock
         {
-            Text = $"Kategorie: {analysis.Category} · Validierung: {analysis.ValidationStatus}\nTempo-Conf: {analysis.TempoConfidence:P0} · Phase-Conf: {analysis.PhaseConfidence:P0}",
+            Text = UiLocalization.T(
+                $"Kategorie: {analysis.Category} · Validierung: {analysis.ValidationStatus}\nTempo-Conf: {analysis.TempoConfidence:P0} · Phase-Conf: {analysis.PhaseConfidence:P0}",
+                $"Category: {analysis.Category} · Validation: {analysis.ValidationStatus}\nTempo Conf: {analysis.TempoConfidence:P0} · Phase Conf: {analysis.PhaseConfidence:P0}"),
             Foreground = new SolidColorBrush(Color.FromRgb(165, 214, 167)),
             Margin = new Thickness(0, 0, 0, 8)
         });
 
-        panel.Children.Add(new TextBlock { Text = "Taktlänge pro Loop:", Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Taktlänge pro Loop:", "Bar length per loop:"), Margin = new Thickness(0, 0, 0, 4) });
         var barsBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
-        barsBox.Items.Add("1 Takt");
-        barsBox.Items.Add("2 Takte");
-        barsBox.Items.Add("4 Takte");
-        barsBox.Items.Add("8 Takte");
-        barsBox.Items.Add("16 Takte");
+        barsBox.Items.Add(UiLocalization.T("1 Takt", "1 Bar"));
+        barsBox.Items.Add(UiLocalization.T("2 Takte", "2 Bars"));
+        barsBox.Items.Add(UiLocalization.T("4 Takte", "4 Bars"));
+        barsBox.Items.Add(UiLocalization.T("8 Takte", "8 Bars"));
+        barsBox.Items.Add(UiLocalization.T("16 Takte", "16 Bars"));
         barsBox.SelectedIndex = 2;
         panel.Children.Add(barsBox);
 
-        panel.Children.Add(new TextBlock { Text = $"Tempo (BPM, erkannt: {detectedBpm:0.00}):", Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.T($"Tempo (BPM, erkannt: {detectedBpm:0.00}):", $"Tempo (BPM, detected: {detectedBpm:0.00}):"), Margin = new Thickness(0, 0, 0, 4) });
         var bpmBox = new TextBox { Text = detectedBpm.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(bpmBox);
 
-        panel.Children.Add(new TextBlock { Text = $"Downbeat-Offset (ms, erkannt: {detectedDownbeatMs:0.0}):", Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.T($"Downbeat-Offset (ms, erkannt: {detectedDownbeatMs:0.0}):", $"Downbeat offset (ms, detected: {detectedDownbeatMs:0.0}):"), Margin = new Thickness(0, 0, 0, 4) });
         var downbeatBox = new TextBox { Text = detectedDownbeatMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(downbeatBox);
 
-        var exportCb = new CheckBox { Content = "Erkannte Loops zusätzlich als WAV-Dateien exportieren", Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
+        var exportCb = new CheckBox { Content = UiLocalization.T("Erkannte Loops zusätzlich als WAV-Dateien exportieren", "Also export detected loops as WAV files"), Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
         panel.Children.Add(exportCb);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "Erkennen & Markieren", Width = 145, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.T("Erkennen & Markieren", "Detect & Mark"), Width = 145, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         panel.Children.Add(btns);
@@ -3177,7 +3183,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Loop-Extraktion fehlgeschlagen: {ex.Message}", "Sample-Erkennung", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, UiLocalization.T($"Loop-Extraktion fehlgeschlagen: {ex.Message}", $"Loop extraction failed: {ex.Message}"), UiLocalization.T("Sample-Erkennung", "Sample Detection"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -3189,23 +3195,23 @@ public partial class MainWindow : Window
             document.Markers.Add(new ProjectMarker(Guid.NewGuid(), $"L{i + 1} (T{barNum})", ext.DownbeatFrame));
         }
         var lastEndFrame = Math.Min(document.FrameCount, extractions[^1].DownbeatFrame + extractions[^1].ExpectedFrames);
-        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), "Ende", lastEndFrame));
+        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), UiLocalization.T("Ende", "End"), lastEndFrame));
         Waveform.SetMarkers(document.Markers);
         Waveform.SetSelection((int)extractions[0].DownbeatFrame, (int)Math.Min(document.FrameCount, extractions[0].DownbeatFrame + extractions[0].ExpectedFrames));
 
         var validatedCount = extractions.Count(x => x.Validation.Status == LoopValidationStatus.Validated);
         if (validatedCount < extractions.Count)
         {
-            var firstIssue = extractions.FirstOrDefault(x => x.Validation.Status != LoopValidationStatus.Validated)?.Validation.Issues.FirstOrDefault() ?? "Siehe Validierungsstatus";
+            var firstIssue = extractions.FirstOrDefault(x => x.Validation.Status != LoopValidationStatus.Validated)?.Validation.Issues.FirstOrDefault() ?? UiLocalization.T("Siehe Validierungsstatus", "See validation status");
             MessageBox.Show(this,
-                $"{validatedCount} von {extractions.Count} Loops validiert.\nHinweis: {firstIssue}",
-                "Loop-Validierung", MessageBoxButton.OK, MessageBoxImage.Warning);
+                UiLocalization.T($"{validatedCount} von {extractions.Count} Loops validiert.\nHinweis: {firstIssue}", $"{validatedCount} of {extractions.Count} loops validated.\nNote: {firstIssue}"),
+                UiLocalization.T("Loop-Validierung", "Loop Validation"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         if (exportCb.IsChecked == true)
         {
             var preferredDir = !string.IsNullOrWhiteSpace(appSettings.WavesDirectory) ? appSettings.WavesDirectory : appSettings.SamplesDirectory;
-            var targetDir = ResolveOrPromptFolder(preferredDir, "Zielordner für geschnittene Loops wählen");
+            var targetDir = ResolveOrPromptFolder(preferredDir, UiLocalization.T("Zielordner für geschnittene Loops wählen", "Choose destination folder for sliced loops"));
             if (!string.IsNullOrWhiteSpace(targetDir))
             {
                 var baseName = Path.GetFileNameWithoutExtension(document.DisplayName);
@@ -3218,7 +3224,9 @@ public partial class MainWindow : Window
                 }
             }
         }
-        HintText.Content = $"{extractions.Count} Loop-Abschnitt(e) ({bars} Takte @ {bpm:0.##} BPM · {validatedCount} Validated) markiert (F2 = nächster Marker).";
+        HintText.Content = UiLocalization.T(
+            $"{extractions.Count} Loop-Abschnitt(e) ({bars} Takte @ {bpm:0.##} BPM · {validatedCount} Validated) markiert (F2 = nächster Marker).",
+            $"{extractions.Count} loop section(s) ({bars} bars @ {bpm:0.##} BPM · {validatedCount} validated) marked (F2 = next marker).");
     }
 
     private void ProjectMetadata_Click(object sender, RoutedEventArgs e)
@@ -3355,16 +3363,16 @@ public partial class MainWindow : Window
         var instruments = Vst3InstrumentCatalog.LoadCache();
         if (instruments.Count == 0)
         {
-            MessageBox.Show(this, "Keine VST3-Instrumente im Katalog gefunden. Bitte zuerst unter Effekte → VST3-Instrumente neu scannen.", "Sample Factory", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, UiLocalization.T("Keine VST3-Instrumente im Katalog gefunden. Bitte zuerst unter Werkzeuge → VST3-Instrumente neu scannen.", "No VST3 instruments found in catalog. Please scan VST3 instruments under Tools first."), "Sample Factory", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var preferredDir = !string.IsNullOrWhiteSpace(appSettings.SamplesDirectory) ? appSettings.SamplesDirectory : appSettings.WavesDirectory;
-        var targetDir = ResolveOrPromptFolder(preferredDir, "Zielordner für Sample Factory wählen");
+        var targetDir = ResolveOrPromptFolder(preferredDir, UiLocalization.T("Zielordner für Sample Factory wählen", "Choose destination folder for Sample Factory"));
         if (string.IsNullOrWhiteSpace(targetDir)) return;
 
         var win = new Window
         {
-            Title = "Sample Factory (Batch-Generator)",
+            Title = UiLocalization.T("Sample Factory (Batch-Generator)", "Sample Factory (Batch Generator)"),
             Width = 380,
             Height = 280,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -3374,7 +3382,7 @@ public partial class MainWindow : Window
             Foreground = UiTheme.Brush("Text")
         };
         var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(new TextBlock { Text = "VST3-Instrument:", Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.T("VST3-Instrument:", "VST3 Instrument:"), Margin = new Thickness(0, 0, 0, 4) });
         var instBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
         foreach (var inst in instruments) instBox.Items.Add(inst.Name);
         instBox.SelectedIndex = 0;
@@ -3384,13 +3392,13 @@ public partial class MainWindow : Window
         var bpmBox = new TextBox { Text = multitrack.Bpm.ToString("0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(bpmBox);
 
-        var libraryBox = new CheckBox { Content = "Ergebnisse in konfigurierte Samplebibliothek übernehmen",
+        var libraryBox = new CheckBox { Content = UiLocalization.T("Ergebnisse in konfigurierte Samplebibliothek übernehmen", "Add results to configured Sample Library"),
             IsEnabled = appSettings.SampleLibrary?.Enabled == true, Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(libraryBox);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "Generieren", Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.T("Generieren", "Generate"), Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         panel.Children.Add(btns);
@@ -3551,11 +3559,14 @@ public partial class MainWindow : Window
     private void InsertSilence_Click(object sender, RoutedEventArgs e)
     {
         if (document is null) return;
-        var input = PromptTextInput("Stille einfügen", "Dauer in Sekunden (z. B. 1.5):", "1.0");
+        var input = PromptTextInput(
+            UiLocalization.T("Stille einfügen", "Insert Silence"),
+            UiLocalization.T("Dauer in Sekunden (z. B. 1.5):", "Duration in seconds (e.g. 1.5):"),
+            "1.0");
         if (input is null) return;
         if (!double.TryParse(input.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds <= 0 || seconds > 600)
         {
-            MessageBox.Show(this, "Bitte eine gültige Dauer zwischen 0 und 600 Sekunden angeben.", "Stille einfügen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, UiLocalization.T("Bitte eine gültige Dauer zwischen 0 und 600 Sekunden angeben.", "Please enter a valid duration between 0 and 600 seconds."), UiLocalization.T("Stille einfügen", "Insert Silence"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         StopPlayback();
@@ -3585,7 +3596,7 @@ public partial class MainWindow : Window
         panel.Children.Add(box);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var ok = new Button { Content = "OK", Width = 75, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { dialog.DialogResult = true; dialog.Close(); };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
@@ -4607,16 +4618,22 @@ public partial class MainWindow : Window
 
     private void UpdateUndoRedoState()
     {
-        var projectView = MultitrackPanel.Visibility == Visibility.Visible;
+        var ctx = CaptureEditingContext();
+        var projectView = ctx.ActiveView == EditingViewKind.MultitrackView;
         if (UndoButton is not null)
         {
-            UndoButton.IsEnabled = projectView ? projectWorkspace.CanUndo : document?.CanUndo == true;
-            RedoButton.IsEnabled = projectView ? projectWorkspace.CanRedo : document?.CanRedo == true;
-            UndoButton.ToolTip = projectView ? "Projekt rückgängig" : $"Rückgängig: {document?.LastUndoDescription ?? "keine Änderung"}";
-            RedoButton.ToolTip = projectView ? "Projekt wiederholen" : $"Wiederholen: {document?.LastRedoDescription ?? "keine Änderung"}";
+            UndoButton.IsEnabled = ctx.CanExecute(EditingCommandKind.Undo);
+            RedoButton.IsEnabled = ctx.CanExecute(EditingCommandKind.Redo);
+            UndoButton.ToolTip = projectView
+                ? UiLocalization.T("Projekt rückgängig", "Undo project action")
+                : UiLocalization.T($"Rückgängig: {document?.LastUndoDescription ?? "keine Änderung"}", $"Undo: {document?.LastUndoDescription ?? "nothing to undo"}");
+            RedoButton.ToolTip = projectView
+                ? UiLocalization.T("Projekt wiederholen", "Redo project action")
+                : UiLocalization.T($"Wiederholen: {document?.LastRedoDescription ?? "keine Änderung"}", $"Redo: {document?.LastRedoDescription ?? "nothing to redo"}");
         }
-        if (document is null) { HintText.Content = "Keine Datei geladen."; return; }
-        HintText.Content = document.CanUndo ? "Rückgängig möglich." : "Keine Rückgängig-Schritte.";
+        if (projectView) return;
+        if (document is null) { HintText.Content = UiLocalization.T("Keine Datei geladen.", "No file loaded."); return; }
+        HintText.Content = document.CanUndo ? UiLocalization.T("Rückgängig möglich.", "Undo available.") : UiLocalization.T("Keine Rückgängig-Schritte.", "Nothing to undo.");
     }
 
     private void AudioHardware_Click(object sender, RoutedEventArgs e)
@@ -4729,22 +4746,13 @@ public partial class MainWindow : Window
         }
         if (key == System.Windows.Input.Key.S && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
         {
-            if (MultitrackPanel.Visibility == Visibility.Visible)
-            {
-                if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) SaveProjectAs_Click(this, new RoutedEventArgs());
-                else SaveProject_Click(this, new RoutedEventArgs());
-            }
-            else if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) SaveAsCurrent();
-            else SaveCurrent();
+            ExecuteEditingCommand(modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift) ? EditingCommandKind.SaveAs : EditingCommandKind.Save);
             e.Handled = true;
             return;
         }
         if (key == System.Windows.Input.Key.E && modifiers == System.Windows.Input.ModifierKeys.Control)
         {
-            if (MultitrackPanel.Visibility == Visibility.Visible)
-                StreamingMixdown_Click(this, new RoutedEventArgs());
-            else
-                ExportCurrent();
+            ExecuteEditingCommand(EditingCommandKind.Export);
             e.Handled = true;
             return;
         }
@@ -4783,16 +4791,19 @@ public partial class MainWindow : Window
         }
         if (modifiers == ModifierKeys.Control && key is Key.C or Key.X or Key.V)
         {
-            if (key == Key.C) Copy_Click(this, new RoutedEventArgs());
-            else if (key == Key.X) Cut_Click(this, new RoutedEventArgs());
-            else Paste_Click(this, new RoutedEventArgs());
+            ExecuteEditingCommand(key == Key.C ? EditingCommandKind.Copy : key == Key.X ? EditingCommandKind.Cut : EditingCommandKind.Paste);
+            e.Handled = true;
+            return;
+        }
+        if (key == System.Windows.Input.Key.A && modifiers == System.Windows.Input.ModifierKeys.Control)
+        {
+            ExecuteEditingCommand(EditingCommandKind.SelectAll);
             e.Handled = true;
             return;
         }
         if (document is null) return;
 
-        if (key == System.Windows.Input.Key.A && modifiers == System.Windows.Input.ModifierKeys.Control) { SelectAllForContext(); e.Handled = true; }
-        else if (key == System.Windows.Input.Key.Z && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
+        if (key == System.Windows.Input.Key.Z && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
         {
             if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift)) Redo_Click(this, new RoutedEventArgs());
             else Undo_Click(this, new RoutedEventArgs());
@@ -4905,19 +4916,23 @@ public partial class MainWindow : Window
         {
             var preview = WellenEditor.Mcp.McpClientInstaller.PreviewInstall(target);
             var confirm = MessageBox.Show(this,
-                $"WaveBench Pro MCP-Server für {preview.ClientName} einrichten?\n\nZieldatei:\n{preview.ConfigPath}\n\nStartbefehl:\n{preview.CommandLine}\n\nFalls die Datei bereits existiert, wird zuvor automatisch eine .bak-Sicherung angelegt.",
-                "KI / MCP-Server einrichten", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                UiLocalization.T(
+                    $"WaveBench Pro MCP-Server für {preview.ClientName} einrichten?\n\nZieldatei:\n{preview.ConfigPath}\n\nStartbefehl:\n{preview.CommandLine}\n\nFalls die Datei bereits existiert, wird zuvor automatisch eine .bak-Sicherung angelegt.",
+                    $"Configure WaveBench Pro MCP server for {preview.ClientName}?\n\nTarget file:\n{preview.ConfigPath}\n\nLaunch command:\n{preview.CommandLine}\n\nIf the file already exists, a .bak backup will be created automatically."),
+                UiLocalization.T("KI / MCP-Server einrichten", "Configure AI / MCP Server"), MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.Yes) return;
 
             var result = WellenEditor.Mcp.McpClientInstaller.Install(target);
             HintText.Content = $"MCP-Server für {result.ClientName} eingerichtet ({result.ConfigPath}).";
             MessageBox.Show(this,
-                $"WaveBench Pro MCP-Server wurde für {result.ClientName} eingerichtet.\n\nKonfiguration:\n{result.ConfigPath}\n\nStartbefehl:\n{result.CommandLine}",
-                "KI / MCP-Server", MessageBoxButton.OK, MessageBoxImage.Information);
+                UiLocalization.T(
+                    $"WaveBench Pro MCP-Server wurde für {result.ClientName} eingerichtet.\n\nKonfiguration:\n{result.ConfigPath}\n\nStartbefehl:\n{result.CommandLine}",
+                    $"WaveBench Pro MCP server has been configured for {result.ClientName}.\n\nConfiguration:\n{result.ConfigPath}\n\nLaunch command:\n{result.CommandLine}"),
+                UiLocalization.T("KI / MCP-Server", "AI / MCP Server"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"MCP-Einrichtung fehlgeschlagen:\n\n{ex.Message}", "KI / MCP-Server", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, UiLocalization.T($"MCP-Einrichtung fehlgeschlagen:\n\n{ex.Message}", $"MCP setup failed:\n\n{ex.Message}"), UiLocalization.T("KI / MCP-Server", "AI / MCP Server"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

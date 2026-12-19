@@ -450,7 +450,7 @@
           <Border x:Name="VstEffectStatusPanel" DockPanel.Dock="Top" Visibility="Collapsed" Background="{DynamicResource Raised}" Padding="6,3"><TextBlock x:Name="VstEffectStatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></Border>
           <Border x:Name="ClipEditBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{DynamicResource AccentDark}" Padding="8,5">
             <WrapPanel>
-              <TextBlock x:Name="ClipEditLabel" VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="650" TextTrimming="CharacterEllipsis" Text="Nur ausgewählten Clip bearbeiten"/>
+              <TextBlock x:Name="ClipEditLabel" VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="650" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
               <Button x:Name="ClipApplyButton" Style="{StaticResource ClassicButton}" Content="Zurück zu Mehrspur" Click="ApplyClipEdit_Click"/>
               <Button x:Name="ClipDiscardButton" Style="{StaticResource ClassicButton}" Content="Änderungen verwerfen" Click="DiscardClipEdit_Click"/>
 

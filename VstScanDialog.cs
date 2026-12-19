@@ -143,9 +143,9 @@ internal sealed class VstScanDialog : Window
 
     private string PluginNoun => target switch
     {
-        ScanTarget.Instruments => "VST3-Instrumente",
-        ScanTarget.Both => "VST3-Plugins",
-        _ => "VST3-Effekte"
+        ScanTarget.Instruments => UiLocalization.T("VST3-Instrumente", "VST3 Instruments"),
+        ScanTarget.Both => UiLocalization.T("VST3-Plugins", "VST3 Plugins"),
+        _ => UiLocalization.T("VST3-Effekte", "VST3 Effects")
     };
 
     public IReadOnlyList<Vst3PluginDescriptorBase>? Result { get; private set; }
@@ -156,9 +156,9 @@ internal sealed class VstScanDialog : Window
         Owner = owner;
         Title = target switch
         {
-            ScanTarget.Instruments => "VST3-Instrumente scannen – Ordner auswählen",
-            ScanTarget.Both => "VST3-Plugins scannen – Ordner auswählen",
-            _ => "VST3 scannen – Ordner auswählen"
+            ScanTarget.Instruments => UiLocalization.T("VST3-Instrumente scannen – Ordner auswählen", "Scan VST3 Instruments – Select Folders"),
+            ScanTarget.Both => UiLocalization.T("VST3-Plugins scannen – Ordner auswählen", "Scan VST3 Plugins – Select Folders"),
+            _ => UiLocalization.T("VST3-Effekte scannen – Ordner auswählen", "Scan VST3 Effects – Select Folders")
         };
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Width = 780;
@@ -175,7 +175,9 @@ internal sealed class VstScanDialog : Window
 
         var header = new TextBlock
         {
-            Text = $"Ordner aufklappen und anhaken, die durchsucht werden. Nach dem Scan die gefundenen {PluginNoun} anhaken und übernehmen.",
+            Text = UiLocalization.T(
+                $"Ordner aufklappen und anhaken, die durchsucht werden. Nach dem Scan die gefundenen {PluginNoun} anhaken und übernehmen.",
+                $"Expand and check folders to scan. After scanning, check the discovered {PluginNoun} and click Apply."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)(Application.Current.TryFindResource("Muted") ?? Brushes.Gray),
             Margin = new Thickness(0, 0, 0, 8)
@@ -190,11 +192,11 @@ internal sealed class VstScanDialog : Window
         bottom.Children.Add(statusText);
         bottom.Children.Add(progressBar);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        scanButton = new Button { Content = "Ausgewählte Ordner scannen", IsDefault = true, MinWidth = 190, Margin = new Thickness(0, 0, 8, 0) };
+        scanButton = new Button { Content = UiLocalization.T("Ausgewählte Ordner scannen", "Scan Selected Folders"), IsDefault = true, MinWidth = 190, Margin = new Thickness(0, 0, 8, 0) };
         scanButton.Click += async (_, _) => await RunScanAsync();
-        takeButton = new Button { Content = "Angehakte übernehmen", MinWidth = 170, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
+        takeButton = new Button { Content = UiLocalization.T("Angehakte übernehmen", "Apply Checked"), MinWidth = 170, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
         takeButton.Click += (_, _) => TakeSelected();
-        var closeButton = new Button { Content = "Schließen", IsCancel = true, MinWidth = 90 };
+        var closeButton = new Button { Content = UiLocalization.T("Schließen", "Close"), IsCancel = true, MinWidth = 90 };
         closeButton.Click += (_, _) => { CancelScan(); Close(); };
         buttons.Children.Add(scanButton);
         buttons.Children.Add(takeButton);
@@ -212,7 +214,7 @@ internal sealed class VstScanDialog : Window
 
         // Links: Ordnerbaum
         var leftPanel = new DockPanel();
-        var leftHeader = new TextBlock { Text = "Ordner", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) };
+        var leftHeader = new TextBlock { Text = UiLocalization.T("Ordner", "Folders"), FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) };
         DockPanel.SetDock(leftHeader, Dock.Top);
         leftPanel.Children.Add(leftHeader);
         tree = new TreeView
@@ -232,12 +234,12 @@ internal sealed class VstScanDialog : Window
         // Rechts: Ergebnisse
         var rightPanel = new DockPanel();
         var rightHeaderPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-        var rightHeader = new TextBlock { Text = $"Gefundene {PluginNoun}", FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+        var rightHeader = new TextBlock { Text = UiLocalization.T($"Gefundene {PluginNoun}", $"Found {PluginNoun}"), FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
         rightHeaderPanel.Children.Add(rightHeader);
         var selectBtnStack = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var selectAllBtn = new Button { Content = "Alle", MinWidth = 50, Margin = new Thickness(0, 0, 4, 0), FontSize = 11 };
+        var selectAllBtn = new Button { Content = UiLocalization.T("Alle", "All"), MinWidth = 50, Margin = new Thickness(0, 0, 4, 0), FontSize = 11 };
         selectAllBtn.Click += (_, _) => { foreach (var r in resultEntries) r.IsTaken = true; };
-        var selectNoneBtn = new Button { Content = "Keine", MinWidth = 50, FontSize = 11 };
+        var selectNoneBtn = new Button { Content = UiLocalization.T("Keine", "None"), MinWidth = 50, FontSize = 11 };
         selectNoneBtn.Click += (_, _) => { foreach (var r in resultEntries) r.IsTaken = false; };
         selectBtnStack.Children.Add(selectAllBtn);
         selectBtnStack.Children.Add(selectNoneBtn);
@@ -272,7 +274,7 @@ internal sealed class VstScanDialog : Window
         Content = rootPanel;
 
         LoadDriveRoots();
-        statusText.Text = "Laufwerke und Ordner aufklappen, anhaken und scannen.";
+        statusText.Text = UiLocalization.T("Laufwerke und Ordner aufklappen, anhaken und scannen.", "Expand drives and folders, check them, and click Scan.");
     }
 
     private DataTemplate CreateNodeTemplate()
@@ -344,7 +346,7 @@ internal sealed class VstScanDialog : Window
         var selected = GetSelectedPaths();
         if (selected.Count == 0)
         {
-            statusText.Text = "Bitte mindestens einen Ordner anhaken.";
+            statusText.Text = UiLocalization.T("Bitte mindestens einen Ordner anhaken.", "Please check at least one folder.");
             return;
         }
         CancelScan();
@@ -356,7 +358,9 @@ internal sealed class VstScanDialog : Window
         progressBar.Minimum = 0;
         progressBar.Maximum = 100;
         progressBar.Value = 0;
-        statusText.Text = $"Scanne {selected.Count} Ordner: {string.Join(", ", selected.Select(s => Truncate(s, 40)))} …";
+        statusText.Text = UiLocalization.T(
+            $"Scanne {selected.Count} Ordner: {string.Join(", ", selected.Select(s => Truncate(s, 40)))} …",
+            $"Scanning {selected.Count} folder(s): {string.Join(", ", selected.Select(s => Truncate(s, 40)))} …");
         var progress = new Progress<Vst3ScanProgress>(p =>
         {
             if (p.Total > 0)
@@ -364,13 +368,17 @@ internal sealed class VstScanDialog : Window
                 // Prüfphase: echter Fortschritt 0–100 % über alle gefundenen Dateien
                 var pct = (int)Math.Clamp(p.Examined * 100.0 / p.Total, 0, 100);
                 progressBar.Value = pct;
-                statusText.Text = $"[{p.Phase}] {p.Examined}/{p.Total} Dateien geprüft ({pct} %) | Gefunden: {p.Found} | {Truncate(p.CurrentPath, 80)}";
+                statusText.Text = UiLocalization.T(
+                    $"[{p.Phase}] {p.Examined}/{p.Total} Dateien geprüft ({pct} %) | Gefunden: {p.Found} | {Truncate(p.CurrentPath, 80)}",
+                    $"[{p.Phase}] {p.Examined}/{p.Total} files checked ({pct} %) | Found: {p.Found} | {Truncate(p.CurrentPath, 80)}");
             }
             else
             {
                 // Durchsuchphase: examenbasierter Balken + aktueller Ordner
                 progressBar.IsIndeterminate = true;
-                statusText.Text = $"[{p.Phase}] Geprüft: {p.Examined} Ordner | Gefunden: {p.Found} | {Truncate(p.CurrentPath, 90)}";
+                statusText.Text = UiLocalization.T(
+                    $"[{p.Phase}] Geprüft: {p.Examined} Ordner | Gefunden: {p.Found} | {Truncate(p.CurrentPath, 90)}",
+                    $"[{p.Phase}] Checked: {p.Examined} folder(s) | Found: {p.Found} | {Truncate(p.CurrentPath, 90)}");
             }
         });
         try
@@ -399,21 +407,21 @@ internal sealed class VstScanDialog : Window
             progressBar.IsIndeterminate = false;
             progressBar.Value = 100;
             statusText.Text = found.Count == 0
-                ? $"Fertig – keine {PluginNoun} in {selected.Count} Ordner(n) gefunden."
-                : $"Fertig: {found.Count} gefunden in {selected.Count} Ordner(n). Anhaken und übernehmen.";
+                ? UiLocalization.T($"Fertig – keine {PluginNoun} in {selected.Count} Ordner(n) gefunden.", $"Done – no {PluginNoun} found in {selected.Count} folder(s).")
+                : UiLocalization.T($"Fertig: {found.Count} gefunden in {selected.Count} Ordner(n). Anhaken und übernehmen.", $"Done: {found.Count} found in {selected.Count} folder(s). Check items and click Apply.");
             takeButton.IsEnabled = found.Count > 0;
         }
         catch (OperationCanceledException)
         {
             progressBar.IsIndeterminate = false;
             progressBar.Value = 0;
-            statusText.Text = "Scan abgebrochen.";
+            statusText.Text = UiLocalization.T("Scan abgebrochen.", "Scan cancelled.");
         }
         catch (Exception ex)
         {
             progressBar.IsIndeterminate = false;
             progressBar.Value = 0;
-            statusText.Text = $"Fehler: {ex.Message}";
+            statusText.Text = UiLocalization.T($"Fehler: {ex.Message}", $"Error: {ex.Message}");
         }
         finally
         {
@@ -428,7 +436,7 @@ internal sealed class VstScanDialog : Window
         var taken = resultEntries.Where(e => e.IsTaken).Select(e => e.Descriptor).ToList();
         if (taken.Count == 0)
         {
-            statusText.Text = "Bitte mindestens ein Plugin anhaken.";
+            statusText.Text = UiLocalization.T("Bitte mindestens ein Plugin anhaken.", "Please check at least one plugin.");
             return;
         }
 

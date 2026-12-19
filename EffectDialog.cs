@@ -26,7 +26,7 @@ internal sealed class EffectDialog : Window
         current = EffectSettings.For(kind);
         Settings = current;
 
-        Title = $"{DisplayName(kind)} – Effekt";
+        Title = UiLocalization.T($"{DisplayName(kind)} – Effekt", $"{DisplayName(kind)} – Effect");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -51,7 +51,9 @@ internal sealed class EffectDialog : Window
         var root = new StackPanel { Margin = new Thickness(18, 16, 18, 14) };
         root.Children.Add(new TextBlock
         {
-            Text = trackMode ? $"{DisplayName(kind)} – Spur-Effekt" : $"{DisplayName(kind)} auf die Auswahl anwenden (ohne Auswahl auf den gesamten Clip).",
+            Text = trackMode
+                ? UiLocalization.T($"{DisplayName(kind)} – Spur-Effekt", $"{DisplayName(kind)} – Track Effect")
+                : UiLocalization.T($"{DisplayName(kind)} auf die Auswahl anwenden (ohne Auswahl auf den gesamten Clip).", $"Apply {DisplayName(kind)} to the selection (or the entire clip if nothing is selected)."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = Application.Current.FindResource("Muted") as Brush ?? Brushes.Gray,
             Margin = new Thickness(0, 0, 0, 12)
@@ -75,35 +77,35 @@ internal sealed class EffectDialog : Window
         switch (kind)
         {
             case NativeEffectKind.Gain:
-                AddDb("Verstärkung", -24, 12, settings => settings.GainDb, (settings, value) => settings with { GainDb = value });
+                AddDb(UiLocalization.T("Verstärkung", "Gain"), -24, 12, settings => settings.GainDb, (settings, value) => settings with { GainDb = value });
                 break;
             case NativeEffectKind.Equalizer:
-                AddFrequency("Frequenz", settings => settings.Frequency, (settings, value) => settings with { Frequency = value });
+                AddFrequency(UiLocalization.T("Frequenz", "Frequency"), settings => settings.Frequency, (settings, value) => settings with { Frequency = value });
                 AddLinear("Q", 0.3, 10, settings => settings.Q, (settings, value) => settings with { Q = value }, "0.00");
-                AddDb("Anhebung / Absenkung", -18, 18, settings => settings.GainDb, (settings, value) => settings with { GainDb = value });
+                AddDb(UiLocalization.T("Anhebung / Absenkung", "Boost / Cut"), -18, 18, settings => settings.GainDb, (settings, value) => settings with { GainDb = value });
                 break;
             case NativeEffectKind.HighPass:
             case NativeEffectKind.LowPass:
-                AddFrequency("Grenzfrequenz", settings => settings.Frequency, (settings, value) => settings with { Frequency = value });
+                AddFrequency(UiLocalization.T("Grenzfrequenz", "Cutoff Frequency"), settings => settings.Frequency, (settings, value) => settings with { Frequency = value });
                 break;
             case NativeEffectKind.Compressor:
-                AddDb("Schwelle", -60, 0, settings => settings.ThresholdDb, (settings, value) => settings with { ThresholdDb = value });
+                AddDb(UiLocalization.T("Schwelle", "Threshold"), -60, 0, settings => settings.ThresholdDb, (settings, value) => settings with { ThresholdDb = value });
                 AddLinear("Ratio", 1, 20, settings => settings.Ratio, (settings, value) => settings with { Ratio = value }, "0.0");
-                AddLinear("Angriff (ms)", 1, 100, settings => settings.AttackMs, (settings, value) => settings with { AttackMs = value }, "0");
-                AddLinear("Freigabe (ms)", 20, 1000, settings => settings.ReleaseMs, (settings, value) => settings with { ReleaseMs = value }, "0");
+                AddLinear(UiLocalization.T("Angriff (ms)", "Attack (ms)"), 1, 100, settings => settings.AttackMs, (settings, value) => settings with { AttackMs = value }, "0");
+                AddLinear(UiLocalization.T("Freigabe (ms)", "Release (ms)"), 20, 1000, settings => settings.ReleaseMs, (settings, value) => settings with { ReleaseMs = value }, "0");
                 AddDb("Make-up", 0, 12, settings => settings.MakeupDb, (settings, value) => settings with { MakeupDb = value });
                 break;
             case NativeEffectKind.Limiter:
-                AddDb("Schwelle", -12, 0, settings => settings.ThresholdDb, (settings, value) => settings with { ThresholdDb = value });
+                AddDb(UiLocalization.T("Schwelle", "Threshold"), -12, 0, settings => settings.ThresholdDb, (settings, value) => settings with { ThresholdDb = value });
                 break;
         }
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        var preview = new Button { Content = trackMode ? "▶ Live" : "Vorschau", MinWidth = 100, Margin = new Thickness(0, 0, 8, 0), FontSize = 13 };
+        var preview = new Button { Content = trackMode ? "▶ Live" : UiLocalization.T("Vorschau", "Preview"), MinWidth = 100, Margin = new Thickness(0, 0, 8, 0), FontSize = 13 };
         preview.Click += (_, _) => PreviewRequested?.Invoke(current);
         var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), FontSize = 13 };
         ok.Click += (_, _) => { Settings = current; DialogResult = true; };
-        var cancel = new Button { Content = "Abbrechen", IsCancel = true, MinWidth = 110, FontSize = 13 };
+        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), IsCancel = true, MinWidth = 110, FontSize = 13 };
         cancel.Click += (_, _) => { DialogResult = false; };
         buttons.Children.Add(preview);
         buttons.Children.Add(ok);
@@ -112,7 +114,16 @@ internal sealed class EffectDialog : Window
         Content = root;
     }
 
-    private static string DisplayName(NativeEffectKind kind) => NativeEffects.DisplayName(kind);
+    private static string DisplayName(NativeEffectKind kind) => kind switch
+    {
+        NativeEffectKind.Gain => UiLocalization.T("Verstärkung", "Gain"),
+        NativeEffectKind.Equalizer => "Equalizer",
+        NativeEffectKind.HighPass => UiLocalization.T("Hochpass", "High-Pass"),
+        NativeEffectKind.LowPass => UiLocalization.T("Tiefpass", "Low-Pass"),
+        NativeEffectKind.Compressor => UiLocalization.T("Kompressor", "Compressor"),
+        NativeEffectKind.Limiter => UiLocalization.T("Peak-Clipper", "Peak Clipper"),
+        _ => NativeEffects.DisplayName(kind)
+    };
 
     private StackPanel Labeled(string label, UIElement control)
     {
