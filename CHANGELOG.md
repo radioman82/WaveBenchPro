@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.5 — 2026-12-19 — Restliche Statusleisten- & Spur-Tooltip-Übersetzungen
+
+- **Statusleiste (EN):** Fehlende Wiedergabe- und Datei-Meldungen (`Wiedergabe gestoppt.`, `Mehrspur-Schleife läuft.`, `Mehrspurprojekt wird gemeinsam wiedergegeben.`, `Schleifenwiedergabe der Auswahl.`, `Endlosschleife aktiv – Stopp beendet die Wiedergabe.`, `Einmalige Wiedergabe der Auswahl.`, `Wiedergabe ab Cursorposition.`, `Instrument-Vorschau aktiv: …`, Datei-Schließen-/Entfernen-Meldungen) in `UiLocalization` ergänzt.
+- **Spur-Header-Tooltips (EN):** Tooltips für die Spur-Buttons `R`, `M`, `S`, `Q`, `FX` und `▾` in `ControlTranslationsEn` ergänzt, damit sie auch bei bestehenden Spuren beim Sprachwechsel sofort auf Englisch erscheinen.
+
 ## 0.7.4 — 2026-12-19 — Vollständige EN-Lokalisierung, vereinfachte Samplebibliothek & EditingContext-Umbau
 
 - **Vollständige englische UI-Lokalisierung:** Statusleiste (statische und dynamische Meldungen in EditView und MultitrackView), VST-Browser-Platzhalter, alle `+`/`−`/Zoom-/Transport-/Pegelanzeige-/Theme-Tooltips, Spur-`R`-Button, Marker-Dialoge, Samplebibliothek, Sample Factory, Auto-Detect Samples, VST3-Scan-Dialoge, MCP-Einrichtungsdialoge, Effekt-Dialoge (inkl. Presets) und Projekt-Wiederherstellung vollständig ins Englische übersetzt; unnötiges Präfix `Nur dieser Clip:` in EditView entfernt.

@@ -392,6 +392,15 @@ internal static class UiLocalization
         ["Lautstärke"] = "Volume",
         ["Panorama"] = "Pan",
         ["Spurkopf-Breite anpassen"] = "Resize track header width",
+        ["Spur stummschalten"] = "Mute track",
+        ["Spur solo"] = "Solo track",
+        ["Aufnahme auf dieser Spur starten/stoppen"] = "Start/stop recording on this track",
+        ["Spur quantisieren (1/16 Note · Rechtsklick für Raster)"] = "Quantize track (1/16 note · right-click for grid)",
+        ["Spur-Effekte bearbeiten"] = "Edit track effects",
+        ["Instrument wählen / wechseln"] = "Choose / switch instrument",
+        ["Audiosamples aus den eingestellten Sampleordnern wählen"] = "Choose audio samples from configured sample folders",
+        ["VST-Instrument dieser Spur öffnen und anpassen (Doppelklick auf die Spur öffnet es ebenfalls)"] = "Open and edit this track's VST instrument (double-clicking the track also opens it)",
+        ["Audiosamples auswählen und in diese Spur einfügen – Startordner unter Einstellungen festlegen"] = "Select and insert audio samples into this track – set default folder in Settings",
         ["dBFS: farbiger Balken = Peak, heller Streifen unten = RMS. Zahl und senkrechter Strich halten den Peak kurz fest. Rot ab −1 dBFS. CLIP = 0 dBFS erreicht; Klick löscht die CLIP-Merkung."] = "dBFS: colored bar = Peak, bright bottom strip = RMS. Number and vertical line hold recent peak. Red from −1 dBFS. CLIP = 0 dBFS reached; click clears CLIP indicator."
     };
 
@@ -537,6 +546,12 @@ internal static class UiLocalization
             return text.Replace("Stapelkonvertierung abgeschlossen: ", "Batch conversion finished: ", StringComparison.Ordinal).Replace(" fehlgeschlagen", " failed", StringComparison.Ordinal);
         if (text.StartsWith("MCP-Server für ", StringComparison.Ordinal) && text.Contains(" eingerichtet (", StringComparison.Ordinal))
             return text.Replace("MCP-Server für ", "MCP server configured for ", StringComparison.Ordinal).Replace(" eingerichtet (", " (", StringComparison.Ordinal);
+        if (text.StartsWith("Mehrspur-Schleife läuft. Hinweis: ", StringComparison.Ordinal))
+            return "Multitrack loop playing. Note: " + text["Mehrspur-Schleife läuft. Hinweis: ".Length..];
+        if (text.StartsWith("Mehrspurprojekt wird gemeinsam wiedergegeben. Hinweis: ", StringComparison.Ordinal))
+            return "Playing multitrack project. Note: " + text["Mehrspurprojekt wird gemeinsam wiedergegeben. Hinweis: ".Length..];
+        if (text.StartsWith("Instrument-Vorschau aktiv: ", StringComparison.Ordinal))
+            return "Instrument preview active: " + text["Instrument-Vorschau aktiv: ".Length..];
         return text;
     }
 
@@ -569,6 +584,16 @@ internal static class UiLocalization
     private static readonly Dictionary<string, string> StatusTranslationsEn = new(StringComparer.Ordinal)
     {
         ["Bereit"] = "Ready",
+        ["Wiedergabe gestoppt."] = "Playback stopped.",
+        ["Audiogerät wird noch nicht sicher freigegeben. Neustart gesperrt."] = "Audio device is not yet safely released. Restart locked.",
+        ["Mehrspur-Schleife läuft."] = "Multitrack loop playing.",
+        ["Mehrspurprojekt wird gemeinsam wiedergegeben."] = "Playing multitrack project.",
+        ["Schleifenwiedergabe der Auswahl."] = "Looping selection.",
+        ["Endlosschleife aktiv – Stopp beendet die Wiedergabe."] = "Loop playback active – Stop ends playback.",
+        ["Einmalige Wiedergabe der Auswahl."] = "Playing selection.",
+        ["Wiedergabe ab Cursorposition."] = "Playing from cursor position.",
+        ["Datei und ihre Clips aus dem Projekt entfernt. Die Originaldatei bleibt gespeichert."] = "File and its clips removed from project. Original file stays on disk.",
+        ["Datei geschlossen. Die Originaldatei bleibt gespeichert."] = "File closed. Original file stays on disk.",
         ["Cursor am Anfang."] = "Cursor at start.",
         ["Cursor am Ende."] = "Cursor at end.",
         ["Rückgängig möglich."] = "Undo available.",
