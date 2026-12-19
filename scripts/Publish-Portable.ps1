@@ -11,8 +11,14 @@ function Get-Sha256([string]$Path) {
     finally { $inputStream.Dispose(); $algorithm.Dispose() }
 }
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
-[xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot "WellenEditor.csproj")
-$version = @($project.Project.PropertyGroup.Version | Where-Object { $_ })[0]
+[xml]$props = Get-Content -LiteralPath (Join-Path $projectRoot "Directory.Build.props")
+$version = @($props.Project.PropertyGroup.Version | Where-Object { $_ })[0]
+$fileVersion = @($props.Project.PropertyGroup.FileVersion | Where-Object { $_ })[0]
+if (-not $version) {
+    [xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot "WellenEditor.csproj")
+    $version = @($project.Project.PropertyGroup.Version | Where-Object { $_ })[0]
+    $fileVersion = @($project.Project.PropertyGroup.FileVersion | Where-Object { $_ })[0]
+}
 if (-not $version) { throw "Application version is missing." }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $projectRoot "artifacts\$version" }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
@@ -28,7 +34,7 @@ if ($LASTEXITCODE -ne 0) { throw "Restore failed." }
 & $Dotnet publish (Join-Path $projectRoot "WellenEditor.csproj") -c Release -r win-x64 --self-contained true --no-restore -p:BetaProfile=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ContinuousIntegrationBuild=true "-p:OutputPath=$(Join-Path $OutputDirectory 'build')" -o $publish
 if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
 $identity = (Get-Item -LiteralPath (Join-Path $publish "WaveBenchPro.exe")).VersionInfo
-if ($identity.FileVersion -ne @($project.Project.PropertyGroup.FileVersion | Where-Object { $_ })[0] -or $identity.ProductVersion -ne "$version+$commit") {
+if ($identity.FileVersion -ne $fileVersion -or $identity.ProductVersion -ne "$version+$commit") {
     throw "Release identity mismatch in WaveBenchPro.exe: $($identity.FileVersion), $($identity.ProductVersion)"
 }
 # Compressed audio sidecar DLLs are included alongside the EXE; ASIO is enabled.

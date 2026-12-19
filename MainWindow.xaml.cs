@@ -167,7 +167,7 @@ public partial class MainWindow : Window
             if (!ProjectIoAvailable() || !await EnsureImportProjectAsync()) return;
             var project = multitrack;
             try { if (await StopForProjectAsync() && ReferenceEquals(project, multitrack)) ImportDocuments(sources, trackId, frame); }
-            catch (Exception exception) { MessageBox.Show(this, exception.Message, "Audio einfügen"); }
+            catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Audio einfügen", "Insert Audio")); }
         };
         Sequencer.InstrumentDropped += async (descriptor, target) => await HandleInstrumentDropAsync(descriptor, target);
         Sequencer.EffectDropped += async (descriptor, target) => await AppendBrowserEffectAsync(descriptor, target, false);
@@ -512,7 +512,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, $"Neues Projekt konnte nicht erstellt werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Neues Projekt konnte nicht erstellt werden.\n\n{exception.Message}", $"Could not create new project.\n\n{exception.Message}"));
             return false;
         }
     }
@@ -715,7 +715,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, "Projekt konnte nicht entfernt werden.\n\n" + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T("Projekt konnte nicht entfernt werden.\n\n", "Could not remove project.\n\n") + exception.Message);
         }
     }
 
@@ -880,7 +880,7 @@ public partial class MainWindow : Window
             if (loaded.Warnings.Count > 0) HintText.Content += " " + string.Join(" · ", loaded.Warnings);
         }
         catch (OperationCanceledException) { HintText.Content = "Projektöffnen abgebrochen; aktuelles Projekt bleibt erhalten."; }
-        catch (Exception exception) { MessageBox.Show(this, "Projekt konnte nicht geöffnet werden.\n\n" + exception.Message, "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T("Projekt konnte nicht geöffnet werden.\n\n", "Could not open project.\n\n") + exception.Message); }
     }
     private async void RecoverProject_Click(object sender, RoutedEventArgs e) => await OfferProjectRecoveryAsync();
     private async Task OfferProjectRecoveryAsync()
@@ -975,7 +975,7 @@ public partial class MainWindow : Window
             HintText.Content = "Clip bearbeiten. Zurück zu MultitrackView übernimmt die Änderung direkt in dieselbe Spur; Verwerfen bleibt möglich.";
         }
         catch (OperationCanceledException) { HintText.Content = "Clipbearbeitung öffnen abgebrochen."; }
-        catch (Exception exception) { MessageBox.Show(this, exception.Message, "Clip bearbeiten", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Clip bearbeiten", "Edit Clip")); }
     }
 
     private async void ApplyClipEdit_Click(object sender, RoutedEventArgs e) => await ResolveClipSessionAsync(true, true);
@@ -1036,7 +1036,7 @@ public partial class MainWindow : Window
             return true;
         }
         catch (Exception exception)
-        { MessageBox.Show(this, exception.Message, "Clip übernehmen", MessageBoxButton.OK, MessageBoxImage.Warning); return false; }
+        { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Clip übernehmen", "Apply Clip")); return false; }
     }
 
     private async void EditView_Click(object sender, RoutedEventArgs e)
@@ -1814,7 +1814,7 @@ public partial class MainWindow : Window
         if (MultitrackPanel.Visibility == Visibility.Visible) return;
         if (document is null || Waveform.GetSelection() is not Selection selection || selection.Length <= 0)
         {
-            MessageBox.Show(this, "Bitte zuerst einen Bereich in der Wellenform markieren.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst einen Bereich in der Wellenform markieren.", "Please select a range in the waveform first."));
             return;
         }
         StopPlayback();
@@ -2130,7 +2130,7 @@ public partial class MainWindow : Window
             }
             catch (Exception exception)
             {
-                MessageBox.Show(this, $"Speichern fehlgeschlagen: {exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+                AppDialog.ShowError(this, UiLocalization.T($"Speichern fehlgeschlagen: {exception.Message}", $"Save failed: {exception.Message}"));
                 return false;
             }
         }
@@ -2155,7 +2155,7 @@ public partial class MainWindow : Window
             }
             catch (Exception exception)
             {
-                MessageBox.Show(this, $"Speichern fehlgeschlagen: {exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+                AppDialog.ShowError(this, UiLocalization.T($"Speichern fehlgeschlagen: {exception.Message}", $"Save failed: {exception.Message}"));
                 return false;
             }
         }
@@ -2203,7 +2203,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, $"Die Datei konnte nicht gespeichert werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Die Datei konnte nicht gespeichert werden.\n\n{exception.Message}", $"The file could not be saved.\n\n{exception.Message}"));
             return false;
         }
     }
@@ -2266,7 +2266,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, $"Der Export ist fehlgeschlagen.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Der Export ist fehlgeschlagen.\n\n{exception.Message}", $"Export failed.\n\n{exception.Message}"));
             HintText.Content = "Export fehlgeschlagen.";
         }
         finally { if (workspace is not null) workspace.IsEnabled = true; }
@@ -2293,7 +2293,7 @@ public partial class MainWindow : Window
                 ? (selection.HasValue ? "Schleifenwiedergabe der Auswahl." : "Endlosschleife aktiv – Stopp beendet die Wiedergabe.")
                 : (selection.HasValue ? "Einmalige Wiedergabe der Auswahl." : "Wiedergabe ab Cursorposition.");
         }
-        catch (Exception exception) { StopPlayback(); MessageBox.Show(this, $"Die Wiedergabe konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception exception) { StopPlayback(); AppDialog.ShowError(this, UiLocalization.T($"Die Wiedergabe konnte nicht gestartet werden.\n\n{exception.Message}", $"Playback could not be started.\n\n{exception.Message}")); }
     }
 
     internal Func<int?, bool, IWavePlayer>? AudioOutputFactory { get; set; }
@@ -2576,7 +2576,7 @@ public partial class MainWindow : Window
             RecordButton.Content = "●";
             ResetLevel();
             var operation = wasStoppingRecording ? "Die Aufnahme konnte nicht abgeschlossen werden." : "Die Aufnahme konnte nicht gestartet werden.";
-            MessageBox.Show(this, $"{operation}\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, $"{operation}\n\n{exception.Message}");
         }
     }
 
@@ -3356,7 +3356,7 @@ public partial class MainWindow : Window
         try { await RunSampleFactoryAsync(); }
         catch (OperationCanceledException) { HintText.Content = "Bibliotheksübernahme abgebrochen; lokale Ergebnisse bleiben erhalten."; }
         catch (Exception ex) { HintText.Content = "Sample Factory / Bibliotheksübernahme fehlgeschlagen.";
-            MessageBox.Show(this, ex.Message, "Sample Factory", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            AppDialog.ShowWarning(this, ex.Message, "Sample Factory"); }
     }
 
     private async Task RunSampleFactoryAsync()
@@ -3364,25 +3364,27 @@ public partial class MainWindow : Window
         var instruments = Vst3InstrumentCatalog.LoadCache();
         if (instruments.Count == 0)
         {
-            MessageBox.Show(this, UiLocalization.T("Keine VST3-Instrumente im Katalog gefunden. Bitte zuerst unter Werkzeuge → VST3-Instrumente neu scannen.", "No VST3 instruments found in catalog. Please scan VST3 instruments under Tools first."), "Sample Factory", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Keine VST3-Instrumente im Katalog gefunden. Bitte zuerst unter Werkzeuge → VST3-Instrumente neu scannen.", "No VST3 instruments found in catalog. Please scan VST3 instruments under Tools first."), "Sample Factory");
             return;
         }
-        var preferredDir = !string.IsNullOrWhiteSpace(appSettings.SamplesDirectory) ? appSettings.SamplesDirectory : appSettings.WavesDirectory;
-        var targetDir = ResolveOrPromptFolder(preferredDir, UiLocalization.T("Zielordner für Sample Factory wählen", "Choose destination folder for Sample Factory"));
-        if (string.IsNullOrWhiteSpace(targetDir)) return;
+        var defaultDir = !string.IsNullOrWhiteSpace(appSettings.SamplesDirectory)
+            ? appSettings.SamplesDirectory
+            : !string.IsNullOrWhiteSpace(appSettings.WavesDirectory)
+                ? appSettings.WavesDirectory
+                : appSettings.SampleLibrary?.LocalPath ?? "";
 
         var win = new Window
         {
             Title = UiLocalization.T("Sample Factory (Batch-Generator)", "Sample Factory (Batch Generator)"),
-            Width = 380,
-            Height = 280,
+            Width = 440,
+            SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ResizeMode = ResizeMode.NoResize,
             Background = UiTheme.Brush("Surface"),
             Foreground = UiTheme.Brush("Text")
         };
-        var panel = new StackPanel { Margin = new Thickness(12) };
+        var panel = new StackPanel { Margin = new Thickness(14) };
         panel.Children.Add(new TextBlock { Text = UiLocalization.T("VST3-Instrument:", "VST3 Instrument:"), Margin = new Thickness(0, 0, 0, 4) });
         var instBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
         foreach (var inst in instruments) instBox.Items.Add(inst.Name);
@@ -3390,8 +3392,23 @@ public partial class MainWindow : Window
         panel.Children.Add(instBox);
 
         panel.Children.Add(new TextBlock { Text = "BPM:", Margin = new Thickness(0, 0, 0, 4) });
-        var bpmBox = new TextBox { Text = multitrack.Bpm.ToString("0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 12) };
+        var bpmBox = new TextBox { Text = multitrack.Bpm.ToString("0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(bpmBox);
+
+        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Zielordner:", "Output Folder:"), Margin = new Thickness(0, 0, 0, 4) });
+        var dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var dirBrowse = new Button { Content = UiLocalization.T("Ordner wählen…", "Choose Folder…"), MinWidth = 110, Margin = new Thickness(8, 0, 0, 0) };
+        DockPanel.SetDock(dirBrowse, Dock.Right);
+        dirRow.Children.Add(dirBrowse);
+        var dirBox = new TextBox { Text = defaultDir };
+        dirRow.Children.Add(dirBox);
+        dirBrowse.Click += (_, _) =>
+        {
+            var dlg = new OpenFolderDialog { Title = UiLocalization.T("Zielordner für Sample Factory wählen", "Choose destination folder for Sample Factory") };
+            if (Directory.Exists(dirBox.Text.Trim())) dlg.InitialDirectory = dirBox.Text.Trim();
+            if (dlg.ShowDialog(win) == true) dirBox.Text = dlg.FolderName;
+        };
+        panel.Children.Add(dirRow);
 
         var libraryBox = new CheckBox { Content = UiLocalization.T("Ergebnisse in konfigurierte Samplebibliothek übernehmen", "Add results to configured Sample Library"),
             IsEnabled = appSettings.SampleLibrary?.Enabled == true, Margin = new Thickness(0, 0, 0, 12) };
@@ -3405,6 +3422,17 @@ public partial class MainWindow : Window
         panel.Children.Add(btns);
         win.Content = panel;
         if (win.ShowDialog() != true) return;
+
+        var targetDir = dirBox.Text.Trim();
+        if (libraryBox.IsChecked != true)
+        {
+            if (string.IsNullOrWhiteSpace(targetDir))
+            {
+                targetDir = ResolveOrPromptFolder(null, UiLocalization.T("Zielordner für Sample Factory wählen", "Choose destination folder for Sample Factory")) ?? "";
+                if (string.IsNullOrWhiteSpace(targetDir)) return;
+            }
+            Directory.CreateDirectory(targetDir);
+        }
 
         var selectedInst = instruments[Math.Max(0, instBox.SelectedIndex)];
         var bpm = double.TryParse(bpmBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b) ? Math.Clamp(b, 30, 300) : 120;
@@ -3420,7 +3448,9 @@ public partial class MainWindow : Window
         HintText.Content = "Sample Factory rendert...";
         var entries = await SampleFactory.ExecuteBatchAsync(generationDir, jobs, overwrite: false, sampleRate: multitrack.SampleRate,
             progress: new Progress<SampleFactoryProgress>(p => HintText.Content = $"Sample Factory ({p.Completed}/{p.Total}): {p.CurrentFile}"));
-        HintText.Content = $"Sample Factory abgeschlossen: {entries.Count} Datei(en) + Manifest erstellt.";
+        HintText.Content = UiLocalization.T(
+            $"Sample Factory abgeschlossen: {entries.Count} Datei(en) in {generationDir}",
+            $"Sample Factory finished: {entries.Count} file(s) in {generationDir}");
         if (libraryBox.IsChecked == true)
         {
             var results = new List<string>();
@@ -3567,7 +3597,7 @@ public partial class MainWindow : Window
         if (input is null) return;
         if (!double.TryParse(input.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds <= 0 || seconds > 600)
         {
-            MessageBox.Show(this, UiLocalization.T("Bitte eine gültige Dauer zwischen 0 und 600 Sekunden angeben.", "Please enter a valid duration between 0 and 600 seconds."), UiLocalization.T("Stille einfügen", "Insert Silence"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning(this, UiLocalization.T("Bitte eine gültige Dauer zwischen 0 und 600 Sekunden angeben.", "Please enter a valid duration between 0 and 600 seconds."), UiLocalization.T("Stille einfügen", "Insert Silence"));
             return;
         }
         StopPlayback();
@@ -3623,7 +3653,7 @@ public partial class MainWindow : Window
     {
         if (document is null)
         {
-            MessageBox.Show(this, "Bitte zuerst eine Audiodatei öffnen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst eine Audiodatei öffnen.", "Please open an audio file first."));
             return;
         }
         var dialog = new EffectDialog(this, kind);
@@ -4933,7 +4963,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, UiLocalization.T($"MCP-Einrichtung fehlgeschlagen:\n\n{ex.Message}", $"MCP setup failed:\n\n{ex.Message}"), UiLocalization.T("KI / MCP-Server", "AI / MCP Server"), MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"MCP-Einrichtung fehlgeschlagen:\n\n{ex.Message}", $"MCP setup failed:\n\n{ex.Message}"), UiLocalization.T("KI / MCP-Server", "AI / MCP Server"));
         }
     }
 

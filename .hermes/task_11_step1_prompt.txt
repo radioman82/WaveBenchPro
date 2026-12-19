@@ -1,0 +1,28 @@
+Du bist Hermes und implementierst den ersten Schritt von Arbeitsauftrag 11 (VSTi-Host und MIDI in WaveBench Pro).
+Arbeite im Repository D:\develop\WellenEditor auf dem Branch hermes/11-vsti.
+WICHTIG: Verwende zum Bauen und Testen ausschließlich D:\develop\WellenEditor\.tooling\dotnet\dotnet.exe.
+
+AUFGABENSTELLUNG:
+Implementiere die Erkennung, Katalogisierung und UI-Auflistung von VST3-Instrumenten (VSTi):
+1. Vst3InstrumentCatalog.cs:
+   - Erstelle ein Vst3InstrumentDescriptor (Name, Vendor, Path, Vst3ClassInfo ClassInfo, SubCategories) analog zu Vst3EffectDescriptor.
+   - Vst3InstrumentCatalog mit GetDefaultFolders(), Scan(...), LoadCache(), SaveCache(...), ResolveClassInfo(...).
+   - Erkennung: Audio Module Class, bei der SubCategories 'Instrument' (oder 'Synth', 'Sampler', 'Drum', etc.) enthält.
+   - Persistenz: vst3-instruments-cache.json in LocalApplicationData/WaveBenchPro.
+
+2. VstScanDialog.cs erweitern:
+   - Der bestehende VstScanDialog (mit ScanFolderNode Ordnerbaum-Dateiexplorer) soll einen ScanTarget-Parameter unterstützen (Effects, Instruments oder Both).
+   - Im Instrumenten-Modus: passender Titel ("VST3-Instrumente scannen – Ordner auswählen"), Scan ruft Vst3InstrumentCatalog.Scan auf, Speichern erfolgt in Vst3InstrumentCatalog.SaveCache.
+
+3. MainWindow-Integration (MainWindow.xaml & MainWindow.xaml.cs):
+   - Im Organizer (TabControl) neben "Dateien" und "Effekte" einen Tab "Instrumente" (oder VSTi) hinzufügen mit Button "VSTi scannen" (ScanVsti_Click) und ListBox VstInstrumentsList (DisplayMemberPath="DisplayName").
+   - Beim Start von WaveBench (Loaded Event in MainWindow.xaml.cs):
+     Lade den Instrumenten-Cache mit Vst3InstrumentCatalog.LoadCache().
+     Falls Instrumente vorhanden sind, in VstInstrumentsList anzeigen.
+     Falls der Cache noch leer ist (Erststart), öffne den Scan-Dialog (denselben Dateiexplorer wie bei den Effekten), um nach installierten VST-Instrumenten zu suchen und sie aufzulisten.
+   - Im Menü ebenfalls Menüpunkt "VST3-Instrumente neu scannen" anbieten.
+
+4. Tests & Verifikation:
+   - Füge Unit-Tests in tests/WellenEditor.Tests/ hinzu (z. B. Vst3InstrumentCatalogTests.cs), die Katalog, Filterung, Cache-Persistenz und Fehlerbehandlung testen.
+   - Führe alle Tests mit "D:\develop\WellenEditor\.tooling\dotnet\dotnet.exe test tests/WellenEditor.Tests/WellenEditor.Tests.csproj" und "D:\develop\WellenEditor\.tooling\dotnet\dotnet.exe test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj" aus. Alle bestehenden 324 + 9 Tests müssen weiterhin bestehen.
+   - Gib nach Abschluss einen präzisen Statusbericht der geänderten/erstellten Dateien und Testergebnisse aus.

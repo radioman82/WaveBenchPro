@@ -1,6 +1,6 @@
 @echo off
 setlocal
-set "EXE=%~dp0bin\Release\net9.0-windows\win-x64\WaveBenchPro.exe"
+set "EXE=%~dp0bin\Release\net10.0-windows\win-x64\WaveBenchPro.exe"
 if not exist "%EXE%" (
   echo FEHLER: WaveBenchPro.exe nicht gefunden:
   echo   %EXE%

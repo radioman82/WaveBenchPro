@@ -7,7 +7,7 @@
 <p align="center"><strong>Windows audio editor and multitrack workstation for hobby producers.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/version-0.7.3-397eaa" alt="Version 0.7.3" /></a>
+  <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/github/v/release/radioman82/WaveBenchPro?color=397eaa&amp;label=version" alt="Latest Release" /></a>
   <a href="https://github.com/radioman82/WaveBenchPro/releases"><img src="https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&amp;logoColor=white" alt="Windows x64" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-51718c" alt="MIT license" /></a>
 </p>

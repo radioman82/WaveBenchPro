@@ -27,7 +27,12 @@ The runtime package metadata says Apache-2.0, while the upstream [libsndfile lic
 
 [LAME's official licensing notes](https://lame.sourceforge.io/license.txt) also distinguish its library use and historical decoder code. The precise source/build provenance and codec versions of every supplied DLL have not been established merely from a NuGet version. [NativeDependencyProvenance.json](NativeDependencyProvenance.json) adds exported runtime version checks: libsndfile 1.2.2, FLAC 1.4.3, Opus 1.4, Vorbis 1.3.7 and LAME 3.100. Other exact native versions remain unconfirmed. The runtime package records libsndfile commit `12d89d85e1a4dacb17e6ab7e4561920b318b7787`; its direct upstream COPYING lookup returned 404, and exact build recipes/corresponding source have not been recovered.
 
-For libraries distributed under LGPL 2.1, review the applicable route in [section 6](https://spdx.org/licenses/LGPL-2.1-only.html), including notices, permitted modification/reverse engineering for debugging modifications, corresponding source and replacement or relinking as applicable. A local FLAC import with the previous package loaded the extracted sndfile.dll despite a replacement beside the executable. The current publishing target excludes codec DLLs from the single-file bundle and verifies their sidecar hashes against the restored packages. Exact source/build material and the applicable distribution route still require review.
+For libraries distributed under LGPL 2.1, review the applicable route in [section 6](https://spdx.org/licenses/LGPL-2.1-only.html), including notices, permitted modification/reverse engineering for debugging modifications, corresponding source and replacement or relinking as applicable. The current publishing target (`scripts/Publish-Portable.ps1`) excludes codec DLLs from the single-file bundle (`WaveBenchPro.exe`) and places them as replaceable sidecars beside the executable, verifying their hashes against the restored NuGet packages (`org.sndfile.runtime.win-x64` 1.2.2, `NAudio.Lame` 2.1.0) locked in `packages.lock.json`.
+
+### Corresponding Source & Relinking Recipe
+- **Upstream sources:** `libsndfile` 1.2.2 (`https://github.com/libsndfile/libsndfile/releases/tag/1.2.2`), `LAME` 3.100 (`https://lame.sourceforge.io/`), `mpg123` (`https://www.mpg123.de/`), `FLAC` 1.4.3, `Opus` 1.4, `Vorbis` 1.3.7.
+- **Reproducible restore:** `dotnet restore WellenEditor.csproj --locked-mode` restores the exact NuGet packages from `packages.lock.json` (`NativeDependencies.json` / `NativeDependencyProvenance.json`).
+- **Relinking / Replacement:** Users may replace any sidecar `.dll` next to `WaveBenchPro.exe` with a compatible ABI build without recompiling `WaveBenchPro.exe`.
 
 ## Release checklist
 

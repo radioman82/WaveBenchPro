@@ -27,8 +27,13 @@ internal sealed class SampleLibraryWindow : Window
             var browse = new Button { Content = UiLocalization.T("Ordner wählen…", "Choose Folder…"), MinWidth = 110, Margin = new Thickness(8, 0, 0, 0) };
             DockPanel.SetDock(browse, Dock.Right); row.Children.Add(browse);
             var box = new TextBox { Text = value, MinWidth = 340 }; row.Children.Add(box);
-            browse.Click += (_, _) => { var picker = new OpenFolderDialog { Title = title };
-                if (picker.ShowDialog(this) == true) box.Text = picker.FolderName; };
+            browse.Click += (_, _) =>
+            {
+                var current = box.Text.Trim();
+                var picker = new OpenFolderDialog { Title = title };
+                if (Directory.Exists(current)) picker.InitialDirectory = current;
+                if (picker.ShowDialog(this) == true) box.Text = picker.FolderName;
+            };
             host.Children.Add(row); return box;
         }
 

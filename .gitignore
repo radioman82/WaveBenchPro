@@ -20,16 +20,6 @@ TestResults/
 *.user
 *.suo
 __pycache__/
-
-# Agent coordination (git-ignored, shared only via filesystem)
-.hermes/
-
-# Private project material and internal development exchanges
-WaveBenchPro_Audit_Ergebnis*.md
-WaveBenchPro_Arbeitsauftrag*.md
-WaveBenchPro_Speicherarchitektur_*.md
-WaveBenchPro_Ausbauplan.pdf
-AGENTS.local.md
 *.log
 *.tmp
 *.wbpeaks

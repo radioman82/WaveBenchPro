@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.7 — 2026-12-19 — Zentrale Versionierung, Solution/EditorConfig, CI-Release-Automation & UX-Fixes
+
+- **Zentrale Versionierung (`Directory.Build.props`) & Solution:** Version für `WellenEditor.csproj`, `WaveBench.Mcp.csproj` und `scripts/Publish-Portable.ps1` in `Directory.Build.props` vereinheitlicht; `WaveBenchPro.sln` und `.editorconfig` ergänzt.
+- **Skripte & GitHub-Hygiene:** `START_WaveBenchPro.cmd` auf `net10.0-windows` aktualisiert, veraltete `build_img.*`-Skripte und interne Agenten-Spuren aus `.gitignore` entfernt, dynamischen Release-Badge in `README.md`/`README.de.md` eingebunden.
+- **Automatisierter CI-Release-Job:** `.github/workflows/ci.yml` baut, testet, paketiert (`Publish-Portable.ps1`) und veröffentlicht Releases bei Tag-Push (`v*`) jetzt reproduzierbar direkt aus der GitHub-CI.
+- **Sample Factory & Samplebibliothek:** `OpenFolderDialog` startet jetzt im eingestellten Ordner (`InitialDirectory`); Sample Factory zeigt den Zielordner direkt im Dialog an und meldet ihn nach dem Rendern in der Statusleiste.
+- **Dialog- & Doku-Bereinigung:** Weitere `MessageBox.Show`-Aufrufe in `MainWindow.xaml.cs` auf `AppDialog` umgestellt und LGPL-Quell-/Relinking-Hinweise in `docs/LicenseStatus.md` konkretisiert.
+
 ## 0.7.6 — 2026-12-19 — StudioClipboard, AppDialog-Bereinigung, CI- & Test-Ausbau
 
 - **Einheitliches `StudioClipboard`:** Gemeinsamer typisierter Clipboard-Zustand (`StudioClipboard.cs`) für EditView-Audioauswahlen und MultitrackView-Clip-Batches.
