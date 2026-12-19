@@ -558,6 +558,21 @@ internal static class UiLocalization
             return "Playing multitrack project. Note: " + text["Mehrspurprojekt wird gemeinsam wiedergegeben. Hinweis: ".Length..];
         if (text.StartsWith("Instrument-Vorschau aktiv: ", StringComparison.Ordinal))
             return "Instrument preview active: " + text["Instrument-Vorschau aktiv: ".Length..];
+        if (text.StartsWith("Metronom-Klick aktiv (", StringComparison.Ordinal))
+            return text.Replace("Metronom-Klick aktiv (", "Metronome click active (", StringComparison.Ordinal);
+        if (text.StartsWith("Raster auf ", StringComparison.Ordinal) && text.Contains(" BPM gesetzt.", StringComparison.Ordinal))
+            return text.Replace("Raster auf ", "Grid set to ", StringComparison.Ordinal).Replace(" BPM gesetzt. Clips rasten automatisch ein.", " BPM. Clips snap to grid.", StringComparison.Ordinal);
+        if (text.StartsWith("Mixdown als ", StringComparison.Ordinal) && text.Contains(" erstellt: ", StringComparison.Ordinal))
+            return text.Replace("Mixdown als ", "Mixdown exported as ", StringComparison.Ordinal).Replace(" erstellt: ", ": ", StringComparison.Ordinal);
+        if (text.StartsWith("MIDI-Aufnahme auf '", StringComparison.Ordinal))
+            return text.Replace("MIDI-Aufnahme auf '", "MIDI recording on '", StringComparison.Ordinal).Replace("' läuft – Stopp oder ● übernimmt die Aufnahme.", "' active – Stop or ● applies recording.", StringComparison.Ordinal);
+        if (text.StartsWith("Liveaudio und ", StringComparison.Ordinal) && text.Contains(" MIDI-Noten auf '", StringComparison.Ordinal))
+            return text.Replace("Liveaudio und ", "Live audio and ", StringComparison.Ordinal).Replace(" MIDI-Noten auf '", " MIDI note(s) recorded on '", StringComparison.Ordinal).Replace("' aufgenommen.", "'.", StringComparison.Ordinal);
+        if (text.StartsWith("VST3-Instrument '", StringComparison.Ordinal))
+            return text.Replace("VST3-Instrument '", "VST3 instrument '", StringComparison.Ordinal)
+                .Replace("' geöffnet.", "' opened.", StringComparison.Ordinal)
+                .Replace("' als neue Spur angelegt.", "' added as new track.", StringComparison.Ordinal)
+                .Replace("' für Spur '", "' updated for track '", StringComparison.Ordinal);
         return text;
     }
 
@@ -590,6 +605,11 @@ internal static class UiLocalization
     private static readonly Dictionary<string, string> StatusTranslationsEn = new(StringComparer.Ordinal)
     {
         ["Bereit"] = "Ready",
+        ["Gestoppt – Cursor am Anfang."] = "Stopped – cursor at start.",
+        ["Aufnahme wird abgeschlossen."] = "Finishing recording.",
+        ["Metronom-Klick ausgeschaltet."] = "Metronome click disabled.",
+        ["Endlosschleife aktiviert. Taktleiste oben ziehen oder Rechtsklick für Loop-Länge."] = "Loop playback enabled. Drag the bar ruler above or right-click to set loop length.",
+        ["Endlosschleife deaktiviert."] = "Loop playback disabled.",
         ["Wiedergabe gestoppt."] = "Playback stopped.",
         ["Audiogerät wird noch nicht sicher freigegeben. Neustart gesperrt."] = "Audio device is not yet safely released. Restart locked.",
         ["Mehrspur-Schleife läuft."] = "Multitrack loop playing.",

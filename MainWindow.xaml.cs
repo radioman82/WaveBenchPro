@@ -1682,6 +1682,12 @@ public partial class MainWindow : Window
         {
             StopPlayback();
             var loaded = AudioDocument.Load(fullPath);
+            var stem = Path.GetFileNameWithoutExtension(fullPath);
+            if (stem.Length == 64 && stem.All(Uri.IsHexDigit))
+            {
+                var friendly = TryResolveLibraryDisplayName(fullPath, stem);
+                if (!string.IsNullOrWhiteSpace(friendly)) loaded.DisplayName = friendly;
+            }
             openDocuments.Add(loaded);
             ActivateDocument(loaded);
             RecordRecentAudio(fullPath);
@@ -1691,6 +1697,31 @@ public partial class MainWindow : Window
                 $"Audio loaded: {loaded.DisplayName}. Drag with the mouse to select a range.");
         }
         catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T($"Die Datei konnte nicht geöffnet werden.\n\n{exception.Message}", $"The file could not be opened.\n\n{exception.Message}"), UiLocalization.T("Datei öffnen", "Open File")); }
+    }
+
+    private static string? TryResolveLibraryDisplayName(string fullPath, string hash)
+    {
+        try
+        {
+            var importedDir = Path.GetDirectoryName(fullPath);
+            var samplesDir = importedDir is null ? null : Path.GetDirectoryName(importedDir);
+            var rootDir = samplesDir is null ? null : Path.GetDirectoryName(samplesDir);
+            if (string.IsNullOrWhiteSpace(rootDir)) return null;
+            var metaPath = Path.Combine(rootDir, "Knowledge", "InstrumentCatalog", $"{hash}.json");
+            if (!File.Exists(metaPath)) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(metaPath));
+            if (doc.RootElement.TryGetProperty("source", out var src) &&
+                src.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                src.TryGetProperty("fileName", out var fn) &&
+                fn.GetString() is { Length: > 0 } fileName)
+                return fileName;
+            if (doc.RootElement.TryGetProperty("origin", out var origin) &&
+                origin.GetString() is { Length: > 0 } originName &&
+                originName != "unknown" && originName != "export")
+                return $"{originName}_{hash[..8]}.wav";
+        }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "ResolveLibraryDisplayName"); }
+        return null;
     }
 
     private void EditorPanel_DragOver(object sender, DragEventArgs e)
@@ -1957,7 +1988,7 @@ public partial class MainWindow : Window
         var root = new StackPanel { Margin = new Thickness(18) };
         root.Children.Add(new TextBlock
         {
-            Text = $"„{displayName}“ schließen?\n\nWas möchten Sie tun?",
+            Text = UiLocalization.T($"„{displayName}“ schließen?\n\nWas möchten Sie tun?", $"Close \"{displayName}\"?\n\nWhat would you like to do?"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 16)
         });
@@ -1966,16 +1997,16 @@ public partial class MainWindow : Window
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right
         };
-        var saveButton = new Button { Content = "Speichern", IsDefault = true, MinWidth = 100, FontSize = 13, Margin = new Thickness(0, 0, 8, 0) };
+        var saveButton = new Button { Content = UiLocalization.T("Speichern", "Save"), IsDefault = true, MinWidth = 100, FontSize = 13, Margin = new Thickness(0, 0, 8, 0) };
         var discardButton = new Button
         {
-            Content = "Schließen",
+            Content = UiLocalization.T("Schließen", "Close"),
             MinWidth = 100,
             FontSize = 13,
             Margin = new Thickness(0, 0, 8, 0),
-            ToolTip = "Ohne speichern schließen"
+            ToolTip = UiLocalization.T("Ohne speichern schließen", "Close without saving")
         };
-        var cancelButton = new Button { Content = "Abbrechen", IsCancel = true, MinWidth = 100, FontSize = 13 };
+        var cancelButton = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), IsCancel = true, MinWidth = 100, FontSize = 13 };
         saveButton.Click += (_, _) => { result = SavePromptResult.Save; dialog.DialogResult = true; };
         discardButton.Click += (_, _) => { result = SavePromptResult.Discard; dialog.DialogResult = true; };
         cancelButton.Click += (_, _) => { result = SavePromptResult.Cancel; dialog.DialogResult = false; };

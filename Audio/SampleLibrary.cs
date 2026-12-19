@@ -132,7 +132,8 @@ public sealed class SampleLibrary
         if (!Directory.Exists(LocalRoot)) throw new DirectoryNotFoundException("ROOT_UNAVAILABLE: Lokalen Bibliotheksordner zuerst auswählen/anlegen.");
         var spool = SafePath(LocalRoot, "Recovery/" + Guid.NewGuid().ToString("N") + ".wav");
         await AtomicCopyAsync(sourcePath, spool, null, progress, token);
-        var sample = await Task.Run(() => Inspect(spool, category, styles, bpm, key, origin, license, source), token);
+        var preferredStem = Path.GetFileNameWithoutExtension(sourcePath);
+        var sample = await Task.Run(() => Inspect(spool, category, styles, bpm, key, origin, license, source, preferredStem), token);
         var targets = new List<LibraryWrite>();
         var roots = settings.Destination switch
         {
@@ -161,16 +162,28 @@ public sealed class SampleLibrary
     }
 
     private static LibrarySample Inspect(string path, string category, string[]? styles, double? bpm,
-        string? key, string origin, string license, JsonElement? source)
+        string? key, string origin, string license, JsonElement? source, string? preferredStem = null)
     {
         using var doc = AudioDocument.OpenWaveForProcessing(path);
         if (doc.FrameCount <= 0) throw new InvalidDataException("INVALID_AUDIO: Leere WAV.");
         // Bound in-memory analysis to small samples. Technical header data still available for longer audio.
         var analysis = doc.Duration.TotalSeconds <= 30 ? AudioAnalysis.Analyze(doc) : null;
         var hash = Hash(path);
-        return new(hash, $"Samples/Imported/{hash}.wav", hash, doc.SampleRate, doc.Channels,
+        var fileName = BuildReadableFileName(preferredStem, hash);
+        return new(hash, $"Samples/Imported/{fileName}", hash, doc.SampleRate, doc.Channels,
             doc.Duration.TotalSeconds, category, styles ?? [], bpm, key, origin, license, source, analysis,
             BitsPerSample: doc.OriginalWaveBitsPerSample);
+    }
+
+    private static string BuildReadableFileName(string? preferredStem, string hash)
+    {
+        var shortHash = hash.Length >= 8 ? hash[..8] : hash;
+        if (string.IsNullOrWhiteSpace(preferredStem)) return $"{hash}.wav";
+        var invalid = Path.GetInvalidFileNameChars();
+        var clean = new string(preferredStem.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim(' ', '.');
+        if (string.IsNullOrWhiteSpace(clean)) return $"{hash}.wav";
+        if (clean.Length > 48) clean = clean[..48].TrimEnd(' ', '.');
+        return $"{clean}_{shortHash}.wav";
     }
 
     public async Task<string> MaterializeAsync(string rootName, string relativePath, string? expectedHash = null,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.9 — 2026-12-19 — Lesbare Sample-Dateinamen in EditView, vollständige EN-Statusleiste & Schließen-Dialog
+
+- **Lesbare Samplebibliothek-Dateinamen:** `SampleLibrary` speichert importierte Samples nun unter `<Name>_<kurzerHash>.wav` (statt nur `<64-Zeichen-Hash>.wav`), und `OpenAudio` löst bei älteren Hash-Dateien automatisch den Originalnamen aus dem Katalog auf.
+- **Statusleiste (EN):** `Gestoppt – Cursor am Anfang.`, `Aufnahme wird abgeschlossen.`, `Metronom-Klick aktiv/ausgeschaltet`, `Endlosschleife aktiviert/deaktiviert`, `Raster auf …`, `Mixdown als …`, `MIDI-Aufnahme …` und `VST3-Instrument …` in `UiLocalization` ergänzt.
+- **Schließen-Dialog (EN):** `ShowSavePrompt` („Speichern / Schließen / Abbrechen“) vollständig lokalisiert.
+
 ## 0.7.8 — 2026-12-19 — Struktur-Refactoring, AppDialog/Trace-Hygiene, .resx & Reflection-freie Tests
 
 - **Projektstruktur & Monolith-Abbau:** Über 110 C#-Dateien per `git mv` in `Audio/`, `Vst/`, `Project/` und `Ui/` organisiert; `MainWindow.xaml.cs` von 4.975 auf 3.030 Zeilen verkleinert (`MainWindow.Playback.cs`, `MainWindow.SampleTools.cs`, `MainWindow.VstHosting.cs`).
