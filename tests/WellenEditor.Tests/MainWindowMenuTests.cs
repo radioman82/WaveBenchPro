@@ -180,4 +180,46 @@ public sealed class MainWindowMenuTests
             }
         });
     }
+
+    [Fact]
+    public void EditingContextAndCommandBindingsAreSynchronized()
+    {
+        OnSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var bound = window.CommandBindings.Cast<System.Windows.Input.CommandBinding>()
+                    .Select(b => b.Command)
+                    .ToList();
+                Assert.Contains(System.Windows.Input.ApplicationCommands.Undo, bound);
+                Assert.Contains(System.Windows.Input.ApplicationCommands.Redo, bound);
+                Assert.Contains(System.Windows.Input.ApplicationCommands.Cut, bound);
+                Assert.Contains(System.Windows.Input.ApplicationCommands.Copy, bound);
+                Assert.Contains(System.Windows.Input.ApplicationCommands.Paste, bound);
+                Assert.Contains(System.Windows.Input.ApplicationCommands.Delete, bound);
+                Assert.Contains(System.Windows.Input.ApplicationCommands.SelectAll, bound);
+                Assert.Contains(System.Windows.Input.ApplicationCommands.Save, bound);
+                Assert.Contains(System.Windows.Input.ApplicationCommands.SaveAs, bound);
+
+                var editCtx = window.CaptureEditingContext();
+                Assert.Equal(EditingViewKind.EditView, editCtx.ActiveView);
+                Assert.False(editCtx.CanExecute(EditingCommandKind.Cut));
+                Assert.False(editCtx.CanExecute(EditingCommandKind.SelectAll));
+
+                window.MultitrackViewButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                window.HintText.Content = "Custom Hint";
+                window.UpdateUndoRedoState();
+                Assert.Equal("Custom Hint", window.HintText.Content);
+
+                var multiCtx = window.CaptureEditingContext();
+                Assert.Equal(EditingViewKind.MultitrackView, multiCtx.ActiveView);
+                Assert.True(multiCtx.CanExecute(EditingCommandKind.Save));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
 }

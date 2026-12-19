@@ -293,15 +293,15 @@ public sealed partial class SequencerView : UserControl
 
     internal MenuItem[] CreateInsertionCommands(MultitrackTrack? track, long frame)
     {
-        var audio = new MenuItem { Header = "Audiodatei einfügen…", IsEnabled = track?.IsInstrumentTrack != true };
+        var audio = new MenuItem { Header = UiLocalization.T("Audiodatei einfügen…", "Insert Audio File…"), IsEnabled = track?.IsInstrumentTrack != true };
         audio.Click += (_, _) => AudioInsertRequested?.Invoke(track?.Id, frame);
-        var instrument = new MenuItem { Header = "VST-Instrument hinzufügen…" };
+        var instrument = new MenuItem { Header = UiLocalization.T("VST-Instrument hinzufügen…", "Add VST Instrument…") };
         instrument.Click += (_, _) => InstrumentInsertRequested?.Invoke(track?.Id);
-        var record = new MenuItem { Header = "Aufnahmespur vorbereiten", IsEnabled = track?.IsInstrumentTrack != true };
+        var record = new MenuItem { Header = UiLocalization.T("Aufnahmespur vorbereiten", "Arm Track for Recording"), IsEnabled = track?.IsInstrumentTrack != true };
         record.Click += (_, _) => RecordingTrackRequested?.Invoke(track?.Id, frame);
-        var empty = new MenuItem { Header = "Leere Spur hinzufügen" };
+        var empty = new MenuItem { Header = UiLocalization.T("Leere Spur hinzufügen", "Add Empty Track") };
         empty.Click += (_, _) => EmptyTrackRequested?.Invoke();
-        var paste = new MenuItem { Header = "Einfügen", IsEnabled = copiedClip is not null && track?.IsInstrumentTrack != true };
+        var paste = new MenuItem { Header = UiLocalization.T("Einfügen", "Paste"), IsEnabled = CanPasteClip && track?.IsInstrumentTrack != true };
         paste.Click += (_, _) => PasteCopiedClip(track, frame);
         return new[] { audio, instrument, record, empty, paste };
     }

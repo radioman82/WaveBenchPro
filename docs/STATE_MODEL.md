@@ -2,7 +2,7 @@
 
 ## Central Snapshot (`EditingContextSnapshot`)
 
-`MainWindow.CaptureEditingContext()` in `MainWindow.Commands.cs` captures a consistent read-only snapshot of the active workspace state:
+`MainWindow.CaptureEditingContext()` and `RegisterEditingCommandBindings()` in `MainWindow.Commands.cs` capture a consistent read-only snapshot of the active workspace state and bind standard WPF `ApplicationCommands` (`Undo`, `Redo`, `Cut`, `Copy`, `Paste`, `Delete`, `SelectAll`, `Save`, `SaveAs`) to `CanExecuteEditingCommand` / `ExecuteEditingCommand`:
 
 - **`ActiveView`** (`EditingViewKind`): `EditView` or `MultitrackView`.
 - **EditView Target**: `Document` (`AudioDocument?`), `AudioSelection` (`Selection?`), `CanUndoAudio`, `CanRedoAudio`, `HasAudioClipboard` (`AudioClipboard.Current != null`).

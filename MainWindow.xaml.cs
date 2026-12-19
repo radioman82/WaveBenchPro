@@ -106,6 +106,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        RegisterEditingCommandBindings();
         UiLocalization.HookStatusTranslation(HintText);
         UiLocalization.CurrentLanguage = string.Equals(appSettings.UiLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "de";
         ApplyUiLanguage();
@@ -4616,7 +4617,7 @@ public partial class MainWindow : Window
         SampleText.Content = $"Samples: {selection.StartSample:N0} – {selection.EndSample:N0} ({selection.Length:N0})";
     }
 
-    private void UpdateUndoRedoState()
+    internal void UpdateUndoRedoState()
     {
         var ctx = CaptureEditingContext();
         var projectView = ctx.ActiveView == EditingViewKind.MultitrackView;

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 
 namespace WellenEditor;
 
@@ -68,6 +69,27 @@ internal sealed record EditingContextSnapshot(
 
 public partial class MainWindow
 {
+    private void RegisterEditingCommandBindings()
+    {
+        void Bind(ICommand command, EditingCommandKind kind)
+        {
+            CommandBindings.Add(new CommandBinding(
+                command,
+                (_, e) => { ExecuteEditingCommand(kind); e.Handled = true; },
+                (_, e) => { e.CanExecute = CanExecuteEditingCommand(kind); e.Handled = true; }));
+        }
+
+        Bind(ApplicationCommands.Undo, EditingCommandKind.Undo);
+        Bind(ApplicationCommands.Redo, EditingCommandKind.Redo);
+        Bind(ApplicationCommands.Cut, EditingCommandKind.Cut);
+        Bind(ApplicationCommands.Copy, EditingCommandKind.Copy);
+        Bind(ApplicationCommands.Paste, EditingCommandKind.Paste);
+        Bind(ApplicationCommands.Delete, EditingCommandKind.Delete);
+        Bind(ApplicationCommands.SelectAll, EditingCommandKind.SelectAll);
+        Bind(ApplicationCommands.Save, EditingCommandKind.Save);
+        Bind(ApplicationCommands.SaveAs, EditingCommandKind.SaveAs);
+    }
+
     internal EditingContextSnapshot CaptureEditingContext()
     {
         var view = MultitrackPanel?.Visibility == Visibility.Visible
