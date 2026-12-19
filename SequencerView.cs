@@ -170,6 +170,7 @@ public sealed partial class SequencerView : UserControl
     {
         if (ReferenceEquals(copiedClip?.Source, source)) copiedClip = null;
         if (copiedClips.Any(entry => ReferenceEquals(entry.Clip.Source, source))) copiedClips = [];
+        StudioClipboard.ClearClipsMatching(source);
     }
     public event Action? ViewChanged;
     public event Action? PlaybackRangeChanged;
@@ -328,6 +329,7 @@ public sealed partial class SequencerView : UserControl
         if (selected.Count == 0 && ActiveTrack is { } track && ActiveClip is { } clip) selected = new[] { (track, clip) };
         if (selected.Count == 0) return false;
         copiedClips = ClipBatchOperations.Copy(project, selected); copiedClip = copiedClips[0].Clip;
+        StudioClipboard.SetClips(copiedClips);
         if (cut)
         {
             ClipEditStarting?.Invoke();

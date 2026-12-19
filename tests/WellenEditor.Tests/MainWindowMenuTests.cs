@@ -222,4 +222,65 @@ public sealed class MainWindowMenuTests
             }
         });
     }
+
+    [Fact]
+    public void UiLocalizationReverseSwitchRestoresGermanMenusAndStatus()
+    {
+        OnSta(() =>
+        {
+            var window = new MainWindow();
+            var previousLanguage = UiLocalization.CurrentLanguage;
+            try
+            {
+                window.SetUiLanguage("en", persist: false);
+                Assert.Equal("_File", ((MenuItem)window.MainMenu.Items[0]).Header);
+                window.HintText.Content = "Wiedergabe gestoppt.";
+                Assert.Equal("Playback stopped.", window.HintText.Content);
+
+                window.SetUiLanguage("de", persist: false);
+                Assert.Equal("_Datei", ((MenuItem)window.MainMenu.Items[0]).Header);
+                Assert.Equal("Oberfläche auf Deutsch umgestellt.", window.HintText.Content);
+            }
+            finally
+            {
+                window.SetUiLanguage(previousLanguage, persist: false);
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void StudioClipboardTracksAudioAndClipPayloads()
+    {
+        StudioClipboard.SetAudio(new AudioSelectionData([0.1f, -0.1f], 2, 44100));
+        Assert.Equal(StudioClipboardKind.AudioSelection, StudioClipboard.Kind);
+        Assert.NotNull(StudioClipboard.Audio);
+
+        using var doc = AudioDocument.FromSamples([0.2f, 0.2f], 2, 44100, "test.wav");
+        var clip = new MultitrackClip(doc, 0);
+        StudioClipboard.SetClips([new ClipBatchOperations.Entry(0, clip)]);
+        Assert.Equal(StudioClipboardKind.ClipBatch, StudioClipboard.Kind);
+        Assert.Single(StudioClipboard.Clips);
+
+        StudioClipboard.ClearClipsMatching(doc);
+        Assert.Empty(StudioClipboard.Clips);
+        Assert.Equal(StudioClipboardKind.AudioSelection, StudioClipboard.Kind);
+    }
+
+    [Fact]
+    public void AudioHardwareSettingsCanRepresentAsioWithoutHardware()
+    {
+        var asio = new AudioDeviceConfiguration
+        {
+            Backend = AudioBackendKind.Asio,
+            DeviceId = "Test ASIO Driver",
+            Channels = [0, 1],
+            AsioBufferFrames = 256
+        };
+        asio.Validate(AudioDirection.Output);
+
+        Assert.Equal(AudioBackendKind.Asio, asio.Backend);
+        Assert.Equal([0, 1], asio.Channels);
+        Assert.Equal(256, asio.AsioBufferFrames);
+    }
 }

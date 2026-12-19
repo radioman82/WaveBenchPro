@@ -2786,7 +2786,7 @@ public partial class MainWindow : Window
         if (MultitrackPanel.Visibility == Visibility.Visible)
         { Sequencer.CopySelectedClip(); return; }
         if (document is null || Waveform.GetSelection() is not Selection selection) return;
-        AudioClipboard.Set(document.Extract(selection)); HintText.Content = "Auswahl kopiert.";
+        StudioClipboard.SetAudio(document.Extract(selection)); HintText.Content = "Auswahl kopiert.";
     }
 
     private void Delete_Click(object sender, RoutedEventArgs e) => DeleteSelection();
@@ -2833,14 +2833,14 @@ public partial class MainWindow : Window
             HintText.Content = "Markierter Bereich entfernt. Andere Clips bleiben an ihrer Position; die Lücke bleibt erhalten.";
         }
         catch (Exception exception)
-        { MessageBox.Show(this, exception.Message, "Bereich entfernen", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Bereich entfernen", "Remove Range")); }
     }
 
     private void Paste_Click(object sender, RoutedEventArgs e)
     {
         if (MultitrackPanel.Visibility == Visibility.Visible)
         { Sequencer.PasteCopiedClip(selectedTrack, CurrentInsertFrame); return; }
-        if (document is null || AudioClipboard.Current is not AudioSelectionData audio) return;
+        if (document is null || StudioClipboard.Audio is not AudioSelectionData audio) return;
         try
         {
             StopPlayback();
@@ -2850,7 +2850,7 @@ public partial class MainWindow : Window
             RefreshAfterEdit(point + document.FrameCount - previousLength);
             RefreshFileList();
         }
-        catch (Exception exception) { MessageBox.Show(this, $"Einfügen fehlgeschlagen: {exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information); }
+        catch (Exception exception) { AppDialog.ShowInfo(this, UiLocalization.T($"Einfügen fehlgeschlagen: {exception.Message}", $"Paste failed: {exception.Message}")); }
     }
 
     private async void Undo_Click(object sender, RoutedEventArgs e)
@@ -2887,7 +2887,7 @@ public partial class MainWindow : Window
             RefreshFileList(); RefreshDocumentTabs();
             HintText.Content = redo ? "Projektschritt wiederholt." : "Projektschritt rückgängig gemacht.";
         }
-        catch (Exception exception) { MessageBox.Show(this, exception.Message, "Projektverlauf", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Projektverlauf", "Project History")); }
     }
     private void SelectAll_Click(object sender, RoutedEventArgs e)
     {
@@ -3638,7 +3638,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, $"Der Effekt konnte nicht angewendet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Der Effekt konnte nicht angewendet werden.\n\n{exception.Message}", $"The effect could not be applied.\n\n{exception.Message}"));
         }
         finally { StopPreview(); }
     }
@@ -3664,7 +3664,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             StopPreview();
-            MessageBox.Show(this, $"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", $"Preview could not be started.\n\n{exception.Message}"));
         }
     }
 
@@ -3700,7 +3700,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, $"Der VST3-Scan ist fehlgeschlagen.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Der VST3-Scan ist fehlgeschlagen.\n\n{exception.Message}", $"VST3 scan failed.\n\n{exception.Message}"));
             HintText.Content = "VST3-Scan fehlgeschlagen.";
         }
         finally { isScanningVst = false; RefreshBrowserFilter(); }
@@ -3741,7 +3741,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, $"Der VST3-Instrumenten-Scan ist fehlgeschlagen.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Der VST3-Instrumenten-Scan ist fehlgeschlagen.\n\n{exception.Message}", $"VST3 instruments scan failed.\n\n{exception.Message}"));
             HintText.Content = "VST3-Instrumenten-Scan fehlgeschlagen.";
         }
         finally { isScanningVsti = false; RefreshBrowserFilter(); }
@@ -3754,14 +3754,14 @@ public partial class MainWindow : Window
             OpenVstInstrument(descriptor);
         }
         else
-            MessageBox.Show(this, "Bitte zuerst ein Instrument aus der Liste auswählen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst ein Instrument aus der Liste auswählen.", "Please select an instrument from the list first."));
     }
 
     private void RemoveVsti_Click(object sender, RoutedEventArgs e)
     {
         if (VstInstrumentsList.SelectedItem is not Vst3InstrumentDescriptor descriptor)
         {
-            MessageBox.Show(this, "Bitte zuerst ein Instrument aus der Liste auswählen.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst ein Instrument aus der Liste auswählen.", "Please select an instrument from the list first."));
             return;
         }
         var removedIndex = VstInstrumentsList.SelectedIndex;
@@ -4405,7 +4405,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             StopPreview();
-            MessageBox.Show(this, $"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", $"Preview could not be started.\n\n{exception.Message}"));
         }
     }
 
@@ -4426,7 +4426,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             StopPreview();
-            MessageBox.Show(this, $"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.ShowError(this, UiLocalization.T($"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", $"Preview could not be started.\n\n{exception.Message}"));
         }
     }
 

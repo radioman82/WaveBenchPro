@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.6 — 2026-12-19 — StudioClipboard, AppDialog-Bereinigung, CI- & Test-Ausbau
+
+- **Einheitliches `StudioClipboard`:** Gemeinsamer typisierter Clipboard-Zustand (`StudioClipboard.cs`) für EditView-Audioauswahlen und MultitrackView-Clip-Batches.
+- **Dialog-Vereinheitlichung (`AppDialog`):** Direkte `MessageBox.Show`-Meldungen in den Bearbeitungs-, Effekt-, VST3-Scan- und Instrument-Pfaden von `MainWindow.xaml.cs` auf lokalisiertes `AppDialog` umgestellt.
+- **CI & Tests:** Markdown-Link-Check in `.github/workflows/ci.yml` auf `CONTRIBUTING.md`, `SECURITY.md`, `THIRD-PARTY-NOTICES.md` sowie Pfade mit Leerzeichen erweitert; zusätzliche Tests für DE/EN-Rückumschaltung, `StudioClipboard` und ASIO-Konfiguration ergänzt.
+
 ## 0.7.5 — 2026-12-19 — Restliche Statusleisten- & Spur-Tooltip-Übersetzungen
 
 - **Statusleiste (EN):** Fehlende Wiedergabe- und Datei-Meldungen (`Wiedergabe gestoppt.`, `Mehrspur-Schleife läuft.`, `Mehrspurprojekt wird gemeinsam wiedergegeben.`, `Schleifenwiedergabe der Auswahl.`, `Endlosschleife aktiv – Stopp beendet die Wiedergabe.`, `Einmalige Wiedergabe der Auswahl.`, `Wiedergabe ab Cursorposition.`, `Instrument-Vorschau aktiv: …`, Datei-Schließen-/Entfernen-Meldungen) in `UiLocalization` ergänzt.

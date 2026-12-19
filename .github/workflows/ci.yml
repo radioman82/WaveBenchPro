@@ -36,12 +36,12 @@ jobs:
         shell: pwsh
         run: |
           $broken = @()
-          $files = @(Get-Item README.md, README.de.md, CHANGELOG.md) + (Get-ChildItem -Path docs -Filter *.md -Recurse)
+          $files = @(Get-Item README.md, README.de.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, THIRD-PARTY-NOTICES.md) + (Get-ChildItem -Path docs -Filter *.md -Recurse)
           foreach ($md in $files) {
             $dir = $md.DirectoryName
             $text = Get-Content -LiteralPath $md.FullName -Raw
-            foreach ($m in [regex]::Matches($text, '\[[^\]]+\]\(([^)#\s]+)(?:#[^)]*)?\)')) {
-              $target = $m.Groups[1].Value
+            foreach ($m in [regex]::Matches($text, '\[[^\]]+\]\(([^)#]+?)(?:#[^)]*)?\)')) {
+              $target = $m.Groups[1].Value.Trim()
               if ($target -match '^(https?://|mailto:|file://)') { continue }
               $resolved = Join-Path $dir $target
               if (-not (Test-Path -LiteralPath $resolved)) {
