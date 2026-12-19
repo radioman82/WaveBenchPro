@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore app (locked mode)
+        run: dotnet restore WellenEditor.csproj --locked-mode
+
+      - name: Test Editor & MCP Server
+        run: |
+          dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --verbosity minimal
+          dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release --verbosity minimal
+
+      - name: Package portable release
+        shell: pwsh
+        run: |
+          pwsh -File scripts/Publish-Portable.ps1 -ReleaseStatus beta
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $zip = "artifacts/$version/WaveBenchPro-$version-win-x64.zip"
+          $sums = "artifacts/$version/SHA256SUMS.txt"
+          $sha = (Get-Content $sums -Raw).Trim().Split(' ')[0]
+
+          $changelog = Get-Content -LiteralPath CHANGELOG.md -Raw
+          $pattern = "(?ms)^## $([regex]::Escape($version))[^\r\n]*\r?\n(.*?)(?=^## |\z)"
+          $section = [regex]::Match($changelog, $pattern)
+          $highlights = if ($section.Success) { $section.Groups[1].Value.Trim() } else { "Maintenance and stability update." }
+
+          $notes = @"
+## WaveBench Pro $tag (Beta)
+
+> **Beta & Unsigned Build:** Executables are unsigned, so Windows SmartScreen may show a warning on first launch.
+
+### Highlights
+$highlights
+
+### Verification
+- **Source Commit:** ``${{ github.sha }}``
+- **ZIP SHA-256:** ``$sha``
+"@
+          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          [IO.File]::WriteAllText($notesFile, $notes, [System.Text.UTF8Encoding]::new($false))
+          gh release create $tag $zip $sums --title "WaveBench Pro $tag (Beta)" --notes-file $notesFile --verify-tag

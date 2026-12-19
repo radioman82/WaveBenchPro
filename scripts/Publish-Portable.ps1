@@ -51,6 +51,10 @@ foreach ($name in @("docs", "licenses", "skills")) {
 }
 $archiveDocs = Join-Path $publish "docs\archive"
 if (Test-Path -LiteralPath $archiveDocs) { Remove-Item -LiteralPath $archiveDocs -Recurse -Force }
+foreach ($matrixDoc in @("FUNCTION_MATRIX.md", "WORKFLOW_MATRIX.md", "STATE_MODEL.md", "TEST_MATRIX.md")) {
+    $matrixPath = Join-Path $publish "docs\$matrixDoc"
+    if (Test-Path -LiteralPath $matrixPath) { Remove-Item -LiteralPath $matrixPath -Force }
+}
 foreach ($file in (Get-ChildItem -LiteralPath $publish -File -Recurse)) {
     if ($file.Extension -in @(".wav", ".mp3", ".flac", ".ogg", ".opus", ".vst3")) {
         if ($file.FullName -eq (Join-Path $publish "docs\examples\silence.wav")) { continue }
@@ -77,7 +81,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = Join-Path $OutputDirectory "WaveBenchPro-$version-win-x64.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($publishRoot, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
 $digest = Get-Sha256 $archive
-"$digest  $([IO.Path]::GetFileName($archive))" | Set-Content -LiteralPath (Join-Path $OutputDirectory "SHA256SUMS.txt") -Encoding ASCII
+$sumLine = "$digest  $([IO.Path]::GetFileName($archive))`n"
+[IO.File]::WriteAllText((Join-Path $OutputDirectory "SHA256SUMS.txt"), $sumLine, [System.Text.UTF8Encoding]::new($false))
 Write-Host "Package: $archive"
 Write-Host "Source commit: $commit"
 Write-Host "SHA256: $digest"

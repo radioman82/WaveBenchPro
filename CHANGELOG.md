@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.10 — 2026-12-19 — Release-Workflow, SHA256-LF, ZIP-Filter & McpServer-Aufteilung
+
+- **Getrennter Release-Workflow (`.github/workflows/release.yml`):** Tag-Pushes (`v*`) laufen nicht mehr doppelt über `ci.yml`, sondern direkt über `release.yml` (Test + Package + automatische Release-Notes aus `CHANGELOG.md`).
+- **Paket- & Summen-Hygiene (`scripts/Publish-Portable.ps1`):** `SHA256SUMS.txt` wird mit LF (`\n`, UTF-8 ohne BOM) geschrieben, sodass `sha256sum -c` unter Git Bash/Linux funktioniert; interne Dev-Matrizen (`*_MATRIX.md`) werden aus dem Nutzer-ZIP gefiltert.
+- **Assembly-Metadaten (`Directory.Build.props`):** `<Company>` und `<Copyright>` zentral ergänzt.
+- **Code-Struktur:** `Mcp/McpServer.cs` von 2.096 auf 1.379 Zeilen verkleinert (`Mcp/McpServer.EditingAndAnalysisTools.cs` ausgelagert).
+
 ## 0.7.9 — 2026-12-19 — Lesbare Sample-Dateinamen in EditView, vollständige EN-Statusleiste & Schließen-Dialog
 
 - **Lesbare Samplebibliothek-Dateinamen:** `SampleLibrary` speichert importierte Samples nun unter `<Name>_<kurzerHash>.wav` (statt nur `<64-Zeichen-Hash>.wav`), und `OpenAudio` löst bei älteren Hash-Dateien automatisch den Originalnamen aus dem Katalog auf.
