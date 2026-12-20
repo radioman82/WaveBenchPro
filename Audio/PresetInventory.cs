@@ -207,7 +207,10 @@ public static class PresetInventoryScanner
         bool forceReprobe = false,
         int sampleRate = 44100,
         IProgress<(int Completed, int Total, string InstrumentName)>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int maxProgramsPerInstrument = 24,
+        Action<int, int, string>? onPresetProgress = null,
+        Action<PresetInventory>? onInstrumentCompleted = null)
     {
         var instruments = catalog ?? Vst3InstrumentCatalog.LoadCache();
         if (instruments.Count == 0 && catalog is null)
@@ -215,12 +218,14 @@ public static class PresetInventoryScanner
 
         return await ScanWithRunnerAsync(
             instruments,
-            (req, timeoutMs) => VstJobRunner.RunAsync(req, timeoutMs),
+            (req, timeoutMs) => VstJobRunner.RunAsync(req, timeoutMs, onPresetProgress, cancellationToken),
             inventoryPath,
             forceReprobe,
             sampleRate,
             progress,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            maxProgramsPerInstrument,
+            onInstrumentCompleted).ConfigureAwait(false);
     }
 
     internal static async Task<PresetInventory> ScanWithRunnerAsync(
@@ -230,7 +235,9 @@ public static class PresetInventoryScanner
         bool forceReprobe = false,
         int sampleRate = 44100,
         IProgress<(int Completed, int Total, string InstrumentName)>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int maxProgramsPerInstrument = 24,
+        Action<PresetInventory>? onInstrumentCompleted = null)
     {
         var existing = PresetInventoryStore.Load(inventoryPath);
         var cachedByKey = existing.Instruments.ToDictionary(i => i.InstrumentKey, StringComparer.OrdinalIgnoreCase);
@@ -266,10 +273,10 @@ public static class PresetInventoryScanner
                     Vendor = desc.Vendor,
                     SampleRate = sampleRate,
                     IncludePresets = true,
-                    MaxPrograms = int.MaxValue
+                    MaxPrograms = maxProgramsPerInstrument
                 };
 
-                var res = await jobRunner(req, 120_000).ConfigureAwait(false);
+                var res = await jobRunner(req, 180_000).ConfigureAwait(false);
                 if (res.Success && !string.IsNullOrWhiteSpace(res.ResultJson))
                 {
                     var parsed = JsonSerializer.Deserialize<PresetInventoryInstrument>(res.ResultJson);
@@ -297,6 +304,7 @@ public static class PresetInventoryScanner
             // Checkpoint after every instrument so cancellation/crash never loses completed probes.
             currentInventory = PresetInventoryStore.Merge(currentInventory, [probedInstrument]);
             PresetInventoryStore.Save(currentInventory, inventoryPath);
+            onInstrumentCompleted?.Invoke(currentInventory);
         }
 
         progress?.Report((instruments.Count, instruments.Count, "Fertig"));

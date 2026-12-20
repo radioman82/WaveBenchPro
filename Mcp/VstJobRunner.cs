@@ -79,7 +79,11 @@ internal sealed class VstJobResult
 
 internal static class VstJobRunner
 {
-    public static async Task<VstJobResult> RunAsync(VstJobRequest request, int timeoutMs = 60000)
+    public static async Task<VstJobResult> RunAsync(
+        VstJobRequest request,
+        int timeoutMs = 60000,
+        Action<int, int, string>? onProgress = null,
+        CancellationToken cancellationToken = default)
     {
         var procPath = Environment.ProcessPath;
         var isTestHost = string.IsNullOrWhiteSpace(procPath)
@@ -110,21 +114,37 @@ internal static class VstJobRunner
                 RedirectStandardError = true
             };
             using var proc = Process.Start(psi) ?? throw new InvalidOperationException("VST-Worker-Prozess konnte nicht gestartet werden.");
-            // Drain stdout/stderr so chatty VST3 plugins cannot deadlock on full OS pipe buffers.
-            _ = proc.StandardOutput.ReadToEndAsync();
+            // Stream stdout for live WB_PROGRESS updates and drain stderr to avoid pipe deadlocks.
+            var stdoutTask = Task.Run(async () =>
+            {
+                while (await proc.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
+                {
+                    if (line.StartsWith("WB_PROGRESS|", StringComparison.Ordinal))
+                    {
+                        var parts = line.Split('|', 4);
+                        if (parts.Length == 4 &&
+                            int.TryParse(parts[1], out var cur) &&
+                            int.TryParse(parts[2], out var tot))
+                        {
+                            onProgress?.Invoke(cur, tot, parts[3]);
+                        }
+                    }
+                }
+            });
             _ = proc.StandardError.ReadToEndAsync();
-            using var cts = new CancellationTokenSource(timeoutMs);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(timeoutMs);
             try
             {
                 var waitTask = proc.WaitForExitAsync(cts.Token);
-                var completed = await Task.WhenAny(waitTask, Task.Delay(timeoutMs + 1500));
-                if (!ReferenceEquals(completed, waitTask))
-                    throw new OperationCanceledException();
-                await waitTask;
+                await waitTask.ConfigureAwait(false);
+                await stdoutTask.ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
                 try { proc.Kill(entireProcessTree: true); } catch { }
+                if (cancellationToken.IsCancellationRequested)
+                    throw;
                 return new VstJobResult { Success = false, Error = $"VST3-Plugin '{request.PluginName}' hat das Zeitlimit ({timeoutMs / 1000}s) überschritten." };
             }
 
@@ -569,6 +589,34 @@ internal static class VstJobRunner
             .Select(pl => (pl.Name ?? string.Empty, (IReadOnlyList<string>)pl.Programs))
             .ToList();
         var programs = VstProgramQuery.EnumerateProgramLists(lists);
+        int maxPerInst = req.MaxPrograms > 0 ? req.MaxPrograms : int.MaxValue;
+        var programsToProbe = programs.Take(maxPerInst).ToList();
+        var presetsToProbe = presets.Take(Math.Max(0, maxPerInst - programsToProbe.Count)).ToList();
+        int totalToProbe = programsToProbe.Count + presetsToProbe.Count;
+        int doneProbe = 0;
+
+        static void ReportProgress(int done, int total, string label)
+        {
+            Console.Out.WriteLine($"WB_PROGRESS|{done}|{total}|{label}");
+            Console.Out.Flush();
+        }
+
+        VstAudioProbe.RegisterProbeSummary FastProbe(Vst3Plugin targetPlugin)
+        {
+            var c3Audio = Vst3OfflineRenderer.RenderInstrumentNotes(
+                targetPlugin, req.SampleRate, [new MidiNoteEvent(48, 0.85f, 0.0, 0.25)], 0.45f);
+            var c3 = VstAudioProbe.ClassifyInstrumentAudio(c3Audio, req.SampleRate);
+            if (!c3.IsSilent && c3.LowEnergyRatio <= 0.35)
+                return new VstAudioProbe.RegisterProbeSummary("C3", "C3", "C3", c3);
+
+            var c2Audio = Vst3OfflineRenderer.RenderInstrumentNotes(
+                targetPlugin, req.SampleRate, [new MidiNoteEvent(36, 0.85f, 0.0, 0.25)], 0.45f);
+            var c2 = VstAudioProbe.ClassifyInstrumentAudio(c2Audio, req.SampleRate);
+            if (!c2.IsSilent && (c3.IsSilent || c2.Rms >= c3.Rms))
+                return new VstAudioProbe.RegisterProbeSummary("C2", "C2", c3.IsSilent ? "C2" : "C3", c2);
+
+            return new VstAudioProbe.RegisterProbeSummary("C3", c2.IsSilent ? "C3" : "C2", "C3", c3);
+        }
 
         if (programs.Count == 0 && presets.Count == 0)
         {
@@ -592,19 +640,15 @@ internal static class VstJobRunner
         var programHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string? firstProgramHash = null;
 
-        for (int i = 0; i < programs.Count; i++)
+        for (int i = 0; i < programsToProbe.Count; i++)
         {
-            var prog = programs[i];
+            var prog = programsToProbe[i];
+            doneProbe++;
+            ReportProgress(doneProbe, totalToProbe, prog.Name);
             try
             {
                 plugin.SendProgramChange(prog.GlobalIndex, 0);
-                var reg = VstAudioProbe.EvaluateRegisters(
-                    midi => Vst3OfflineRenderer.RenderInstrumentNotes(
-                        plugin,
-                        req.SampleRate,
-                        [new MidiNoteEvent(midi, 0.85f, 0.0, 0.35)],
-                        0.70f),
-                    req.SampleRate);
+                var reg = FastProbe(plugin);
                 var p = reg.BestProfile;
                 if (!string.IsNullOrWhiteSpace(p.AudioHash))
                 {
@@ -675,19 +719,15 @@ internal static class VstJobRunner
             }
         }
 
-        for (int i = 0; i < presets.Count; i++)
+        for (int i = 0; i < presetsToProbe.Count; i++)
         {
-            var preset = presets[i];
+            var preset = presetsToProbe[i];
+            doneProbe++;
+            ReportProgress(doneProbe, totalToProbe, preset.Name);
             try
             {
                 plugin.LoadPreset(preset.Path);
-                var reg = VstAudioProbe.EvaluateRegisters(
-                    midi => Vst3OfflineRenderer.RenderInstrumentNotes(
-                        plugin,
-                        req.SampleRate,
-                        [new MidiNoteEvent(midi, 0.85f, 0.0, 0.35)],
-                        0.70f),
-                    req.SampleRate);
+                var reg = FastProbe(plugin);
                 var p = reg.BestProfile;
                 var status = p.IsSilent ? "silent" : "ok";
                 var bucket = SampleBuckets.MapProfileToBucket(p);
