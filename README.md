@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="README.de.md">Deutsch</a> ·
+  <a href="docs/first_steps.md">First Steps</a> ·
   <a href="docs/UserGuide.md">User Guide</a> ·
   <a href="docs/Bedienungsanleitung.md">Bedienungsanleitung (DE)</a> ·
   <a href="docs/AI_SETUP.md">AI / MCP Setup</a> ·
@@ -58,6 +59,8 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 - **Two Project Save Modes:** Save `.wbproj` with file references for daily work (`Projekt speichern`), or save **portably** (`Projekt portabel speichern…`) to copy all required audio files into one self-contained folder.
 - **Sample Tools:** Auto-detect sample slices by tempo grid, manage sample folders in the Sample Library, and generate basic test/drum samples in Sample Factory.
 - **Customizable Layout:** Switch between light and dark themes (`☀` / `☾`) and collapse or expand the Projects, Files, and VST-Browser panes independently. In MultitrackView, independent EditView files stay separated under `Weitere geöffnete Dateien (nicht im Projekt)`.
+- **Sample Factory & Preset Inventory:** Inventory VST3 instrument programs and `.vstpreset` files in isolated worker processes, classify them into 6 measured buckets (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`), preview deterministic batch plans, filter out silent/clipping/duplicate outputs (`rejected.json`), and query generated libraries via MCP (`search_samples`).
+  - **Honest Limits:** Plugins that expose neither VST3 `ProgramLists` nor `.vstpreset` files are marked `unsupported`; rendered WAV samples are key-locked (no pitch-shifting or transposition); beta builds are unsigned.
 
 ### 4. Optional AI / MCP Integration
 - WaveBench Pro runs completely standalone without AI.
@@ -97,4 +100,6 @@ pwsh -File scripts/Publish-Portable.ps1
 
 ## License
 
-WaveBench Pro source code is licensed under the [MIT License](LICENSE). Third-party components and sidecar LGPL/permissive codec notices are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `licenses/`. See also [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+WaveBench Pro source code is licensed under the [MIT License](LICENSE). Third-party components, sidecar LGPL/permissive codec notices, and the LGPL written source offer are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [licenses/SOURCE_OFFER.md](licenses/SOURCE_OFFER.md), and `licenses/`. See also [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [docs/media/CREDITS.md](docs/media/CREDITS.md).
+
+> **Trademarks & Screenshots:** Any VST3 instruments or effects shown in screenshots are third-party plugins installed on the author's system for illustration only. All trademarks belong to their respective owners; no affiliation or endorsement is implied.

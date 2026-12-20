@@ -44,6 +44,22 @@ internal sealed class VstJobNote
     public double DurSec { get; set; }
 }
 
+internal sealed class VstBatchJobRequest
+{
+    public string PluginPath { get; set; } = "";
+    public string ClassId { get; set; } = "";
+    public string PluginName { get; set; } = "";
+    public int SampleRate { get; set; } = 44100;
+    public List<VstJobRequest> Jobs { get; set; } = new();
+}
+
+internal sealed class VstBatchJobResult
+{
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+    public List<VstJobResult> Results { get; set; } = new();
+}
+
 internal sealed class VstJobParam
 {
     public uint? Id { get; set; }
@@ -150,6 +166,149 @@ internal static class VstJobRunner
         return result.Success ? 0 : 1;
     }
 
+    public static async Task<VstBatchJobResult> RunBatchAsync(VstBatchJobRequest batch, int timeoutMs = 300_000)
+    {
+        var exePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+            return new VstBatchJobResult { Success = false, Error = "WaveBenchPro.exe konnte für Worker-Batch nicht ermittelt werden." };
+
+        var batchPath = Path.Combine(Path.GetTempPath(), $"wb_vst_batch_{Guid.NewGuid():N}.json");
+        var resPath = batchPath + ".result.json";
+        try
+        {
+            await File.WriteAllTextAsync(batchPath, JsonSerializer.Serialize(batch)).ConfigureAwait(false);
+            using var proc = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = exePath,
+                    Arguments = $"--vst-batch \"{batchPath}\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                }
+            };
+            if (!proc.Start())
+                return new VstBatchJobResult { Success = false, Error = "Worker-Batch-Prozess konnte nicht gestartet werden." };
+
+            using var cts = new CancellationTokenSource(timeoutMs);
+            try
+            {
+                await proc.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+                return new VstBatchJobResult { Success = false, Error = $"VST3-Batch '{batch.PluginName}' hat das Zeitlimit ({timeoutMs / 1000}s) überschritten." };
+            }
+
+            if (File.Exists(resPath))
+            {
+                var parsed = JsonSerializer.Deserialize<VstBatchJobResult>(await File.ReadAllTextAsync(resPath).ConfigureAwait(false));
+                if (parsed is not null) return parsed;
+            }
+
+            return new VstBatchJobResult
+            {
+                Success = false,
+                Error = $"VST3-Batch '{batch.PluginName}' ist im isolierten Worker abgestürzt (ExitCode {proc.ExitCode})."
+            };
+        }
+        finally
+        {
+            try { if (File.Exists(batchPath)) File.Delete(batchPath); } catch { }
+            try { if (File.Exists(resPath)) File.Delete(resPath); } catch { }
+        }
+    }
+
+    public static int ExecuteBatchFile(string batchPath)
+    {
+        var resPath = batchPath + ".result.json";
+        VstBatchJobResult batchResult;
+        try
+        {
+            var req = JsonSerializer.Deserialize<VstBatchJobRequest>(File.ReadAllText(batchPath))
+                ?? throw new InvalidDataException("Ungültige VST-Batch-Datei.");
+            batchResult = ExecuteBatchInProcessAsync(req).GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            batchResult = new VstBatchJobResult { Success = false, Error = ex.Message };
+        }
+
+        File.WriteAllText(resPath, JsonSerializer.Serialize(batchResult));
+        return batchResult.Success ? 0 : 1;
+    }
+
+    private static Task<VstBatchJobResult> ExecuteBatchInProcessAsync(VstBatchJobRequest batch)
+    {
+        var tcs = new TaskCompletionSource<VstBatchJobResult>();
+        var sta = new Thread(() =>
+        {
+            var results = new List<VstJobResult>(batch.Jobs.Count);
+            try
+            {
+                var module = Vst3ModulePool.GetOrLoad(batch.PluginPath);
+                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, batch.ClassId);
+                using var plugin = module.CreatePlugin(classInfo, batch.SampleRate, 512);
+
+                foreach (var job in batch.Jobs)
+                {
+                    try
+                    {
+                        if (!string.IsNullOrWhiteSpace(job.PresetPath))
+                        {
+                            if (!File.Exists(job.PresetPath))
+                                throw new FileNotFoundException($"Preset-Datei nicht gefunden: {job.PresetPath}");
+                            plugin.LoadPreset(job.PresetPath);
+                        }
+                        else if (job.ProgramIndex.HasValue)
+                        {
+                            plugin.SendProgramChange(job.ProgramIndex.Value, 0);
+                        }
+
+                        var pat = Enum.TryParse<InstrumentPattern>(job.Pattern, true, out var parsedPat)
+                            ? parsedPat
+                            : InstrumentPattern.NoteC3Mid;
+                        var rendered = job.Notes is { Count: > 0 }
+                            ? Vst3OfflineRenderer.RenderInstrumentNotes(
+                                plugin,
+                                job.SampleRate > 0 ? job.SampleRate : batch.SampleRate,
+                                job.Notes.Select(n => new MidiNoteEvent(n.Pitch, n.Velocity, n.StartSec, n.DurSec)).ToList(),
+                                (float)(job.Notes.Max(n => n.StartSec + n.DurSec) + 0.5))
+                            : Vst3OfflineRenderer.RenderInstrumentPattern(
+                                plugin,
+                                job.SampleRate > 0 ? job.SampleRate : batch.SampleRate,
+                                pat,
+                                job.Bpm);
+
+                        if (string.IsNullOrWhiteSpace(job.OutputWavPath))
+                            throw new ArgumentException("OutputWavPath fehlt.");
+
+                        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(job.OutputWavPath))!);
+                        using var outDoc = AudioDocument.FromSamples(rendered, 2, job.SampleRate > 0 ? job.SampleRate : batch.SampleRate);
+                        outDoc.SaveAsWave(job.OutputWavPath);
+                        results.Add(new VstJobResult { Success = true, PatternName = pat.ToString(), FrameCount = outDoc.FrameCount });
+                    }
+                    catch (Exception ex)
+                    {
+                        results.Add(new VstJobResult { Success = false, Error = ex.Message });
+                    }
+                }
+
+                tcs.SetResult(new VstBatchJobResult { Success = true, Results = results });
+            }
+            catch (Exception ex)
+            {
+                tcs.SetResult(new VstBatchJobResult { Success = false, Error = ex.Message, Results = results });
+            }
+        });
+        sta.SetApartmentState(ApartmentState.STA);
+        sta.Start();
+        return tcs.Task;
+    }
+
     private static Task<VstJobResult> ExecuteInProcessAsync(VstJobRequest request)
     {
         var tcs = new TaskCompletionSource<VstJobResult>();
@@ -163,6 +322,7 @@ internal static class VstJobRunner
                     "audition_instrument" => ExecuteAuditionInstrument(request),
                     "audition_effect" => ExecuteAuditionEffect(request),
                     "inspect_instrument" => ExecuteInspectInstrument(request),
+                    "inventory_instrument" => ExecuteInventoryInstrument(request),
                     _ => new VstJobResult { Success = false, Error = $"Unbekannter VST-Job-Typ: {request.Kind}" }
                 };
                 tcs.SetResult(result);
@@ -393,6 +553,201 @@ internal static class VstJobRunner
         };
 
         return new VstJobResult { Success = true, ResultJson = JsonSerializer.Serialize(payload) };
+    }
+
+    private static VstJobResult ExecuteInventoryInstrument(VstJobRequest req)
+    {
+        var pluginDir = string.IsNullOrWhiteSpace(req.PluginPath) ? null : Path.GetDirectoryName(req.PluginPath);
+        var extraRoots = string.IsNullOrWhiteSpace(pluginDir) ? null : new[] { pluginDir };
+        var presets = VstAudioProbe.DiscoverPresets(req.PluginName, req.Vendor, extraRoots, maxResults: int.MaxValue);
+
+        var module = Vst3ModulePool.GetOrLoad(req.PluginPath);
+        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, req.ClassId);
+        using var plugin = module.CreatePlugin(classInfo, req.SampleRate, 512);
+
+        var lists = plugin.ProgramLists
+            .Select(pl => (pl.Name ?? string.Empty, (IReadOnlyList<string>)pl.Programs))
+            .ToList();
+        var programs = VstProgramQuery.EnumerateProgramLists(lists);
+
+        if (programs.Count == 0 && presets.Count == 0)
+        {
+            var unsupported = new PresetInventoryInstrument(
+                req.ClassId,
+                req.PluginName,
+                req.Vendor,
+                req.PluginPath,
+                File.Exists(req.PluginPath) ? File.GetLastWriteTimeUtc(req.PluginPath) : DateTime.MinValue,
+                string.Empty,
+                "unsupported",
+                ProgramChangeEffective: false,
+                PresetFileOnly: false,
+                ErrorMessage: "Plugin exposes neither VST3 ProgramLists nor discoverable .vstpreset files.",
+                LastProbedUtc: DateTime.UtcNow,
+                Entries: Array.Empty<PresetInventoryEntry>());
+            return new VstJobResult { Success = true, ResultJson = JsonSerializer.Serialize(unsupported) };
+        }
+
+        var entries = new List<PresetInventoryEntry>();
+        var programHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? firstProgramHash = null;
+
+        for (int i = 0; i < programs.Count; i++)
+        {
+            var prog = programs[i];
+            try
+            {
+                plugin.SendProgramChange(prog.GlobalIndex, 0);
+                var reg = VstAudioProbe.EvaluateRegisters(
+                    midi => Vst3OfflineRenderer.RenderInstrumentNotes(
+                        plugin,
+                        req.SampleRate,
+                        [new MidiNoteEvent(midi, 0.85f, 0.0, 0.35)],
+                        0.70f),
+                    req.SampleRate);
+                var p = reg.BestProfile;
+                if (!string.IsNullOrWhiteSpace(p.AudioHash))
+                {
+                    programHashes.Add(p.AudioHash);
+                    firstProgramHash ??= p.AudioHash;
+                }
+
+                var status = p.IsSilent ? "silent" : "ok";
+                var bucket = SampleBuckets.MapProfileToBucket(p);
+                entries.Add(new PresetInventoryEntry(
+                    $"prog_{prog.GlobalIndex}",
+                    "program",
+                    prog.GlobalIndex,
+                    prog.Name,
+                    PresetPath: null,
+                    VendorFolder: null,
+                    Status: status,
+                    SuggestedRole: p.SuggestedRole,
+                    Bucket: bucket,
+                    BestRegister: reg.BestRegister,
+                    RegisterLow: reg.RegisterLow,
+                    RegisterHigh: reg.RegisterHigh,
+                    AttackMs: p.AttackMs,
+                    SustainRatio: p.SustainRatio,
+                    LowEnergyRatio: p.LowEnergyRatio,
+                    HighEnergyRatio: p.HighEnergyRatio,
+                    ZeroCrossingRate: p.ZeroCrossingRate,
+                    Peak: p.Peak,
+                    Rms: p.Rms,
+                    AudioHash: p.AudioHash,
+                    IsSilent: p.IsSilent,
+                    ErrorMessage: null,
+                    ProbedUtc: DateTime.UtcNow));
+            }
+            catch (Exception ex)
+            {
+                entries.Add(new PresetInventoryEntry(
+                    $"prog_{prog.GlobalIndex}",
+                    "program",
+                    prog.GlobalIndex,
+                    prog.Name,
+                    null,
+                    null,
+                    "failed",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    0, 0, 0, 0, 0, 0, 0,
+                    null,
+                    false,
+                    ex.Message,
+                    DateTime.UtcNow));
+            }
+        }
+
+        bool programChangeEffective = programs.Count <= 1 || programHashes.Count > 1;
+        bool presetFileOnly = programs.Count > 1 && programHashes.Count <= 1;
+        if (presetFileOnly)
+        {
+            bool keptFirst = false;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].SourceKind != "program") continue;
+                if (!keptFirst) { keptFirst = true; continue; }
+                entries[i] = entries[i] with { Status = "duplicate-of-first" };
+            }
+        }
+
+        for (int i = 0; i < presets.Count; i++)
+        {
+            var preset = presets[i];
+            try
+            {
+                plugin.LoadPreset(preset.Path);
+                var reg = VstAudioProbe.EvaluateRegisters(
+                    midi => Vst3OfflineRenderer.RenderInstrumentNotes(
+                        plugin,
+                        req.SampleRate,
+                        [new MidiNoteEvent(midi, 0.85f, 0.0, 0.35)],
+                        0.70f),
+                    req.SampleRate);
+                var p = reg.BestProfile;
+                var status = p.IsSilent ? "silent" : "ok";
+                var bucket = SampleBuckets.MapProfileToBucket(p);
+                entries.Add(new PresetInventoryEntry(
+                    $"preset_{i}",
+                    "vstpreset",
+                    ProgramIndex: null,
+                    ProgramName: preset.Name,
+                    PresetPath: preset.Path,
+                    VendorFolder: preset.VendorFolder ?? preset.Category,
+                    Status: status,
+                    SuggestedRole: p.SuggestedRole,
+                    Bucket: bucket,
+                    BestRegister: reg.BestRegister,
+                    RegisterLow: reg.RegisterLow,
+                    RegisterHigh: reg.RegisterHigh,
+                    AttackMs: p.AttackMs,
+                    SustainRatio: p.SustainRatio,
+                    LowEnergyRatio: p.LowEnergyRatio,
+                    HighEnergyRatio: p.HighEnergyRatio,
+                    ZeroCrossingRate: p.ZeroCrossingRate,
+                    Peak: p.Peak,
+                    Rms: p.Rms,
+                    AudioHash: p.AudioHash,
+                    IsSilent: p.IsSilent,
+                    ErrorMessage: null,
+                    ProbedUtc: DateTime.UtcNow));
+            }
+            catch (Exception ex)
+            {
+                entries.Add(new PresetInventoryEntry(
+                    $"preset_{i}",
+                    "vstpreset",
+                    null,
+                    preset.Name,
+                    preset.Path,
+                    preset.VendorFolder ?? preset.Category,
+                    "failed",
+                    null, null, null, null, null,
+                    0, 0, 0, 0, 0, 0, 0,
+                    null, false, ex.Message, DateTime.UtcNow));
+            }
+        }
+
+        var instStatus = presetFileOnly ? "presetFileOnly" : "ok";
+        var resultPayload = new PresetInventoryInstrument(
+            req.ClassId,
+            req.PluginName,
+            req.Vendor,
+            req.PluginPath,
+            File.Exists(req.PluginPath) ? File.GetLastWriteTimeUtc(req.PluginPath) : DateTime.MinValue,
+            string.Empty,
+            instStatus,
+            programChangeEffective,
+            presetFileOnly,
+            ErrorMessage: null,
+            LastProbedUtc: DateTime.UtcNow,
+            Entries: entries);
+
+        return new VstJobResult { Success = true, ResultJson = JsonSerializer.Serialize(resultPayload) };
     }
 
     private static VstJobResult ExecuteAuditionEffect(VstJobRequest req)

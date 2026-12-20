@@ -61,6 +61,30 @@ foreach ($file in (Get-ChildItem -LiteralPath $publish -File -Recurse)) {
         throw "Unexpected audio/plugin in package: $($file.Name)"
     }
 }
+# License & compliance pack-gate (A5.3)
+$nativeDeps = Get-Content -LiteralPath (Join-Path $publish "docs\NativeDependencies.json") -Raw | ConvertFrom-Json
+foreach ($dep in $nativeDeps) {
+    $dllPath = Join-Path $publish $dep.file
+    if (-not (Test-Path -LiteralPath $dllPath)) { throw "Missing native dependency in package: $($dep.file)" }
+    $actualSha = Get-Sha256 $dllPath
+    if ($actualSha -ne $dep.sha256) { throw "SHA-256 mismatch for $($dep.file): expected $($dep.sha256), got $actualSha" }
+}
+foreach ($requiredNotice in @("THIRD-PARTY-NOTICES.md", "docs\LicenseStatus.md", "licenses\SOURCE_OFFER.md", "licenses\SOURCES.json", "licenses\mpg123-COPYING.txt", "licenses\libsndfile-COPYING.txt", "licenses\LGPL-2.0.txt", "licenses\LGPL-2.1.txt")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $publish $requiredNotice))) { throw "Missing required license/notice file: $requiredNotice" }
+}
+$sourcesJson = Get-Content -LiteralPath (Join-Path $publish "licenses\SOURCES.json") -Raw | ConvertFrom-Json
+foreach ($src in $sourcesJson.sources) {
+    $srcPath = Join-Path $publish ($src.file -replace '/', '\')
+    if (-not (Test-Path -LiteralPath $srcPath)) { throw "Missing bundled source archive: $($src.file)" }
+    $actualSrcSha = Get-Sha256 $srcPath
+    if ($actualSrcSha -ne $src.sha256) { throw "Source archive SHA-256 mismatch for $($src.file)" }
+}
+foreach ($checkFile in @("THIRD-PARTY-NOTICES.md", "docs\LicenseStatus.md", "licenses\SOURCE_OFFER.md", "licenses\SOURCES.json")) {
+    $hit = Select-String -LiteralPath (Join-Path $publish $checkFile) -Pattern "pending|TODO|require review|not been recovered|preparation inventory"
+    if ($hit) { throw "Unresolved phrasing in $($checkFile): $($hit.Line)" }
+}
+$unpinned = Select-String -LiteralPath (Join-Path $publish "licenses\SOURCES.json") -Pattern "/(master|main)/"
+if ($unpinned) { throw "Unpinned branch URL in licenses/SOURCES.json: $($unpinned.Line)" }
 $buildInfo = [ordered]@{
     version = $version
     source_tag = "v$version"
@@ -72,6 +96,9 @@ $buildInfo = [ordered]@{
     build_utc = [DateTime]::UtcNow.ToString("o")
     signed = $false
     release_status = $ReleaseStatus
+    license = "MIT"
+    third_party_notices_sha256 = Get-Sha256 (Join-Path $publish "THIRD-PARTY-NOTICES.md")
+    source_offer_sha256 = Get-Sha256 (Join-Path $publish "licenses\SOURCE_OFFER.md")
     binaries = [ordered]@{
         "WaveBenchPro.exe" = Get-Sha256 (Join-Path $publish "WaveBenchPro.exe")
     }
@@ -80,6 +107,18 @@ $buildInfo | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $publish "BUIL
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = Join-Path $OutputDirectory "WaveBenchPro-$version-win-x64.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($publishRoot, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
+# Verify packaged ZIP contents (A5.4)
+$zip = [IO.Compression.ZipFile]::OpenRead($archive)
+try {
+    $entryNames = @($zip.Entries | ForEach-Object { $_.FullName })
+    foreach ($mustPrefix in @("WaveBenchPro-$version/licenses/", "WaveBenchPro-$version/licenses/sources/", "WaveBenchPro-$version/licenses/SOURCE_OFFER.md", "WaveBenchPro-$version/THIRD-PARTY-NOTICES.md", "WaveBenchPro-$version/BUILD.json")) {
+        if (-not ($entryNames | Where-Object { $_.StartsWith($mustPrefix) })) { throw "ZIP verification failed: missing $mustPrefix" }
+    }
+    if ($entryNames | Where-Object { $_ -like "*docs/archive/*" }) { throw "ZIP verification failed: docs/archive must not be included" }
+}
+finally {
+    $zip.Dispose()
+}
 $digest = Get-Sha256 $archive
 $sumLine = "$digest  $([IO.Path]::GetFileName($archive))`n"
 [IO.File]::WriteAllText((Join-Path $OutputDirectory "SHA256SUMS.txt"), $sumLine, [System.Text.UTF8Encoding]::new($false))

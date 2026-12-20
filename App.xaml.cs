@@ -22,13 +22,15 @@ public partial class App : Application
 
         var vstJobIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-job", StringComparison.OrdinalIgnoreCase));
         bool isVstJob = vstJobIndex >= 0 && vstJobIndex + 1 < e.Args.Length;
+        var vstBatchIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-batch", StringComparison.OrdinalIgnoreCase));
+        bool isVstBatch = vstBatchIndex >= 0 && vstBatchIndex + 1 < e.Args.Length;
         bool isMcp = e.Args.Any(a =>
             a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("mcp", StringComparison.OrdinalIgnoreCase));
         // MCP is headless unless the operator explicitly requests a visible host.
         bool isHeadless = !e.Args.Any(a => a.Equals("--show-ui", StringComparison.OrdinalIgnoreCase)) ||
             e.Args.Any(a => a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
-        bool suppressCrashDialog = isVstJob || (isMcp && isHeadless);
+        bool suppressCrashDialog = isVstJob || isVstBatch || (isMcp && isHeadless);
 
         // Absturzursache protokollieren statt still zu sterben: in Datei + Debug-Ausgabe.
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -62,6 +64,13 @@ public partial class App : Application
         if (isVstJob)
         {
             var exitCode = WellenEditor.Mcp.VstJobRunner.ExecuteJobFile(e.Args[vstJobIndex + 1]);
+            Shutdown(exitCode);
+            return;
+        }
+
+        if (isVstBatch)
+        {
+            var exitCode = WellenEditor.Mcp.VstJobRunner.ExecuteBatchFile(e.Args[vstBatchIndex + 1]);
             Shutdown(exitCode);
             return;
         }

@@ -478,7 +478,34 @@ namespace WaveBench.Mcp
         private async Task<object> ToolSampleFactoryBatch(JsonElement args)
         {
             var action = args.GetProperty("action").GetString()?.ToLowerInvariant() ?? throw new ArgumentException("action fehlt");
-            var dir = args.GetProperty("output_directory").GetString() ?? throw new ArgumentException("output_directory fehlt");
+            if (action == "inventory")
+            {
+                var forceReprobe = args.TryGetProperty("force_reprobe", out var fr) && fr.GetBoolean();
+                var inv = forceReprobe
+                    ? await PresetInventoryScanner.ScanAsync(forceReprobe: true).ConfigureAwait(false)
+                    : PresetInventoryStore.Load();
+                return McpContent(new
+                {
+                    status = "ok",
+                    schema_version = inv.SchemaVersion,
+                    generated_utc = inv.GeneratedUtc,
+                    instrument_count = inv.Instruments.Count,
+                    entry_count = inv.Instruments.Sum(i => i.Entries.Count),
+                    instruments = inv.Instruments.Select(i => new
+                    {
+                        i.InstrumentName,
+                        i.Status,
+                        i.ProgramChangeEffective,
+                        i.PresetFileOnly,
+                        i.ErrorMessage,
+                        entry_count = i.Entries.Count,
+                        buckets = i.Entries.Select(e => e.Bucket).Where(b => !string.IsNullOrWhiteSpace(b)).Distinct().ToArray()
+                    })
+                });
+            }
+
+            var dir = args.TryGetProperty("output_directory", out var od) ? od.GetString() : null;
+            if (string.IsNullOrWhiteSpace(dir)) throw new ArgumentException("output_directory fehlt");
             var overwrite = args.TryGetProperty("overwrite", out var ov) && ov.GetBoolean();
             var useLibrary = args.TryGetProperty("use_library", out var ul) && ul.GetBoolean();
             var library = new SampleLibrary(_librarySettings ?? AppSettings.Load().SampleLibrary ?? new());
@@ -492,11 +519,17 @@ namespace WaveBench.Mcp
             {
                 var style = args.TryGetProperty("style", out var st) ? st.GetString() : null;
                 var role = args.TryGetProperty("role", out var rl) ? rl.GetString() : null;
+                var bucket = args.TryGetProperty("bucket", out var bk) ? bk.GetString() : null;
+                var register = args.TryGetProperty("register", out var rg) ? rg.GetString() : null;
+                int? bars = args.TryGetProperty("bars", out var br) && br.TryGetInt32(out var brVal) ? brVal : null;
+                var text = args.TryGetProperty("text", out var tx) ? tx.GetString() : null;
+                int? limit = args.TryGetProperty("limit", out var lm) && lm.TryGetInt32(out var lmVal) ? lmVal : null;
+                int? randomSeed = args.TryGetProperty("random_seed", out var rs) && rs.TryGetInt32(out var rsVal) ? rsVal : null;
                 double? minBpm = args.TryGetProperty("min_bpm", out var mb) ? mb.GetDouble() : null;
                 double? maxBpm = args.TryGetProperty("max_bpm", out var xb) ? xb.GetDouble() : null;
                 var key = args.TryGetProperty("key", out var ky) ? ky.GetString() : null;
                 var validatedOnly = args.TryGetProperty("validated_only", out var vo) && vo.GetBoolean();
-                var matches = SampleFactory.FilterLibrary(dir, style, role, minBpm, maxBpm, key, validatedOnly);
+                var matches = SampleFactory.FilterLibrary(dir, style, role, minBpm, maxBpm, key, validatedOnly, bucket, register, bars, text, limit, randomSeed);
                 return McpContent(new { status = "ok", count = matches.Count, entries = matches });
             }
 
@@ -515,7 +548,14 @@ namespace WaveBench.Mcp
                     var bpm = j.TryGetProperty("bpm", out var bP) ? bP.GetDouble() : 120.0;
                     var key = j.TryGetProperty("key", out var kP) ? kP.GetString() : null;
                     InstrumentPattern? pat = j.TryGetProperty("pattern", out var pP) && Enum.TryParse<InstrumentPattern>(pP.GetString(), out var parsed) ? parsed : null;
-                    jobs.Add(new SampleFactoryJob(id, inst, fileName, role, style, bpm, key, pat));
+                    int? presetIndex = j.TryGetProperty("preset_index", out var piP) && piP.TryGetInt32(out var piVal) ? piVal : null;
+                    string? presetPath = j.TryGetProperty("preset_path", out var ppP) ? ppP.GetString() : null;
+                    string? programName = j.TryGetProperty("program_name", out var pnP) ? pnP.GetString() : null;
+                    string? bucket = j.TryGetProperty("bucket", out var bkP) ? bkP.GetString() : null;
+                    string? register = j.TryGetProperty("register", out var rgP) ? rgP.GetString() : null;
+                    int? bars = j.TryGetProperty("bars", out var brP) && brP.TryGetInt32(out var brVal) ? brVal : null;
+                    jobs.Add(new SampleFactoryJob(id, inst, fileName, role, style, bpm, key, pat,
+                        PresetIndex: presetIndex, PresetPath: presetPath, ProgramName: programName, Bucket: bucket, Register: register, Bars: bars));
                 }
             }
 
@@ -526,15 +566,42 @@ namespace WaveBench.Mcp
             }
             if (action == "execute")
             {
-                var rendered = await SampleFactory.ExecuteBatchAsync(dir, jobs, overwrite).ConfigureAwait(false);
+                var report = await SampleFactory.ExecuteBatchWithReportAsync(dir, jobs, overwrite).ConfigureAwait(false);
                 var stored = new List<LibrarySaveResult>();
-                if (useLibrary)
-                    foreach (var entry in rendered)
-                        stored.Add(await library.SaveAsync(Path.Combine(dir, entry.RelativePath), entry.Role, [entry.Style],
-                            entry.Bpm, entry.Key, entry.InstrumentName, source: JsonSerializer.SerializeToElement(entry)));
-                return McpContent(new { status = "ok", rendered_count = rendered.Count, entries = rendered, library_results = stored });
+                if (useLibrary && report.Accepted.Count > 0)
+                    stored.AddRange(await library.SaveBatchAsync(dir, report.Accepted).ConfigureAwait(false));
+                return McpContent(new
+                {
+                    status = "ok",
+                    rendered_count = report.Accepted.Count,
+                    rejected_count = report.Rejected.Count,
+                    skipped_existing = report.SkippedExisting,
+                    rejection_report_path = report.RejectionReportPath,
+                    entries = report.Accepted,
+                    library_results = stored
+                });
             }
             throw new ArgumentException($"Unbekannte Aktion: {action}");
+        }
+
+        private object ToolSearchSamples(JsonElement args)
+        {
+            var dir = args.GetProperty("directory").GetString() ?? throw new ArgumentException("directory fehlt");
+            var bucket = args.TryGetProperty("bucket", out var bk) ? bk.GetString() : null;
+            var role = args.TryGetProperty("role", out var rl) ? rl.GetString() : null;
+            var style = args.TryGetProperty("style", out var st) ? st.GetString() : null;
+            var key = args.TryGetProperty("key", out var ky) ? ky.GetString() : null;
+            var register = args.TryGetProperty("register", out var rg) ? rg.GetString() : null;
+            int? bars = args.TryGetProperty("bars", out var br) && br.TryGetInt32(out var brVal) ? brVal : null;
+            double? minBpm = args.TryGetProperty("min_bpm", out var mb) ? mb.GetDouble() : null;
+            double? maxBpm = args.TryGetProperty("max_bpm", out var xb) ? xb.GetDouble() : null;
+            var text = args.TryGetProperty("text", out var tx) ? tx.GetString() : null;
+            var validatedOnly = args.TryGetProperty("validated_only", out var vo) && vo.GetBoolean();
+            int? limit = args.TryGetProperty("limit", out var lm) && lm.TryGetInt32(out var lmVal) ? lmVal : 25;
+            int? randomSeed = args.TryGetProperty("random_seed", out var rs) && rs.TryGetInt32(out var rsVal) ? rsVal : null;
+
+            var hits = SampleFactory.SearchLibrary(dir, bucket, role, style, minBpm, maxBpm, key, register, bars, text, validatedOnly, limit, randomSeed);
+            return McpContent(new { status = "ok", count = hits.Count, results = hits });
         }
 
         private object ToolGetMusicSkill(JsonElement args)

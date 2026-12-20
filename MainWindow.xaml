@@ -390,21 +390,21 @@
         <MenuItem x:Name="EditSelectedClipEffectsMenuItem" Header="Ausgewählten Clip in EditView bearbeiten…" Visibility="Collapsed" ToolTip="Öffnet den ausgewählten Clip in der EditView für Wellenform-Effekte." Click="EditView_Click"/>
       </MenuItem>
       <MenuItem Header="_Werkzeuge" ToolTip="Öffnet Analyse-, Sample-, Plugin- und Systemeinstellungen.">
-        <MenuItem x:Name="AudioAnalysisMenuItem" Header="Audioanalyse…" ToolTip="Analysiert Pegel und Eigenschaften des aktiven Audios." Click="AudioAnalysis_Click"/><MenuItem x:Name="AutoDetectSamplesMenuItem" Header="Samples automatisch erkennen…" ToolTip="Erkennt Samplegrenzen anhand des gewählten Taktrasters." Click="AutoDetectSamples_Click"/><MenuItem Header="Samplebibliothek…" ToolTip="Verwaltet die konfigurierten Sampleordner." Click="SampleLibrary_Click"/><MenuItem Header="Sample Factory…" ToolTip="Öffnet die Sample-Generierungswerkzeuge." Click="SampleFactory_Click"/><Separator/>
+        <MenuItem x:Name="AudioAnalysisMenuItem" Header="Audioanalyse…" ToolTip="Analysiert Pegel und Eigenschaften des aktiven Audios." Click="AudioAnalysis_Click"/><MenuItem x:Name="AutoDetectSamplesMenuItem" Header="Samples automatisch erkennen…" ToolTip="Erkennt Samplegrenzen anhand des gewählten Taktrasters." Click="AutoDetectSamples_Click"/><MenuItem Header="Samplebibliothek…" ToolTip="Verwaltet die konfigurierten Sampleordner." Click="SampleLibrary_Click"/><MenuItem x:Name="PresetInventoryMenuItem" Header="Preset-Inventar…" ToolTip="Scannt und prüft VST3-Instrument-Presets." Click="PresetInventory_Click"/><MenuItem Header="Sample Factory…" ToolTip="Öffnet die Sample-Generierungswerkzeuge." Click="SampleFactory_Click"/><Separator/>
         <MenuItem Header="VST-Verwaltung" ToolTip="Öffnet den Pluginbrowser oder sucht Plugins erneut."><MenuItem x:Name="BrowserMenuItem" Header="VST3-Effektbrowser anzeigen" IsCheckable="True" ToolTip="Blendet den Browser für VST3-Effekte und Instrumente rechts ein oder aus." Click="ShowEffectCatalog_Click"/><MenuItem Header="VST3-Effekte neu scannen" ToolTip="Sucht installierte VST3-Effekte erneut." Click="ScanVst_Click"/><MenuItem Header="VST3-Instrumente neu scannen" ToolTip="Sucht installierte VST3-Instrumente erneut." Click="ScanVsti_Click"/></MenuItem><Separator/>
         <MenuItem Header="Audio-Hardware…" ToolTip="Wählt Audiogerät und Wiedergabe-/Aufnahmeparameter." Click="AudioHardware_Click"/><MenuItem Header="MIDI-Eingänge aktualisieren" ToolTip="Liest verfügbare MIDI-Eingänge erneut ein." Click="RefreshMidiInputs_Click"/><MenuItem Header="Einstellungen…" ToolTip="Öffnet die Anwendungseinstellungen (inkl. Ordner und experimenteller Blockwiedergabe)." Click="Settings_Click"/><Separator/>
         <MenuItem Header="KI / MCP-Server" ToolTip="Verbindet WaveBench mit kompatiblen MCP-Clients."><MenuItem Header="Für Hermes einrichten" Tag="Hermes" ToolTip="Richtet den MCP-Zugriff für Hermes ein." Click="InstallMcpClient_Click"/><MenuItem Header="Für Codex einrichten" Tag="Codex" ToolTip="Richtet den MCP-Zugriff für Codex ein." Click="InstallMcpClient_Click"/><MenuItem Header="Für Antigravity einrichten" Tag="Antigravity" ToolTip="Richtet den MCP-Zugriff für Antigravity ein." Click="InstallMcpClient_Click"/><MenuItem Header="Für Claude Desktop einrichten" Tag="ClaudeDesktop" ToolTip="Richtet den MCP-Zugriff für Claude Desktop ein." Click="InstallMcpClient_Click"/><MenuItem Header="Für Claude Code einrichten" Tag="ClaudeCode" ToolTip="Richtet den MCP-Zugriff für Claude Code ein." Click="InstallMcpClient_Click"/><Separator/><MenuItem Header="Erweiterte Einstellungen und Befehle…" ToolTip="Öffnet die erweiterten MCP-Einstellungen." Click="McpServerDialog_Click"/></MenuItem>
       </MenuItem>
-      <MenuItem Header="_Hilfe" ToolTip="Zeigt Bedienhinweise und Programminformationen."><MenuItem Header="Bedienübersicht" ToolTip="Zeigt die wichtigsten Bedienwege und Tastenkürzel." Click="HelpOverview_Click"/><MenuItem Header="Info zu WaveBench Pro" ToolTip="Zeigt Versions- und Programminformationen." Click="About_Click"/></MenuItem>
+      <MenuItem Header="_Hilfe" ToolTip="Zeigt Bedienhinweise und Programminformationen."><MenuItem Header="Einstiegsassistent…" ToolTip="Öffnet den Einstiegsdialog für den ersten Start." Click="Welcome_Click"/><MenuItem Header="Bedienübersicht" ToolTip="Zeigt die wichtigsten Bedienwege und Tastenkürzel." Click="HelpOverview_Click"/><MenuItem Header="Info zu WaveBench Pro" ToolTip="Zeigt Versions- und Programminformationen." Click="About_Click"/></MenuItem>
     </Menu></Border>
 
     <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="8,8">
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="EditViewButton" Style="{StaticResource ViewTabActiveButton}" Content="EditView" Click="EditView_Click" Padding="14,8"/><Button x:Name="MultitrackViewButton" Style="{StaticResource TabSelectButton}" Content="MultitrackView" Click="MultitrackView_Click" Padding="14,8"/></StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,10,0" VerticalAlignment="Center">
-          <Button Style="{StaticResource ToolButton}" Content="|◀" ToolTip="Zum Anfang" Click="JumpToStart_Click"/><Button Style="{StaticResource ToolButton}" Content="▶|" ToolTip="Zum Ende springen" Click="JumpToEnd_Click"/><Button x:Name="StopButton" Style="{StaticResource ToolButton}" Content="■" ToolTip="Stopp – zum Anfang" Click="Stop_Click"/><Button x:Name="PauseButton" Style="{StaticResource ToolButton}" Content="Ⅱ" ToolTip="Pause – Cursorposition behalten" Click="Pause_Click"/><Button x:Name="PlayButton" Style="{StaticResource PlayToolButton}" Content="▶" ToolTip="Wiedergabe" Click="Play_Click"/><Button x:Name="RecordButton" Style="{StaticResource ToolButton}" Content="●" ToolTip="Aufnahme starten/stoppen (Strg+R)" Click="Record_Click"/><ToggleButton x:Name="LoopButton" Style="{StaticResource LoopToolButton}" Content="↻" ToolTip="Endlosschleife" Click="LoopToggle_Click"/><ToggleButton x:Name="MetronomeButton" Style="{StaticResource LoopToolButton}" Content="♩" ToolTip="Metronom-Klick in der Mehrspurwiedergabe ein-/ausschalten" Click="MetronomeToggle_Click"/>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="EditViewButton" Style="{StaticResource ViewTabActiveButton}" Content="EditView" Click="EditView_Click" Padding="14,8"/><Button x:Name="MultitrackViewButton" Style="{StaticResource TabSelectButton}" Content="MultitrackView" Click="MultitrackView_Click" Padding="14,8"/><Border Width="1" Height="28" Background="{DynamicResource Line}" Margin="12,0,0,0"/></StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,8,0" VerticalAlignment="Center">
+          <Button Style="{StaticResource ToolButton}" Content="|◀" ToolTip="Zum Anfang" Click="JumpToStart_Click"/><Button Style="{StaticResource ToolButton}" Content="▶|" ToolTip="Zum Ende springen" Click="JumpToEnd_Click"/><Button x:Name="StopButton" Style="{StaticResource ToolButton}" Content="■" ToolTip="Stopp – zum Anfang" Click="Stop_Click"/><Button x:Name="PauseButton" Style="{StaticResource ToolButton}" Content="Ⅱ" ToolTip="Pause – Cursorposition behalten" Click="Pause_Click"/><Button x:Name="PlayButton" Style="{StaticResource PlayToolButton}" Content="▶" ToolTip="Wiedergabe" Click="Play_Click"/><Button x:Name="RecordButton" Style="{StaticResource ToolButton}" Content="●" ToolTip="Aufnahme starten/stoppen (Strg+R)" Click="Record_Click"/><ToggleButton x:Name="LoopButton" Style="{StaticResource LoopToolButton}" Content="↻" ToolTip="Endlosschleife" Click="LoopToggle_Click"/><ToggleButton x:Name="MetronomeButton" Style="{StaticResource LoopToolButton}" Content="♩" ToolTip="Metronom-Klick in der Mehrspurwiedergabe ein-/ausschalten" Click="MetronomeToggle_Click"/><Border Width="1" Height="28" Background="{DynamicResource Line}" Margin="10,0,0,0"/>
         </StackPanel>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="18,0,14,0" VerticalAlignment="Center">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="6,0,10,0" VerticalAlignment="Center">
           <Button x:Name="UndoButton" Style="{StaticResource StatusHistoryButton}" Content="↶ Undo" FontFamily="Segoe UI" FontSize="11" Width="62" Height="26" Padding="4,0" Margin="0,0,4,0" ToolTip="Rückgängig" Click="Undo_Click" IsEnabled="False"/>
           <Button x:Name="RedoButton" Style="{StaticResource StatusHistoryButton}" Content="↷ Redo" FontFamily="Segoe UI" FontSize="11" Width="62" Height="26" Padding="4,0" ToolTip="Wiederholen" Click="Redo_Click" IsEnabled="False"/>
         </StackPanel>
@@ -479,7 +479,19 @@
           </Border>
           <DockPanel LastChildFill="True">
             <ScrollBar x:Name="WaveformScrollBar" DockPanel.Dock="Bottom" Orientation="Horizontal" Minimum="0" Visibility="Collapsed" ValueChanged="WaveformScrollBar_ValueChanged" SmallChange="1000" LargeChange="10000"/>
-            <local:WaveformView x:Name="Waveform" PreserveScaleOnResize="True" ContextMenu="{StaticResource WaveformContextMenu}" SelectionChanged="Waveform_SelectionChanged" ViewportChanged="Waveform_ViewportChanged"/>
+            <Grid>
+              <local:WaveformView x:Name="Waveform" PreserveScaleOnResize="True" ContextMenu="{StaticResource WaveformContextMenu}" SelectionChanged="Waveform_SelectionChanged" ViewportChanged="Waveform_ViewportChanged"/>
+              <Border x:Name="EditEmptyOverlay" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="22,18" Opacity="0.96">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock x:Name="EditEmptyTitleText" Text="Keine Audiodatei geöffnet" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                  <TextBlock x:Name="EditEmptyHintText" Text="Öffne eine Audiodatei, erstelle eine neue Datei oder ziehe Audio per Drag &amp; Drop hierher." Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button x:Name="EditEmptyOpenButton" Style="{StaticResource ClassicButton}" Content="Audiodatei öffnen…" Click="Open_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="EditEmptyNewButton" Style="{StaticResource ClassicButton}" Content="Neue Audiodatei" Click="NewDocument_Click"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
           </DockPanel>
         </DockPanel>
       </Border>
@@ -509,7 +521,20 @@
             <ToggleButton x:Name="AllMuteButton" Style="{StaticResource LoopToolButton}" Width="23" Height="21" FontSize="11" Content="M" AutomationProperties.Name="Alle Spuren stumm" Click="AllMute_Click"/>
             <ToggleButton x:Name="AllSoloButton" Style="{StaticResource LoopToolButton}" Width="23" Height="21" FontSize="11" Content="S" AutomationProperties.Name="Alle Spuren solo" Click="AllSolo_Click"/>
           </StackPanel>
-          <local:SequencerView x:Name="Sequencer"/>
+          <Grid>
+            <local:SequencerView x:Name="Sequencer"/>
+            <Border x:Name="MultitrackEmptyOverlay" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="22,18" Opacity="0.96">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock x:Name="MultitrackEmptyTitleText" Text="Noch keine Spuren im Projekt" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                <TextBlock x:Name="MultitrackEmptyHintText" Text="Öffne ein Projekt, füge eine Spur hinzu oder ziehe eine Datei / ein VSTi auf die Timeline." Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                  <Button x:Name="MultitrackEmptyOpenProjectButton" Style="{StaticResource ClassicButton}" Content="Projekt öffnen…" Click="OpenProject_Click" Margin="0,0,8,0"/>
+                  <Button x:Name="MultitrackEmptyAddTrackButton" Style="{StaticResource ClassicButton}" Content="+ Spur hinzufügen" Click="TracksPlus_Click" Margin="0,0,8,0"/>
+                  <Button x:Name="MultitrackEmptyImportButton" Style="{StaticResource ClassicButton}" Content="Datei hinzufügen…" Click="Open_Click"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Grid>
         </DockPanel>
       </Border>
       <GridSplitter x:Name="BrowserSplitter" Grid.Column="3" Grid.RowSpan="2" Width="8" HorizontalAlignment="Stretch" Background="{DynamicResource Surface}" DragCompleted="BrowserSplitter_DragCompleted"/>

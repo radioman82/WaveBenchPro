@@ -16,3 +16,4 @@ Eigene UTF-8-`.md`-Dateien können hier ergänzt werden. Eine Vorlage und die An
 ## Produktions-, Mixing- & QC-Skills
 - `sound-design-drums` ([sound-design-drums.md](sound-design-drums.md)) — FM, analoge Synthese & Drum-Design
 - `arrangement-mixing` ([arrangement-mixing.md](arrangement-mixing.md)) — Arrangement, Mixing & Qualitätskontrolle
+- `sample-assembly` ([sample-assembly.md](sample-assembly.md)) — Songbau aus kategorisierten Sample-Factory-Bibliotheken & MIDI-Hooks

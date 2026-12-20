@@ -61,4 +61,32 @@ public sealed class LibraryMcpTests
             Assert.True(result.GetProperty("result").GetProperty("isError").GetBoolean());
         }
     }
+
+    [Fact]
+    public async Task SearchSamples_And_InventoryAction_ReturnExpectedPayloads()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "wb-mcp-search-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var manifest = new[]
+            {
+                new SampleFactoryManifestEntry(
+                    "s1", "Synth_Bass_C_120bpm.wav", "Synth_Bass_C_120bpm.wav", "TestSynth", "CID",
+                    "Bass", "Electronic", 120, "C", "Bassline120Bpm", 8, 44100, 2, 4.0, -3.0, 120, 0.9, "C", 0.9,
+                    "sha1", DateTime.UtcNow, Bucket: "Bass", ProgramName: "Sub 1", ProgramIndex: 0, Register: "C2", Bars: 2, AudioHash: "sha1", Tags: ["Analog"])
+            };
+            File.WriteAllText(Path.Combine(dir, "sample_manifest.json"), JsonSerializer.Serialize(manifest,
+                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+
+            using var server = new McpServer();
+            var search = Payload(await Call(server, "search_samples", new { directory = dir, bucket = "Bass", key = "C", limit = 5 }));
+            Assert.Equal(1, search.GetProperty("count").GetInt32());
+            Assert.Equal("Bass", search.GetProperty("results")[0].GetProperty("bucket").GetString());
+
+            var inv = Payload(await Call(server, "sample_factory_batch", new { action = "inventory" }));
+            Assert.Equal("ok", inv.GetProperty("status").GetString());
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
 }

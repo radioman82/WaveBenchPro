@@ -1,0 +1,36 @@
+name: Corresponding Source Request (LGPL)
+description: Request corresponding source code for LGPL sidecar libraries (libsndfile, LAME, mpg123)
+title: "[Source Request] "
+labels: ["licensing", "source-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to request corresponding source code under LGPL-2.0 / LGPL-2.1 for native sidecar libraries distributed with WaveBench Pro (`libsndfile`, `LAME`, `mpg123`).
+        Note that upstream source archives are also bundled directly in `licenses/sources/` inside every portable release archive.
+  - type: input
+    id: version
+    attributes:
+      label: WaveBench Pro Version
+      description: Version shown in Help -> About & Diagnostics (or BUILD.json)
+      placeholder: "e.g. 0.7.12"
+    validations:
+      required: true
+  - type: dropdown
+    id: library
+    attributes:
+      label: Library / DLL
+      options:
+        - libsndfile (sndfile.dll)
+        - LAME (libmp3lame.dll / libmp3lame.64.dll)
+        - mpg123 (mpg123.dll / out123.dll / syn123.dll)
+        - All LGPL sidecar libraries
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Request Details
+      description: Specify how you would like to receive the source archive (download link or physical medium)
+    validations:
+      required: true

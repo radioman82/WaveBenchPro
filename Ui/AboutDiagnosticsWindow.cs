@@ -92,6 +92,30 @@ internal sealed class AboutDiagnosticsWindow : Window
         issueBtn.Click += (_, _) =>
             Process.Start(new ProcessStartInfo(App.GitHubIssuesUrl) { UseShellExecute = true });
 
+        var licenseBtn = new Button
+        {
+            Name = "LicenseNoticesButton",
+            Content = UiLocalization.T("Lizenzhinweise", "License Notices"),
+            Padding = new Thickness(10, 5, 10, 5),
+            Margin = new Thickness(0, 0, 8, 0)
+        };
+        licenseBtn.Click += (_, _) =>
+        {
+            var licensesDir = Path.Combine(AppContext.BaseDirectory, "licenses");
+            if (Directory.Exists(licensesDir))
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{licensesDir}\"") { UseShellExecute = true });
+                statusText.Text = UiLocalization.T($"Lizenzordner geöffnet: {licensesDir}", $"Opened license folder: {licensesDir}");
+            }
+            else
+            {
+                AppDialog.ShowInfo(
+                    this,
+                    UiLocalization.T("Lizenzhinweise", "License Notices"),
+                    BuildEmbeddedLicenseNotice());
+            }
+        };
+
         var closeBtn = new Button
         {
             Content = UiLocalization.T("Schließen", "Close"),
@@ -105,9 +129,21 @@ internal sealed class AboutDiagnosticsWindow : Window
         buttons.Children.Add(copyBtn);
         buttons.Children.Add(logBtn);
         buttons.Children.Add(issueBtn);
+        buttons.Children.Add(licenseBtn);
         buttons.Children.Add(closeBtn);
         footer.Children.Add(buttons);
         root.Children.Add(footer);
+
+        var licenseBox = new TextBlock
+        {
+            Text = BuildEmbeddedLicenseNotice(),
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = UiTheme.Brush("Muted"),
+            FontSize = 11,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        DockPanel.SetDock(licenseBox, Dock.Bottom);
+        root.Children.Add(licenseBox);
 
         var infoBox = new TextBox
         {
@@ -152,4 +188,17 @@ internal sealed class AboutDiagnosticsWindow : Window
             $"GitHub Issues: {App.GitHubIssuesUrl}"
         ]);
     }
+
+    internal static string BuildEmbeddedLicenseNotice() => string.Join(Environment.NewLine,
+    [
+        UiLocalization.T(
+            "Eigener Code: MIT-Lizenz (LICENSE). Native Sidecar-DLLs: LGPL-2.1 (sndfile, mpg123/out123/syn123), LGPL-2.0 (libmp3lame) sowie BSD-3 (FLAC, Ogg, Vorbis, Opus).",
+            "Own code: MIT License (LICENSE). Native sidecar DLLs: LGPL-2.1 (sndfile, mpg123/out123/syn123), LGPL-2.0 (libmp3lame), and BSD-3 (FLAC, Ogg, Vorbis, Opus)."),
+        UiLocalization.T(
+            "Sidecar-DLLs neben WaveBenchPro.exe sind durch ABI-kompatible Builds austauschbar; die MIT-Lizenz beschränkt weder Änderung noch Reverse Engineering zum Debuggen.",
+            "Sidecar DLLs beside WaveBenchPro.exe may be replaced with ABI-compatible builds; the MIT License does not restrict modification or reverse engineering for debugging."),
+        UiLocalization.T(
+            $"Quellarchive & schriftliches 3-Jahres-Angebot: licenses/SOURCE_OFFER.md & licenses/sources/ (oder {App.GitHubIssuesUrl}).",
+            $"Source archives & written 3-year offer: licenses/SOURCE_OFFER.md & licenses/sources/ (or {App.GitHubIssuesUrl}).")
+    ]);
 }

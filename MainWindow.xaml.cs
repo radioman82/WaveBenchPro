@@ -372,10 +372,60 @@ public partial class MainWindow : Window
             // Ohne Projekt bleibt die Liste leer; ein beim Start geöffnetes oder
             // wiederhergestelltes Projekt muss nach der Initialisierung sichtbar bleiben.
             RefreshProjectsList();
+            RefreshFileList();
             RefreshLiveMidiDevices();
             RefreshBrowserFilter();
             ApplyUiLanguage();
+            if (startupFile is null && !appSettings.HideWelcomeOnStartup)
+                await ShowWelcomeDialogAsync();
         };
+    }
+
+    private void Welcome_Click(object sender, RoutedEventArgs e) => _ = ShowWelcomeDialogAsync();
+
+    private async Task ShowWelcomeDialogAsync()
+    {
+        var dialog = new WelcomeWindow(
+            this,
+            appSettings.HideWelcomeOnStartup,
+            lang => SetUiLanguage(lang),
+            () => AudioHardware_Click(this, new RoutedEventArgs()));
+        dialog.ShowDialog();
+        if (dialog.DontShowAgain != appSettings.HideWelcomeOnStartup)
+        {
+            var fresh = AppSettings.Load();
+            fresh.HideWelcomeOnStartup = dialog.DontShowAgain;
+            fresh.Save();
+            appSettings = fresh;
+        }
+        switch (dialog.SelectedAction)
+        {
+            case WelcomeAction.OpenAudioFile:
+                EditView_Click(this, new RoutedEventArgs());
+                Open_Click(this, new RoutedEventArgs());
+                break;
+            case WelcomeAction.NewMultitrackProject:
+                NewProject_Click(this, new RoutedEventArgs());
+                break;
+            case WelcomeAction.OpenProject:
+                OpenProject_Click(this, new RoutedEventArgs());
+                break;
+            case WelcomeAction.OpenDemoProject:
+                try
+                {
+                    var demoPath = await DemoProjectBuilder.CreateOrLoadDemoProjectAsync();
+                    await OpenProjectPathAsync(demoPath);
+                    MultitrackView_Click(this, new RoutedEventArgs());
+                    HintText.Content = UiLocalization.T(
+                        "Beispielprojekt geladen. ▶ spielt ab; M/S schaltet Spuren stumm/solo.",
+                        "Demo project loaded. Press ▶ to play; use M/S to mute/solo tracks.");
+                }
+                catch (Exception ex)
+                {
+                    AppDialog.ShowWarning(this, ex.Message, UiLocalization.T("Beispielprojekt", "Demo Project"));
+                }
+                break;
+        }
     }
 
     private bool DisposeRecorderForClose()
@@ -1126,6 +1176,10 @@ public partial class MainWindow : Window
         ProjectContextText.Text = projectName + (multitrackDirty ? " *" : "");
         ProjectContextText.ToolTip = ProjectContextText.Text;
         UpdateFileTransferButton();
+        if (EditEmptyOverlay is not null)
+            EditEmptyOverlay.Visibility = document is null ? Visibility.Visible : Visibility.Collapsed;
+        if (MultitrackEmptyOverlay is not null)
+            MultitrackEmptyOverlay.Visibility = multitrack.Tracks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (EditEffectRackButton is not null) EditEffectRackButton.IsEnabled = document is { FrameCount: > 0 };
         RefreshVstEffectStatus();
     }
@@ -1637,6 +1691,8 @@ public partial class MainWindow : Window
     private void RefreshMultitrack()
     {
         Sequencer.SetProject(multitrack);
+        if (MultitrackEmptyOverlay is not null)
+            MultitrackEmptyOverlay.Visibility = multitrack.Tracks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         RefreshFileList(); RefreshDocumentTabs();
         if (!BpmText.IsKeyboardFocusWithin)
             BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
@@ -1832,7 +1888,10 @@ public partial class MainWindow : Window
     {
         isRefreshingFileList = true;
         var displayItems = DisplayedDocuments.Select(d => new FileEntry(d)).ToList();
-        ReplaceItemsSource(FileList, displayItems);
+        if (displayItems.Count == 0)
+            ReplaceItemsSource(FileList, new[] { new ListBoxItem { Content = UiLocalization.T("Keine Datei geöffnet", "No file open"), Foreground = TryFindResource("Muted") as Brush ?? Brushes.Gray, IsHitTestVisible = false } });
+        else
+            ReplaceItemsSource(FileList, displayItems);
         var currentIndex = document is null ? -1 : DisplayedDocuments.ToList().IndexOf(document);
         if (currentIndex >= 0 && currentIndex < displayItems.Count) FileList.SelectedIndex = currentIndex;
         RefreshOtherOpenFiles();

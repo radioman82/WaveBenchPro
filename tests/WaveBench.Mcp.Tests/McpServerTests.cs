@@ -163,7 +163,7 @@ namespace WaveBench.Mcp.Tests
                 "list_instruments", "get_instrument_details", "render_instrument_clip",
                 "open_project", "update_track", "edit_clip", "checkpoint_project",
                 "analyze_audio", "import_midi", "export_midi",
-                "smart_edit_audio", "sample_factory_batch", "get_music_skill", "evaluate_mix_quality",
+                "smart_edit_audio", "sample_factory_batch", "search_samples", "get_music_skill", "evaluate_mix_quality",
                 "audition_instrument_presets", "list_vst_effects", "audition_effect", "set_master_effects"
             }, names);
             foreach (var tool in tools.EnumerateArray())
@@ -331,7 +331,7 @@ namespace WaveBench.Mcp.Tests
             using var server = new McpServer();
             using var listDoc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
             var tools = listDoc.RootElement.GetProperty("result").GetProperty("tools");
-            Assert.Equal(33, tools.GetArrayLength());
+            Assert.Equal(34, tools.GetArrayLength());
 
             var sample = Sample("loop.wav");
             await ToolAsync(server, "create_project", new { name = "P1To4", bpm = 122.0 });

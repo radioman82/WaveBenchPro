@@ -723,6 +723,8 @@ public sealed partial class SequencerView : UserControl
         button.Background = new SolidColorBrush(active ? color : UiTheme.Adapt(Color.FromRgb(236, 244, 250)));
         button.Foreground = active ? Brushes.Black : new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99)));
         button.BorderBrush = new SolidColorBrush(active ? color : UiTheme.Adapt(Color.FromRgb(179, 201, 218)));
+        button.FontWeight = active ? FontWeights.Bold : FontWeights.Normal;
+        button.BorderThickness = active ? new Thickness(2) : new Thickness(1);
     }
 
     private sealed class SequencerTimeline : FrameworkElement

@@ -15,3 +15,11 @@ Thank you for your interest in contributing to WaveBench Pro!
    dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release
    ```
 3. Update `README.md`, `README.de.md`, `docs/UserGuide.md`, `docs/Bedienungsanleitung.md`, and `CHANGELOG.md` if menus or user-facing behavior change.
+
+## Neue native Abhängigkeit / New Native Dependency
+
+Any new native DLL or export format requires all four steps before merging:
+1. Record the pinned upstream source URL, tag, and SHA-256 in `licenses/SOURCES.json` (and bundle the source tarball in `licenses/sources/` if LGPL/GPL).
+2. Add the full third-party license text in `licenses/` and update `THIRD-PARTY-NOTICES.md` and `licenses/SOURCE_OFFER.md`.
+3. Register the DLL size and SHA-256 in `docs/NativeDependencies.json` and `docs/NativeDependencyProvenance.json`.
+4. Ensure `LicenseComplianceTests` passes without open-status markers (`pending`, `TODO`, `require review`).

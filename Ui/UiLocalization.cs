@@ -145,6 +145,7 @@ internal static class UiLocalization
         ["Erweiterte Einstellungen und Befehle…"] = "Advanced Settings & Commands…",
 
         ["_Hilfe"] = "_Help",
+        ["Einstiegsassistent…"] = "Getting Started…",
         ["Bedienübersicht"] = "Quick Guide",
         ["Info zu WaveBench Pro"] = "About WaveBench Pro",
         ["Umbenennen…"] = "Rename…"
@@ -255,6 +256,7 @@ internal static class UiLocalization
         ["Richtet den MCP-Zugriff für Claude Code ein."] = "Configure MCP integration for Claude Code.",
         ["Öffnet die erweiterten MCP-Einstellungen."] = "Open advanced MCP settings and commands.",
         ["Zeigt Bedienhinweise und Programminformationen."] = "Show quick guide and application information.",
+        ["Öffnet den Einstiegsdialog für den ersten Start."] = "Open the first-start Getting Started dialog.",
         ["Zeigt die wichtigsten Bedienwege und Tastenkürzel."] = "Show main workflows and keyboard shortcuts.",
         ["Zeigt Versions- und Programminformationen."] = "Show version and application information.",
         ["Erstellt ein neues Audiodokument aus dem markierten Bereich."] = "Create a new audio document from the selection.",

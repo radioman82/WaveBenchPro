@@ -230,18 +230,20 @@ public partial class MainWindow
     {
         var win = new Window
         {
-            Title = "Projekt-Metadaten",
-            Width = 400,
-            Height = 285,
+            Title = UiLocalization.T("Projekt-Metadaten", "Project Metadata"),
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ResizeMode = ResizeMode.NoResize,
             Background = UiTheme.Brush("Surface"),
-            Foreground = UiTheme.Brush("Text")
+            Foreground = UiTheme.Brush("Text"),
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 13
         };
-        var grid = new Grid { Margin = new Thickness(12) };
+        var grid = new Grid { Margin = new Thickness(14) };
         for (var i = 0; i < 8; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(95) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(105) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
 
         TextBox AddField(int r, string label, string val)
@@ -255,15 +257,15 @@ public partial class MainWindow
         }
 
         var md = multitrack.Metadata;
-        var titleBox = AddField(0, "Titel:", md.Title);
-        var artistBox = AddField(1, "Künstler:", md.Artist);
+        var titleBox = AddField(0, UiLocalization.T("Titel:", "Title:"), md.Title);
+        var artistBox = AddField(1, UiLocalization.T("Künstler:", "Artist:"), md.Artist);
         var albumBox = AddField(2, "Album:", md.Album);
         var genreBox = AddField(3, "Genre:", md.Genre);
-        var commentBox = AddField(4, "Kommentar:", md.Comment);
+        var commentBox = AddField(4, UiLocalization.T("Kommentar:", "Comment:"), md.Comment);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        var ok = new Button { Content = "Speichern", Width = 85, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.T("Speichern", "Save"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 90, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         Grid.SetRow(btns, 5); Grid.SetColumnSpan(btns, 2);
@@ -282,28 +284,30 @@ public partial class MainWindow
     {
         var openDlg = new OpenFileDialog
         {
-            Title = "Audiodateien für Stapelkonvertierung wählen",
+            Title = UiLocalization.T("Audiodateien für Stapelkonvertierung wählen", "Select Audio Files for Batch Conversion"),
             Multiselect = true,
-            Filter = "Audiodateien|*.wav;*.flac;*.ogg;*.opus;*.mp3|Alle Dateien|*.*"
+            Filter = UiLocalization.T("Audiodateien|*.wav;*.flac;*.ogg;*.opus;*.mp3|Alle Dateien|*.*", "Audio files|*.wav;*.flac;*.ogg;*.opus;*.mp3|All files|*.*")
         };
         if (openDlg.ShowDialog(this) != true || openDlg.FileNames.Length == 0) return;
 
-        var targetDir = ResolveOrPromptFolder(appSettings.WavesDirectory, "Zielordner für konvertierte Dateien wählen");
+        var targetDir = ResolveOrPromptFolder(appSettings.WavesDirectory, UiLocalization.T("Zielordner für konvertierte Dateien wählen", "Choose destination folder for converted files"));
         if (string.IsNullOrWhiteSpace(targetDir)) return;
 
         var cfgWin = new Window
         {
-            Title = $"Stapelkonvertierung ({openDlg.FileNames.Length} Dateien)",
-            Width = 360,
-            Height = 235,
+            Title = UiLocalization.T($"Stapelkonvertierung ({openDlg.FileNames.Length} Dateien)", $"Batch Conversion ({openDlg.FileNames.Length} files)"),
+            Width = 380,
+            SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ResizeMode = ResizeMode.NoResize,
             Background = UiTheme.Brush("Surface"),
-            Foreground = UiTheme.Brush("Text")
+            Foreground = UiTheme.Brush("Text"),
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 13
         };
-        var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(new TextBlock { Text = "Zielformat:", Margin = new Thickness(0, 0, 0, 4) });
+        var panel = new StackPanel { Margin = new Thickness(14) };
+        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Zielformat:", "Target format:"), Margin = new Thickness(0, 0, 0, 4) });
         var fmtBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
         fmtBox.Items.Add(".wav");
 #if !BETA_PROFILE || COMPRESSED_AUDIO
@@ -315,22 +319,22 @@ public partial class MainWindow
         fmtBox.SelectedIndex = 0;
         panel.Children.Add(fmtBox);
 
-        panel.Children.Add(new TextBlock { Text = "Samplerate:", Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Samplerate:", "Sample rate:"), Margin = new Thickness(0, 0, 0, 4) });
         var srBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
-        srBox.Items.Add("Original beibehalten");
+        srBox.Items.Add(UiLocalization.T("Original beibehalten", "Keep original"));
         srBox.Items.Add("44100");
         srBox.Items.Add("48000");
         srBox.SelectedIndex = 0;
         panel.Children.Add(srBox);
 
-        var normCb = new CheckBox { Content = "Normalisieren (0.98 Peak)", Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 4) };
-        var dcCb = new CheckBox { Content = "DC-Offset entfernen", Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 10) };
+        var normCb = new CheckBox { Content = UiLocalization.T("Normalisieren (0.98 Peak)", "Normalize (0.98 peak)"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 4) };
+        var dcCb = new CheckBox { Content = UiLocalization.T("DC-Offset entfernen", "Remove DC offset"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 10) };
         panel.Children.Add(normCb);
         panel.Children.Add(dcCb);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var startBtn = new Button { Content = "Konvertieren", Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancelBtn = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+        var startBtn = new Button { Content = UiLocalization.T("Konvertieren", "Convert"), Width = 100, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancelBtn = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 90, IsCancel = true };
         startBtn.Click += (_, _) => { cfgWin.DialogResult = true; cfgWin.Close(); };
         btns.Children.Add(startBtn); btns.Children.Add(cancelBtn);
         panel.Children.Add(btns);
@@ -345,6 +349,12 @@ public partial class MainWindow
         HintText.Content = $"Stapelkonvertierung abgeschlossen: {res.Succeeded} ok, {res.Failed} Fehler.";
         if (res.Errors.Count > 0)
             AppDialog.ShowWarning(this, string.Join("\n", res.Errors.Take(10)), UiLocalization.T("Stapelkonvertierung – Hinweise", "Batch Conversion – Notes"));
+    }
+
+    private void PresetInventory_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new PresetInventoryWindow(this, multitrack.SampleRate);
+        win.ShowDialog();
     }
 
     private async void SampleFactory_Click(object sender, RoutedEventArgs e)
@@ -372,7 +382,7 @@ public partial class MainWindow
         var win = new Window
         {
             Title = UiLocalization.T("Sample Factory (Batch-Generator)", "Sample Factory (Batch Generator)"),
-            Width = 440,
+            Width = 540,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
@@ -381,18 +391,106 @@ public partial class MainWindow
             Foreground = UiTheme.Brush("Text")
         };
         var panel = new StackPanel { Margin = new Thickness(14) };
+
+        var useInventoryCheck = new CheckBox
+        {
+            Content = UiLocalization.T("Aus Preset-Inventar filtern (statt Einzel-Preset)", "Filter from Preset Inventory (instead of single preset)"),
+            Margin = new Thickness(0, 0, 0, 8),
+            Foreground = UiTheme.Brush("Text")
+        };
+        var inventory = PresetInventoryStore.Load();
+        useInventoryCheck.IsChecked = inventory.Instruments.Any(i => i.Entries.Count > 0);
+        panel.Children.Add(useInventoryCheck);
+
         panel.Children.Add(new TextBlock { Text = UiLocalization.T("VST3-Instrument:", "VST3 Instrument:"), Margin = new Thickness(0, 0, 0, 4) });
         var instBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
+        instBox.Items.Add(UiLocalization.T("Alle inventarisierten Instrumente", "All inventoried instruments"));
         foreach (var inst in instruments) instBox.Items.Add(inst.Name);
-        instBox.SelectedIndex = 0;
+        instBox.SelectedIndex = useInventoryCheck.IsChecked == true ? 0 : (instruments.Count > 0 ? 1 : 0);
         panel.Children.Add(instBox);
+
+        var singlePresetPanel = new StackPanel();
+        singlePresetPanel.Children.Add(new TextBlock { Text = UiLocalization.T("Programm / Preset:", "Program / Preset:"), Margin = new Thickness(0, 0, 0, 4) });
+        var presetBox = new ComboBox { Margin = new Thickness(0, 0, 0, 4) };
+        var presetInfo = new TextBlock
+        {
+            Foreground = UiTheme.Brush("Muted"),
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 11,
+            Margin = new Thickness(0, 0, 0, 8),
+            Visibility = Visibility.Collapsed
+        };
+        singlePresetPanel.Children.Add(presetBox);
+        singlePresetPanel.Children.Add(presetInfo);
+        panel.Children.Add(singlePresetPanel);
+
+        var bucketPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        bucketPanel.Children.Add(new TextBlock { Text = UiLocalization.T("Eimer (Rollen):", "Buckets (Roles):"), Margin = new Thickness(0, 0, 0, 4) });
+        var bucketChecksPanel = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var bucketChecks = new Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
+        foreach (var bName in SampleBuckets.AllBuckets)
+        {
+            var cb = new CheckBox { Content = bName, IsChecked = true, Margin = new Thickness(0, 0, 12, 4), Foreground = UiTheme.Brush("Text") };
+            bucketChecks[bName] = cb;
+            bucketChecksPanel.Children.Add(cb);
+        }
+        bucketPanel.Children.Add(bucketChecksPanel);
+
+        var rowLimits = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        rowLimits.Children.Add(new TextBlock { Text = UiLocalization.T("Max./Eimer:", "Max/Bucket:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        var maxPerBucketBox = new TextBox { Text = "20", Width = 50, Margin = new Thickness(0, 0, 14, 0) };
+        rowLimits.Children.Add(maxPerBucketBox);
+        rowLimits.Children.Add(new TextBlock { Text = UiLocalization.T("Tonart:", "Key:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        var keyBox = new ComboBox { Width = 70, Margin = new Thickness(0, 0, 14, 0) };
+        foreach (var k in new[] { "C", "Am", "F", "G", "Dm", "Em" }) keyBox.Items.Add(k);
+        keyBox.SelectedIndex = 0;
+        rowLimits.Children.Add(keyBox);
+        rowLimits.Children.Add(new TextBlock { Text = UiLocalization.T("Takte:", "Bars:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        var barsBox = new ComboBox { Width = 55 };
+        barsBox.Items.Add("1"); barsBox.Items.Add("2");
+        barsBox.SelectedIndex = 1;
+        rowLimits.Children.Add(barsBox);
+        bucketPanel.Children.Add(rowLimits);
+        panel.Children.Add(bucketPanel);
+
+        var presetChoices = new List<(string Label, int? ProgramIndex, string? ProgramName, string? PresetPath)>();
+        void RefreshPresetChoices()
+        {
+            presetChoices.Clear();
+            presetBox.Items.Clear();
+            presetChoices.Add((UiLocalization.T("Aktuelles Preset", "Current Preset"), null, null, null));
+
+            var idx = instBox.SelectedIndex - 1;
+            if (idx >= 0 && idx < instruments.Count)
+            {
+                var query = VstProgramQuery.List(instruments[idx], multitrack.SampleRate);
+                foreach (var p in query.Programs)
+                    presetChoices.Add(($"[{p.GlobalIndex}] {p.Name}", p.GlobalIndex, p.Name, null));
+                foreach (var f in query.DiscoveredPresets)
+                    presetChoices.Add(($".vstpreset: {f.Category}/{f.Name}", null, f.Name, f.Path));
+
+                if (!string.IsNullOrWhiteSpace(query.InfoMessage))
+                {
+                    presetInfo.Text = query.InfoMessage;
+                    presetInfo.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    presetInfo.Text = string.Empty;
+                    presetInfo.Visibility = Visibility.Collapsed;
+                }
+            }
+
+            foreach (var item in presetChoices) presetBox.Items.Add(item.Label);
+            presetBox.SelectedIndex = 0;
+        }
 
         panel.Children.Add(new TextBlock { Text = "BPM:", Margin = new Thickness(0, 0, 0, 4) });
         var bpmBox = new TextBox { Text = multitrack.Bpm.ToString("0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(bpmBox);
 
         panel.Children.Add(new TextBlock { Text = UiLocalization.T("Zielordner:", "Output Folder:"), Margin = new Thickness(0, 0, 0, 4) });
-        var dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         var dirBrowse = new Button { Content = UiLocalization.T("Ordner wählen…", "Choose Folder…"), MinWidth = 110, Margin = new Thickness(8, 0, 0, 0) };
         DockPanel.SetDock(dirBrowse, Dock.Right);
         dirRow.Children.Add(dirBrowse);
@@ -407,17 +505,104 @@ public partial class MainWindow
         panel.Children.Add(dirRow);
 
         var libraryBox = new CheckBox { Content = UiLocalization.T("Ergebnisse in konfigurierte Samplebibliothek übernehmen", "Add results to configured Sample Library"),
-            IsEnabled = appSettings.SampleLibrary?.Enabled == true, Margin = new Thickness(0, 0, 0, 12) };
+            IsEnabled = appSettings.SampleLibrary?.Enabled == true, Margin = new Thickness(0, 0, 0, 8), Foreground = UiTheme.Brush("Text") };
         panel.Children.Add(libraryBox);
+
+        var previewText = new TextBlock { Foreground = UiTheme.Brush("AccentLight"), Margin = new Thickness(0, 0, 0, 10), TextWrapping = TextWrapping.Wrap };
+        panel.Children.Add(previewText);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var ok = new Button { Content = UiLocalization.T("Generieren", "Generate"), Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
+
+        IReadOnlyList<SampleFactoryJob> BuildCurrentJobs()
+        {
+            var bpmVal = double.TryParse(bpmBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsedBpm) ? Math.Clamp(parsedBpm, 30, 300) : 120;
+            if (useInventoryCheck.IsChecked == true)
+            {
+                var selectedBuckets = bucketChecks.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key).ToArray();
+                if (selectedBuckets.Length == 0) return Array.Empty<SampleFactoryJob>();
+                var instFilter = instBox.SelectedIndex > 0 && instBox.SelectedIndex - 1 < instruments.Count
+                    ? new[] { instruments[instBox.SelectedIndex - 1].Name }
+                    : null;
+                int maxBucket = int.TryParse(maxPerBucketBox.Text, out var m) && m > 0 ? m : 20;
+                int barsVal = barsBox.SelectedItem?.ToString() == "1" ? 1 : 2;
+                var keyVal = keyBox.SelectedItem?.ToString() ?? "C";
+                return SampleFactory.BuildJobs(inventory, new SampleFactoryBatchRequest(selectedBuckets, instFilter, keyVal, bpmVal, maxBucket, barsVal));
+            }
+            var instIdx = Math.Max(0, instBox.SelectedIndex - 1);
+            var selectedInst = instruments[instIdx];
+            var chosenPreset = presetBox.SelectedIndex >= 0 && presetBox.SelectedIndex < presetChoices.Count
+                ? presetChoices[presetBox.SelectedIndex]
+                : (Label: "", ProgramIndex: (int?)null, ProgramName: (string?)null, PresetPath: (string?)null);
+            return
+            [
+                new SampleFactoryJob("bass", selectedInst.Name,
+                    SampleFactory.BuildSampleFileName(selectedInst.Name, chosenPreset.ProgramName, chosenPreset.ProgramIndex, "Bass", "Am", bpmVal),
+                    "Bass", "Electronic", bpmVal, "Am", InstrumentPattern.Bassline120Bpm,
+                    PresetIndex: chosenPreset.ProgramIndex, PresetPath: chosenPreset.PresetPath, ProgramName: chosenPreset.ProgramName, Bucket: "Bass", Bars: 2),
+                new SampleFactoryJob("chords", selectedInst.Name,
+                    SampleFactory.BuildSampleFileName(selectedInst.Name, chosenPreset.ProgramName, chosenPreset.ProgramIndex, "Chords", "C", bpmVal),
+                    "Chords", "Pop", bpmVal, "C", InstrumentPattern.ChordProgressionPop,
+                    PresetIndex: chosenPreset.ProgramIndex, PresetPath: chosenPreset.PresetPath, ProgramName: chosenPreset.ProgramName, Bucket: "Keys", Bars: 2),
+                new SampleFactoryJob("chord_c", selectedInst.Name,
+                    SampleFactory.BuildSampleFileName(selectedInst.Name, chosenPreset.ProgramName, chosenPreset.ProgramIndex, "Pad", "C", bpmVal),
+                    "Pad", "Studio", bpmVal, "C", InstrumentPattern.ChordCMajor,
+                    PresetIndex: chosenPreset.ProgramIndex, PresetPath: chosenPreset.PresetPath, ProgramName: chosenPreset.ProgramName, Bucket: "Pad", Bars: 2)
+            ];
+        }
+
+        void UpdatePreview()
+        {
+            bool invMode = useInventoryCheck.IsChecked == true;
+            singlePresetPanel.Visibility = invMode ? Visibility.Collapsed : Visibility.Visible;
+            bucketPanel.Visibility = invMode ? Visibility.Visible : Visibility.Collapsed;
+            var jobsPreview = BuildCurrentJobs();
+            var previewDir = string.IsNullOrWhiteSpace(dirBox.Text.Trim()) ? Path.GetTempPath() : dirBox.Text.Trim();
+            var planPreview = SampleFactory.BuildPlan(previewDir, jobsPreview, overwrite: false, sampleRate: multitrack.SampleRate);
+            if (planPreview.JobsToRender.Count == 0)
+            {
+                previewText.Foreground = UiTheme.Brush("Muted");
+                previewText.Text = invMode
+                    ? UiLocalization.T("0 Jobs geplant (bitte zuerst Preset-Inventar aktualisieren oder Filter anpassen).", "0 jobs planned (please refresh Preset Inventory first or adjust filters).")
+                    : UiLocalization.T("0 Jobs geplant.", "0 jobs planned.");
+                ok.IsEnabled = false;
+            }
+            else if (!planPreview.HasSufficientDiskSpace)
+            {
+                previewText.Foreground = Brushes.IndianRed;
+                previewText.Text = planPreview.DiskSpaceWarning ?? "Insufficient disk space or file limit exceeded.";
+                ok.IsEnabled = false;
+            }
+            else
+            {
+                previewText.Foreground = UiTheme.Brush("AccentLight");
+                previewText.Text = UiLocalization.T(
+                    $"Vorschau: {planPreview.JobsToRender.Count} Jobs · ~{planPreview.EstimatedBytes / (1024.0 * 1024.0):0.0} MB · ~{planPreview.EstimatedDurationSeconds / 60.0:0.1} min",
+                    $"Preview: {planPreview.JobsToRender.Count} jobs · ~{planPreview.EstimatedBytes / (1024.0 * 1024.0):0.0} MB · ~{planPreview.EstimatedDurationSeconds / 60.0:0.1} min");
+                ok.IsEnabled = true;
+            }
+        }
+
+        useInventoryCheck.Checked += (_, _) => { UpdatePreview(); };
+        useInventoryCheck.Unchecked += (_, _) => { if (instBox.SelectedIndex == 0 && instruments.Count > 0) instBox.SelectedIndex = 1; RefreshPresetChoices(); UpdatePreview(); };
+        instBox.SelectionChanged += (_, _) => { if (useInventoryCheck.IsChecked != true) RefreshPresetChoices(); UpdatePreview(); };
+        foreach (var cb in bucketChecks.Values) { cb.Checked += (_, _) => UpdatePreview(); cb.Unchecked += (_, _) => UpdatePreview(); }
+        maxPerBucketBox.TextChanged += (_, _) => UpdatePreview();
+        bpmBox.TextChanged += (_, _) => UpdatePreview();
+        keyBox.SelectionChanged += (_, _) => UpdatePreview();
+        barsBox.SelectionChanged += (_, _) => UpdatePreview();
+        if (useInventoryCheck.IsChecked != true) RefreshPresetChoices();
+        UpdatePreview();
+
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         panel.Children.Add(btns);
         win.Content = panel;
         if (win.ShowDialog() != true) return;
+
+        var jobs = BuildCurrentJobs();
+        if (jobs.Count == 0) return;
 
         var targetDir = dirBox.Text.Trim();
         if (libraryBox.IsChecked != true)
@@ -430,28 +615,58 @@ public partial class MainWindow
             Directory.CreateDirectory(targetDir);
         }
 
-        var selectedInst = instruments[Math.Max(0, instBox.SelectedIndex)];
-        var bpm = double.TryParse(bpmBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b) ? Math.Clamp(b, 30, 300) : 120;
-        var jobs = new[]
-        {
-            new SampleFactoryJob("bass", selectedInst.Name, $"{selectedInst.Name}_Bassline.wav", "Bass", "Electronic", bpm, "Am", InstrumentPattern.Bassline120Bpm),
-            new SampleFactoryJob("chords", selectedInst.Name, $"{selectedInst.Name}_Chords.wav", "Chords", "Pop", bpm, "C", InstrumentPattern.ChordProgressionPop),
-            new SampleFactoryJob("chord_c", selectedInst.Name, $"{selectedInst.Name}_ChordC.wav", "Pad", "Studio", bpm, "C", InstrumentPattern.ChordCMajor)
-        };
         var generationDir = libraryBox.IsChecked == true
             ? SampleLibrary.SafePath(new SampleLibrary(appSettings.SampleLibrary ?? new()).LocalRoot, "Generated/" + Guid.NewGuid().ToString("N"))
             : targetDir;
-        HintText.Content = "Sample Factory rendert...";
-        var entries = await SampleFactory.ExecuteBatchAsync(generationDir, jobs, overwrite: false, sampleRate: multitrack.SampleRate,
-            progress: new Progress<SampleFactoryProgress>(p => HintText.Content = $"Sample Factory ({p.Completed}/{p.Total}): {p.CurrentFile}"));
-        HintText.Content = UiLocalization.T(
-            $"Sample Factory abgeschlossen: {entries.Count} Datei(en) in {generationDir}",
-            $"Sample Factory finished: {entries.Count} file(s) in {generationDir}");
-        if (libraryBox.IsChecked == true)
+
+        using var cts = new CancellationTokenSource();
+        var progWin = new Window
         {
-            var results = new List<string>();
-            foreach (var entry in entries) results.Add(await SaveToLibraryAsync(Path.Combine(generationDir, entry.RelativePath), entry));
-            HintText.Content = string.Join("; ", results);
+            Title = UiLocalization.T("Sample Factory läuft…", "Sample Factory Running…"),
+            Width = 420, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this, ResizeMode = ResizeMode.NoResize, Background = UiTheme.Brush("Surface"), Foreground = UiTheme.Brush("Text")
+        };
+        var progPanel = new StackPanel { Margin = new Thickness(14) };
+        var progLabel = new TextBlock { Text = UiLocalization.T("Starte Batch…", "Starting batch…"), Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
+        var progBar = new ProgressBar { Height = 16, Minimum = 0, Maximum = jobs.Count, Margin = new Thickness(0, 0, 0, 10) };
+        var progCancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 95, HorizontalAlignment = HorizontalAlignment.Right };
+        progCancel.Click += (_, _) => { cts.Cancel(); progCancel.IsEnabled = false; };
+        progPanel.Children.Add(progLabel); progPanel.Children.Add(progBar); progPanel.Children.Add(progCancel);
+        progWin.Content = progPanel;
+        progWin.Show();
+
+        SampleFactoryBatchResult batchReport;
+        try
+        {
+            batchReport = await SampleFactory.ExecuteBatchWithReportAsync(
+                generationDir,
+                jobs,
+                overwrite: false,
+                sampleRate: multitrack.SampleRate,
+                progress: new Progress<SampleFactoryProgress>(p =>
+                {
+                    progBar.Value = p.Completed;
+                    progLabel.Text = $"({p.Completed}/{p.Total}) {p.CurrentFile}";
+                    HintText.Content = $"Sample Factory ({p.Completed}/{p.Total}): {p.CurrentFile}";
+                }),
+                cancellationToken: cts.Token);
+        }
+        finally
+        {
+            progWin.Close();
+        }
+
+        HintText.Content = UiLocalization.T(
+            $"Sample Factory: gerendert {batchReport.Accepted.Count} · übersprungen {batchReport.SkippedExisting} · verworfen {batchReport.Rejected.Count} ({generationDir})",
+            $"Sample Factory: rendered {batchReport.Accepted.Count} · skipped {batchReport.SkippedExisting} · rejected {batchReport.Rejected.Count} ({generationDir})");
+
+        if (libraryBox.IsChecked == true && batchReport.Accepted.Count > 0)
+        {
+            var lib = new SampleLibrary(appSettings.SampleLibrary ?? new());
+            var saved = await lib.SaveBatchAsync(generationDir, batchReport.Accepted);
+            HintText.Content = UiLocalization.T(
+                $"Sample Factory: {saved.Count} Datei(en) in Bibliothek übernommen, {batchReport.Rejected.Count} verworfen.",
+                $"Sample Factory: {saved.Count} file(s) added to library, {batchReport.Rejected.Count} rejected.");
         }
     }
 

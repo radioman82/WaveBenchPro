@@ -21,20 +21,24 @@ internal sealed class ExportDialog : Window
     private readonly TextBlock hintBlock = new() { TextWrapping = TextWrapping.Wrap };
     private readonly CheckBox libraryBox = new() { Content = UiLocalization.T("WAV zusätzlich in Samplebibliothek übernehmen", "Also add WAV to sample library"), Margin = new Thickness(0, 0, 0, 8) };
 
-    public ExportDialog(Window owner, AudioDocument document, Selection? selection)
+    internal IReadOnlyList<string> AvailableFormats =>
+        formatBox.Items.Cast<object>().Select(x => x?.ToString() ?? string.Empty).ToArray();
+
+    public ExportDialog(Window? owner, AudioDocument document, Selection? selection)
     {
         this.document = document;
         this.selection = selection;
 
-        Owner = owner;
+        if (owner is not null)
+            Owner = owner;
         Title = UiLocalization.T("WaveBench Pro – Exportieren", "WaveBench Pro – Export");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
         MinWidth = 490;
         ShowInTaskbar = false;
-        Background = (Brush)FindResource("Surface");
-        Foreground = (Brush)FindResource("Text");
+        Background = UiTheme.Brush("Surface");
+        Foreground = UiTheme.Brush("Text");
         FontFamily = new FontFamily("Segoe UI");
         FontSize = 11;
 
@@ -56,7 +60,7 @@ internal sealed class ExportDialog : Window
         }
         rangeBox.SelectedIndex = 0;
 
-        hintBlock.Foreground = (Brush)FindResource("Muted");
+        hintBlock.Foreground = UiTheme.Brush("Muted");
         hintBlock.Margin = new Thickness(0, 0, 0, 8);
         hintBlock.Text = UiLocalization.T("Der Export erstellt eine Kopie. Das geöffnete Dokument bleibt unverändert.", "Export creates a copy. The open document remains unchanged.");
 
@@ -149,7 +153,7 @@ internal sealed class ExportDialog : Window
             Text = label,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 0),
-            Foreground = (Brush)Application.Current.FindResource("Muted")
+            Foreground = UiTheme.Brush("Muted")
         };
         Grid.SetRow(text, row);
         Grid.SetColumn(text, 0);

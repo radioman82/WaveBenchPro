@@ -22,7 +22,14 @@ public sealed record SampleFactoryJob(
     InstrumentPattern? Pattern = null,
     IReadOnlyList<MidiNoteEvent>? Notes = null,
     byte[]? PresetState = null,
-    double TailSeconds = 0.5);
+    double TailSeconds = 0.5,
+    int? PresetIndex = null,
+    string? PresetPath = null,
+    string? ProgramName = null,
+    string? Bucket = null,
+    string? Register = null,
+    int? Bars = null,
+    string[]? Tags = null);
 
 public sealed record SampleFactoryManifestEntry(
     string Id,
@@ -49,21 +56,118 @@ public sealed record SampleFactoryManifestEntry(
     SampleCategory? Category = null,
     LoopValidationStatus? ValidationStatus = null,
     long? DownbeatFrame = null,
-    double? PhaseConfidence = null);
+    double? PhaseConfidence = null,
+    string? Bucket = null,
+    string? ProgramName = null,
+    int? ProgramIndex = null,
+    string? PresetPath = null,
+    string? PresetHash = null,
+    string? Register = null,
+    int? Bars = null,
+    string? AudioHash = null,
+    string[]? Tags = null);
+
+internal interface ISampleRenderTarget : IDisposable
+{
+    void LoadState(byte[] state);
+    void LoadPreset(string presetPath);
+    void SendProgramChange(int programIndex, int channel = 0);
+    float[] RenderNotes(int sampleRate, IReadOnlyList<MidiNoteEvent> notes, float totalSeconds);
+    float[] RenderPattern(int sampleRate, InstrumentPattern pattern, double bpm);
+}
+
+internal sealed class Vst3SampleRenderTarget : ISampleRenderTarget
+{
+    private readonly Vst3Plugin plugin;
+
+    public Vst3SampleRenderTarget(Vst3InstrumentDescriptor descriptor, int sampleRate)
+    {
+        var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
+        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+        plugin = module.CreatePlugin(classInfo, sampleRate, 512);
+    }
+
+    public void LoadState(byte[] state) => plugin.LoadState(state);
+    public void LoadPreset(string presetPath) => plugin.LoadPreset(presetPath);
+    public void SendProgramChange(int programIndex, int channel = 0) => plugin.SendProgramChange(programIndex, channel);
+    public float[] RenderNotes(int sampleRate, IReadOnlyList<MidiNoteEvent> notes, float totalSeconds) =>
+        Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalSeconds);
+    public float[] RenderPattern(int sampleRate, InstrumentPattern pattern, double bpm) =>
+        Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pattern, bpm);
+    public void Dispose() => plugin.Dispose();
+}
 
 public sealed record SampleFactoryPlan(
     string OutputDirectory,
     int TotalJobs,
     int SkippedExisting,
-    IReadOnlyList<SampleFactoryJob> JobsToRender);
+    IReadOnlyList<SampleFactoryJob> JobsToRender,
+    long EstimatedBytes = 0,
+    double EstimatedDurationSeconds = 0,
+    bool HasSufficientDiskSpace = true,
+    string? DiskSpaceWarning = null);
 
 public sealed record SampleFactoryProgress(int Completed, int Total, string CurrentFile);
+
+public sealed record SampleFactoryBatchRequest(
+    IReadOnlyList<string>? Buckets = null,
+    IReadOnlyList<string>? InstrumentNames = null,
+    string Key = "C",
+    double Bpm = 120.0,
+    int? MaxPerBucket = 20,
+    int? Bars = null,
+    bool ExcludeDuplicates = true,
+    string Style = "Generated");
+
+public sealed record SampleFactoryRejection(
+    string FileName,
+    string InstrumentName,
+    string? ProgramName,
+    int? ProgramIndex,
+    string Reason,
+    double PeakDbfs,
+    double RmsDbfs,
+    double DcOffset,
+    double DurationSeconds,
+    string? AudioHash,
+    DateTime RejectedUtc);
+
+public sealed record SampleFactoryBatchResult(
+    IReadOnlyList<SampleFactoryManifestEntry> Accepted,
+    IReadOnlyList<SampleFactoryRejection> Rejected,
+    int SkippedExisting,
+    string? RejectionReportPath);
+
+public sealed record SampleIndex(
+    int SchemaVersion,
+    DateTime GeneratedUtc,
+    int TotalCount,
+    IReadOnlyDictionary<string, int> ByBucket,
+    IReadOnlyDictionary<string, int> ByInstrument,
+    IReadOnlyDictionary<string, int> ByKey,
+    IReadOnlyDictionary<string, int> ByBpmRange);
+
+public sealed record SampleSearchHit(
+    string FileName,
+    string Path,
+    string InstrumentName,
+    string Bucket,
+    string Role,
+    string? Key,
+    double Bpm,
+    string? Register,
+    int? Bars,
+    double DurationSeconds,
+    string? ProgramName,
+    string[]? Tags);
 
 /// <summary>
 /// Batch sample generation and manifest/index management on top of Vst3OfflineRenderer and AudioAnalysis.
 /// </summary>
 public static class SampleFactory
 {
+    public const int DefaultMaxFilesPerBatch = 500;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -71,24 +175,162 @@ public static class SampleFactory
         WriteIndented = true
     };
 
+    public static IReadOnlyList<SampleFactoryJob> BuildJobs(
+        PresetInventory inventory,
+        SampleFactoryBatchRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var filtered = PresetInventoryStore.FilterInventory(
+            inventory,
+            new PresetInventoryFilter(
+                Buckets: request.Buckets,
+                InstrumentNames: request.InstrumentNames,
+                MaxPerBucket: request.MaxPerBucket,
+                ExcludeDuplicates: request.ExcludeDuplicates,
+                ExcludeSilent: true));
+
+        var jobs = new List<SampleFactoryJob>(filtered.Count);
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var item in filtered)
+        {
+            var bucket = item.Entry.Bucket!;
+            var resolved = SampleRoleMatrix.Resolve(
+                bucket,
+                request.Bpm,
+                requestedRegister: item.Entry.BestRegister,
+                requestedBars: request.Bars);
+
+            var baseName = BuildSampleFileName(
+                item.Instrument.InstrumentName,
+                item.Entry.ProgramName,
+                item.Entry.ProgramIndex,
+                bucket,
+                request.Key,
+                request.Bpm);
+
+            var fileName = baseName;
+            if (!usedNames.Add(fileName))
+            {
+                var hashSeed = $"{item.Instrument.InstrumentKey}|{item.Entry.Id}|{item.Entry.PresetPath}";
+                var shortHash = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(hashSeed)))[..6];
+                fileName = BuildSampleFileName(
+                    item.Instrument.InstrumentName,
+                    item.Entry.ProgramName,
+                    item.Entry.ProgramIndex,
+                    bucket,
+                    request.Key,
+                    request.Bpm,
+                    shortHash);
+                int counter = 2;
+                while (!usedNames.Add(fileName))
+                {
+                    fileName = BuildSampleFileName(
+                        item.Instrument.InstrumentName,
+                        item.Entry.ProgramName,
+                        item.Entry.ProgramIndex,
+                        bucket,
+                        request.Key,
+                        request.Bpm,
+                        $"{shortHash}_{counter++}");
+                }
+            }
+
+            var idSeed = $"{item.Instrument.InstrumentKey}|{item.Entry.Id}|{bucket}|{request.Key}|{Math.Round(request.Bpm):0}|{resolved.Bars}";
+            var idHash = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(idSeed)))[..8];
+            var jobId = $"sf_{SanitizeSlug(item.Instrument.InstrumentName, "inst")}_{idHash}";
+
+            var tags = new List<string>();
+            if (!string.IsNullOrWhiteSpace(item.Entry.VendorFolder)) tags.Add(item.Entry.VendorFolder);
+            if (!string.IsNullOrWhiteSpace(item.Entry.SuggestedRole)) tags.Add(item.Entry.SuggestedRole);
+
+            jobs.Add(new SampleFactoryJob(
+                jobId,
+                item.Instrument.InstrumentName,
+                fileName,
+                bucket,
+                request.Style,
+                request.Bpm,
+                request.Key,
+                resolved.Pattern,
+                PresetIndex: item.Entry.ProgramIndex,
+                PresetPath: item.Entry.PresetPath,
+                ProgramName: item.Entry.ProgramName,
+                Bucket: bucket,
+                Register: resolved.Register,
+                Bars: resolved.Bars,
+                Tags: tags.Count > 0 ? tags.ToArray() : null));
+        }
+
+        return jobs;
+    }
+
     public static SampleFactoryPlan BuildPlan(
-        string outputDirectory, IReadOnlyList<SampleFactoryJob> jobs, bool overwrite = false)
+        string outputDirectory, IReadOnlyList<SampleFactoryJob> jobs, bool overwrite = false, int sampleRate = 44100, int maxFilesLimit = DefaultMaxFilesPerBatch)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
         ArgumentNullException.ThrowIfNull(jobs);
 
         var toRender = new List<SampleFactoryJob>();
         int skipped = 0;
+        double estSeconds = 0.0;
+        long estBytes = 0;
+
         foreach (var job in jobs)
         {
             if (string.IsNullOrWhiteSpace(job.OutputFileName) || Path.GetFileName(job.OutputFileName) != job.OutputFileName ||
                 job.OutputFileName.Contains(':') || !job.OutputFileName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Sample Factory benötigt einfache WAV-Dateinamen innerhalb des Zielordners.");
             var targetPath = Path.Combine(outputDirectory, job.OutputFileName);
-            if (!overwrite && File.Exists(targetPath)) skipped++;
-            else toRender.Add(job);
+            if (!overwrite && File.Exists(targetPath))
+            {
+                skipped++;
+            }
+            else
+            {
+                toRender.Add(job);
+                double sec = job.Notes is { Count: > 0 }
+                    ? job.Notes.Max(n => n.StartSeconds + n.DurationSeconds) + job.TailSeconds
+                    : (job.Bars ?? 2) * 4.0 * (60.0 / Math.Clamp(job.Bpm, 30, 300)) + job.TailSeconds;
+                estSeconds += sec;
+                // 32-bit stereo WAV ~ sampleRate * 2 * 4 bytes/sec + header
+                estBytes += (long)(sec * sampleRate * 8) + 4096;
+            }
         }
-        return new SampleFactoryPlan(Path.GetFullPath(outputDirectory), jobs.Count, skipped, toRender);
+
+        var fullDir = Path.GetFullPath(outputDirectory);
+        bool hasSpace = true;
+        string? warning = null;
+
+        if (toRender.Count > maxFilesLimit)
+        {
+            hasSpace = false;
+            warning = $"Batch überschreitet das Limit von {maxFilesLimit} Dateien ({toRender.Count} geplant).";
+        }
+        else if (estBytes > 0)
+        {
+            try
+            {
+                var root = Path.GetPathRoot(fullDir);
+                if (!string.IsNullOrWhiteSpace(root))
+                {
+                    var drive = new DriveInfo(root);
+                    if (drive.IsReady && drive.AvailableFreeSpace < (long)(estBytes * 1.1))
+                    {
+                        hasSpace = false;
+                        warning = $"Nicht genügend freier Speicher auf {root}: benötigt ~{estBytes / (1024.0 * 1024.0):0.0} MB, frei {drive.AvailableFreeSpace / (1024.0 * 1024.0):0.0} MB.";
+                    }
+                }
+            }
+            catch
+            {
+                // Non-standard path/UNC; skip drive space check rather than blocking.
+            }
+        }
+
+        return new SampleFactoryPlan(fullDir, jobs.Count, skipped, toRender, estBytes, estSeconds, hasSpace, warning);
     }
 
     public static async Task<IReadOnlyList<SampleFactoryManifestEntry>> ExecuteBatchAsync(
@@ -99,26 +341,95 @@ public static class SampleFactory
         IProgress<SampleFactoryProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var plan = BuildPlan(outputDirectory, jobs, overwrite);
-        Directory.CreateDirectory(plan.OutputDirectory);
+        var report = await ExecuteBatchWithReportAsync(
+            outputDirectory, jobs, overwrite, sampleRate, progress, cancellationToken).ConfigureAwait(false);
+        return report.Accepted;
+    }
 
+    public static async Task<SampleFactoryBatchResult> ExecuteBatchWithReportAsync(
+        string outputDirectory,
+        IReadOnlyList<SampleFactoryJob> jobs,
+        bool overwrite = false,
+        int sampleRate = 44100,
+        IProgress<SampleFactoryProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
         var catalog = Vst3InstrumentCatalog.LoadCache();
         if (catalog.Count == 0) catalog = Vst3InstrumentCatalog.Scan();
+        return await ExecuteBatchInternalWithReportAsync(
+            outputDirectory,
+            jobs,
+            catalog,
+            (desc, sr) => new Vst3SampleRenderTarget(desc, sr),
+            overwrite,
+            sampleRate,
+            progress,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    internal static async Task<IReadOnlyList<SampleFactoryManifestEntry>> ExecuteBatchInternalAsync(
+        string outputDirectory,
+        IReadOnlyList<SampleFactoryJob> jobs,
+        IReadOnlyList<Vst3InstrumentDescriptor> catalog,
+        Func<Vst3InstrumentDescriptor, int, ISampleRenderTarget> targetFactory,
+        bool overwrite = false,
+        int sampleRate = 44100,
+        IProgress<SampleFactoryProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var report = await ExecuteBatchInternalWithReportAsync(
+            outputDirectory, jobs, catalog, targetFactory, overwrite, sampleRate, progress, cancellationToken).ConfigureAwait(false);
+        return report.Accepted;
+    }
+
+    internal static async Task<SampleFactoryBatchResult> ExecuteBatchInternalWithReportAsync(
+        string outputDirectory,
+        IReadOnlyList<SampleFactoryJob> jobs,
+        IReadOnlyList<Vst3InstrumentDescriptor> catalog,
+        Func<Vst3InstrumentDescriptor, int, ISampleRenderTarget> targetFactory,
+        bool overwrite = false,
+        int sampleRate = 44100,
+        IProgress<SampleFactoryProgress>? progress = null,
+        CancellationToken cancellationToken = default,
+        bool applyQualityGates = true)
+    {
+        var plan = BuildPlan(outputDirectory, jobs, overwrite, sampleRate);
+        if (!plan.HasSufficientDiskSpace)
+            throw new InvalidOperationException(plan.DiskSpaceWarning ?? "Batch-Plan überschreitet Speicher- oder Dateilimit.");
+
+        Directory.CreateDirectory(plan.OutputDirectory);
 
         var manifestPath = Path.Combine(plan.OutputDirectory, "sample_manifest.json");
+        var rejectedPath = Path.Combine(plan.OutputDirectory, "rejected.json");
+        var indexPath = Path.Combine(plan.OutputDirectory, "sample_index.json");
+
         var existingEntries = LoadManifest(manifestPath).ToDictionary(e => e.FileName, StringComparer.OrdinalIgnoreCase);
+        var knownAudioHashes = new HashSet<string>(
+            existingEntries.Values
+                .SelectMany(e => new[] { e.AudioHash, e.Sha256 })
+                .Where(h => !string.IsNullOrWhiteSpace(h))!,
+            StringComparer.OrdinalIgnoreCase);
+
         var renderedEntries = new List<SampleFactoryManifestEntry>();
+        var rejections = LoadRejections(rejectedPath).ToList();
 
         for (var i = 0; i < plan.JobsToRender.Count; i++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            if (cancellationToken.IsCancellationRequested) break;
+
             var job = plan.JobsToRender[i];
             progress?.Report(new SampleFactoryProgress(i, plan.JobsToRender.Count, job.OutputFileName));
 
             var descriptor = catalog.FirstOrDefault(d =>
                 d.Name.Contains(job.InstrumentName, StringComparison.OrdinalIgnoreCase) ||
-                d.ClassInfo.ClassId.Equals(job.InstrumentName, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidOperationException($"VST3-Instrument nicht gefunden: {job.InstrumentName}");
+                d.ClassInfo.ClassId.Equals(job.InstrumentName, StringComparison.OrdinalIgnoreCase));
+            if (descriptor is null)
+            {
+                rejections.Add(new SampleFactoryRejection(
+                    job.OutputFileName, job.InstrumentName, job.ProgramName, job.PresetIndex,
+                    $"instrument_not_found: {job.InstrumentName}", -120, -120, 0, 0, null, DateTime.UtcNow));
+                continue;
+            }
 
             var targetPath = Path.Combine(plan.OutputDirectory, job.OutputFileName);
             var tempPath = targetPath + $".{Guid.NewGuid():N}.tmp";
@@ -127,17 +438,53 @@ public static class SampleFactory
             {
                 var renderedSamples = await Task.Run(() =>
                 {
-                    using var module = Vst3Module.Load(descriptor.Path);
-                    var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-                    using var plugin = module.CreatePlugin(classInfo, sampleRate, 512);
-                    if (job.PresetState is { Length: > 0 }) plugin.LoadState(job.PresetState);
+                    using var target = targetFactory(descriptor, sampleRate);
+                    if (job.PresetState is { Length: > 0 }) target.LoadState(job.PresetState);
+                    if (!string.IsNullOrWhiteSpace(job.PresetPath))
+                    {
+                        if (!File.Exists(job.PresetPath))
+                            throw new FileNotFoundException($"Preset-Datei nicht gefunden: {job.PresetPath}");
+                        target.LoadPreset(job.PresetPath);
+                    }
+                    else if (job.PresetIndex.HasValue)
+                    {
+                        target.SendProgramChange(job.PresetIndex.Value, 0);
+                    }
+
                     if (job.Notes is { Count: > 0 })
                     {
                         var totalSec = (float)(job.Notes.Max(n => n.StartSeconds + n.DurationSeconds) + job.TailSeconds);
-                        return Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, job.Notes, totalSec);
+                        return target.RenderNotes(sampleRate, job.Notes, totalSec);
                     }
-                    return Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, job.Pattern ?? InstrumentPattern.NoteC3Mid, job.Bpm);
+                    return target.RenderPattern(sampleRate, job.Pattern ?? InstrumentPattern.NoteC3Mid, job.Bpm);
                 }, cancellationToken).ConfigureAwait(false);
+
+                double expectedDur = job.Notes is { Count: > 0 }
+                    ? job.Notes.Max(n => n.StartSeconds + n.DurationSeconds)
+                    : (job.Bars ?? 2) * 4.0 * (60.0 / Math.Clamp(job.Bpm, 30, 300));
+                var audioHash = ComputeFloatBufferSha256(renderedSamples);
+
+                if (applyQualityGates)
+                {
+                    var gate = SampleGate.Evaluate(renderedSamples, sampleRate, job.Bucket ?? job.Role, expectedDur, job.Bpm);
+                    if (!gate.Accepted)
+                    {
+                        rejections.Add(new SampleFactoryRejection(
+                            job.OutputFileName, descriptor.Name, job.ProgramName, job.PresetIndex,
+                            gate.Reason ?? "quality_gate_failed", gate.PeakDbfs, gate.RmsDbfs, gate.DcOffset, gate.DurationSeconds,
+                            audioHash, DateTime.UtcNow));
+                        continue;
+                    }
+
+                    if (!knownAudioHashes.Add(audioHash))
+                    {
+                        rejections.Add(new SampleFactoryRejection(
+                            job.OutputFileName, descriptor.Name, job.ProgramName, job.PresetIndex,
+                            "duplicate_audio: identical audio hash already exists in library",
+                            gate.PeakDbfs, gate.RmsDbfs, gate.DcOffset, gate.DurationSeconds, audioHash, DateTime.UtcNow));
+                        continue;
+                    }
+                }
 
                 using var doc = AudioDocument.FromSamples(renderedSamples, 2, sampleRate, job.OutputFileName);
                 doc.SaveAsWave(tempPath);
@@ -145,7 +492,8 @@ public static class SampleFactory
 
                 var analysis = AudioAnalysis.Analyze(doc);
                 var loopAnalysis = LoopAnalyzer.Analyze(renderedSamples, 2, sampleRate, manualBpm: job.Bpm);
-                var sha256 = ComputeSha256(targetPath);
+                var fileSha256 = ComputeSha256(targetPath);
+                var presetHash = ComputePresetHash(job.PresetPath, job.PresetState);
 
                 var entry = new SampleFactoryManifestEntry(
                     job.Id,
@@ -167,15 +515,34 @@ public static class SampleFactory
                     Math.Max(analysis.BpmConfidence, loopAnalysis.TempoConfidence),
                     loopAnalysis.EstimatedKey ?? analysis.EstimatedKey,
                     Math.Max(analysis.KeyConfidence, loopAnalysis.KeyConfidence),
-                    sha256,
+                    fileSha256,
                     DateTime.UtcNow,
                     loopAnalysis.Category,
                     loopAnalysis.ValidationStatus,
                     loopAnalysis.DownbeatFrame,
-                    loopAnalysis.PhaseConfidence);
+                    loopAnalysis.PhaseConfidence,
+                    Bucket: job.Bucket,
+                    ProgramName: job.ProgramName,
+                    ProgramIndex: job.PresetIndex,
+                    PresetPath: job.PresetPath,
+                    PresetHash: presetHash,
+                    Register: job.Register,
+                    Bars: job.Bars,
+                    AudioHash: audioHash,
+                    Tags: job.Tags);
 
                 existingEntries[entry.FileName] = entry;
                 renderedEntries.Add(entry);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                rejections.Add(new SampleFactoryRejection(
+                    job.OutputFileName, descriptor.Name, job.ProgramName, job.PresetIndex,
+                    $"render_error: {ex.Message}", -120, -120, 0, 0, null, DateTime.UtcNow));
             }
             finally
             {
@@ -183,39 +550,223 @@ public static class SampleFactory
             }
         }
 
-        await WriteManifestAsync(manifestPath, existingEntries.Values.OrderBy(e => e.FileName).ToList(), cancellationToken).ConfigureAwait(false);
+        var orderedEntries = existingEntries.Values.OrderBy(e => e.FileName).ToList();
+        await WriteManifestAsync(manifestPath, orderedEntries, CancellationToken.None).ConfigureAwait(false);
+        await WriteJsonAsync(indexPath, BuildSampleIndex(orderedEntries), CancellationToken.None).ConfigureAwait(false);
+        if (rejections.Count > 0)
+            await WriteJsonAsync(rejectedPath, rejections, CancellationToken.None).ConfigureAwait(false);
+
+        cancellationToken.ThrowIfCancellationRequested();
         progress?.Report(new SampleFactoryProgress(plan.JobsToRender.Count, plan.JobsToRender.Count, "Fertig"));
-        return renderedEntries;
+        return new SampleFactoryBatchResult(renderedEntries, rejections, plan.SkippedExisting, rejections.Count > 0 ? rejectedPath : null);
+    }
+
+    public static string SanitizeSlug(string? value, string fallback = "Default")
+    {
+        if (string.IsNullOrWhiteSpace(value)) return fallback;
+        var invalid = Path.GetInvalidFileNameChars();
+        var chars = value.Trim().Select(c => invalid.Contains(c) || char.IsWhiteSpace(c) ? '_' : c).ToArray();
+        var collapsed = string.Join("_", new string(chars).Split('_', StringSplitOptions.RemoveEmptyEntries));
+        return string.IsNullOrWhiteSpace(collapsed) ? fallback : collapsed;
+    }
+
+    public static string BuildSampleFileName(
+        string instrumentName,
+        string? programName,
+        int? programIndex,
+        string role,
+        string? key,
+        double bpm,
+        string? collisionSuffix = null)
+    {
+        var vstSlug = SanitizeSlug(instrumentName, "Instrument");
+        var progBase = !string.IsNullOrWhiteSpace(programName)
+            ? SanitizeSlug(programName, "Preset")
+            : programIndex.HasValue
+                ? $"Prog{programIndex.Value:D3}"
+                : "Current";
+        var progSlug = programIndex.HasValue ? $"P{programIndex.Value:D3}_{progBase}" : progBase;
+        var roleSlug = SanitizeSlug(role, "Sample");
+        var keySlug = SanitizeSlug(key, "NoKey");
+        var bpmSlug = $"{Math.Round(bpm):0}bpm";
+        var suffix = string.IsNullOrWhiteSpace(collisionSuffix) ? string.Empty : $"_{SanitizeSlug(collisionSuffix, "x")}";
+        return $"{vstSlug}_{progSlug}_{roleSlug}_{keySlug}_{bpmSlug}{suffix}.wav";
+    }
+
+    private static string? ComputePresetHash(string? presetPath, byte[]? presetState)
+    {
+        if (!string.IsNullOrWhiteSpace(presetPath) && File.Exists(presetPath))
+            return ComputeSha256(presetPath);
+        if (presetState is { Length: > 0 })
+            return Convert.ToHexStringLower(SHA256.HashData(presetState));
+        return null;
     }
 
     public static IReadOnlyList<SampleFactoryManifestEntry> LoadManifest(string manifestPath)
     {
         if (!File.Exists(manifestPath)) return Array.Empty<SampleFactoryManifestEntry>();
-        var json = File.ReadAllText(manifestPath);
-        return JsonSerializer.Deserialize<List<SampleFactoryManifestEntry>>(json, JsonOptions) ?? new List<SampleFactoryManifestEntry>();
+        try
+        {
+            var json = File.ReadAllText(manifestPath);
+            if (string.IsNullOrWhiteSpace(json)) return Array.Empty<SampleFactoryManifestEntry>();
+            return JsonSerializer.Deserialize<List<SampleFactoryManifestEntry>>(json, JsonOptions) ?? new List<SampleFactoryManifestEntry>();
+        }
+        catch (JsonException)
+        {
+            return Array.Empty<SampleFactoryManifestEntry>();
+        }
+    }
+
+    public static IReadOnlyList<SampleFactoryRejection> LoadRejections(string rejectedPath)
+    {
+        if (!File.Exists(rejectedPath)) return Array.Empty<SampleFactoryRejection>();
+        try
+        {
+            var json = File.ReadAllText(rejectedPath);
+            if (string.IsNullOrWhiteSpace(json)) return Array.Empty<SampleFactoryRejection>();
+            return JsonSerializer.Deserialize<List<SampleFactoryRejection>>(json, JsonOptions) ?? new List<SampleFactoryRejection>();
+        }
+        catch (JsonException)
+        {
+            return Array.Empty<SampleFactoryRejection>();
+        }
+    }
+
+    public static SampleIndex BuildSampleIndex(IReadOnlyList<SampleFactoryManifestEntry> entries)
+    {
+        var byBucket = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var byInstrument = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var byKey = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var byBpmRange = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var e in entries)
+        {
+            var bucket = string.IsNullOrWhiteSpace(e.Bucket) ? e.Role : e.Bucket;
+            byBucket[bucket] = byBucket.GetValueOrDefault(bucket) + 1;
+            byInstrument[e.InstrumentName] = byInstrument.GetValueOrDefault(e.InstrumentName) + 1;
+            var key = string.IsNullOrWhiteSpace(e.Key) ? (e.DetectedKey ?? "Unknown") : e.Key;
+            byKey[key] = byKey.GetValueOrDefault(key) + 1;
+            var range = e.Bpm < 95 ? "<95" : e.Bpm < 115 ? "95-114" : e.Bpm < 130 ? "115-129" : ">=130";
+            byBpmRange[range] = byBpmRange.GetValueOrDefault(range) + 1;
+        }
+
+        return new SampleIndex(1, DateTime.UtcNow, entries.Count, byBucket, byInstrument, byKey, byBpmRange);
     }
 
     public static IReadOnlyList<SampleFactoryManifestEntry> FilterLibrary(
-        string directory, string? style = null, string? role = null, double? minBpm = null, double? maxBpm = null, string? key = null, bool validatedOnly = false)
+        string directory,
+        string? style = null,
+        string? role = null,
+        double? minBpm = null,
+        double? maxBpm = null,
+        string? key = null,
+        bool validatedOnly = false,
+        string? bucket = null,
+        string? register = null,
+        int? bars = null,
+        string? text = null,
+        int? limit = null,
+        int? randomSeed = null)
     {
         var manifestPath = Path.Combine(directory, "sample_manifest.json");
         var entries = LoadManifest(manifestPath);
-        return entries.Where(e =>
-            (string.IsNullOrWhiteSpace(style) || e.Style.Contains(style, StringComparison.OrdinalIgnoreCase)) &&
-            (string.IsNullOrWhiteSpace(role) || e.Role.Contains(role, StringComparison.OrdinalIgnoreCase)) &&
+        return FilterEntries(entries, style, role, minBpm, maxBpm, key, validatedOnly, bucket, register, bars, text, limit, randomSeed);
+    }
+
+    public static IReadOnlyList<SampleFactoryManifestEntry> FilterEntries(
+        IReadOnlyList<SampleFactoryManifestEntry> entries,
+        string? style = null,
+        string? role = null,
+        double? minBpm = null,
+        double? maxBpm = null,
+        string? key = null,
+        bool validatedOnly = false,
+        string? bucket = null,
+        string? register = null,
+        int? bars = null,
+        string? text = null,
+        int? limit = null,
+        int? randomSeed = null)
+    {
+        IEnumerable<SampleFactoryManifestEntry> query = entries.Where(e =>
+            (string.IsNullOrWhiteSpace(style) || (e.Style?.Contains(style, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+            (string.IsNullOrWhiteSpace(role) || (e.Role?.Contains(role, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+            (string.IsNullOrWhiteSpace(bucket) || string.Equals(e.Bucket ?? e.Role, bucket, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(register) || string.Equals(e.Register, register, StringComparison.OrdinalIgnoreCase)) &&
+            (!bars.HasValue || e.Bars == bars.Value) &&
             (!minBpm.HasValue || e.Bpm >= minBpm.Value) &&
             (!maxBpm.HasValue || e.Bpm <= maxBpm.Value) &&
             (string.IsNullOrWhiteSpace(key) || string.Equals(e.Key, key, StringComparison.OrdinalIgnoreCase) ||
              string.Equals(e.DetectedKey, key, StringComparison.OrdinalIgnoreCase)) &&
-            (!validatedOnly || e.ValidationStatus == LoopValidationStatus.Validated)).ToList();
+            (!validatedOnly || e.ValidationStatus == LoopValidationStatus.Validated) &&
+            (string.IsNullOrWhiteSpace(text) ||
+             e.FileName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+             e.InstrumentName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+             (e.ProgramName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (e.Tags?.Any(t => t.Contains(text, StringComparison.OrdinalIgnoreCase)) ?? false)));
+
+        var list = query.ToList();
+        if (randomSeed.HasValue && list.Count > 1)
+        {
+            var rng = new Random(randomSeed.Value);
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+        }
+        if (limit.HasValue && limit.Value >= 0 && list.Count > limit.Value)
+            return list.Take(limit.Value).ToList();
+        return list;
     }
 
-    private static async Task WriteManifestAsync(string path, List<SampleFactoryManifestEntry> entries, CancellationToken ct)
+    public static IReadOnlyList<SampleSearchHit> SearchLibrary(
+        string directory,
+        string? bucket = null,
+        string? role = null,
+        string? style = null,
+        double? minBpm = null,
+        double? maxBpm = null,
+        string? key = null,
+        string? register = null,
+        int? bars = null,
+        string? text = null,
+        bool validatedOnly = false,
+        int? limit = 25,
+        int? randomSeed = null)
+    {
+        var matches = FilterLibrary(directory, style, role, minBpm, maxBpm, key, validatedOnly, bucket, register, bars, text, limit, randomSeed);
+        return matches.Select(e => new SampleSearchHit(
+            e.FileName,
+            Path.Combine(directory, e.RelativePath),
+            e.InstrumentName,
+            e.Bucket ?? e.Role,
+            e.Role,
+            e.Key ?? e.DetectedKey,
+            e.Bpm,
+            e.Register,
+            e.Bars,
+            e.DurationSeconds,
+            e.ProgramName,
+            e.Tags)).ToList();
+    }
+
+    private static async Task WriteManifestAsync(string path, List<SampleFactoryManifestEntry> entries, CancellationToken ct) =>
+        await WriteJsonAsync(path, entries, ct).ConfigureAwait(false);
+
+    private static async Task WriteJsonAsync<T>(string path, T payload, CancellationToken ct)
     {
         var temp = path + $".{Guid.NewGuid():N}.tmp";
-        var json = JsonSerializer.Serialize(entries, JsonOptions);
+        var json = JsonSerializer.Serialize(payload, JsonOptions);
         await File.WriteAllTextAsync(temp, json, ct).ConfigureAwait(false);
         File.Move(temp, path, overwrite: true);
+    }
+
+    private static string ComputeFloatBufferSha256(float[] samples)
+    {
+        var bytes = new byte[samples.Length * sizeof(float)];
+        Buffer.BlockCopy(samples, 0, bytes, 0, bytes.Length);
+        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 
     private static string ComputeSha256(string filePath)

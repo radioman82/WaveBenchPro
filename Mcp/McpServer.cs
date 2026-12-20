@@ -468,16 +468,23 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "sample_factory_batch",
-                            description = "Sample Factory: Plant (Dry-Run), generiert (WAV + Manifest) oder filtert Sample-Bibliotheken.",
+                            description = "Sample Factory: Plant (Dry-Run), generiert (WAV + Manifest), inventarisiert Presets oder filtert Sample-Bibliotheken.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    action = new { type = "string", @enum = new[] { "plan", "execute", "filter" } },
-                                    output_directory = new { type = "string", description = "Ziel- oder Bibliotheksordner" },
+                                    action = new { type = "string", @enum = new[] { "plan", "execute", "filter", "inventory" } },
+                                    output_directory = new { type = "string", description = "Ziel- oder Bibliotheksordner (bei inventory optional)" },
                                     use_library = new { type = "boolean", description = "Explizite Uebernahme in konfigurierte Speicherziele; rendert zuerst lokal", @default = false },
                                     overwrite = new { type = "boolean", @default = false },
+                                    force_reprobe = new { type = "boolean", @default = false },
                                     style = new { type = "string" },
                                     role = new { type = "string" },
+                                    bucket = new { type = "string" },
+                                    register = new { type = "string" },
+                                    bars = new { type = "integer" },
+                                    text = new { type = "string" },
+                                    limit = new { type = "integer" },
+                                    random_seed = new { type = "integer" },
                                     min_bpm = new { type = "number" },
                                     max_bpm = new { type = "number" },
                                     key = new { type = "string" },
@@ -494,13 +501,42 @@ namespace WaveBench.Mcp
                                                 style = new { type = "string" },
                                                 bpm = new { type = "number" },
                                                 key = new { type = "string" },
-                                                pattern = new { type = "string" }
+                                                pattern = new { type = "string" },
+                                                preset_index = new { type = "integer" },
+                                                preset_path = new { type = "string" },
+                                                program_name = new { type = "string" },
+                                                bucket = new { type = "string" },
+                                                register = new { type = "string" },
+                                                bars = new { type = "integer" }
                                             },
                                             required = new[] { "instrument_name", "output_file_name" }
                                         }
                                     }
                                 },
-                                required = new[] { "action", "output_directory" }
+                                required = new[] { "action" }
+                            }
+                        },
+                        new {
+                            name = "search_samples",
+                            description = "Durchsucht eine Sample-Factory-Bibliothek (sample_manifest.json) nach Eimer/Bucket, Tonart, BPM, Register, Takten und Text.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    directory = new { type = "string", description = "Pfad zum Sample-Ordner mit sample_manifest.json" },
+                                    bucket = new { type = "string", description = "Eimer: Bass, Pad, Keys, Lead, Pluck, Drums" },
+                                    role = new { type = "string" },
+                                    style = new { type = "string" },
+                                    key = new { type = "string" },
+                                    register = new { type = "string" },
+                                    bars = new { type = "integer" },
+                                    min_bpm = new { type = "number" },
+                                    max_bpm = new { type = "number" },
+                                    text = new { type = "string" },
+                                    validated_only = new { type = "boolean", @default = false },
+                                    limit = new { type = "integer", @default = 25 },
+                                    random_seed = new { type = "integer" }
+                                },
+                                required = new[] { "directory" }
                             }
                         },
                         new {
@@ -613,6 +649,7 @@ namespace WaveBench.Mcp
                     "export_midi" => ToolExportMidi(call.Arguments),
                     "smart_edit_audio" => ToolSmartEditAudio(call.Arguments),
                     "sample_factory_batch" => await ToolSampleFactoryBatch(call.Arguments),
+                    "search_samples" => ToolSearchSamples(call.Arguments),
                     "get_music_skill" => ToolGetMusicSkill(call.Arguments),
                     "evaluate_mix_quality" => ToolEvaluateMixQuality(call.Arguments),
                     "audition_instrument_presets" => await ToolAuditionInstrumentPresets(call.Arguments),

@@ -161,6 +161,43 @@ public sealed class SampleLibrary
         return new(sample, spool, targets);
     }
 
+    public async Task<IReadOnlyList<LibrarySaveResult>> SaveBatchAsync(
+        string sourceDirectory,
+        IReadOnlyList<SampleFactoryManifestEntry> entries,
+        CancellationToken token = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
+        ArgumentNullException.ThrowIfNull(entries);
+
+        var results = new List<LibrarySaveResult>(entries.Count);
+        foreach (var entry in entries)
+        {
+            token.ThrowIfCancellationRequested();
+            var fullPath = Path.Combine(sourceDirectory, entry.RelativePath);
+            if (!File.Exists(fullPath)) continue;
+
+            var category = string.IsNullOrWhiteSpace(entry.Bucket) ? entry.Role : entry.Bucket;
+            var tagList = new List<string> { entry.InstrumentName };
+            if (!string.IsNullOrWhiteSpace(entry.ProgramName)) tagList.Add(entry.ProgramName);
+            if (!string.IsNullOrWhiteSpace(entry.Style)) tagList.Add(entry.Style);
+            if (entry.Tags is { Length: > 0 }) tagList.AddRange(entry.Tags);
+            var distinctTags = tagList.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+            var sourceJson = JsonSerializer.SerializeToElement(entry, JsonOptions);
+            var saved = await SaveAsync(
+                fullPath,
+                category: category,
+                styles: distinctTags,
+                bpm: entry.Bpm,
+                key: entry.Key ?? entry.DetectedKey,
+                origin: entry.InstrumentName,
+                source: sourceJson,
+                token: token).ConfigureAwait(false);
+            results.Add(saved);
+        }
+        return results;
+    }
+
     private static LibrarySample Inspect(string path, string category, string[]? styles, double? bpm,
         string? key, string origin, string license, JsonElement? source, string? preferredStem = null)
     {

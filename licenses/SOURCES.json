@@ -1,14 +1,84 @@
 {
   "NAudio-MIT.txt": "https://raw.githubusercontent.com/naudio/NAudio/4f8889e2bd34c3978a25652c6c172fa1502ccba3/LICENSE",
+  "NAudio-Lame-MIT.txt": "https://raw.githubusercontent.com/Corey-M/NAudio.Lame/v2.1.0/LICENSE.txt",
   "libsndfile-COPYING.txt": "https://raw.githubusercontent.com/libsndfile/libsndfile/1.2.2/COPYING",
   "LGPL-2.1.txt": "https://raw.githubusercontent.com/libsndfile/libsndfile/1.2.2/COPYING",
   "LGPL-2.0.txt": "https://www.gnu.org/licenses/old-licenses/lgpl-2.0.txt",
-  "libogg-COPYING.txt": "https://raw.githubusercontent.com/xiph/ogg/master/COPYING",
-  "libvorbis-COPYING.txt": "https://raw.githubusercontent.com/xiph/vorbis/master/COPYING",
-  "FLAC-COPYING.Xiph.txt": "https://raw.githubusercontent.com/xiph/flac/master/COPYING.Xiph",
-  "Opus-COPYING.txt": "https://raw.githubusercontent.com/xiph/opus/main/COPYING",
-  "mpg123-COPYING.txt": "https://raw.githubusercontent.com/madebr/mpg123/master/COPYING",
+  "libogg-COPYING.txt": "https://raw.githubusercontent.com/xiph/ogg/v1.3.5/COPYING",
+  "libvorbis-COPYING.txt": "https://raw.githubusercontent.com/xiph/vorbis/v1.3.7/COPYING",
+  "FLAC-COPYING.Xiph.txt": "https://raw.githubusercontent.com/xiph/flac/1.4.3/COPYING.Xiph",
+  "Opus-COPYING.txt": "https://raw.githubusercontent.com/xiph/opus/v1.4/COPYING",
+  "mpg123-COPYING.txt": "https://raw.githubusercontent.com/madebr/mpg123/c7e837baeb98df666b6f42df603c4344ccc034c4/COPYING",
   "Apache-2.0.txt": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-  "WPF-LICENSE.TXT": "https://raw.githubusercontent.com/dotnet/wpf/main/LICENSE.TXT",
-  "WPF-THIRD-PARTY-NOTICES.TXT": "https://raw.githubusercontent.com/dotnet/wpf/main/THIRD-PARTY-NOTICES.TXT"
+  "WPF-LICENSE.TXT": "https://raw.githubusercontent.com/dotnet/wpf/v10.0.0/LICENSE.TXT",
+  "WPF-THIRD-PARTY-NOTICES.TXT": "https://raw.githubusercontent.com/dotnet/wpf/v10.0.0/THIRD-PARTY-NOTICES.TXT",
+  "microsoft.netcore.app.runtime.win-x64-LICENSE.TXT": "https://raw.githubusercontent.com/dotnet/runtime/v10.0.0/LICENSE.TXT",
+  "microsoft.netcore.app.runtime.win-x64-THIRD-PARTY-NOTICES.TXT": "https://raw.githubusercontent.com/dotnet/runtime/v10.0.0/THIRD-PARTY-NOTICES.TXT",
+  "sources": [
+    {
+      "library": "libsndfile",
+      "tag": "1.2.2",
+      "file": "licenses/sources/libsndfile-1.2.2.tar.gz",
+      "url": "https://github.com/libsndfile/libsndfile/archive/refs/tags/1.2.2.tar.gz",
+      "sha256": "ffe12ef8add3eaca876f04087734e6e8e029350082f3251f565fa9da55b52121",
+      "bytes": 684875,
+      "retrieved_utc": "2026-12-20T09:32:00Z"
+    },
+    {
+      "library": "LAME",
+      "tag": "3.100",
+      "file": "licenses/sources/lame-3.100.tar.gz",
+      "url": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
+      "sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e",
+      "bytes": 1524133,
+      "retrieved_utc": "2026-12-20T09:33:00Z"
+    },
+    {
+      "library": "mpg123",
+      "tag": "1.32.8",
+      "version_note": "Upstream binary version in org.sndfile.runtime.win-x64 1.2.2 is unconfirmed (not exposed in DLL); 1.32.8 is the reference upstream release archive.",
+      "file": "licenses/sources/mpg123-1.32.8.tar.bz2",
+      "url": "https://www.mpg123.de/download/mpg123-1.32.8.tar.bz2",
+      "sha256": "feee1374c79540e0e405df0bc45fde20ad67011425c361a2759e2146894a27a7",
+      "bytes": 1117529,
+      "retrieved_utc": "2026-12-20T09:33:00Z"
+    },
+    {
+      "library": "FLAC",
+      "tag": "1.4.3",
+      "file": "licenses/sources/flac-1.4.3.tar.gz",
+      "url": "https://github.com/xiph/flac/archive/refs/tags/1.4.3.tar.gz",
+      "sha256": "0a4bb82a30609b606650d538a804a7b40205366ce8fc98871b0ecf3fbb0611ee",
+      "bytes": 914427,
+      "retrieved_utc": "2026-12-20T09:32:00Z"
+    },
+    {
+      "library": "libogg",
+      "tag": "v1.3.5",
+      "version_note": "Upstream binary version in org.sndfile.runtime.win-x64 1.2.2 is unconfirmed (not exposed in DLL); v1.3.5 is the reference upstream release archive.",
+      "file": "licenses/sources/ogg-1.3.5.tar.gz",
+      "url": "https://github.com/xiph/ogg/archive/refs/tags/v1.3.5.tar.gz",
+      "sha256": "f6f1b04cfa4e98b70ffe775d5e302d9c6b98541f05159af6de2d6617817ed7d6",
+      "bytes": 251765,
+      "retrieved_utc": "2026-12-20T09:32:00Z"
+    },
+    {
+      "library": "libvorbis",
+      "tag": "v1.3.7",
+      "file": "licenses/sources/vorbis-1.3.7.tar.gz",
+      "url": "https://github.com/xiph/vorbis/archive/refs/tags/v1.3.7.tar.gz",
+      "sha256": "270c76933d0934e42c5ee0a54a36280e2d87af1de3cc3e584806357e237afd13",
+      "bytes": 1234573,
+      "retrieved_utc": "2026-12-20T09:32:00Z"
+    },
+    {
+      "library": "libopus",
+      "tag": "v1.4",
+      "file": "licenses/sources/opus-1.4.tar.gz",
+      "url": "https://github.com/xiph/opus/archive/refs/tags/v1.4.tar.gz",
+      "sha256": "659e6b223e42a51b0a898632b9a5f406ccd5c2e00aa526ddd1264789774b94e5",
+      "bytes": 851780,
+      "retrieved_utc": "2026-12-20T09:32:00Z"
+    }
+  ]
 }

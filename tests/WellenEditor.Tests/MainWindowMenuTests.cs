@@ -302,4 +302,52 @@ public sealed class MainWindowMenuTests
             UiLocalization.CurrentLanguage = previous;
         }
     }
+
+    [Fact]
+    public async System.Threading.Tasks.Task DemoProjectBuilderCreatesValidSelfContainedProject()
+    {
+        var tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wb_demo_test_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var projectPath = await DemoProjectBuilder.CreateOrLoadDemoProjectAsync(tempDir);
+            Assert.True(System.IO.File.Exists(projectPath));
+            var loaded = await ProjectStorage.LoadReferenceAsync(projectPath, System.Threading.CancellationToken.None);
+            Assert.Equal(2, loaded.Project.Tracks.Count);
+            Assert.All(loaded.Project.Tracks, t => Assert.NotEmpty(t.Clips));
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(tempDir))
+                System.IO.Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void EmptyStateOverlaysAndGettingStartedMenuAreLocalized()
+    {
+        OnSta(() =>
+        {
+            var window = new MainWindow();
+            var previousLanguage = UiLocalization.CurrentLanguage;
+            try
+            {
+                window.SetUiLanguage("en", persist: false);
+                Assert.Equal(Visibility.Visible, Assert.IsType<Border>(window.FindName("EditEmptyOverlay")).Visibility);
+                Assert.Equal("Open Audio File…", Assert.IsType<Button>(window.FindName("EditEmptyOpenButton")).Content);
+                Assert.Equal("+ Add Track", Assert.IsType<Button>(window.FindName("MultitrackEmptyAddTrackButton")).Content);
+
+                var helpMenu = FindMenuItem(window.MainMenu, "_Help");
+                Assert.NotNull(FindMenuItem(helpMenu, "Getting Started…"));
+
+                window.SetUiLanguage("de", persist: false);
+                Assert.Equal("Audiodatei öffnen…", Assert.IsType<Button>(window.FindName("EditEmptyOpenButton")).Content);
+                Assert.Equal("+ Spur hinzufügen", Assert.IsType<Button>(window.FindName("MultitrackEmptyAddTrackButton")).Content);
+            }
+            finally
+            {
+                window.SetUiLanguage(previousLanguage, persist: false);
+                window.Close();
+            }
+        });
+    }
 }

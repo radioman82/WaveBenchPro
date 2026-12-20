@@ -17,7 +17,7 @@ remains required for compatibility, but generation then stages locally and retur
 `library_results` for the configured storage targets. Without the flag existing behavior
 is retained. Library actions never configure Hermes/9Router or access Google OAuth.
 
-The current development build exposes **33** JSON-RPC 2.0 tools over `stdio`
+The current development build exposes **34** JSON-RPC 2.0 tools over `stdio`
 (`WaveBenchPro.exe --mcp`).
 
 ## Project & Track Management
@@ -41,14 +41,15 @@ The current development build exposes **33** JSON-RPC 2.0 tools over `stdio`
 - `render_instrument_clip` — Renders predefined patterns or custom MIDI notes through a VST3 instrument into WAV (with optional `program_index`, `program_name`, `preset_path`, `parameters`) and optionally inserts it as a track.
 - `import_midi` — Imports a Standard MIDI File (`.mid`) into structured note events.
 - `export_midi` — Exports note events to a Standard MIDI File (`.mid`).
-- `sample_factory_batch` — Runs batch sample generation (`dry_run`, manifests with SHA256, loop validation metadata, tail handling, and `validated_only` library filtering/indexing).
+- `sample_factory_batch` — Runs batch sample generation (`plan`, `execute`, `filter`, `inventory` over `preset_inventory.json`), writes `sample_manifest.json`, `sample_index.json`, and `rejected.json` with SHA-256 deduplication and quality gates.
+- `search_samples` — Searches a Sample Factory library (`sample_manifest.json`) by `bucket` (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`), `key`, `register`, `bars`, `min_bpm`/`max_bpm`, `text`, `limit`, and deterministic `random_seed`.
 
 ## Analysis, Mixing, Playback & Knowledge
 - `scan_samples` — Scans a directory for audio files and metadata (duration, BPM hint, sample rate).
 - `analyze_audio` — Technical audio analysis (peak dBFS, RMS dBFS, clipping count, spectral bands/centroid, stereo correlation, tempo estimate with confidence).
 - `render_mixdown` — Renders the active multitrack project offline to 32-bit float stereo WAV.
 - `play_project` — Starts or stops playback in GUI foreground mode.
-- `get_music_skill` — Loads external genre or production Markdown skills from `skills/music/` (e.g. `italo-disco`, `schlager-discofox`, `synthwave`, `pop`, `house`, `techno`, `hip-hop`, `sound-design-drums`, `arrangement-mixing`).
+- `get_music_skill` — Loads external genre or production Markdown skills from `skills/music/` (e.g. `italo-disco`, `schlager-discofox`, `synthwave`, `pop`, `house`, `techno`, `hip-hop`, `sound-design-drums`, `arrangement-mixing`, `sample-assembly`).
 - `evaluate_mix_quality` — Evaluates a rendered mixdown against technical thresholds and generates a structured quality-control report.
 - `audition_instrument_presets` — Offline sound probe across VST3 instrument `ProgramChange` indices and `.vstpreset` files with objective audio role classification (bass, lead/brass, pad, pluck, drums, silent) and ProgramChange effectiveness detection.
 - `list_vst_effects` — Lists scanned VST3 effects with `SubCategories` role hints and discovered `.vstpreset` files.

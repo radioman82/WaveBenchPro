@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.12 — 2026-12-20 — Onboarding, Sample Factory 2.0 & Exportformat-Compliance
+
+- **Sample Factory 2.0 (Etappen 1–6):**
+  - *Etappe 1:* Gezielte Program-/Preset-Auswahl (`PresetIndex`, `PresetPath`, `VstProgramQuery`), kollisionsfreie Dateinamen und erweiterte Manifest-Felder (`programName`, `programIndex`, `presetPath`, `presetHash`).
+  - *Etappe 2:* Persistentes Preset-Inventar (`preset_inventory.json`, `PresetInventoryWindow`), Register-Probe (`C2`/`C3`/`C5`), inkrementeller Cache, Duplikat-/Unsupported-Erkennung und Worker-Isolation (`--vst-job`).
+  - *Etappe 3:* Kanonische 6 Eimer (`SampleBuckets`), datengetriebene `SampleRoleMatrix`, deterministischer Job-Planer (`BuildJobs` / `BuildPlan` mit Speicher-/Dateilimit), Vorschau und Abbruch im Dialog.
+  - *Etappe 4:* Qualitätsgates (`SampleGate`), Audio-Hash-Deduplizierung, `rejected.json`, Loop-Naht-Prüfung nur für Loop-Rollen sowie `--vst-batch`-Worker pro Instrument.
+  - *Etappe 5:* `sample_index.json`, erweiterte Suche (`FilterEntries` / `SearchLibrary`), Batch-Bibliotheksimport (`SaveBatchAsync`) sowie MCP-Tool `search_samples` und Aktion `inventory`.
+  - *Etappe 6:* KI-Arrangement-Skill `skills/music/sample-assembly.md` und reproduzierbares Rezept (`docs/SampleSongRecipe.md` + `docs/examples/hook_2bars_cmaj.mid`).
+- **Exportformat-Compliance (LGPL / BSD-3):** 7 Upstream-Quellarchive unter `licenses/sources/`, schriftliches 3-Jahres-Quellenangebot (`licenses/SOURCE_OFFER.md`), bereinigte `THIRD-PARTY-NOTICES.md` & `docs/LicenseStatus.md`, automatisierte `LicenseComplianceTests`, Pack-Gate in `Publish-Portable.ps1` und `Lizenzhinweise` im Über-Dialog.
+- **Überspringbarer Einstiegsdialog (`WelcomeWindow`), Demo-Projekt (`DemoProjectBuilder`) & leere Zustände:** Kontexthinweise und direkte Start-Buttons in leerer EditView und MultitrackView, visuelle Gruppentrenner in der Toolbar sowie stärkere Hervorhebung aktiver Spur-Buttons.
+
 ## 0.7.11 — 2026-12-19 — Dynamischer Fenstertitel & lesbare Available-Sample-Namen
 
 - **Dynamischer Fenstertitel:** `MainWindow.xaml` hatte noch hartcodiert `WaveBench Pro 0.7.3` stehen; der Titel wird jetzt im Konstruktor direkt aus `BuildIdentity.Version` (`WaveBench Pro 0.7.11`) gesetzt.

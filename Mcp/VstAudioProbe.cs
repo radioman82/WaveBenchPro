@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace WellenEditor.Mcp;
 
-public sealed record DiscoveredVstPreset(string Name, string Category, string Path);
+public sealed record DiscoveredVstPreset(string Name, string Category, string Path, string? VendorFolder = null);
 
 public sealed record InstrumentSoundProfile(
     bool IsSilent,
@@ -76,7 +76,8 @@ public static class VstAudioProbe
                     if (!seenPaths.Add(file)) continue;
                     var rel = Path.GetRelativePath(dir, Path.GetDirectoryName(file) ?? dir);
                     var category = rel == "." ? "Uncategorized" : rel.Replace('\\', '/');
-                    results.Add(new DiscoveredVstPreset(Path.GetFileNameWithoutExtension(file), category, file));
+                    var vendorFolder = Path.GetFileName(dir);
+                    results.Add(new DiscoveredVstPreset(Path.GetFileNameWithoutExtension(file), category, file, vendorFolder));
                     if (results.Count >= maxResults) return results;
                 }
             }
@@ -220,6 +221,41 @@ public static class VstAudioProbe
         if (lowRatio > 0.50) return "warm-bass";
         if (highRatio > 0.18 || zcrNorm > 0.09) return "bright-lead-or-brass";
         return "warm-keys-or-poly";
+    }
+
+    public sealed record RegisterProbeSummary(
+        string BestRegister,
+        string RegisterLow,
+        string RegisterHigh,
+        InstrumentSoundProfile BestProfile);
+
+    /// <summary>
+    /// Probes C2 (36), C3 (48), and C5 (72) and picks the register with strongest non-silent signal
+    /// so bass presets are not misclassified when tested only in a high register.
+    /// </summary>
+    public static RegisterProbeSummary EvaluateRegisters(
+        Func<int, float[]> renderSingleNote,
+        int sampleRate)
+    {
+        ArgumentNullException.ThrowIfNull(renderSingleNote);
+        var candidates = new (string Name, int Midi)[] { ("C2", 36), ("C3", 48), ("C5", 72) };
+        var results = new List<(string Name, InstrumentSoundProfile Profile)>(3);
+        foreach (var (name, midi) in candidates)
+        {
+            var audio = renderSingleNote(midi);
+            results.Add((name, ClassifyInstrumentAudio(audio, sampleRate)));
+        }
+
+        var active = results.Where(r => !r.Profile.IsSilent).ToList();
+        if (active.Count == 0)
+            return new RegisterProbeSummary("C3", "C3", "C3", results[1].Profile);
+
+        var best = active.OrderByDescending(r => r.Profile.Rms).First();
+        return new RegisterProbeSummary(
+            best.Name,
+            active.First().Name,
+            active.Last().Name,
+            best.Profile);
     }
 
     public static float[] CreateEffectProbeInput(int sampleRate, double seconds = 1.5)

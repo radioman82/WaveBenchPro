@@ -118,6 +118,14 @@ Tags/Kategorien können unabhängig davon ergänzt werden. Feedback und Tagkorre
 werden zuerst dauerhaft lokal gespeichert und entsprechend dem konfigurierten
 Speicherziel atomar im Synchronisationsordner bereitgestellt. Teilerfolge werden
 je Ziel gemeldet; eine abgeschlossene Cloud-Synchronisierung wird nicht behauptet.
+
+## Sample Factory 2.0 (Inventar, Eimer, Qualitätsgates & Suche)
+
+- **Preset-Inventar (`%LOCALAPPDATA%\WaveBenchPro\preset_inventory.json`):** `Werkzeuge → Preset-Inventar…` (bzw. MCP `sample_factory_batch` mit `action: "inventory"`) probt VST3-Programme und `.vstpreset`-Dateien isoliert über `--vst-job` (inkl. Register-Probe C2/C3/C5). Plugins ohne Programme/Presets werden als `unsupported` geführt; abgestürzte Worker markieren nur das betroffene Instrument als `failed`.
+- **6 kanonische Eimer (`SampleBuckets`):** `Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums` — abgeleitet aus der gemessenen Audio-Klassifikation (`VstAudioProbe`), nicht aus Plugin-Namen.
+- **Erweiterte Manifest-Felder (`sample_manifest.json`):** Optional und abwärtskompatibel: `bucket`, `programName`, `programIndex`, `presetPath`, `presetHash`, `register`, `bars`, `audioHash`, `tags[]`.
+- **Qualitätsgates & `rejected.json`:** `SampleGate` verwirft Stille (`< -50 dBFS`), Clipping, DC-Offset, zu kurze Dateien, Einzelimpuls-Spikes, Duplikate (per Audio-SHA-256) sowie fehlerhafte Loop-Nähte (nur bei Loop-Rollen; `Drums`/`OneShot` ausgenommen) und protokolliert sie mit Messwerten in `rejected.json`.
+- **Kompakt-Index & Suche:** Beim Schreiben von `sample_manifest.json` entsteht automatisch `sample_index.json` (Zähler nach Eimer, Instrument, Tonart, BPM-Bereich). Das MCP-Tool `search_samples` durchsucht das Manifest nach `bucket`, `key`, `register`, `bars`, `min_bpm`/`max_bpm`, `text`, `limit` und `random_seed`.
 `sample_factory_batch` verwendet optional `use_library=true`; Ausgabe enthält pro
 Datei `library_results`. Bestehende `scan_samples`, `analyze_audio`, `add_clip` und
 `get_music_skill` bleiben nutzbar. Musik zuerst in Bibliothek und Kits suchen; neue
