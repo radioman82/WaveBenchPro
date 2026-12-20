@@ -7,6 +7,7 @@ using Xunit;
 
 namespace WellenEditorTests;
 
+[Collection("UiLocalization")]
 public sealed class MainWindowMenuTests
 {
     [Fact]

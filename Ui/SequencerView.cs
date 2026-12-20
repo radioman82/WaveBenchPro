@@ -84,7 +84,7 @@ public sealed partial class SequencerView : UserControl
         ActiveTrack = track; ActiveClip = clip;
         if (heads.Children.Count > 0 && heads.Children[0] is TextBlock caption)
         {
-            caption.Text = track is null ? "SPUREN" : "AKTIV: " + track.Name;
+            caption.Text = track is null ? UiLocalization.T("SPUREN", "TRACKS") : UiLocalization.T("AKTIV: ", "ACTIVE: ") + track.Name;
             caption.ToolTip = track is null ? "Zum Bearbeiten eine Spur anklicken" : "Aktive Bearbeitungsspur: " + track.Name;
             caption.TextTrimming = TextTrimming.CharacterEllipsis;
         }
@@ -1421,7 +1421,7 @@ public sealed partial class SequencerView : UserControl
                     {
                         var x = beat * beatWidth;
                         dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(169, 191, 208))), 1.2), new Point(x, 28), new Point(x, ActualHeight));
-                        Text(dc, $"Takt {bar + 1}", x + 4, 6, new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))));
+                        Text(dc, UiLocalization.T($"Takt {bar + 1}", $"Bar {bar + 1}"), x + 4, 6, new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))));
                     }
                 }
                 else if (beatWidth >= 20)

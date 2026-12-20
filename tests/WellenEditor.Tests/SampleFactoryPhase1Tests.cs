@@ -152,4 +152,49 @@ public sealed class SampleFactoryPhase1Tests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void ResolveInstrumentDescriptor_MatchesClassIdOrExactName_NotSubstring()
+    {
+        var d1 = new Vst3InstrumentDescriptor("Synth", "V", "a.vst3",
+            new Vst3ClassInfo("CID-SHORT", "Synth", "Audio Module Class", "Instrument", "V", "1.0.0", "VST 3.7"), "Instrument");
+        var d2 = new Vst3InstrumentDescriptor("Synth Pro", "V", "b.vst3",
+            new Vst3ClassInfo("CID-PRO", "Synth Pro", "Audio Module Class", "Instrument", "V", "1.0.0", "VST 3.7"), "Instrument");
+        var catalog = new[] { d2, d1 };
+
+        var byClassId = new SampleFactoryJob("j1", "Synth", "a.wav", "Bass", "Gen", 120, "C", InstrumentClassId: "CID-SHORT");
+        Assert.Equal("CID-SHORT", SampleFactory.ResolveInstrumentDescriptor(catalog, byClassId)?.ClassInfo.ClassId);
+
+        var byExactName = new SampleFactoryJob("j2", "Synth", "b.wav", "Bass", "Gen", 120, "C");
+        Assert.Equal("CID-SHORT", SampleFactory.ResolveInstrumentDescriptor(catalog, byExactName)?.ClassInfo.ClassId);
+
+        var missing = new SampleFactoryJob("j3", "Syn", "c.wav", "Bass", "Gen", 120, "C");
+        Assert.Null(SampleFactory.ResolveInstrumentDescriptor(catalog, missing));
+    }
+
+    [Fact]
+    public void FindUnregisteredWavs_DetectsOrphanedFiles()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "wb_orphan_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            File.WriteAllText(Path.Combine(tempDir, "registered.wav"), "x");
+            File.WriteAllText(Path.Combine(tempDir, "orphan.wav"), "y");
+            var manifest = new[]
+            {
+                new SampleFactoryManifestEntry("1", "registered.wav", "registered.wav", "S", "C", "Bass", "Gen", 120, "C",
+                    null, 0, 44100, 2, 1.0, -3.0, 120, 0.9, "C", 0.9, "h", DateTime.UtcNow)
+            };
+            File.WriteAllText(Path.Combine(tempDir, "sample_manifest.json"),
+                JsonSerializer.Serialize(manifest, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+
+            var orphans = SampleFactory.FindUnregisteredWavs(tempDir);
+            Assert.Equal(["orphan.wav"], orphans);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }

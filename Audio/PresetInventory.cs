@@ -235,6 +235,7 @@ public static class PresetInventoryScanner
         var existing = PresetInventoryStore.Load(inventoryPath);
         var cachedByKey = existing.Instruments.ToDictionary(i => i.InstrumentKey, StringComparer.OrdinalIgnoreCase);
         var updated = new List<PresetInventoryInstrument>();
+        var currentInventory = existing;
 
         for (int i = 0; i < instruments.Count; i++)
         {
@@ -253,6 +254,7 @@ public static class PresetInventoryScanner
                 continue;
             }
 
+            PresetInventoryInstrument probedInstrument;
             try
             {
                 var req = new VstJobRequest
@@ -271,30 +273,34 @@ public static class PresetInventoryScanner
                 if (res.Success && !string.IsNullOrWhiteSpace(res.ResultJson))
                 {
                     var parsed = JsonSerializer.Deserialize<PresetInventoryInstrument>(res.ResultJson);
-                    if (parsed is not null)
-                    {
-                        updated.Add(parsed with
+                    probedInstrument = parsed is not null
+                        ? parsed with
                         {
                             InstrumentKey = key,
                             PluginLastWriteUtc = lastWriteUtc,
                             PluginVersion = version
-                        });
-                        continue;
-                    }
+                        }
+                        : CreateFailedInstrument(key, desc, lastWriteUtc, version, res.Error ?? "Inventory worker returned invalid JSON.");
                 }
-
-                updated.Add(CreateFailedInstrument(key, desc, lastWriteUtc, version, res.Error ?? "Inventory worker returned no result."));
+                else
+                {
+                    probedInstrument = CreateFailedInstrument(key, desc, lastWriteUtc, version, res.Error ?? "Inventory worker returned no result.");
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                updated.Add(CreateFailedInstrument(key, desc, lastWriteUtc, version, ex.Message));
+                probedInstrument = CreateFailedInstrument(key, desc, lastWriteUtc, version, ex.Message);
             }
+
+            updated.Add(probedInstrument);
+            cachedByKey[key] = probedInstrument;
+            // Checkpoint after every instrument so cancellation/crash never loses completed probes.
+            currentInventory = PresetInventoryStore.Merge(currentInventory, [probedInstrument]);
+            PresetInventoryStore.Save(currentInventory, inventoryPath);
         }
 
-        var merged = PresetInventoryStore.Merge(existing, updated);
-        PresetInventoryStore.Save(merged, inventoryPath);
         progress?.Report((instruments.Count, instruments.Count, "Fertig"));
-        return merged;
+        return currentInventory;
     }
 
     private static PresetInventoryInstrument CreateFailedInstrument(

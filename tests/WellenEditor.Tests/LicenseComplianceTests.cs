@@ -8,6 +8,10 @@ using Xunit;
 
 namespace WellenEditorTests;
 
+[CollectionDefinition("UiLocalization", DisableParallelization = true)]
+public sealed class UiLocalizationCollectionDefinition { }
+
+[Collection("UiLocalization")]
 public sealed class LicenseComplianceTests
 {
     private static readonly string[] ExpectedSidecarDlls =

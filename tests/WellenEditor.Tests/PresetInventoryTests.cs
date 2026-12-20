@@ -165,4 +165,46 @@ public sealed class PresetInventoryTests
         Assert.Equal("C3", summary.RegisterHigh);
         Assert.False(summary.BestProfile.IsSilent);
     }
+
+    [Fact]
+    public async Task ScanWithRunner_CheckpointsAfterEachInstrument_BeforeCancellation()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "wb_cp_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var invPath = Path.Combine(tempDir, "preset_inventory.json");
+            var dll1 = Path.Combine(tempDir, "S1.vst3");
+            var dll2 = Path.Combine(tempDir, "S2.vst3");
+            File.WriteAllText(dll1, "1");
+            File.WriteAllText(dll2, "2");
+
+            var d1 = new Vst3InstrumentDescriptor("S1", "V", dll1, new Vst3ClassInfo("C1", "S1", "Audio Module Class", "Instrument", "V", "1.0.0", "VST 3.7"), "Instrument");
+            var d2 = new Vst3InstrumentDescriptor("S2", "V", dll2, new Vst3ClassInfo("C2", "S2", "Audio Module Class", "Instrument", "V", "1.0.0", "VST 3.7"), "Instrument");
+
+            using var cts = new CancellationTokenSource();
+            Task<VstJobResult> Runner(VstJobRequest req, int _)
+            {
+                if (req.PluginName == "S1")
+                {
+                    cts.Cancel(); // Cancel immediately after S1 completes!
+                    var inst = new PresetInventoryInstrument("C1", "S1", "V", dll1, File.GetLastWriteTimeUtc(dll1), "Instrument",
+                        "ok", true, false, null, DateTime.UtcNow, Array.Empty<PresetInventoryEntry>());
+                    return Task.FromResult(new VstJobResult { Success = true, ResultJson = JsonSerializer.Serialize(inst) });
+                }
+                throw new InvalidOperationException("Should not be reached");
+            }
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                PresetInventoryScanner.ScanWithRunnerAsync([d1, d2], Runner, invPath, cancellationToken: cts.Token));
+
+            var saved = PresetInventoryStore.Load(invPath);
+            Assert.Single(saved.Instruments);
+            Assert.Equal("S1", saved.Instruments[0].InstrumentName);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }
