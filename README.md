@@ -24,7 +24,7 @@
 
 > **Status & UI Language:** WaveBench Pro is currently in **beta**. The application supports **German and English** UI languages, switchable live via **View → Language / Sprache** (**Ansicht → Sprache / Language**) or **Settings…** (**Einstellungen…**).
 
-![WaveBench Pro MultitrackView (Dark Theme)](docs/images/mult11.png)
+![WaveBench Pro MultitrackView](docs/images/mainmulti.png)
 
 WaveBench Pro combines a single-file waveform editor (**EditView**) with a multitrack arranger (**MultitrackView**) for Windows x64. You can edit recordings, arrange loops, play and record your installed VST3 instruments via MIDI, apply built-in and VST3 effects, and optionally connect an AI assistant through the built-in MCP server.
 
@@ -46,13 +46,15 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 - **Built-in & VST3 Effects:** Apply single effects (`Effekte` menu: `Amplitude`, `Filter`, `Dynamik`) or open the combined effect chain via the **`Effekte…`** button (`Effektkette (Native & VST3)…`) with preview and single-step Undo/Redo.
 - **Clip Editing from Multitrack:** Double-clicking a clip in MultitrackView opens an isolated working copy in EditView; returning applies the edit back to that placement while keeping the original source file untouched.
 
-![WaveBench Pro EditView with Waveform Selection](docs/images/editsel1.png)
+![WaveBench Pro EditView](docs/images/editview.png)
 
 ### 2. MultitrackView — Arranging, Recording & Mixing
 - **Audio & Instrument Tracks:** Combine audio tracks with VST3 instrument tracks. Drag audio files or VST3 plugins directly from the sidebars onto tracks.
 - **Live MIDI Recording & Metronome:** Select a MIDI keyboard (`MIDI-Eingang`), toggle the metronome click (`♩`), play a VST3 instrument live, and record directly onto the timeline while the waveform grows in real time. Audio, MIDI notes, and plugin state are saved with the project.
 - **Clip & Bar Workflow:** Snap clips to the bar grid, quantize tracks to `1/4`–`1/32` with the per-track **`Q`** button, duplicate or repeat patterns, mute/solo individual or all tracks, and adjust per-track Gain, Pan, and effect chains.
 - **Master Bus & Mixdown:** Add a Master FX chain (`Master FX` or `Effekte → Projekt-Master-Effekte…`), audition a temporary mixdown, and export the final mix as WAV, MP3, FLAC, OGG Vorbis, or Opus.
+
+![WaveBench Pro Effects Chain](docs/images/effects.png)
 
 ### 3. File Management, Samples & Workspace
 - **Formats:** Import and export WAV, MP3, FLAC, OGG Vorbis, and Opus; batch-convert multiple files (`Datei → Stapelkonvertierung…`).
@@ -61,6 +63,10 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 - **Customizable Layout:** Switch between light and dark themes (`☀` / `☾`) and collapse or expand the Projects, Files, and VST-Browser panes independently. In MultitrackView, independent EditView files stay separated under `Weitere geöffnete Dateien (nicht im Projekt)`.
 - **Sample Factory & Preset Inventory:** Inventory VST3 instrument programs and `.vstpreset` files in isolated worker processes, classify them into 6 measured buckets (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`), preview deterministic batch plans, filter out silent/clipping/duplicate outputs (`rejected.json`), and query generated libraries via MCP (`search_samples`).
   - **Honest Limits:** Plugins that expose neither VST3 `ProgramLists` nor `.vstpreset` files are marked `unsupported`; rendered WAV samples are key-locked (no pitch-shifting or transposition); beta builds are unsigned.
+
+![WaveBench Pro Sample Factory](docs/images/samplefactory1.png)
+
+![WaveBench Pro Sample Factory Results](docs/images/result_samplefactory.png)
 
 ### 4. Optional AI / MCP Integration
 - WaveBench Pro runs completely standalone without AI.

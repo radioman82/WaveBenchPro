@@ -24,7 +24,7 @@
 
 > **Status & Sprache:** WaveBench Pro befindet sich in der **Beta-Phase**. Die Oberfläche lässt sich im laufenden Betrieb über **Ansicht → Sprache / Language** oder **Einstellungen…** zwischen **Deutsch** und **Englisch** umschalten. Prüfe Plugin-Kompatibilität, Audiohardware-Einstellungen und Exporte auf deinem eigenen System, bevor du dich auf ein Projekt verlässt.
 
-![WaveBench Pro MultitrackView (Dunkle Oberfläche)](docs/images/mult11.png)
+![WaveBench Pro MultitrackView](docs/images/mainmulti.png)
 
 WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit einem Mehrspur-Sequenzer (**MultitrackView**) für Windows x64. Du kannst Aufnahmen schneiden, Loops arrangieren, deine installierten VST3-Instrumente per MIDI einspielen, eingebaute sowie VST3-Effekte anwenden und bei Bedarf einen KI-Assistenten über den integrierten MCP-Server einbinden.
 
@@ -46,13 +46,15 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 - **Eingebaute & VST3-Effekte:** Direkte Einzeleffekte über das Menü `Effekte` (`Amplitude`, `Filter`, `Dynamik`) anwenden oder über den Button **`Effekte…`** (`Effektkette (Native & VST3)…`) eine kombinierte Effektkette mit Vorhörfunktion in einem Undo-Schritt rendern.
 - **Clipbearbeitung aus der Mehrspur:** Ein Doppelklick auf einen Clip in der MultitrackView öffnet eine isolierte Arbeitskopie in der EditView; beim Zurückwechseln wird die Änderung in genau diese Platzierung übernommen, während die Originaldatei unverändert bleibt.
 
-![WaveBench Pro EditView mit Auswahl und Kontextmenü](docs/images/editsel1.png)
+![WaveBench Pro EditView](docs/images/editview.png)
 
 ### 2. MultitrackView — Arrangieren, Aufnehmen & Mischen
 - **Audio- und Instrumentenspuren:** Kombiniere Audiospuren mit VST3-Instrumentenspuren. Audiodateien und VST3-Plugins lassen sich direkt aus den Seitenleisten auf Spuren ziehen.
 - **Live-MIDI-Aufnahme & Metronom:** Wähle ein MIDI-Keyboard (`MIDI-Eingang`), schalte bei Bedarf den Metronom-Klick (`♩`) zu, spiele ein VST3-Instrument live und nimm direkt auf der Timeline auf, während die Wellenform mitwächst. Audio, MIDI-Noten und Plugin-Zustand werden im Projekt gespeichert.
 - **Clip- & Takt-Workflow:** Clips am Taktraster ausrichten, Spuren über den **`Q`**-Button pro Spur auf `1/4`–`1/32` quantisieren, Muster duplizieren oder wiederholen, Spuren einzeln oder gemeinsam stumm-/soloschalten sowie Lautstärke, Panorama und Spur-Effektketten einstellen.
 - **Master-Bus & Mixdown:** Eine Master-Effektkette (`Master FX` oder `Effekte → Projekt-Master-Effekte…`) anlegen, den Mixdown vorhören und als WAV, MP3, FLAC, OGG Vorbis oder Opus exportieren.
+
+![WaveBench Pro Effektkette](docs/images/effects.png)
 
 ### 3. Dateiverwaltung, Samples & Oberfläche
 - **Formate:** Import und Export von WAV, MP3, FLAC, OGG Vorbis und Opus; Stapelkonvertierung mehrerer Dateien (`Datei → Stapelkonvertierung…`).
@@ -61,6 +63,10 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 - **Anpassbare Oberfläche:** Helles und dunkles Farbschema umschalten (`☀` / `☾`) sowie die Seitenleisten für Projekte, Dateien und VST-Browser unabhängig ein- und ausblenden. In der MultitrackView bleiben unabhängige EditView-Dateien unter `Weitere geöffnete Dateien (nicht im Projekt)` getrennt.
 - **Sample Factory & Preset-Inventar:** Inventarisiert VST3-Programme und `.vstpreset`-Dateien isoliert im Worker-Prozess, klassifiziert sie anhand gemessener Audio-Merkmale in 6 Eimer (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`), zeigt deterministische Batch-Vorschauen, sortiert Stille/Clipping/Duplikate in `rejected.json` aus und macht Bibliotheken per MCP (`search_samples`) durchsuchbar.
   - **Ehrliche Grenzen:** Plugins ohne VST3-`ProgramLists` und ohne `.vstpreset`-Dateien werden als `unsupported` geführt; gerenderte WAV-Samples sind tonartfest (kein Pitch-Shifting / kein Transponieren); Beta-Builds sind unsigniert.
+
+![WaveBench Pro Sample Factory](docs/images/samplefactory1.png)
+
+![WaveBench Pro Sample Factory Ergebnisse](docs/images/result_samplefactory.png)
 
 ### 4. Optionale KI- / MCP-Anbindung
 - WaveBench Pro arbeitet vollständig eigenständig ohne KI.
