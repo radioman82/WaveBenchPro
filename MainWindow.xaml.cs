@@ -759,10 +759,11 @@ public partial class MainWindow : Window
                 Sequencer.ClearPlaybackRange(); Sequencer.PositionSeconds = 0;
                 RefreshMultitrack();
             }
+            sessionProjectPaths.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
             appSettings.HideProject(path);
             appSettings.Save();
             RefreshProjectsList(); RefreshRecentMenu();
-            HintText.Content = "Projekt entfernt. Die Projektdatei bleibt gespeichert und kann erneut geöffnet werden.";
+            HintText.Content = UiLocalization.T("Projekt entfernt. Die Projektdatei bleibt gespeichert und kann erneut geöffnet werden.", "Project removed. The project file remains saved and can be reopened.");
         }
         catch (Exception exception)
         {
@@ -2791,7 +2792,7 @@ public partial class MainWindow : Window
                 var endBeat = (loop.Start + loop.Count) / (double)multitrack.FramesPerBeat;
                 var bStart = (int)(startBeat / 4) + 1;
                 var bEnd = (int)Math.Ceiling(endBeat / 4);
-                SampleText.Content = $"🔁 Loop: Takt {bStart}–{bEnd}";
+                SampleText.Content = UiLocalization.T($"🔁 Loop: Takt {bStart}–{bEnd}", $"🔁 Loop: Bar {bStart}–{bEnd}");
             }
             else
             {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.13 — 2026-12-20 — Preset-Inventar-Fortschritt, Projekt-Schließen & EN-Lokalisierung
+
+- **Preset-Inventar (`PresetInventoryWindow`):** Instrument-Auswahl per Checkboxen (`Alle` / `Keine`), konfigurierbares Limit `Max. Presets/Instrument` (Standard `24`, `0` = alle), Live-Fortschrittsbalken und Preset-Status direkt aus dem Worker (`WB_PROGRESS|…`), sofortiger `Abbrechen`-Button sowie 3× schnelleres Probing (`C3` zuerst, `C2` bei Bedarf).
+- **Projektliste beim Schließen:** Beim Schließen oder Entfernen eines Projekts (`CloseSidebarProjectAsync` / `ProjectsListRemove_Click`) wird der Pfad aus `sessionProjectPaths` entfernt, sodass geschlossene Projekte nicht mehr in der Seitenleiste stehen bleiben.
+- **Englische Lokalisierung in der MultitrackView:** `SPUREN` → `TRACKS`, `AKTIV:` → `ACTIVE:`, `Takt` / `Takte` → `Bar` / `bars`, Loop-Kontextmenü und `(Quantisiert).wav` → `(Quantized).wav` vollständig auf `UiLocalization.T(...)` umgestellt.
+- **Stabilität & Checkpointing:** Worker-Batch-Isolation (`--vst-batch`) in `SampleFactory`, eindeutige `ClassId`-Auflösung statt `Name.Contains`, Checkpointing nach jedem Instrument/Job sowie Behebung der `UiLocalization`-Test-Race-Condition in CI.
+
 ## 0.7.12 — 2026-12-20 — Onboarding, Sample Factory 2.0 & Exportformat-Compliance
 
 - **Sample Factory 2.0 (Etappen 1–6):**

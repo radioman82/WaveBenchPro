@@ -662,7 +662,7 @@ public partial class MainWindow
                     Vst3OfflineRenderer.NormalizePeak(rendered);
                     return rendered;
                 });
-                var renderedDoc = AudioDocument.FromSamples(samples, 2, sampleRate, $"{track.Name} (Quantisiert).wav");
+                var renderedDoc = AudioDocument.FromSamples(samples, 2, sampleRate, UiLocalization.T($"{track.Name} (Quantisiert).wav", $"{track.Name} (Quantized).wav"));
                 projectWorkspace.ExecuteProject(new("quantize_track", track.Id, track.Name,
                     new ProjectWorkspace.QuantizeTrackPayload(jsonNotes, renderedDoc, null)));
                 openDocuments.Add(renderedDoc);

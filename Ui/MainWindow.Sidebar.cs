@@ -24,14 +24,17 @@ public partial class MainWindow
     internal async Task<bool> CloseSidebarProjectAsync()
     {
         if (!ProjectIoAvailable() || !await ConfirmProjectDiscardAsync() || !await StopForProjectAsync()) return false;
+        var closedPath = multitrackProjectPath;
         var projectSources = multitrack.Tracks.SelectMany(track => track.Clips).Select(clip => clip.Source).ToHashSet();
         var independent = openDocuments.Where(source => !projectSources.Contains(source)).ToList();
         projectWorkspace.New(); selectedTrack = null;
+        if (!string.IsNullOrWhiteSpace(closedPath))
+            sessionProjectPaths.RemoveAll(p => string.Equals(p, closedPath, StringComparison.OrdinalIgnoreCase));
         ResetOpenDocumentsForProject(independent);
         loopPlaybackEnabled = false; LoopButton.IsChecked = false;
         Sequencer.ClearPlaybackRange(); Sequencer.PositionSeconds = 0;
         RefreshMultitrack(); RefreshProjectsList(); RefreshRecentMenu();
-        HintText.Content = "Projekt geschlossen. Eigenständige geöffnete Dateien bleiben erhalten.";
+        HintText.Content = UiLocalization.T("Projekt geschlossen. Eigenständige geöffnete Dateien bleiben erhalten.", "Project closed. Independent open files remain available.");
         return true;
     }
 

@@ -519,7 +519,7 @@ public sealed partial class SequencerView : UserControl
         }
         heads.Children.Clear();
         trackHeaders.Clear();
-        heads.Children.Add(new TextBlock { Text = "SPUREN", Height = 28, Foreground = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))), Margin = new Thickness(6, 0, 0, 0) });
+        heads.Children.Add(new TextBlock { Text = UiLocalization.T("SPUREN", "TRACKS"), Height = 28, Foreground = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))), Margin = new Thickness(6, 0, 0, 0) });
         foreach (var track in value.Tracks)
         {
             var color = TrackColor(value.Tracks.ToList().IndexOf(track));
@@ -715,7 +715,7 @@ public sealed partial class SequencerView : UserControl
     }
     private static Button MixerButton(string label, bool active, Color color)
     {
-        var button = new Button { Content = label, FontSize = 10, Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(0, 3, 5, 0), MinWidth = 49, ToolTip = label == "Solo" ? "Nur Solo-Spuren hören" : "Spur stummschalten" };
+        var button = new Button { Content = label, FontSize = 10, Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(0, 3, 5, 0), MinWidth = 49, ToolTip = label == "Solo" ? UiLocalization.T("Nur Solo-Spuren hören", "Hear solo tracks only") : UiLocalization.T("Spur stummschalten", "Mute track") };
         PaintButton(button, active, color); return button;
     }
     private static void PaintButton(Button button, bool active, Color color)
@@ -1236,21 +1236,21 @@ public sealed partial class SequencerView : UserControl
                 var barStart = Math.Floor(clickedBeat / 4) * 4;
                 var barNumber = (int)(barStart / 4) + 1;
 
-                var item2Bars = new MenuItem { Header = $"🔁 Loop: 2 Takte ab Takt {barNumber}" };
+                var item2Bars = new MenuItem { Header = UiLocalization.T($"🔁 Loop: 2 Takte ab Takt {barNumber}", $"🔁 Loop: 2 bars from bar {barNumber}") };
                 item2Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 8);
                 menu.Items.Add(item2Bars);
 
-                var item4Bars = new MenuItem { Header = $"🔁 Loop: 4 Takte ab Takt {barNumber}" };
+                var item4Bars = new MenuItem { Header = UiLocalization.T($"🔁 Loop: 4 Takte ab Takt {barNumber}", $"🔁 Loop: 4 bars from bar {barNumber}") };
                 item4Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 16);
                 menu.Items.Add(item4Bars);
 
-                var item8Bars = new MenuItem { Header = $"🔁 Loop: 8 Takte ab Takt {barNumber}" };
+                var item8Bars = new MenuItem { Header = UiLocalization.T($"🔁 Loop: 8 Takte ab Takt {barNumber}", $"🔁 Loop: 8 bars from bar {barNumber}") };
                 item8Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 32);
                 menu.Items.Add(item8Bars);
 
                 menu.Items.Add(new Separator());
 
-                var itemAll = new MenuItem { Header = "🔁 Loop auf gesamtes Projekt setzen" };
+                var itemAll = new MenuItem { Header = UiLocalization.T("🔁 Loop auf gesamtes Projekt setzen", "🔁 Set loop to entire project") };
                 itemAll.Click += (_, _) =>
                 {
                     var totalFrames = project.TimelineFrames;
@@ -1328,7 +1328,7 @@ public sealed partial class SequencerView : UserControl
                 var bStart = (int)(Math.Min(anchor, edge) / 4) + 1;
                 var bEnd = (int)Math.Ceiling(Math.Max(anchor, edge) / 4);
                 var bCount = Math.Max(1, bEnd - bStart + 1);
-                var loopTxt = width >= 80 ? $"🔁 Takt {bStart}–{bEnd} ({bCount} Takte)" : "🔁";
+                var loopTxt = width >= 80 ? UiLocalization.T($"🔁 Takt {bStart}–{bEnd} ({bCount} Takte)", $"🔁 Bar {bStart}–{bEnd} ({bCount} bars)") : "🔁";
                 Text(dc, loopTxt, left + 9, 6, Brushes.White, 10);
             }
             if (resizing is not null && duplicateCount > 1)
