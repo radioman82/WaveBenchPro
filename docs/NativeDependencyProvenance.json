@@ -63,8 +63,8 @@
     {
       "file": "sndfile.dll",
       "package": "org.sndfile.runtime.win-x64/1.2.2",
-      "bytes": 560684,
-      "sha256": "cbdf95ad84092068f57175a6854dabc8c8327acdb43e789efd3ec31dbf780a30",
+      "bytes": 560640,
+      "sha256": "0474d7171cbba77891f9c98f0356187ba291b204d422578216eca160c8813429",
       "reported_version": "libsndfile-1.2.2",
       "version_check_method": "PE FileVersionInfo (1.2.2.0) and exported sf_version_string()",
       "version_check_date": "2026-12-20",
