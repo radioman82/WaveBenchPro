@@ -118,7 +118,8 @@ public sealed record SampleFactoryBatchRequest(
     int? MaxPerBucket = 20,
     int? Bars = null,
     bool ExcludeDuplicates = true,
-    string Style = "Generated");
+    string Style = "Generated",
+    IReadOnlyDictionary<string, InstrumentPattern>? PatternOverridesByBucket = null);
 
 public sealed record SampleFactoryRejection(
     string FileName,
@@ -186,21 +187,46 @@ public static class SampleFactory
         var filtered = PresetInventoryStore.FilterInventory(
             inventory,
             new PresetInventoryFilter(
-                Buckets: request.Buckets,
+                Buckets: null,
                 InstrumentNames: request.InstrumentNames,
-                MaxPerBucket: request.MaxPerBucket,
+                MaxPerBucket: null,
                 ExcludeDuplicates: request.ExcludeDuplicates,
                 ExcludeSilent: true));
+
+        var requestedBuckets = request.Buckets is { Count: > 0 }
+            ? new HashSet<string>(request.Buckets, StringComparer.OrdinalIgnoreCase)
+            : null;
+        var bucketCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         var jobs = new List<SampleFactoryJob>(filtered.Count);
         var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in filtered)
         {
-            var bucket = item.Entry.Bucket!;
+            var (bucket, hintedPattern) = SampleRoleMatrix.InferPresetHint(
+                item.Entry.ProgramName,
+                item.Entry.VendorFolder,
+                item.Entry.Bucket!);
+            if (requestedBuckets is not null && !requestedBuckets.Contains(bucket))
+                continue;
+            if (request.MaxPerBucket is int maxPer && maxPer > 0)
+            {
+                bucketCounts.TryGetValue(bucket, out int curCount);
+                if (curCount >= maxPer) continue;
+                bucketCounts[bucket] = curCount + 1;
+            }
+
+            InstrumentPattern? chosenPattern = hintedPattern;
+            if (request.PatternOverridesByBucket is not null &&
+                request.PatternOverridesByBucket.TryGetValue(bucket, out var userPattern))
+            {
+                chosenPattern = userPattern;
+            }
+
             var resolved = SampleRoleMatrix.Resolve(
                 bucket,
                 request.Bpm,
+                requestedPattern: chosenPattern,
                 requestedRegister: item.Entry.BestRegister,
                 requestedBars: request.Bars);
 

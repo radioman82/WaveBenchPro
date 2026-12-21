@@ -796,7 +796,7 @@ internal sealed class VstPluginDialog : Window
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
-                Foreground = Foreground,
+                Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(52, 211, 153)),
                 ToolTip = UiLocalization.T("Spielt das Notenmuster live ab (Taste: TAB zum Starten/Stoppen). Regler und Presets im Plugin wirken sofort.", "Plays the note pattern live. Controls and presets in the plugin take effect immediately.")
             };
@@ -997,7 +997,7 @@ internal sealed class VstPluginDialog : Window
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Background = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
-                Foreground = Foreground,
+                Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 ToolTip = UiLocalization.T("Rendert das ausgewählte Muster und öffnet es als Wellenform in der Einzelansicht.", "Renders the selected pattern and opens it as a waveform in EditView.")
             };
@@ -1094,6 +1094,60 @@ internal sealed class VstPluginDialog : Window
             toolbar.Children.Add(volText);
             toolbar.Children.Add(multitrackBtn);
             if (!isEditingTrack) toolbar.Children.Add(editViewBtn);
+            if (plugin is not null)
+            {
+                var savePresetBtn = new Button
+                {
+                    Content = UiLocalization.T("Preset speichern…", "Save .vstpreset…"),
+                    MinWidth = 135,
+                    Height = 32,
+                    Padding = new Thickness(12, 0, 12, 0),
+                    Margin = new Thickness(0, 0, 8, 0),
+                    FontSize = 12,
+                    FontWeight = FontWeights.SemiBold,
+                    Background = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                    Foreground = Brushes.White,
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
+                    ToolTip = UiLocalization.T(
+                        "Speichert den aktuellen Plugin-Klang als .vstpreset in Documents\\VST3 Presets.",
+                        "Saves the current plugin sound as .vstpreset under Documents\\VST3 Presets.")
+                };
+                savePresetBtn.Click += (_, _) =>
+                {
+                    try
+                    {
+                        var vendorSlug = SampleFactory.SanitizeSlug(descriptor.Vendor, "Vendor");
+                        var pluginSlug = SampleFactory.SanitizeSlug(descriptor.Name, "Plugin");
+                        var presetDir = System.IO.Path.Combine(
+                            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                            "VST3 Presets",
+                            vendorSlug,
+                            pluginSlug);
+                        System.IO.Directory.CreateDirectory(presetDir);
+                        var dlg = new Microsoft.Win32.SaveFileDialog
+                        {
+                            Title = UiLocalization.T("VST3-Preset speichern", "Save VST3 Preset"),
+                            Filter = "VST3 Preset (*.vstpreset)|*.vstpreset",
+                            InitialDirectory = presetDir,
+                            FileName = $"{pluginSlug}_Preset.vstpreset"
+                        };
+                        if (dlg.ShowDialog(this) != true) return;
+                        lock (plugin)
+                        {
+                            plugin.SavePreset(dlg.FileName);
+                        }
+                        AppDialog.ShowInfo(
+                            this,
+                            UiLocalization.T($"Preset gespeichert:\n{dlg.FileName}", $"Preset saved:\n{dlg.FileName}"),
+                            descriptor.Name);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppDialog.ShowWarning(this, ex.Message, descriptor.Name);
+                    }
+                };
+                toolbar.Children.Add(savePresetBtn);
+            }
             if (isEditingTrack) footerActions.Children.Add(new TextBlock
             {
                 Text = UiLocalization.T("Sound und Preset werden beim Schließen in der Spur gespeichert.", "Sound and preset are saved in the track when closing."),
@@ -1112,7 +1166,7 @@ internal sealed class VstPluginDialog : Window
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
-                Foreground = Foreground,
+                Foreground = Brushes.White,
                 ToolTip = UiLocalization.T("Spielt die Auswahl in Schleife durch das Plugin ab – Regler im Plugin wirken sofort hörbar.", "Loops the selection through the plugin – plugin controls take effect immediately.")
             };
             liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin, InstrumentPattern.Bassline120Bpm, null, currentBpm);
@@ -1131,7 +1185,7 @@ internal sealed class VstPluginDialog : Window
             };
             okBtn.Click += (_, _) => { ResultState = CaptureInstrumentState() ?? currentState ?? initialState; DialogResult = true; };
             toolbar.Children.Add(liveBtn);
-            footerActions.Children.Add(okBtn);
+            toolbar.Children.Add(okBtn);
         }
 
         var closeBtn = new Button
@@ -1144,23 +1198,19 @@ internal sealed class VstPluginDialog : Window
             Margin = new Thickness(0, 0, 8, 0),
             Padding = new Thickness(12, 0, 12, 0),
             FontSize = 12,
-            Background = (Brush)Application.Current.FindResource("Raised"),
-            Foreground = Foreground,
-            BorderBrush = (Brush)Application.Current.FindResource("Line")
+            FontWeight = FontWeights.SemiBold,
+            Background = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+            Foreground = Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184))
         };
         closeBtn.Click += (_, _) => { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null, currentBpm); DialogResult = false; };
-        DockPanel.SetDock(closeBtn, Dock.Right);
-        footer.Children.Add(closeBtn);
-        footer.Children.Add(footerActions);
+        toolbar.Children.Add(closeBtn);
 
         var outerGrid = new Grid();
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         outerGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        outerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Grid.SetRow(topBorder, 0);
         Grid.SetRow(mainGrid, 1);
-        Grid.SetRow(footerBorder, 2);
-        outerGrid.Children.Add(footerBorder);
         outerGrid.Children.Add(topBorder);
         outerGrid.Children.Add(mainGrid);
         Closed += (_, _) => { try { multiOutSession?.Dispose(); } catch { } };

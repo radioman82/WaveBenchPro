@@ -512,7 +512,7 @@ namespace WaveBench.Mcp
             if (useLibrary && action != "filter")
             {
                 if (!Directory.Exists(library.LocalRoot)) throw new DirectoryNotFoundException("ROOT_UNAVAILABLE");
-                dir = SampleLibrary.SafePath(library.LocalRoot, "Generated/" + Guid.NewGuid().ToString("N"));
+                dir = SampleLibrary.SafePath(library.LocalRoot, "Generated/" + DateTime.Now.ToString("yyyy-MM-dd_HHmmss"));
             }
 
             if (action == "filter")

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.14 — 2026-12-21 — 1-Klick Sample Factory, VST-Preset-Speichern & UI-Kontrast
+
+- **1-Klick Sample Factory (`SampleFactoryWindow`):** Vereinfachter, selbsterklärender Workflow (Instrumente links anhaken, Sound-Typen & Spielweise pro Kategorie rechts wählen, Zielordner festlegen, mit einem Klick erzeugen) inklusive Fallback auf den aktiven Plugin-Klang, wenn keine ProgramList/.vstpreset-Liste vorliegt.
+- **VST3-Dialog (`VstPluginDialog`):** Neuer Button `Preset speichern…` (`Save .vstpreset…`) direkt in der VSTi-Toolbar zum Speichern von `.vstpreset`-Dateien unter `Documents\VST3 Presets`; Buttons in der VSTi-Toolbar (`Preset speichern…`, `Schließen`, `In Edit View öffnen ♫`, `Vorhören`) mit weißer Schrift (`Brushes.White`) für klaren Kontrast im hellen und dunklen Design korrigiert.
+- **Sample-Factory- & Probe-Verbesserungen:** Aktualisierte Rollenmatrix (`SampleRoleMatrix`), `SampleFactory`, `VstAudioProbe`, `VstJobRunner` sowie erweiterte Tests (`PresetInventoryTests`, `SampleSearchTests`).
+
 ## 0.7.13 — 2026-12-20 — Preset-Inventar-Fortschritt, Projekt-Schließen & EN-Lokalisierung
 
 - **Preset-Inventar (`PresetInventoryWindow`):** Instrument-Auswahl per Checkboxen (`Alle` / `Keine`), konfigurierbares Limit `Max. Presets/Instrument` (Standard `24`, `0` = alle), Live-Fortschrittsbalken und Preset-Status direkt aus dem Worker (`WB_PROGRESS|…`), sofortiger `Abbrechen`-Button sowie 3× schnelleres Probing (`C3` zuerst, `C2` bei Bedarf).

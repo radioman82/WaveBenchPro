@@ -590,8 +590,19 @@ internal static class VstJobRunner
             .ToList();
         var programs = VstProgramQuery.EnumerateProgramLists(lists);
         int maxPerInst = req.MaxPrograms > 0 ? req.MaxPrograms : int.MaxValue;
-        var programsToProbe = programs.Take(maxPerInst).ToList();
-        var presetsToProbe = presets.Take(Math.Max(0, maxPerInst - programsToProbe.Count)).ToList();
+        bool hasOnlyGenericPrograms = programs.Count > 1 && programs.All(p =>
+            string.IsNullOrWhiteSpace(p.Name) ||
+            p.Name.StartsWith("ProgramChange", StringComparison.OrdinalIgnoreCase) ||
+            p.Name.StartsWith("MIDI Channel", StringComparison.OrdinalIgnoreCase));
+
+        // Always prioritize user-saved/discovered .vstpreset files first so generic ProgramChange lists never starve them.
+        var presetsToProbe = presets.Take(maxPerInst).ToList();
+        int remainingBudget = maxPerInst == int.MaxValue ? int.MaxValue : Math.Max(0, maxPerInst - presetsToProbe.Count);
+        var programsToProbe = hasOnlyGenericPrograms && presetsToProbe.Count > 0
+            ? programs.Take(Math.Min(2, remainingBudget)).ToList()
+            : hasOnlyGenericPrograms
+                ? programs.Take(Math.Min(4, maxPerInst)).ToList()
+                : programs.Take(remainingBudget).ToList();
         int totalToProbe = programsToProbe.Count + presetsToProbe.Count;
         int doneProbe = 0;
 
@@ -706,8 +717,26 @@ internal static class VstJobRunner
             }
         }
 
-        bool programChangeEffective = programs.Count <= 1 || programHashes.Count > 1;
-        bool presetFileOnly = programs.Count > 1 && programHashes.Count <= 1;
+        bool allGenericProgramNames = programsToProbe.Count > 1 && programsToProbe.All(p =>
+            string.IsNullOrWhiteSpace(p.Name) ||
+            p.Name.StartsWith("ProgramChange", StringComparison.OrdinalIgnoreCase) ||
+            p.Name.StartsWith("MIDI Channel", StringComparison.OrdinalIgnoreCase));
+
+        bool profilesNearlyIdentical = false;
+        var probedProgramEntries = entries.Where(e => e.SourceKind == "program" && !e.IsSilent).ToList();
+        if (allGenericProgramNames && probedProgramEntries.Count > 1)
+        {
+            var first = probedProgramEntries[0];
+            profilesNearlyIdentical = probedProgramEntries.Skip(1).All(e =>
+                Math.Abs(e.Rms - first.Rms) < 0.025f &&
+                Math.Abs(e.AttackMs - first.AttackMs) < 8.0 &&
+                Math.Abs(e.LowEnergyRatio - first.LowEnergyRatio) < 0.025 &&
+                Math.Abs(e.HighEnergyRatio - first.HighEnergyRatio) < 0.025 &&
+                Math.Abs(e.ZeroCrossingRate - first.ZeroCrossingRate) < 0.015);
+        }
+
+        bool programChangeEffective = programsToProbe.Count <= 1 || (programHashes.Count > 1 && !profilesNearlyIdentical);
+        bool presetFileOnly = programsToProbe.Count > 1 && (programHashes.Count <= 1 || profilesNearlyIdentical);
         if (presetFileOnly)
         {
             bool keptFirst = false;

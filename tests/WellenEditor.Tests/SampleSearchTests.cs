@@ -76,6 +76,67 @@ public sealed class SampleSearchTests
     }
 
     [Fact]
+    public void BuildJobs_InferPresetHint_RoutesKickToDrumsOneShot_AndArpToArpeggio()
+    {
+        var entries = new List<PresetInventoryEntry>
+        {
+            new("p1", "vstpreset", 0, "MiniBrute_V_Preset_kick", @"C:\Presets\MiniBrute_V_Preset_kick.vstpreset", "MiniBrute_V", "ok",
+                "sub-bass", "Bass", "C2", "C2", "C3", 10, 0.7, 0.7, 0.05, 0.02, 0.8f, 0.3f, "h1", false),
+            new("p2", "vstpreset", 1, "MiniBrute_V_Preset_arp", @"C:\Presets\MiniBrute_V_Preset_arp.vstpreset", "MiniBrute_V", "ok",
+                "lead-synth", "Lead", "C4", "C4", "C5", 10, 0.7, 0.7, 0.05, 0.02, 0.8f, 0.3f, "h2", false),
+        };
+
+        var inv = new PresetInventory(1, DateTime.UtcNow,
+        [
+            new PresetInventoryInstrument("CID", "MiniBrute V", "Arturia", "p", DateTime.UtcNow, "1", "ok", false, true, null, DateTime.UtcNow, entries)
+        ]);
+
+        var jobs = SampleFactory.BuildJobs(inv, new SampleFactoryBatchRequest(
+            Buckets: ["Drums", "Pluck"],
+            Key: "C",
+            Bpm: 120));
+
+        Assert.Equal(2, jobs.Count);
+        var kickJob = Assert.Single(jobs, j => j.ProgramName != null && j.ProgramName.Contains("kick", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Drums", kickJob.Bucket);
+        Assert.Equal(InstrumentPattern.NoteC3Mid, kickJob.Pattern);
+
+        var arpJob = Assert.Single(jobs, j => j.ProgramName != null && j.ProgramName.Contains("arp", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Pluck", arpJob.Bucket);
+        Assert.Equal(InstrumentPattern.Arpeggio120Bpm, arpJob.Pattern);
+    }
+
+    [Fact]
+    public void BuildJobs_PatternOverridesByBucket_OverridesDefaultAndHint()
+    {
+        var entries = new List<PresetInventoryEntry>
+        {
+            new("p1", "vstpreset", 0, "Pad_Warm", @"C:\Presets\Pad_Warm.vstpreset", null, "ok",
+                "warm-pad", "Pad", "C3", "C3", "C4", 10, 0.7, 0.7, 0.05, 0.02, 0.8f, 0.3f, "h1", false),
+        };
+
+        var inv = new PresetInventory(1, DateTime.UtcNow,
+        [
+            new PresetInventoryInstrument("CID", "SynthX", "V", "p", DateTime.UtcNow, "1", "ok", false, true, null, DateTime.UtcNow, entries)
+        ]);
+
+        var overrides = new Dictionary<string, InstrumentPattern>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Pad"] = InstrumentPattern.NoteC3Mid
+        };
+
+        var jobs = SampleFactory.BuildJobs(inv, new SampleFactoryBatchRequest(
+            Buckets: ["Pad"],
+            Key: "C",
+            Bpm: 120,
+            PatternOverridesByBucket: overrides));
+
+        var job = Assert.Single(jobs);
+        Assert.Equal("Pad", job.Bucket);
+        Assert.Equal(InstrumentPattern.NoteC3Mid, job.Pattern);
+    }
+
+    [Fact]
     public void SampleGate_RejectsSilenceClippingDcShortAndSpike()
     {
         int sr = 44100;

@@ -207,4 +207,24 @@ public sealed class PresetInventoryTests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void DiscoverPresets_MatchesUnderscoredFolderNameInsideVendorFolder()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), "wb_vstp_" + Guid.NewGuid().ToString("N"));
+        var pluginDir = Path.Combine(tempRoot, "Vendor", "MiniBrute_V");
+        Directory.CreateDirectory(pluginDir);
+        try
+        {
+            var presetFile = Path.Combine(pluginDir, "MiniBrute_V_Preset_Bass.vstpreset");
+            File.WriteAllText(presetFile, "dummy");
+
+            var found = VstAudioProbe.DiscoverPresets("MiniBrute V", "Arturia", extraRoots: [tempRoot]);
+            Assert.Contains(found, p => string.Equals(p.Path, presetFile, StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
 }

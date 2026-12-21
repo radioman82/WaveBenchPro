@@ -70,7 +70,8 @@ public static class SampleRoleMatrix
                 InstrumentPattern.ChordProgressionSoul,
                 InstrumentPattern.EdmSawStabs,
                 InstrumentPattern.ChordCMajor,
-                InstrumentPattern.ChordAMinor
+                InstrumentPattern.ChordAMinor,
+                InstrumentPattern.NoteC3Mid
             ],
             "C4",
             ["C3", "C4"],
@@ -105,8 +106,9 @@ public static class SampleRoleMatrix
             IsLoopRole: true),
         ["Drums"] = new(
             "Drums",
-            InstrumentPattern.DrumItalo120Bpm,
+            InstrumentPattern.NoteC3Mid,
             [
+                InstrumentPattern.NoteC3Mid,
                 InstrumentPattern.DrumItalo120Bpm,
                 InstrumentPattern.DrumHouse124Bpm,
                 InstrumentPattern.DrumTechno130Bpm,
@@ -114,7 +116,7 @@ public static class SampleRoleMatrix
             ],
             "C3",
             ["C3"],
-            2,
+            1,
             IsLoopRole: false)
     };
 
@@ -148,5 +150,35 @@ public static class SampleRoleMatrix
         var expectedDurationSeconds = bars * 4.0 * (60.0 / clampedBpm);
 
         return new ResolvedRolePlan(spec.Bucket, pattern, register, bars, spec.IsLoopRole, expectedDurationSeconds);
+    }
+
+    public static (string Bucket, InstrumentPattern? PreferredPattern) InferPresetHint(
+        string? programName,
+        string? vendorFolder,
+        string measuredBucket)
+    {
+        var combined = $"{programName} {vendorFolder}".ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(combined))
+            return (measuredBucket, null);
+
+        if (ContainsAny(combined, "kick", "snare", "hihat", "hi-hat", "hat", "clap", "drum", "perc", "tom", "cymbal", "rim"))
+            return ("Drums", InstrumentPattern.NoteC3Mid);
+        if (ContainsAny(combined, "arp"))
+            return ("Pluck", InstrumentPattern.Arpeggio120Bpm);
+        if (ContainsAny(combined, "bass", "sub", "808"))
+            return ("Bass", InstrumentPattern.Bassline120Bpm);
+        if (ContainsAny(combined, "lead", "brass"))
+            return ("Lead", InstrumentPattern.LeadHookline120Bpm);
+        if (ContainsAny(combined, "pad", "string", "choir"))
+            return ("Pad", InstrumentPattern.ChordCMajor);
+
+        return (measuredBucket, null);
+    }
+
+    private static bool ContainsAny(string text, params string[] tokens)
+    {
+        foreach (var t in tokens)
+            if (text.Contains(t, StringComparison.Ordinal)) return true;
+        return false;
     }
 }

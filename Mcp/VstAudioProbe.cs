@@ -100,7 +100,7 @@ public static class VstAudioProbe
                     continue;
                 }
 
-                if (string.IsNullOrWhiteSpace(vendor) || MatchesName(firstName, vendor))
+                if (string.IsNullOrWhiteSpace(vendor) || MatchesName(firstName, vendor) || firstName.Equals("Vendor", StringComparison.OrdinalIgnoreCase))
                 {
                     foreach (var sub in Directory.EnumerateDirectories(first))
                     {
@@ -118,8 +118,11 @@ public static class VstAudioProbe
     private static bool MatchesName(string folderName, string target)
     {
         if (string.IsNullOrWhiteSpace(folderName) || string.IsNullOrWhiteSpace(target)) return false;
-        return folderName.Contains(target, StringComparison.OrdinalIgnoreCase) ||
-               target.Contains(folderName, StringComparison.OrdinalIgnoreCase);
+        static string Normalize(string s) => s.Replace('_', ' ').Replace('-', ' ').Trim();
+        var a = Normalize(folderName);
+        var b = Normalize(target);
+        return a.Contains(b, StringComparison.OrdinalIgnoreCase) ||
+               b.Contains(a, StringComparison.OrdinalIgnoreCase);
     }
 
     public static InstrumentSoundProfile ClassifyInstrumentAudio(float[] stereoSamples, int sampleRate)
