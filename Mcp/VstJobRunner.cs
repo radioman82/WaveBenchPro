@@ -20,6 +20,8 @@ internal sealed class VstJobRequest
     public int SampleRate { get; set; } = 48000;
     public double Bpm { get; set; } = 120.0;
     public string? Pattern { get; set; }
+    public double? TotalDurationSeconds { get; set; }
+    public bool SeamlessLoop { get; set; }
     public List<VstJobNote>? Notes { get; set; }
     public string? PresetPath { get; set; }
     public int? ProgramIndex { get; set; }
@@ -291,17 +293,22 @@ internal static class VstJobRunner
                         var pat = Enum.TryParse<InstrumentPattern>(job.Pattern, true, out var parsedPat)
                             ? parsedPat
                             : InstrumentPattern.NoteC3Mid;
-                        var rendered = job.Notes is { Count: > 0 }
-                            ? Vst3OfflineRenderer.RenderInstrumentNotes(
-                                plugin,
-                                job.SampleRate > 0 ? job.SampleRate : batch.SampleRate,
-                                job.Notes.Select(n => new MidiNoteEvent(n.Pitch, n.Velocity, n.StartSec, n.DurSec)).ToList(),
-                                (float)(job.Notes.Max(n => n.StartSec + n.DurSec) + 0.5))
-                            : Vst3OfflineRenderer.RenderInstrumentPattern(
-                                plugin,
-                                job.SampleRate > 0 ? job.SampleRate : batch.SampleRate,
-                                pat,
-                                job.Bpm);
+                        var jobRate = job.SampleRate > 0 ? job.SampleRate : batch.SampleRate;
+                        float[] rendered;
+                        if (job.Notes is { Count: > 0 })
+                        {
+                            var jobNotes = job.Notes.Select(n => new MidiNoteEvent(n.Pitch, n.Velocity, n.StartSec, n.DurSec)).ToList();
+                            var dur = job.TotalDurationSeconds is > 0
+                                ? (float)job.TotalDurationSeconds.Value
+                                : (float)(job.Notes.Max(n => n.StartSec + n.DurSec) + 0.5);
+                            rendered = job.SeamlessLoop
+                                ? Vst3OfflineRenderer.RenderSeamlessLoopNotes(plugin, jobRate, jobNotes, dur)
+                                : Vst3OfflineRenderer.RenderInstrumentNotes(plugin, jobRate, jobNotes, dur);
+                        }
+                        else
+                        {
+                            rendered = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, jobRate, pat, job.Bpm);
+                        }
 
                         if (string.IsNullOrWhiteSpace(job.OutputWavPath))
                             throw new ArgumentException("OutputWavPath fehlt.");
@@ -468,7 +475,12 @@ internal static class VstJobRunner
         string finalPattern;
         if (customNotes is not null)
         {
-            rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, req.SampleRate, customNotes, (float)(maxEndSeconds + 1.0));
+            var dur = req.TotalDurationSeconds is > 0
+                ? (float)req.TotalDurationSeconds.Value
+                : (float)(maxEndSeconds + 1.0);
+            rendered = req.SeamlessLoop
+                ? Vst3OfflineRenderer.RenderSeamlessLoopNotes(plugin, req.SampleRate, customNotes, dur)
+                : Vst3OfflineRenderer.RenderInstrumentNotes(plugin, req.SampleRate, customNotes, dur);
             finalPattern = "CustomMIDI";
         }
         else

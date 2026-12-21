@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.15 — 2026-12-21 — Sample Factory (Experimentell): 80s-Oktav-Sequencer, Drum-Loops & nahtlose Schleifen
+
+> **Hinweis:** Die **Sample Factory** befindet sich weiterhin im **experimentellen Status**. Je nach VST3-Plugin (z. B. Arturia Jun-6 V vs. andere Synthesizer wie DX7/Dexed) unterscheiden sich Preset-Handling, interne Programmlisten, `.vstpreset`-Export und Standard-Oktavlagen deutlich.
+
+- **Sample Factory — Musikalische Loop-Patterns & Tonart-Transponierung (Experimentell):**
+  - **Bass (`BassSequencer1451`):** Neues 2-Takt-Pattern **`Sequencer Oktav-Bass (80s/C-F-G-C, 2 Takte)`** mit 8tel-Oktavsprüngen (`C2–C3`, `F2–F3`, `G2–G3`, `C2–C3`), automatisch auf die gewählte **Tonart** (`C`, `Am`, `F`, `G`, `Dm`, `Em`) und **BPM** skaliert.
+  - **Drums (`DrumKick4x4`, `DrumSnare8ths`, `DrumHiHat16ths`):** Drei 1-Takt-Bausteine für eigene Synth-Drum-Presets — **`Bass Drum 4/4 (1-2-3-4, 1 Takt)`** auf MIDI `36`, **`Snare auf 2 & 4 (Bum-Tscha, 1 Takt)`** auf MIDI `48` und **`Hi-Hat 8tel (1 Takt)`** auf MIDI `48`.
+  - **Nahtlose 2-Pass-Dauerschleifen (`RenderSeamlessLoopNotes`):** Loop-Patterns werden in zwei Durchgängen gerendert und exakt ab dem zweiten Durchgang auf die exakte Taktlänge (`TailSeconds = 0.0`) zugeschnitten, sodass Hall-/Release-Fahne und DSP-Zustand beim ersten Ton sauber in die Schleife übergehen.
+  - **Dateinamen bei Pattern-Wahl:** Explizit gewählte Patterns werden an den WAV-Dateinamen angehängt (`_DrumKick4x4`, `_DrumSnare8ths`, `_DrumHiHat16ths`, `_BassSequencer1451`), damit aufeinanderfolgende Durchläufe mit verschiedenen Patterns auf denselben Presets nicht übersprungen werden.
+- **VST3-Dialog (`VstPluginDialog`):** `Preset speichern…` übernimmt den aktiven VST3-Programmnamen (`CurrentProgram`) als Dateinamensvorschlag (`<Plugin>_<Klangname>.vstpreset`, sofern das Plugin ihn über `ProgramLists` meldet).
+- **Dokumentation:** TODO-Liste (`docs/TODO.md`) für die weitere Strukturierung (u. a. `Neues Projekt` im leeren Multitrack-Zustand, gezielte Preset-Einzelauswahl und wählbare Drum-Oktave) ergänzt.
+
 ## 0.7.14 — 2026-12-21 — 1-Klick Sample Factory, VST-Preset-Speichern & UI-Kontrast
 
 - **1-Klick Sample Factory (`SampleFactoryWindow`):** Vereinfachter, selbsterklärender Workflow (Instrumente links anhaken, Sound-Typen & Spielweise pro Kategorie rechts wählen, Zielordner festlegen, mit einem Klick erzeugen) inklusive Fallback auf den aktiven Plugin-Klang, wenn keine ProgramList/.vstpreset-Liste vorliegt.

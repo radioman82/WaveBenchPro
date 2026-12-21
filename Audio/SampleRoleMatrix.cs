@@ -33,6 +33,7 @@ public static class SampleRoleMatrix
             InstrumentPattern.Bassline120Bpm,
             [
                 InstrumentPattern.Bassline120Bpm,
+                InstrumentPattern.BassSequencer1451,
                 InstrumentPattern.HouseBass124Bpm,
                 InstrumentPattern.AcidBass130Bpm,
                 InstrumentPattern.WalkingBass110Bpm,
@@ -109,6 +110,9 @@ public static class SampleRoleMatrix
             InstrumentPattern.NoteC3Mid,
             [
                 InstrumentPattern.NoteC3Mid,
+                InstrumentPattern.DrumKick4x4,
+                InstrumentPattern.DrumSnare8ths,
+                InstrumentPattern.DrumHiHat16ths,
                 InstrumentPattern.DrumItalo120Bpm,
                 InstrumentPattern.DrumHouse124Bpm,
                 InstrumentPattern.DrumTechno130Bpm,
@@ -161,7 +165,7 @@ public static class SampleRoleMatrix
         if (string.IsNullOrWhiteSpace(combined))
             return (measuredBucket, null);
 
-        if (ContainsAny(combined, "kick", "snare", "hihat", "hi-hat", "hat", "clap", "drum", "perc", "tom", "cymbal", "rim"))
+        if (ContainsAny(combined, "kick", "base drum", "bassdrum", "snare", "hihat", "hi-hat", "hi hat", "hat", "clap", "drum", "perc", "tom", "cymbal", "rim"))
             return ("Drums", InstrumentPattern.NoteC3Mid);
         if (ContainsAny(combined, "arp"))
             return ("Pluck", InstrumentPattern.Arpeggio120Bpm);

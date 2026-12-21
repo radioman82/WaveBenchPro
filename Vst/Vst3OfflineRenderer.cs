@@ -160,7 +160,7 @@ public static class Vst3OfflineRenderer
     /// <summary>
     /// Rendert eine Sequenz von MIDI-Noten offline über das Instrument.
     /// </summary>
-    public static float[] RenderInstrumentNotes(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float totalDurationSeconds)
+    public static float[] RenderInstrumentNotes(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float totalDurationSeconds, bool normalize = true)
     {
         ArgumentNullException.ThrowIfNull(plugin);
         lock (plugin)
@@ -175,6 +175,9 @@ public static class Vst3OfflineRenderer
             int nextNoteIndex = 0;
             int currentFrame = 0;
             var block = new float[512];
+
+            // Warm up plugin DSP for one block before frame 0 so the first note attacks cleanly.
+            midiInst.Read(block.AsSpan(0, block.Length));
 
             while (currentFrame < totalFrames)
             {
@@ -203,9 +206,37 @@ public static class Vst3OfflineRenderer
             }
 
             plugin.AllNotesOff();
-            NormalizePeak(buffer, 0.95f);
+            if (normalize) NormalizePeak(buffer, 0.95f);
             return buffer;
         }
+    }
+
+    /// <summary>
+    /// Rendert eine nahtlose Schleife in zwei Durchgängen (Pre-Roll + Loop) und schneidet
+    /// exakt den zweiten Durchgang aus, sodass der erste Ton mit natürlicher Hall-/Release-Fahne
+    /// und eingeschwungenem DSP-Zustand exakt zum Loop-Ende passt.
+    /// </summary>
+    public static float[] RenderSeamlessLoopNotes(Vst3Plugin plugin, int sampleRate, IReadOnlyList<MidiNoteEvent> loopNotes, float loopDurationSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        ArgumentNullException.ThrowIfNull(loopNotes);
+        var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
+        var loopFrames = (int)Math.Round(rate * Math.Max(0.5f, loopDurationSeconds));
+        var exactLoopSec = (double)loopFrames / rate;
+        var twoPass = new List<MidiNoteEvent>(loopNotes.Count * 2);
+        twoPass.AddRange(loopNotes);
+        foreach (var n in loopNotes)
+            twoPass.Add(new MidiNoteEvent(n.Pitch, n.Velocity, n.StartSeconds + exactLoopSec, n.DurationSeconds));
+
+        var full = RenderInstrumentNotes(plugin, rate, twoPass, (float)(exactLoopSec * 2.0), normalize: false);
+        var result = new float[loopFrames * 2];
+        var offset = loopFrames * 2;
+        if (full.Length >= offset + result.Length)
+            Array.Copy(full, offset, result, 0, result.Length);
+        else if (full.Length > offset)
+            Array.Copy(full, offset, result, 0, full.Length - offset);
+        NormalizePeak(result, 0.95f);
+        return result;
     }
 
     /// <summary>
@@ -315,6 +346,51 @@ public static class Vst3OfflineRenderer
                     notes.Add(new(38, 0.95f, b + 1.50, 0.18));
                     for (var eighth = 0; eighth < 8; eighth++)
                         notes.Add(new(eighth == 7 ? 46 : 42, 0.70f, b + eighth * 0.25, 0.10));
+                }
+                return notes;
+            }
+            case InstrumentPattern.DrumKick4x4:
+            {
+                totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (4/4: Viertel auf 1, 2, 3, 4 auf MIDI 36 / Bass-Kick-Oktave)
+                var notes = new List<MidiNoteEvent>(4);
+                for (var beat = 0; beat < 4; beat++)
+                    notes.Add(new(36, 0.96f, beat * 0.5, 0.18));
+                return notes;
+            }
+            case InstrumentPattern.DrumSnare8ths:
+            {
+                totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (klassischer Backbeat auf 2 und 4: Bum-Tscha-Bum-Tscha)
+                return new List<MidiNoteEvent>(2)
+                {
+                    new(48, 0.96f, 0.50, 0.16), // Beat 2
+                    new(48, 0.96f, 1.50, 0.16)  // Beat 4
+                };
+            }
+            case InstrumentPattern.DrumHiHat16ths:
+            {
+                totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (8tel-Hi-Hat)
+                var notes = new List<MidiNoteEvent>(8);
+                for (var eighth = 0; eighth < 8; eighth++)
+                {
+                    var vel = (eighth % 2 == 0) ? 0.90f : 0.72f;
+                    notes.Add(new(48, vel, eighth * 0.25, 0.09));
+                }
+                return notes;
+            }
+            case InstrumentPattern.BassSequencer1451:
+            {
+                totalDurationSeconds = 4.0f; // 2 Takte @ 120 BPM (8tel Oktavsprünge: je 2x C-C1, F-F1, G-G1, C-C1)
+                var notes = new List<MidiNoteEvent>(16);
+                int[] roots = [36, 41, 43, 36]; // C2, F2, G2, C2
+                for (var halfBar = 0; halfBar < 4; halfBar++)
+                {
+                    var root = roots[halfBar];
+                    var oct = root + 12;
+                    var start = halfBar * 1.0;
+                    notes.Add(new(root, 0.96f, start + 0.00, 0.16));
+                    notes.Add(new(oct,  0.90f, start + 0.25, 0.16));
+                    notes.Add(new(root, 0.96f, start + 0.50, 0.16));
+                    notes.Add(new(oct,  0.90f, start + 0.75, 0.16));
                 }
                 return notes;
             }
@@ -732,7 +808,48 @@ public enum InstrumentPattern
     DrumItalo120Bpm,
     DrumTechno130Bpm,
     DrumHipHop90Bpm,
+    DrumKick4x4,
+    DrumSnare8ths,
+    DrumHiHat16ths,
+    BassSequencer1451,
     CustomNotes
+}
+
+public static class MidiKeyTranspose
+{
+    public static int GetBassSemitoneOffset(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return 0;
+        var k = key.Trim().ToUpperInvariant();
+        if (k.EndsWith('M') && k.Length > 1) k = k[..^1];
+        return k switch
+        {
+            "C" => 0,
+            "C#" or "DB" => 1,
+            "D" => 2,
+            "D#" or "EB" => 3,
+            "E" => 4,
+            "F" => 5,
+            "F#" or "GB" => 6,
+            "G" => 7,
+            "G#" or "AB" => -4,
+            "A" => -3,
+            "A#" or "BB" => -2,
+            "B" or "H" => -1,
+            _ => 0
+        };
+    }
+
+    public static IReadOnlyList<MidiNoteEvent> Transpose(IReadOnlyList<MidiNoteEvent> notes, int semitones)
+    {
+        if (semitones == 0 || notes.Count == 0) return notes;
+        var result = new List<MidiNoteEvent>(notes.Count);
+        foreach (var n in notes)
+        {
+            result.Add(new MidiNoteEvent(Math.Clamp(n.Pitch + semitones, 0, 127), n.Velocity, n.StartSeconds, n.DurationSeconds));
+        }
+        return result;
+    }
 }
 
 public sealed record MidiNoteEvent(int Pitch, float Velocity, double StartSeconds, double DurationSeconds);

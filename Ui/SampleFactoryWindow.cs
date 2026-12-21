@@ -442,9 +442,33 @@ internal sealed class SampleFactoryWindow : Window
                 var detectedCat = invInst?.Entries.Select(e => e.Bucket).FirstOrDefault(b => !string.IsNullOrWhiteSpace(b) && selectedCats.Contains(b, StringComparer.OrdinalIgnoreCase))
                                   ?? selectedCats[0];
                 var requestedPat = patternOverrides.TryGetValue(detectedCat, out var patOverride) ? patOverride : (InstrumentPattern?)null;
-                var resolved = SampleRoleMatrix.Resolve(detectedCat, bpmVal, requestedPattern: requestedPat, requestedBars: barsVal);
-                var fileName = SampleFactory.BuildSampleFileName(inst.Name, "ActiveSound", null, detectedCat, keyVal, bpmVal);
-                var jobId = $"sf_active_{SampleFactory.SanitizeSlug(inst.Name)}_{detectedCat}_{Math.Round(bpmVal):0}";
+                var isSeamlessLoopPattern = requestedPat is InstrumentPattern.BassSequencer1451
+                    or InstrumentPattern.DrumKick4x4
+                    or InstrumentPattern.DrumSnare8ths
+                    or InstrumentPattern.DrumHiHat16ths;
+                var resolved = SampleRoleMatrix.Resolve(
+                    detectedCat,
+                    bpmVal,
+                    requestedPattern: requestedPat,
+                    requestedRegister: null,
+                    requestedBars: requestedPat == InstrumentPattern.BassSequencer1451 ? 2 : isSeamlessLoopPattern ? 1 : barsVal);
+                IReadOnlyList<MidiNoteEvent>? customNotes = null;
+                if (isSeamlessLoopPattern)
+                {
+                    var baseNotes = Vst3OfflineRenderer.GetPatternNotes(resolved.Pattern, bpmVal, out _);
+                    customNotes = resolved.Pattern == InstrumentPattern.BassSequencer1451
+                        ? MidiKeyTranspose.Transpose(baseNotes, MidiKeyTranspose.GetBassSemitoneOffset(keyVal))
+                        : baseNotes;
+                }
+                var fileName = SampleFactory.BuildSampleFileName(
+                    inst.Name,
+                    "ActiveSound",
+                    null,
+                    detectedCat,
+                    keyVal,
+                    bpmVal,
+                    requestedPat?.ToString());
+                var jobId = $"sf_active_{SampleFactory.SanitizeSlug(inst.Name)}_{detectedCat}_{resolved.Pattern}_{Math.Round(bpmVal):0}";
                 jobs.Add(new SampleFactoryJob(
                     jobId,
                     inst.Name,
@@ -454,6 +478,8 @@ internal sealed class SampleFactoryWindow : Window
                     bpmVal,
                     keyVal,
                     resolved.Pattern,
+                    Notes: customNotes,
+                    TailSeconds: isSeamlessLoopPattern ? 0.0 : 0.5,
                     Bucket: detectedCat,
                     Register: resolved.Register,
                     Bars: resolved.Bars,
@@ -553,12 +579,16 @@ internal sealed class SampleFactoryWindow : Window
         InstrumentPattern.NoteC3Mid or InstrumentPattern.NoteC2Bass or InstrumentPattern.NoteC4High
             => UiLocalization.T("Einzelton (One-Shot)", "Single Note (One-Shot)"),
         InstrumentPattern.Bassline120Bpm => "Bassline",
+        InstrumentPattern.BassSequencer1451 => UiLocalization.T("Sequencer Oktav-Bass (80s/C-F-G-C, 2 Takte)", "Sequencer Octave Bass (80s/C-F-G-C, 2 bars)"),
         InstrumentPattern.ChordCMajor => UiLocalization.T("Akkord C-Dur", "C Major Chord"),
         InstrumentPattern.ChordProgressionPop => UiLocalization.T("Akkordfolge Pop", "Pop Chord Progression"),
         InstrumentPattern.Arpeggio120Bpm => "Arpeggio",
         InstrumentPattern.LeadHookline120Bpm => UiLocalization.T("Lead-Melodie", "Lead Hookline"),
         InstrumentPattern.PluckMelody120Bpm => UiLocalization.T("Pluck-Melodie", "Pluck Melody"),
         InstrumentPattern.DrumItalo120Bpm => "Italo Beat",
+        InstrumentPattern.DrumKick4x4 => UiLocalization.T("Bass Drum 4/4 (1-2-3-4, 1 Takt)", "Bass Drum 4/4 (1-2-3-4, 1 bar)"),
+        InstrumentPattern.DrumSnare8ths => UiLocalization.T("Snare auf 2 & 4 (Bum-Tscha, 1 Takt)", "Snare on 2 & 4 (Backbeat, 1 bar)"),
+        InstrumentPattern.DrumHiHat16ths => UiLocalization.T("Hi-Hat 8tel (1 Takt)", "Hi-Hat 8ths (1 bar)"),
         _ => pattern.ToString()
     };
 

@@ -1118,6 +1118,19 @@ internal sealed class VstPluginDialog : Window
                     {
                         var vendorSlug = SampleFactory.SanitizeSlug(descriptor.Vendor, "Vendor");
                         var pluginSlug = SampleFactory.SanitizeSlug(descriptor.Name, "Plugin");
+                        string? activeProgramName = null;
+                        lock (plugin)
+                        {
+                            if (plugin.ProgramLists.Count > 0 &&
+                                plugin.CurrentProgram >= 0 &&
+                                plugin.CurrentProgram < plugin.ProgramLists[0].Programs.Count)
+                            {
+                                activeProgramName = plugin.ProgramLists[0].Programs[plugin.CurrentProgram];
+                            }
+                        }
+                        var presetSlug = !string.IsNullOrWhiteSpace(activeProgramName)
+                            ? SampleFactory.SanitizeSlug(activeProgramName, "Preset")
+                            : "Preset";
                         var presetDir = System.IO.Path.Combine(
                             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                             "VST3 Presets",
@@ -1129,7 +1142,7 @@ internal sealed class VstPluginDialog : Window
                             Title = UiLocalization.T("VST3-Preset speichern", "Save VST3 Preset"),
                             Filter = "VST3 Preset (*.vstpreset)|*.vstpreset",
                             InitialDirectory = presetDir,
-                            FileName = $"{pluginSlug}_Preset.vstpreset"
+                            FileName = $"{pluginSlug}_{presetSlug}.vstpreset"
                         };
                         if (dlg.ShowDialog(this) != true) return;
                         lock (plugin)

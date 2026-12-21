@@ -217,18 +217,36 @@ public static class SampleFactory
             }
 
             InstrumentPattern? chosenPattern = hintedPattern;
+            string? patternSuffix = null;
             if (request.PatternOverridesByBucket is not null &&
                 request.PatternOverridesByBucket.TryGetValue(bucket, out var userPattern))
             {
                 chosenPattern = userPattern;
+                patternSuffix = userPattern.ToString();
             }
 
+            var isSeamlessLoopPattern = chosenPattern is InstrumentPattern.BassSequencer1451
+                or InstrumentPattern.DrumKick4x4
+                or InstrumentPattern.DrumSnare8ths
+                or InstrumentPattern.DrumHiHat16ths;
+            var requestedBarsForPattern = chosenPattern == InstrumentPattern.BassSequencer1451
+                ? 2
+                : isSeamlessLoopPattern ? 1 : request.Bars;
             var resolved = SampleRoleMatrix.Resolve(
                 bucket,
                 request.Bpm,
                 requestedPattern: chosenPattern,
                 requestedRegister: item.Entry.BestRegister,
-                requestedBars: request.Bars);
+                requestedBars: requestedBarsForPattern);
+
+            IReadOnlyList<MidiNoteEvent>? customNotes = null;
+            if (isSeamlessLoopPattern)
+            {
+                var baseNotes = Vst3OfflineRenderer.GetPatternNotes(resolved.Pattern, request.Bpm, out _);
+                customNotes = resolved.Pattern == InstrumentPattern.BassSequencer1451
+                    ? MidiKeyTranspose.Transpose(baseNotes, MidiKeyTranspose.GetBassSemitoneOffset(request.Key))
+                    : baseNotes;
+            }
 
             var baseName = BuildSampleFileName(
                 item.Instrument.InstrumentName,
@@ -236,13 +254,15 @@ public static class SampleFactory
                 item.Entry.ProgramIndex,
                 bucket,
                 request.Key,
-                request.Bpm);
+                request.Bpm,
+                patternSuffix);
 
             var fileName = baseName;
             if (!usedNames.Add(fileName))
             {
-                var hashSeed = $"{item.Instrument.InstrumentKey}|{item.Entry.Id}|{item.Entry.PresetPath}";
+                var hashSeed = $"{item.Instrument.InstrumentKey}|{item.Entry.Id}|{item.Entry.PresetPath}|{resolved.Pattern}";
                 var shortHash = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(hashSeed)))[..6];
+                var combinedSuffix = string.IsNullOrWhiteSpace(patternSuffix) ? shortHash : $"{patternSuffix}_{shortHash}";
                 fileName = BuildSampleFileName(
                     item.Instrument.InstrumentName,
                     item.Entry.ProgramName,
@@ -250,7 +270,7 @@ public static class SampleFactory
                     bucket,
                     request.Key,
                     request.Bpm,
-                    shortHash);
+                    combinedSuffix);
                 int counter = 2;
                 while (!usedNames.Add(fileName))
                 {
@@ -261,11 +281,11 @@ public static class SampleFactory
                         bucket,
                         request.Key,
                         request.Bpm,
-                        $"{shortHash}_{counter++}");
+                        $"{combinedSuffix}_{counter++}");
                 }
             }
 
-            var idSeed = $"{item.Instrument.InstrumentKey}|{item.Entry.Id}|{bucket}|{request.Key}|{Math.Round(request.Bpm):0}|{resolved.Bars}";
+            var idSeed = $"{item.Instrument.InstrumentKey}|{item.Entry.Id}|{bucket}|{resolved.Pattern}|{request.Key}|{Math.Round(request.Bpm):0}|{resolved.Bars}";
             var idHash = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(idSeed)))[..8];
             var jobId = $"sf_{SanitizeSlug(item.Instrument.InstrumentName, "inst")}_{idHash}";
 
@@ -282,6 +302,8 @@ public static class SampleFactory
                 request.Bpm,
                 request.Key,
                 resolved.Pattern,
+                Notes: customNotes,
+                TailSeconds: isSeamlessLoopPattern ? 0.0 : 0.5,
                 PresetIndex: item.Entry.ProgramIndex,
                 PresetPath: item.Entry.PresetPath,
                 ProgramName: item.Entry.ProgramName,
@@ -526,6 +548,10 @@ public static class SampleFactory
                         SampleRate = sampleRate,
                         Bpm = job.Bpm,
                         Pattern = job.Pattern?.ToString(),
+                        TotalDurationSeconds = job.TailSeconds == 0.0 && job.Bars is > 0
+                            ? job.Bars.Value * 4.0 * (60.0 / Math.Clamp(job.Bpm, 30, 300))
+                            : null,
+                        SeamlessLoop = job.TailSeconds == 0.0 && job.Bars is > 0,
                         Notes = job.Notes?.Select(n => new WellenEditor.Mcp.VstJobNote { Pitch = n.Pitch, Velocity = n.Velocity, StartSec = n.StartSeconds, DurSec = n.DurationSeconds }).ToList(),
                         PresetPath = job.PresetPath,
                         ProgramIndex = job.PresetIndex,
@@ -714,7 +740,9 @@ public static class SampleFactory
 
                     if (job.Notes is { Count: > 0 })
                     {
-                        var totalSec = (float)(job.Notes.Max(n => n.StartSeconds + n.DurationSeconds) + job.TailSeconds);
+                        var totalSec = job.TailSeconds == 0.0 && job.Bars is > 0
+                            ? (float)(job.Bars.Value * 4.0 * (60.0 / Math.Clamp(job.Bpm, 30, 300)))
+                            : (float)(job.Notes.Max(n => n.StartSeconds + n.DurationSeconds) + job.TailSeconds);
                         return target.RenderNotes(sampleRate, job.Notes, totalSec);
                     }
                     return target.RenderPattern(sampleRate, job.Pattern ?? InstrumentPattern.NoteC3Mid, job.Bpm);
