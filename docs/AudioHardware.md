@@ -2,7 +2,7 @@
 
 WaveBench Pro supports **WASAPI** (Shared and Exclusive playback, Shared/Loopback capture) and **ASIO** (installed drivers, playback, capture, and optional input monitoring).
 
-Open **Werkzeuge → Audio-Hardware…** (**Tools → Audio Hardware…**). Input and output each have their own backend and device selection. Apply saves the configuration locally. Shared remains the initial output mode. Select a recording endpoint explicitly before recording; a missing endpoint is not replaced by another microphone.
+Open **Tools → Audio Hardware…**. Input and output each have their own backend and device selection. Apply saves the configuration locally. Shared remains the initial output mode. Select a recording endpoint explicitly before recording; a missing endpoint is not replaced by another microphone.
 
 | Mode | Playback | Recording | Important limit |
 |---|---|---|---|
@@ -10,12 +10,12 @@ Open **Werkzeuge → Audio-Hardware…** (**Tools → Audio Hardware…**). Inpu
 | WASAPI Exclusive | Optional | Not offered | Explicit format must be supported; no silent Shared fallback |
 | ASIO | Optional installed driver | Supported | Optional input monitoring in a shared driver session |
 
-For monitoring, choose the same ASIO driver in both directions and use compatible sample rates and buffer sizes. Select one output channel per input channel. Enable **ASIO-Eingang während der Aufnahme abhören** and use headphones. The switch starts off with each app launch. Only the monitor output is attenuated. Project playback and ASIO loopback are separate from this input monitoring mode.
+For monitoring, choose the same ASIO driver in both directions and use compatible sample rates and buffer sizes. Select one output channel per input channel. Enable **Monitor ASIO input during recording** and use headphones. The switch starts off with each app launch. Only the monitor output is attenuated. Project playback and ASIO loopback are separate from this input monitoring mode.
 | WASAPI Loopback | Not an output mode | Shared output capture | Captures a selected Windows render endpoint |
 
 ## Formats and buffers
 
-**Quelle** retains the source rate. If an explicit rate is selected, the playback source must match it; the application does not silently resample to that setting. For Exclusive, choose an explicitly supported PCM encoding when the original float format is unsupported. Capability queries list stereo PCM formats and driver periods; a positive query alone does not prove a successful device start. Occupied devices and unsupported combinations cause an error. Select Shared explicitly if needed.
+**Source** retains the source rate. If an explicit rate is selected, the playback source must match it; the application does not silently resample to that setting. For Exclusive, choose an explicitly supported PCM encoding when the original float format is unsupported. Capability queries list stereo PCM formats and driver periods; a positive query alone does not prove a successful device start. Occupied devices and unsupported combinations cause an error. Select Shared explicitly if needed.
 
 ASIO channel maps use numbers starting at 1 in the configuration dialog (for example, `1,2`); stored driver indices are zero-based. The source channel count must match the output mapping. An empty map uses the adapter's default mapping. An empty frame field uses the preferred driver frame count; explicit frame counts must satisfy driver constraints. Open the driver's own panel when available; changes there affect the driver and should be made deliberately. No driver is installed automatically.
 

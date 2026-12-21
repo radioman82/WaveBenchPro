@@ -10,9 +10,9 @@ Extract the complete [Windows download](https://github.com/radioman82/WaveBenchP
 
 ## 2. Connect your assistant
 
-Open WaveBench and choose **Werkzeuge → KI / MCP-Server**. If your AI application has a setup entry, use it and follow its prompts. Restart or reload the AI application's MCP connection afterwards.
+Open WaveBench and choose **Tools → AI / MCP Server**. If your AI application has a setup entry, use it and follow its prompts. Restart or reload the AI application's MCP connection afterwards.
 
-For other compatible clients, open **Erweiterte Einstellungen / Befehle…** to find WaveBench's actual executable path. Add it as a local MCP server in your AI application:
+For other compatible clients, open **Advanced Settings & Commands…** to find WaveBench's actual executable path. Add it as a local MCP server in your AI application:
 
 | Setting | Enter |
 | --- | --- |

@@ -43,25 +43,25 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 ### 1. EditView — Single-File Audio Editing
 - **Waveform & Spectrogram:** Zoom horizontally and vertically, inspect frequencies in the spectrogram, and navigate with markers.
 - **Precise Cutting & Selection:** Cut, copy, paste, delete, split at cursor, trim to selection, insert silence, or set exact selection boundaries.
-- **Built-in & VST3 Effects:** Apply single effects (`Effekte` menu: `Amplitude`, `Filter`, `Dynamik`) or open the combined effect chain via the **`Effekte…`** button (`Effektkette (Native & VST3)…`) with preview and single-step Undo/Redo.
+- **Built-in & VST3 Effects:** Apply single effects (`Effects` menu: `Amplitude`, `Filters`, `Dynamics`) or open the combined effect chain via the **`Effects…`** button (`Effect Chain (Built-in & VST3)…`) with preview and single-step Undo/Redo.
 - **Clip Editing from Multitrack:** Double-clicking a clip in MultitrackView opens an isolated working copy in EditView; returning applies the edit back to that placement while keeping the original source file untouched.
 
 ![WaveBench Pro EditView](docs/images/editview.png)
 
 ### 2. MultitrackView — Arranging, Recording & Mixing
 - **Audio & Instrument Tracks:** Combine audio tracks with VST3 instrument tracks. Drag audio files or VST3 plugins directly from the sidebars onto tracks.
-- **Live MIDI Recording & Metronome:** Select a MIDI keyboard (`MIDI-Eingang`), toggle the metronome click (`♩`), play a VST3 instrument live, and record directly onto the timeline while the waveform grows in real time. Audio, MIDI notes, and plugin state are saved with the project.
+- **Live MIDI Recording & Metronome:** Select a MIDI keyboard (`MIDI Input`), toggle the metronome click (`♩`), play a VST3 instrument live, and record directly onto the timeline while the waveform grows in real time. Audio, MIDI notes, and plugin state are saved with the project.
 - **Clip & Bar Workflow:** Snap clips to the bar grid, quantize tracks to `1/4`–`1/32` with the per-track **`Q`** button, duplicate or repeat patterns, mute/solo individual or all tracks, and adjust per-track Gain, Pan, and effect chains.
-- **Master Bus & Mixdown:** Add a Master FX chain (`Master FX` or `Effekte → Projekt-Master-Effekte…`), audition a temporary mixdown, and export the final mix as WAV, MP3, FLAC, OGG Vorbis, or Opus.
+- **Master Bus & Mixdown:** Add a Master FX chain (`Master FX` or `Effects → Project Master Effects…`), audition a temporary mixdown, and export the final mix as WAV, MP3, FLAC, OGG Vorbis, or Opus.
 
 ![WaveBench Pro Effects Chain](docs/images/effects.png)
 
 ### 3. File Management, Samples & Workspace
-- **Formats:** Import and export WAV, MP3, FLAC, OGG Vorbis, and Opus; batch-convert multiple files (`Datei → Stapelkonvertierung…`).
-- **Two Project Save Modes:** Save `.wbproj` with file references for daily work (`Projekt speichern`), or save **portably** (`Projekt portabel speichern…`) to copy all required audio files into one self-contained folder.
+- **Formats:** Import and export WAV, MP3, FLAC, OGG Vorbis, and Opus; batch-convert multiple files (`File → Batch Conversion…`).
+- **Two Project Save Modes:** Save `.wbproj` with file references for daily work (`Save Project`), or save **portably** (`Save Portable Project…`) to copy all required audio files into one self-contained folder.
 - **Sample Tools:** Auto-detect sample slices by tempo grid, manage sample folders in the Sample Library, and generate basic test/drum samples in Sample Factory.
-- **Customizable Layout:** Switch between light and dark themes (`☀` / `☾`) and collapse or expand the Projects, Files, and VST-Browser panes independently. In MultitrackView, independent EditView files stay separated under `Weitere geöffnete Dateien (nicht im Projekt)`.
-- **Sample Factory & Preset Inventory *(Experimental)*:** A 1-click batch sample generator for VST3 instruments. Select instruments on the left, pick any of the 6 sound buckets (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`) with per-category musical patterns (including an 80s key-transposed octave sequencer bass and 1-bar `Bass Drum 4/4`, `Snare 2 & 4`, and `Hi-Hat 8ths` drum loops rendered via 2-pass seamless loop pre-roll), set key/BPM/output folder, and generate WAV files into one target folder with automatic manifest (`sample_manifest.json`), index (`sample_index.json`), rejection log (`rejected.json`), and MCP search (`search_samples`).
+- **Customizable Layout:** Switch between light and dark themes (`☀` / `☾`) and collapse or expand the Projects, Files, and VST-Browser panes independently. In MultitrackView, independent EditView files stay separated under `Other open files (not in project)`.
+- **Sample Factory *(Experimental)*:** A 1-click batch sample generator for VST3 instruments. Select instruments on the left, pick any of the 6 sound buckets (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`) with per-category musical patterns (including an 80s key-transposed octave sequencer bass and 1-bar `Bass Drum 4/4`, `Snare 2 & 4`, and `Hi-Hat 8ths` drum loops rendered via 2-pass seamless loop pre-roll), set key/BPM/output folder, and generate WAV files into one target folder with automatic manifest (`sample_manifest.json`), index (`sample_index.json`), rejection log (`rejected.json`), and MCP search (`search_samples`).
   - **Experimental Status & Honest Limits:** Preset handling varies significantly across VST3 plugins (some plugins expose `ProgramLists`, others rely on `.vstpreset` files saved via `Save .vstpreset…` under `Documents\VST3 Presets`, and internal cartridge browsers may not report patch names to the host; drum preset octaves can also differ by synth). Beta builds are unsigned.
 
 ![WaveBench Pro Sample Factory](docs/images/samplefactory1.png)
@@ -70,7 +70,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 
 ### 4. Optional AI / MCP Integration
 - WaveBench Pro runs completely standalone without AI.
-- Compatible MCP clients (Hermes, Codex, Antigravity, Claude Desktop, Claude Code) can be configured via **Werkzeuge → KI / MCP-Server** (creates a timestamped `.bak-YYYYMMDD-HHmmss` backup before updating existing configs).
+- Compatible MCP clients (Hermes, Codex, Antigravity, Claude Desktop, Claude Code) can be configured via **Tools → AI / MCP Server** (creates a timestamped `.bak-YYYYMMDD-HHmmss` backup before updating existing configs).
 - Style and arrangement guides for the assistant live in `skills/music/`.
 
 ---
@@ -91,7 +91,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 
 1. Download `WaveBenchPro-<version>-win-x64.zip` from [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) and extract it into a writable folder (the ZIP contains a top-level folder).
 2. Run `WaveBenchPro.exe`.
-3. Configure your audio device (**Werkzeuge → Audio-Hardware…**) and scan your VST3 folders (**Werkzeuge → VST-Verwaltung** or **Werkzeuge → Einstellungen…**).
+3. Configure your audio device (**Tools → Audio Hardware…**) and scan your VST3 folders (**Tools → VST Management** or **Tools → Settings…**).
 4. Read the [User Guide](docs/UserGuide.md) for a complete walkthrough and full menu reference.
 
 ## Building from Source

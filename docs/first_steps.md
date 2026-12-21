@@ -37,7 +37,7 @@ In MultitrackView, choose **Project → Mixdown Export…**, select a destinatio
 
 - To use a VST3 instrument, scan your plugin folders via **Tools → VST Management** or **Tools → Settings…**, add an instrument track, and select a MIDI input if you want to play live. Only use plugins you trust; third-party plugins run in-process.
 - AI / MCP integration is optional. WaveBench Pro works without it; setup is under **Tools → AI / MCP Server**.
-- **Sample Factory (optional):** 1) Scan VST3 instruments. 2) Open **Tools → Preset Inventory…** to classify presets into buckets (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`). 3) Open **Tools → Sample Factory…**, choose a single preset or inventory filters, and review the preview (`jobs / MB / min`). 4) Render into a neutral output folder (e.g. `D:\Samples\Project_120_C`), check `rejected.json` for filtered candidates, and drag accepted WAVs into MultitrackView or your Sample Library.
+- **Sample Factory (optional):** 1) Scan VST3 instruments. 2) Open **Tools → Sample Factory…**, check the instruments you want on the left, choose sound buckets (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`), key/BPM, and a target folder. 3) Start generation (presets are scanned automatically if needed) and drag the generated WAVs into MultitrackView or your Sample Library (filtered candidates are logged in `rejected.json`).
 
 For detailed controls, shortcuts, and troubleshooting, see the [User Guide](UserGuide.md) and [Audio Hardware notes](AudioHardware.md).
 
