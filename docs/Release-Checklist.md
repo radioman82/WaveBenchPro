@@ -8,7 +8,6 @@
    - `pwsh -File scripts/Publish-Portable.ps1` (verifies DLL SHA-256s, `licenses/sources/`, `licenses/SOURCE_OFFER.md`, `THIRD-PARTY-NOTICES.md`, `BUILD.json`, and LF `SHA256SUMS.txt`)
    - Spot-check standalone `WaveBenchPro.exe` in an empty folder: **Help → About & Diagnostics → License Notices** displays embedded MIT/LGPL notice without crashing.
 3. **Sample Factory & Inventory Spot-Check (Inventar-Stichprobe)**
-   - Run **Tools → Preset Inventory…** against at least one real VST3 instrument with `ProgramLists` and one without (`unsupported`), verifying `preset_inventory.json` and JSON export.
-   - Run **Tools → Sample Factory…** with preview, render a small batch, and verify `sample_manifest.json`, `sample_index.json`, and `rejected.json` (if any candidates fail `SampleGate`).
+   - Run **Tools → Sample Factory…** against at least one real VST3 instrument with `ProgramLists` and one without (`unsupported`), verifying automatic preset scanning (`preset_inventory.json`), preview, and batch rendering (`sample_manifest.json`, `sample_index.json`, and `rejected.json` if any candidates fail `SampleGate`).
 4. **Hardware Audio Acceptance**
    - Verify WASAPI and ASIO playback/recording on target Windows audio hardware.

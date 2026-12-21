@@ -16,7 +16,7 @@ Für isolierte Paketprüfungen kann der gestartete Prozess `WAVEBENCH_SETTINGS_P
 auf eine separate JSON-Datei setzen. Ohne diese Variable gilt der normale
 Benutzer-Einstellungsordner. Die Paketprüfung verändert damit keine produktiven Einstellungen.
 
-In English: open **Werkzeuge → Samplebibliothek…**, choose
+In English: open **Tools → Sample Library…**, choose
 an existing local root and optional filesystem sync root, enable the library and choose
 Local/Sync folder/Both. Save persists the same settings for GUI and MCP. Reachable
 means filesystem-accessible; provider synchronization remains unknown. No cloud account
@@ -121,7 +121,7 @@ je Ziel gemeldet; eine abgeschlossene Cloud-Synchronisierung wird nicht behaupte
 
 ## Sample Factory 2.0 (Inventar, Eimer, Qualitätsgates & Suche)
 
-- **Preset-Inventar (`%LOCALAPPDATA%\WaveBenchPro\preset_inventory.json`):** `Werkzeuge → Preset-Inventar…` (bzw. MCP `sample_factory_batch` mit `action: "inventory"`) probt VST3-Programme und `.vstpreset`-Dateien isoliert über `--vst-job` (inkl. Register-Probe C2/C3/C5). Plugins ohne Programme/Presets werden als `unsupported` geführt; abgestürzte Worker markieren nur das betroffene Instrument als `failed`.
+- **Preset-Inventar (`%LOCALAPPDATA%\WaveBenchPro\preset_inventory.json`):** Automatischer Scan über `Werkzeuge → Sample Factory…` (bzw. MCP `sample_factory_batch` mit `action: "inventory"`) probt VST3-Programme und `.vstpreset`-Dateien isoliert über `--vst-job` (inkl. Register-Probe C2/C3/C5). Plugins ohne Programme/Presets werden als `unsupported` geführt; abgestürzte Worker markieren nur das betroffene Instrument als `failed`.
 - **6 kanonische Eimer (`SampleBuckets`):** `Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums` — abgeleitet aus der gemessenen Audio-Klassifikation (`VstAudioProbe`), nicht aus Plugin-Namen.
 - **Erweiterte Manifest-Felder (`sample_manifest.json`):** Optional und abwärtskompatibel: `bucket`, `programName`, `programIndex`, `presetPath`, `presetHash`, `register`, `bars`, `audioHash`, `tags[]`.
 - **Qualitätsgates & `rejected.json`:** `SampleGate` verwirft Stille (`< -50 dBFS`), Clipping, DC-Offset, zu kurze Dateien, Einzelimpuls-Spikes, Duplikate (per Audio-SHA-256) sowie fehlerhafte Loop-Nähte (nur bei Loop-Rollen; `Drums`/`OneShot` ausgenommen) und protokolliert sie mit Messwerten in `rejected.json`.

@@ -4,8 +4,7 @@ This reproducible recipe demonstrates how to build a 16-bar arrangement from a S
 
 ## 1. Prerequisites
 
-1. Run **Tools → Preset Inventory…** (`sample_factory_batch` with `action: "inventory"`) so `preset_inventory.json` classifies available presets into `Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`.
-2. Run **Tools → Sample Factory…** with:
+1. Open **Tools → Sample Factory…** (presets are scanned automatically if needed; via MCP you can also run `sample_factory_batch` with `action: "inventory"` first) and generate samples with:
    - Buckets: `Drums`, `Bass`, `Pad`, `Keys`, `Pluck`
    - Key: `C`, BPM: `120`, Bars: `2`, Max/Bucket: `10`
    - Output folder: e.g. `D:\Samples\Italo120_C`
