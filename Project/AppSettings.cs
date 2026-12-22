@@ -17,6 +17,8 @@ public sealed class AppSettings
     public List<string> HiddenProjects { get; set; } = new();
     public bool VstBrowserVisible { get; set; } = true;
     public double VstBrowserWidth { get; set; } = 276;
+    /// <summary>User-resized width of the left sidebar (Projects/Files); 0 = automatic default.</summary>
+    public double LeftPanesWidth { get; set; }
     public bool ProjectsPaneVisible { get; set; } = true;
     public bool FilesPaneVisible { get; set; } = true;
     public bool DarkTheme { get; set; }

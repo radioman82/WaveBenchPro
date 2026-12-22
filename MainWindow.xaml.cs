@@ -793,7 +793,11 @@ public partial class MainWindow : Window
     private async void OpenProject_Click(object sender, RoutedEventArgs e)
     {
         if (!await ConfirmProjectDiscardAsync()) return;
-        var dialog = new OpenFileDialog { Filter = "WaveBench-Projekt|*.wbproj" };
+        var dialog = new OpenFileDialog
+        {
+            Title = UiLocalization.T("Projekt öffnen", "Open Project"),
+            Filter = UiLocalization.T("WaveBench-Projekt|*.wbproj", "WaveBench Project|*.wbproj")
+        };
         var initialProjDir = Directory.Exists(appSettings.LastOpenedProjectDirectory) ? appSettings.LastOpenedProjectDirectory
             : (Directory.Exists(appSettings.ProjectsDirectory) ? appSettings.ProjectsDirectory : null);
         if (initialProjDir is not null) dialog.InitialDirectory = initialProjDir;
@@ -818,10 +822,13 @@ public partial class MainWindow : Window
             }
             else
             {
-                var dialog = new SaveFileDialog { Filter = "WaveBench-Projekt|*.wbproj", DefaultExt = ".wbproj", AddExtension = true, FileName = multitrack.Name + ".wbproj" };
-                if (Directory.Exists(appSettings.ProjectsDirectory)) dialog.InitialDirectory = appSettings.ProjectsDirectory;
-                if (dialog.ShowDialog(this) != true) return false;
-                path = dialog.FileName;
+                var initialDir = Directory.Exists(appSettings.ProjectsDirectory) ? appSettings.ProjectsDirectory
+                    : (Directory.Exists(appSettings.LastOpenedProjectDirectory) ? appSettings.LastOpenedProjectDirectory
+                       : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+                var isPortable = selectedMode == ProjectSaveMode.Portable || (selectedMode is null && projectWorkspace.Mode == ProjectSaveMode.Portable);
+                var dialog = new ProjectSaveAsDialog(this, initialDir, multitrack.Name + ".wbproj", isPortable);
+                if (dialog.ShowDialog() != true || dialog.SelectedPath is null) return false;
+                path = dialog.SelectedPath;
             }
         }
         try

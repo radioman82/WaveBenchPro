@@ -199,10 +199,9 @@ public partial class MainWindow
         UiLocalization.ApplyControl(EditEmptyOpenButton, "Open Audio File…");
         UiLocalization.ApplyControl(EditEmptyNewButton, "New Audio Document");
         UiLocalization.ApplyControl(MultitrackEmptyTitleText, "No tracks in project yet");
-        UiLocalization.ApplyControl(MultitrackEmptyHintText, "Open a project, add a track, or drag an audio file / VSTi onto the timeline.");
+        UiLocalization.ApplyControl(MultitrackEmptyHintText, "Open a project or create a new project.");
         UiLocalization.ApplyControl(MultitrackEmptyOpenProjectButton, "Open Project…");
-        UiLocalization.ApplyControl(MultitrackEmptyAddTrackButton, "+ Add Track");
-        UiLocalization.ApplyControl(MultitrackEmptyImportButton, "Add File…");
+        UiLocalization.ApplyControl(MultitrackEmptyNewProjectButton, "New Project…");
         UiLocalization.ApplyToVisualTreeTooltips(this);
         if (LiveMidiCombo is not null)
         {

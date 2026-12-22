@@ -324,6 +324,41 @@ public sealed class MainWindowMenuTests
     }
 
     [Fact]
+    public void LeftSidebarWidthSurvivesSelectionChangesAndViewSwitches()
+    {
+        OnSta(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var column = Assert.IsType<ColumnDefinition>(window.FindName("LeftPanesColumn"));
+                window.ApplyCustomLeftPanesWidth(420, persist: false);
+                Assert.Equal(420, column.Width.Value);
+
+                // File list selection / refresh must not reset the user-resized width.
+                window.RefreshSidebar();
+                Assert.Equal(420, column.Width.Value);
+                window.RefreshFileListForTest();
+                Assert.Equal(420, column.Width.Value);
+
+                // Switching between EditView and MultitrackView keeps the same width.
+                var multitrackPanel = Assert.IsType<Border>(window.FindName("MultitrackPanel"));
+                multitrackPanel.Visibility = Visibility.Visible;
+                window.ApplyLeftPaneLayout();
+                Assert.Equal(420, column.Width.Value);
+                multitrackPanel.Visibility = Visibility.Collapsed;
+                window.ApplyLeftPaneLayout();
+                Assert.Equal(420, column.Width.Value);
+
+                // Clamping stays within sane bounds.
+                window.ApplyCustomLeftPanesWidth(5000, persist: false);
+                Assert.Equal(900, column.Width.Value);
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    [Fact]
     public void EmptyStateOverlaysAndGettingStartedMenuAreLocalized()
     {
         OnSta(() =>
@@ -335,14 +370,16 @@ public sealed class MainWindowMenuTests
                 window.SetUiLanguage("en", persist: false);
                 Assert.Equal(Visibility.Visible, Assert.IsType<Border>(window.FindName("EditEmptyOverlay")).Visibility);
                 Assert.Equal("Open Audio File…", Assert.IsType<Button>(window.FindName("EditEmptyOpenButton")).Content);
-                Assert.Equal("+ Add Track", Assert.IsType<Button>(window.FindName("MultitrackEmptyAddTrackButton")).Content);
+                Assert.Equal("New Project…", Assert.IsType<Button>(window.FindName("MultitrackEmptyNewProjectButton")).Content);
+                Assert.Null(window.FindName("MultitrackEmptyAddTrackButton"));
+                Assert.Null(window.FindName("MultitrackEmptyImportButton"));
 
                 var helpMenu = FindMenuItem(window.MainMenu, "_Help");
                 Assert.NotNull(FindMenuItem(helpMenu, "Getting Started…"));
 
                 window.SetUiLanguage("de", persist: false);
                 Assert.Equal("Audiodatei öffnen…", Assert.IsType<Button>(window.FindName("EditEmptyOpenButton")).Content);
-                Assert.Equal("+ Spur hinzufügen", Assert.IsType<Button>(window.FindName("MultitrackEmptyAddTrackButton")).Content);
+                Assert.Equal("Neues Projekt…", Assert.IsType<Button>(window.FindName("MultitrackEmptyNewProjectButton")).Content);
             }
             finally
             {

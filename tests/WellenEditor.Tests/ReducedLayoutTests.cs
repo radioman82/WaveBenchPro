@@ -49,9 +49,9 @@ public sealed class ReducedLayoutTests
         var path = Path.Combine(folder, "settings.json");
         try
         {
-            var settings = new AppSettings { VstBrowserVisible = false, VstBrowserWidth = 338, ProjectsDirectory = "project-path" };
+            var settings = new AppSettings { VstBrowserVisible = false, VstBrowserWidth = 338, LeftPanesWidth = 420, ProjectsDirectory = "project-path" };
             settings.Save(path); var loaded = AppSettings.Load(path);
-            Assert.False(loaded.VstBrowserVisible); Assert.Equal(338, loaded.VstBrowserWidth); Assert.Equal("project-path", loaded.ProjectsDirectory);
+            Assert.False(loaded.VstBrowserVisible); Assert.Equal(338, loaded.VstBrowserWidth); Assert.Equal(420, loaded.LeftPanesWidth); Assert.Equal("project-path", loaded.ProjectsDirectory);
         }
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }

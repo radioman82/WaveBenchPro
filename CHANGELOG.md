@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.16 — 2026-12-22 — Leerer Multitrack-Einstieg, persistente Seitenleistenbreite & vollständige EN-Lokalisierung der Projekt-Speicherdialoge
+
+- **Leerer Multitrack-Zustand (`MultitrackEmptyOverlay`):** Statt `+ Spur hinzufügen` und `Datei hinzufügen…` werden nur noch `Projekt öffnen…` und `Neues Projekt…` angeboten (engl. `Open Project…` / `New Project…`), passend zum geführten Projekteinstieg.
+- **Persistente Seitenleistenbreite (`LeftPanesWidth`):** Die per `GridSplitter` gezogene Breite der linken Spalte (Projekte/Dateien) wird in `settings.json` gespeichert und bleibt über Dateiauswahl, Ansichtswechsel und Pane-Umschalten hinweg erhalten (`0` = automatischer Standard).
+- **Vollständig lokalisierte Projekt-Speicherdialoge (`ProjectSaveAsDialog`):** „Projekt speichern unter…“ und „Portables Projekt speichern unter…“ nutzen einen eigenen WPF-Dialog mit Ordnernavigation, `.wbproj`-Liste, Dateiname/Dateityp sowie einer lokalisierten Überschreiben-Abfrage (`Ja/Nein` bzw. `Yes/No`), sodass die App-Sprache nicht mehr von der Windows-Systemsprache abhängt. Auch „Projekt öffnen“ sowie Kollisionsmeldungen in `ProjectStorage`/`ProjectWorkspace` sind lokalisiert.
+- **Tests:** Neue `ProjectSaveAsDialogTests` sowie erweiterte `MainWindowMenuTests` und `ReducedLayoutTests`.
+
 ## 0.7.15 — 2026-12-21 — Sample Factory (Experimentell): 80s-Oktav-Sequencer, Drum-Loops & nahtlose Schleifen
 
 > **Hinweis:** Die **Sample Factory** befindet sich weiterhin im **experimentellen Status**. Je nach VST3-Plugin (z. B. Arturia Jun-6 V vs. andere Synthesizer wie DX7/Dexed) unterscheiden sich Preset-Handling, interne Programmlisten, `.vstpreset`-Export und Standard-Oktavlagen deutlich.
