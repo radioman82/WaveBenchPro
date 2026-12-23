@@ -127,7 +127,8 @@ public partial class MainWindow
         return picker.ShowDialog() == true ? picker.SelectedInstruments : Array.Empty<Vst3InstrumentDescriptor>();
     }
 
-    private async void AddInstrument_Click(object sender, RoutedEventArgs e) => await AddInstrumentAsync(null);
+    private void AddInstrument_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => AddInstrumentAsync(null), nameof(AddInstrument_Click), this);
 
     private async Task AddInstrumentAsync(Guid? targetId, Vst3InstrumentDescriptor? descriptor = null)
     {

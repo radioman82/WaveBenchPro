@@ -117,13 +117,17 @@ public partial class MainWindow
         var open = new MenuItem { Header = UiLocalization.T("Projekt öffnen…", "Open Project…") }; open.Click += OpenProject_Click;
         menu.Items.Add(create); menu.Items.Add(open); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
-    private async void ProjectsMinus_Click(object sender, RoutedEventArgs e)
+    private void ProjectsMinus_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => ProjectsMinusAsync(sender, e), nameof(ProjectsMinus_Click), this);
+
+    private async Task ProjectsMinusAsync(object sender, RoutedEventArgs e)
     {
         if (ProjectsList.SelectedItem is ProjectListItem item && !string.Equals(item.FullPath, multitrackProjectPath, StringComparison.OrdinalIgnoreCase))
             ProjectsListRemove_Click(sender, e);
         else await CloseSidebarProjectAsync();
     }
-    private async void FilesPlus_Click(object sender, RoutedEventArgs e) => await AddSidebarFilesAsync();
+    private void FilesPlus_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(AddSidebarFilesAsync, nameof(FilesPlus_Click), this);
     internal async Task AddSidebarFilesAsync()
     {
         var before = openDocuments.ToHashSet();
@@ -135,7 +139,8 @@ public partial class MainWindow
             FileList.SelectedIndex = DisplayedDocuments.ToList().IndexOf(added);
         RefreshSidebar();
     }
-    private async void FilesMinus_Click(object sender, RoutedEventArgs e) => await RemoveSidebarFileAsync();
+    private void FilesMinus_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => RemoveSidebarFileAsync(), nameof(FilesMinus_Click), this);
     internal async Task<bool> RemoveSidebarFileAsync(bool? confirmed = null)
     {
         if (clipEditSession is { } pending)
@@ -175,8 +180,8 @@ public partial class MainWindow
         var instrument = new MenuItem { Header = UiLocalization.T("Instrumentenspur…", "Instrument Track…") }; instrument.Click += AddInstrument_Click;
         menu.Items.Add(audio); menu.Items.Add(instrument); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
-    private async void TracksMinus_Click(object sender, RoutedEventArgs e)
-    { if (selectedTrack is not null) await RemoveTrackSafelyAsync(selectedTrack.Id); }
+    private void TracksMinus_Click(object sender, RoutedEventArgs e)
+    { if (selectedTrack is not null) UiAsyncRunner.FireAndForget(() => RemoveTrackSafelyAsync(selectedTrack.Id), nameof(TracksMinus_Click), this); }
     internal async Task<bool> RemoveTrackSafelyAsync(Guid id, bool? confirmed = null)
     {
         var track = multitrack.Tracks.FirstOrDefault(item => item.Id == id);
@@ -250,8 +255,8 @@ public partial class MainWindow
     }
     private void MasterFx_DragOver(object sender, DragEventArgs e)
     { e.Effects = e.Data.GetDataPresent("WaveBench.Vst3Effect") ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; }
-    private async void MasterFx_Drop(object sender, DragEventArgs e)
-    { e.Handled = true; if (e.Data.GetData("WaveBench.Vst3Effect") is Vst3EffectDescriptor descriptor) await AppendBrowserEffectAsync(descriptor, null, true); }
+    private void MasterFx_Drop(object sender, DragEventArgs e)
+    { e.Handled = true; if (e.Data.GetData("WaveBench.Vst3Effect") is Vst3EffectDescriptor descriptor) UiAsyncRunner.FireAndForget(() => AppendBrowserEffectAsync(descriptor, null, true), nameof(MasterFx_Drop), this); }
     private void EditorPlugin_DragOver(object sender, DragEventArgs e)
     {
         if (!e.Data.GetDataPresent("WaveBench.Vst3Effect") && !e.Data.GetDataPresent("WaveBench.Vst3Instrument")) return;

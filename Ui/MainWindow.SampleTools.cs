@@ -280,7 +280,10 @@ public partial class MainWindow
         HintText.Content = "Projekt-Metadaten aktualisiert.";
     }
 
-    private async void BatchConvert_Click(object sender, RoutedEventArgs e)
+    private void BatchConvert_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(BatchConvertAsync, nameof(BatchConvert_Click), this);
+
+    private async Task BatchConvertAsync()
     {
         var openDlg = new OpenFileDialog
         {

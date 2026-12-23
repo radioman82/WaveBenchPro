@@ -98,7 +98,10 @@ public partial class MainWindow
             }
         });
     }
-    private async void Stop_Click(object sender, RoutedEventArgs e)
+    private void Stop_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => StopAsync(sender, e), nameof(Stop_Click), this);
+
+    private async Task StopAsync(object sender, RoutedEventArgs e)
     {
         if (recordingStopPending || midiFinalizing) return;
         if (recorder.IsRecording) await RecordAsync(sender, e);
@@ -192,7 +195,8 @@ public partial class MainWindow
         if (isMidiTrackRecording) _ = FinishMidiTrackRecordingAsync();
     }
 
-    private async void Record_Click(object sender, RoutedEventArgs e) => await RecordAsync(sender, e);
+    private void Record_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => RecordAsync(sender, e), nameof(Record_Click), this);
 
     internal async Task RecordAsync(object sender, RoutedEventArgs e)
     {

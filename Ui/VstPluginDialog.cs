@@ -732,7 +732,9 @@ internal sealed class VstPluginDialog : Window
             bool isLivePlaying = false;
             Action<bool>? setLiveBtnState = null;
 
-            async void TriggerLivePreview()
+            void TriggerLivePreview() => UiAsyncRunner.FireAndForget(TriggerLivePreviewAsync, nameof(TriggerLivePreview), this);
+
+            async Task TriggerLivePreviewAsync()
             {
                 StopInteractive();
                 if (playStatus is not null) playStatus.Text = UiLocalization.T("Muster-Vorschau aktiv. Zum freien Spielen die Vorschau stoppen.", "Pattern preview active. Stop preview to play freely.");

@@ -475,11 +475,13 @@ public partial class MainWindow : Window
         HintText.Content = end ? "Cursor am Ende." : "Cursor am Anfang.";
     }
 
-    private async void Open_Click(object sender, RoutedEventArgs e) =>
-        await ShowContextOpenAsync((MultitrackPanel.Visibility == Visibility.Visible || clipEditSession is not null) &&
-            selectedTrack?.IsInstrumentTrack == false ? selectedTrack.Id : null);
+    private void Open_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => ShowContextOpenAsync(
+            (MultitrackPanel.Visibility == Visibility.Visible || clipEditSession is not null) &&
+            selectedTrack?.IsInstrumentTrack == false ? selectedTrack.Id : null), nameof(Open_Click), this);
 
-    private async void NewProject_Click(object sender, RoutedEventArgs e) => await CreateNewProjectAsync();
+    private void NewProject_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => CreateNewProjectAsync(), nameof(NewProject_Click), this);
 
     private async Task<bool> CreateNewProjectAsync(bool keepOpenDocuments = false)
     {
@@ -743,7 +745,10 @@ public partial class MainWindow : Window
         HintText.Content = "Liste der in dieser Sitzung geöffneten Projekte aktualisiert.";
     }
 
-    private async void ProjectsListRemove_Click(object sender, RoutedEventArgs e)
+    private void ProjectsListRemove_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(ProjectsListRemoveAsync, nameof(ProjectsListRemove_Click), this);
+
+    private async Task ProjectsListRemoveAsync()
     {
         var path = (ProjectsList.SelectedItem as ProjectListItem)?.FullPath ?? multitrackProjectPath;
         if (string.IsNullOrWhiteSpace(path)) { HintText.Content = "Bitte ein Projekt in der Liste auswählen."; return; }
@@ -777,7 +782,10 @@ public partial class MainWindow : Window
         // Selection alone never changes the active project. Double-click opens it.
     }
 
-    private async void ProjectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void ProjectsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        UiAsyncRunner.FireAndForget(ProjectsListDoubleClickAsync, nameof(ProjectsList_MouseDoubleClick), this);
+
+    private async Task ProjectsListDoubleClickAsync()
     {
         if (projectNameEditor is not null) return;
         if (ProjectsList.SelectedItem is not ProjectListItem item) return;
@@ -790,7 +798,10 @@ public partial class MainWindow : Window
         await OpenProjectPathAsync(item.FullPath);
     }
 
-    private async void OpenProject_Click(object sender, RoutedEventArgs e)
+    private void OpenProject_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(OpenProjectAsync, nameof(OpenProject_Click), this);
+
+    private async Task OpenProjectAsync()
     {
         if (!await ConfirmProjectDiscardAsync()) return;
         var dialog = new OpenFileDialog
@@ -805,9 +816,12 @@ public partial class MainWindow : Window
         await OpenProjectPathAsync(dialog.FileName);
     }
 
-    private async void SaveProject_Click(object sender, RoutedEventArgs e) => await SaveProjectAsync(false);
-    private async void SaveProjectAs_Click(object sender, RoutedEventArgs e) => await SaveProjectAsync(true);
-    private async void SaveProjectPortable_Click(object sender, RoutedEventArgs e) => await SaveProjectAsync(true, ProjectSaveMode.Portable);
+    private void SaveProject_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => SaveProjectAsync(false), nameof(SaveProject_Click), this);
+    private void SaveProjectAs_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => SaveProjectAsync(true), nameof(SaveProjectAs_Click), this);
+    private void SaveProjectPortable_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => SaveProjectAsync(true, ProjectSaveMode.Portable), nameof(SaveProjectPortable_Click), this);
     private async Task<bool> SaveProjectAsync(bool saveAs, ProjectSaveMode? selectedMode = null)
     {
         if (clipEditSession is not null && !await ResolveClipSessionAsync(true, true)) return false;
@@ -941,7 +955,8 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) { HintText.Content = "Projektöffnen abgebrochen; aktuelles Projekt bleibt erhalten."; }
         catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T("Projekt konnte nicht geöffnet werden.\n\n", "Could not open project.\n\n") + exception.Message); }
     }
-    private async void RecoverProject_Click(object sender, RoutedEventArgs e) => await OfferProjectRecoveryAsync();
+    private void RecoverProject_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(OfferProjectRecoveryAsync, nameof(RecoverProject_Click), this);
     private async Task OfferProjectRecoveryAsync()
     {
         if (!ProjectIoAvailable()) return;
@@ -1037,8 +1052,10 @@ public partial class MainWindow : Window
         catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Clip bearbeiten", "Edit Clip")); }
     }
 
-    private async void ApplyClipEdit_Click(object sender, RoutedEventArgs e) => await ResolveClipSessionAsync(true, true);
-    private async void DiscardClipEdit_Click(object sender, RoutedEventArgs e) => await ResolveClipSessionAsync(false, true);
+    private void ApplyClipEdit_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => ResolveClipSessionAsync(true, true), nameof(ApplyClipEdit_Click), this);
+    private void DiscardClipEdit_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => ResolveClipSessionAsync(false, true), nameof(DiscardClipEdit_Click), this);
     private void ContinueClipEdit_Click(object sender, RoutedEventArgs e) => HintText.Content = "Weiterbearbeiten: Änderungen sind noch nicht in Mehrspur übernommen.";
 
     private async Task<bool> ResolveClipSessionAsync(bool? apply, bool returnToMultitrack)
@@ -1098,7 +1115,10 @@ public partial class MainWindow : Window
         { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Clip übernehmen", "Apply Clip")); return false; }
     }
 
-    private async void EditView_Click(object sender, RoutedEventArgs e)
+    private void EditView_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(EditViewAsync, nameof(EditView_Click), this);
+
+    private async Task EditViewAsync()
     {
         if (isMidiTrackRecording || midiFinalizing) { HintText.Content = "Bitte die Liveaufnahme zuerst mit Stopp abschließen."; return; }
         DisposeLiveTrackInstrument();
@@ -1133,7 +1153,10 @@ public partial class MainWindow : Window
         UpdateUndoRedoState();
     }
 
-    private async void MultitrackView_Click(object sender, RoutedEventArgs e)
+    private void MultitrackView_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(MultitrackViewAsync, nameof(MultitrackView_Click), this);
+
+    private async Task MultitrackViewAsync()
     {
         if (clipEditSession is not null) { await ResolveClipSessionAsync(true, true); return; }
         StopPlayback();
@@ -1198,7 +1221,10 @@ public partial class MainWindow : Window
     private void OtherOpenFilesList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
         BeginFileListDrag(OtherOpenFilesList, e, IndependentDocuments());
 
-    private async void OtherOpenFilesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void OtherOpenFilesList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => OtherOpenFilesListDoubleClickAsync(e), nameof(OtherOpenFilesList_MouseDoubleClick), this);
+
+    private async Task OtherOpenFilesListDoubleClickAsync(System.Windows.Input.MouseButtonEventArgs e)
     {
         var independent = IndependentDocuments();
         var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
@@ -1290,7 +1316,10 @@ public partial class MainWindow : Window
         DragDrop.DoDragDrop(VstInstrumentsList, data, DragDropEffects.Copy);
     }
 
-    private async void AddTrack_Click(object sender, RoutedEventArgs e)
+    private void AddTrack_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(AddTrackAsync, nameof(AddTrack_Click), this);
+
+    private async Task AddTrackAsync()
     {
         if (!ProjectIoAvailable() || !await EnsureImportProjectAsync()) return;
         projectWorkspace.ExecuteProject(new("add_track"));
@@ -1376,7 +1405,10 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private async void Mixdown_Click(object sender, RoutedEventArgs e)
+    private void Mixdown_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(MixdownAsync, nameof(Mixdown_Click), this);
+
+    private async Task MixdownAsync()
     {
         if (preparingMultitrack) return;
         if (!CheckProjectMediaBeforeExport()) return;
@@ -1390,7 +1422,7 @@ public partial class MainWindow : Window
             var mix = AudioDocument.FromSamples(samples, 2, multitrack.SampleRate, "Mixdown.wav");
             openDocuments.Add(mix);
             ActivateDocument(mix);
-            EditView_Click(sender, e);
+            await EditViewAsync();
             HintText.Content = "Mixdown erstellt – die Originalspuren bleiben unverändert.";
         }
         catch (Exception exception)
@@ -1401,7 +1433,10 @@ public partial class MainWindow : Window
         finally { if (workspace is not null) workspace.IsEnabled = true; }
     }
 
-    private async void StreamingMixdown_Click(object sender, RoutedEventArgs e)
+    private void StreamingMixdown_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(StreamingMixdownAsync, nameof(StreamingMixdown_Click), this);
+
+    private async Task StreamingMixdownAsync()
     {
         if (preparingMultitrack) return;
         if (!CheckProjectMediaBeforeExport()) return;
@@ -1472,7 +1507,8 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void PlayMultitrack_Click(object sender, RoutedEventArgs e) => await PlayMultitrackAsync(sender, e);
+    private void PlayMultitrack_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => PlayMultitrackAsync(sender, e), nameof(PlayMultitrack_Click), this);
 
     private async Task PlayMultitrackAsync(object sender, RoutedEventArgs e)
     {
@@ -1556,7 +1592,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void RestartBlockPlayback()
+    private void RestartBlockPlayback() =>
+        UiAsyncRunner.FireAndForget(RestartBlockPlaybackAsync, nameof(RestartBlockPlayback), this);
+
+    private async Task RestartBlockPlaybackAsync()
     {
         if (blockPlayback is null || preparingMultitrack) return;
         var cursor = (long)(Sequencer.PositionSeconds * multitrack.SampleRate);
@@ -1685,7 +1724,10 @@ public partial class MainWindow : Window
         catch (Exception error) { HintText.Content = $"Fehler bei der Audiofreigabe: {error.GetBaseException().Message}"; }
     }
 
-    private async void UpdateMultitrackPlaybackRange()
+    private void UpdateMultitrackPlaybackRange() =>
+        UiAsyncRunner.FireAndForget(UpdateMultitrackPlaybackRangeAsync, nameof(UpdateMultitrackPlaybackRange), this);
+
+    private async Task UpdateMultitrackPlaybackRangeAsync()
     {
         if (blockPlayback is { } active)
         {
@@ -1822,7 +1864,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void EditorPanel_Drop(object sender, DragEventArgs e)
+    private void EditorPanel_Drop(object sender, DragEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => EditorPanelDropAsync(e), nameof(EditorPanel_Drop), this);
+
+    private async Task EditorPanelDropAsync(DragEventArgs e)
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
         {
@@ -1915,7 +1960,10 @@ public partial class MainWindow : Window
         RefreshEditingContext();
     }
 
-    private async void NewDocument_Click(object sender, RoutedEventArgs e)
+    private void NewDocument_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(NewDocumentAsync, nameof(NewDocument_Click), this);
+
+    private async Task NewDocumentAsync()
     {
         if (!await ResolveClipSessionAsync(true, false)) return;
         var name = UiLocalization.T($"Unbenannt {nextUntitledNumber++}.wav", $"Untitled {nextUntitledNumber++}.wav");
@@ -1926,7 +1974,8 @@ public partial class MainWindow : Window
         HintText.Content = $"Neues Dokument '{name}' erstellt.";
     }
 
-    private async void NewFromSelection_Click(object sender, RoutedEventArgs e) => await NewFromSelectionAsync();
+    private void NewFromSelection_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(NewFromSelectionAsync, nameof(NewFromSelection_Click), this);
 
     private async Task NewFromSelectionAsync()
     {
@@ -1947,7 +1996,10 @@ public partial class MainWindow : Window
         HintText.Content = $"{newDocument.DisplayName} aus Auswahl erstellt: {selection.Length:N0} Samples.";
     }
 
-    private async void SplitAtCursor_Click(object sender, RoutedEventArgs e)
+    private void SplitAtCursor_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(SplitAtCursorAsync, nameof(SplitAtCursor_Click), this);
+
+    private async Task SplitAtCursorAsync()
     {
         if (MultitrackPanel.Visibility == Visibility.Visible)
         {
@@ -2019,7 +2071,10 @@ public partial class MainWindow : Window
             HintText.Content = "Keine frühere Auswahl zum Wiederherstellen vorhanden.";
     }
 
-    private async void CloseDocument_Click(object sender, RoutedEventArgs e)
+    private void CloseDocument_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(CloseDocumentAsync, nameof(CloseDocument_Click), this);
+
+    private async Task CloseDocumentAsync()
     {
         if (MultitrackPanel.Visibility == Visibility.Visible)
         {
@@ -2036,12 +2091,16 @@ public partial class MainWindow : Window
         CloseDocument();
     }
 
-    private async void DocumentTab_Click(object sender, RoutedEventArgs e)
+    private void DocumentTab_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as Button)?.Tag is DocumentTabItem item) await ActivateStandaloneAsync(item.Document);
+        if ((sender as Button)?.Tag is DocumentTabItem item)
+            UiAsyncRunner.FireAndForget(() => ActivateStandaloneAsync(item.Document), nameof(DocumentTab_Click), this);
     }
 
-    private async void DocumentTabClose_Click(object sender, RoutedEventArgs e)
+    private void DocumentTabClose_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => DocumentTabCloseAsync(sender), nameof(DocumentTabClose_Click), this);
+
+    private async Task DocumentTabCloseAsync(object sender)
     {
         if ((sender as Button)?.Tag is DocumentTabItem item)
         {
@@ -2209,17 +2268,23 @@ public partial class MainWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e) => SaveCurrent();
 
-    private async void ToolbarSave_Click(object sender, RoutedEventArgs e)
+    private void ToolbarSave_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(ToolbarSaveAsync, nameof(ToolbarSave_Click), this);
+
+    private async Task ToolbarSaveAsync()
     {
         if (clipEditSession is not null)
         { if (await ResolveClipSessionAsync(true, true)) await SaveProjectAsync(false); return; }
         if (MultitrackPanel.Visibility == Visibility.Visible)
-            SaveProject_Click(sender, e);
+            await SaveProjectAsync(false);
         else
             SaveCurrent();
     }
 
-    private async void ResolveDocumentRecovery(AudioDocument savedOrClosed)
+    private void ResolveDocumentRecovery(AudioDocument savedOrClosed) =>
+        UiAsyncRunner.FireAndForget(() => ResolveDocumentRecoveryAsync(savedOrClosed), nameof(ResolveDocumentRecovery), this);
+
+    private async Task ResolveDocumentRecoveryAsync(AudioDocument savedOrClosed)
     {
         if (!documentRecoveryIds.Remove(savedOrClosed, out var identity)) return;
         try { await ProjectRecovery.ResolveAsync(identity, CancellationToken.None); }
@@ -2329,7 +2394,10 @@ public partial class MainWindow : Window
 
     private void Export_Click(object sender, RoutedEventArgs e) => ExportCurrent();
 
-    private async void ExportCurrent()
+    private void ExportCurrent() =>
+        UiAsyncRunner.FireAndForget(ExportCurrentAsync, nameof(ExportCurrent), this);
+
+    private async Task ExportCurrentAsync()
     {
         if (document is null)
         {
@@ -2471,13 +2539,19 @@ public partial class MainWindow : Window
         catch (Exception exception) { AppDialog.ShowInfo(this, UiLocalization.T($"Einfügen fehlgeschlagen: {exception.Message}", $"Paste failed: {exception.Message}")); }
     }
 
-    private async void Undo_Click(object sender, RoutedEventArgs e)
+    private void Undo_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(UndoAsync, nameof(Undo_Click), this);
+
+    private async Task UndoAsync()
     {
         if (MultitrackPanel.Visibility == Visibility.Visible)
         { await RestoreProjectHistoryAsync(false); return; }
         if (document?.CanUndo == true) { StopPlayback(); document.Undo(); RefreshAfterEdit(); }
     }
-    private async void Redo_Click(object sender, RoutedEventArgs e)
+    private void Redo_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(RedoAsync, nameof(Redo_Click), this);
+
+    private async Task RedoAsync()
     {
         if (MultitrackPanel.Visibility == Visibility.Visible)
         { await RestoreProjectHistoryAsync(true); return; }
@@ -2874,7 +2948,10 @@ public partial class MainWindow : Window
         new AboutDiagnosticsWindow(this).ShowDialog();
     }
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
-    private async void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(FileListSelectionChangedAsync, nameof(FileList_SelectionChanged), this);
+
+    private async Task FileListSelectionChangedAsync()
     {
         RefreshSidebar();
         UpdateFileTransferButton();
@@ -2885,7 +2962,10 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(selected, document)) await ActivateStandaloneAsync(selected);
     }
 
-    private async void FileList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void FileList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        UiAsyncRunner.FireAndForget(() => FileListDoubleClickAsync(e), nameof(FileList_MouseDoubleClick), this);
+
+    private async Task FileListDoubleClickAsync(System.Windows.Input.MouseButtonEventArgs e)
     {
         var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
         var index = item is null ? -1 : FileList.ItemContainerGenerator.IndexFromContainer(item);
@@ -2896,7 +2976,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void FileListRemove_Click(object sender, RoutedEventArgs e)
+    private void FileListRemove_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(FileListRemoveAsync, nameof(FileListRemove_Click), this);
+
+    private async Task FileListRemoveAsync()
     {
         var index = FileList.SelectedIndex;
         if (index < 0 || index >= openDocuments.Count) return;

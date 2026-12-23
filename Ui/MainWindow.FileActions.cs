@@ -135,7 +135,10 @@ public partial class MainWindow
         finally { fileRenameBusy = false; }
     }
 
-    private async void EditToMultitrack_Click(object sender, RoutedEventArgs e)
+    private void EditToMultitrack_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(EditToMultitrackAsync, nameof(EditToMultitrack_Click), this);
+
+    private async Task EditToMultitrackAsync()
     {
         if (!await CompleteClipBeforeMediaActionAsync() || !ProjectIoAvailable()) return;
         var sources = FileList.SelectedItems.OfType<FileEntry>().Select(entry => entry.Document).Distinct().ToArray();

@@ -117,7 +117,7 @@ public partial class App : Application
         guiWindow.Show();
     }
 
-    private static string LogCrash(string kind, Exception ex)
+    internal static string LogCrash(string kind, Exception ex)
     {
         var path = CrashLogPath;
         var dir = System.IO.Path.GetDirectoryName(path)!;

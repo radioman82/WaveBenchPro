@@ -41,12 +41,13 @@ public partial class MainWindow
         var editor = projectNameEditor; projectNameEditor = null; renamingProject = null;
         if (editor is not null) editor.Visibility = Visibility.Collapsed;
     }
-    private async void ProjectNameEditor_KeyDown(object sender, KeyEventArgs e)
+    private void ProjectNameEditor_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { e.Handled = true; if (!projectRenameBusy) CancelProjectRename(); }
-        else if (e.Key == Key.Enter) { e.Handled = true; await CommitProjectRenameAsync(); }
+        else if (e.Key == Key.Enter) { e.Handled = true; UiAsyncRunner.FireAndForget(CommitProjectRenameAsync, nameof(ProjectNameEditor_KeyDown), this); }
     }
-    private async void ProjectNameEditor_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => await CommitProjectRenameAsync();
+    private void ProjectNameEditor_LostFocus(object sender, KeyboardFocusChangedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(CommitProjectRenameAsync, nameof(ProjectNameEditor_LostFocus), this);
     private async Task CommitProjectRenameAsync()
     {
         if (projectRenameBusy || projectNameEditor is not { } editor || renamingProject is not { } item) return;
