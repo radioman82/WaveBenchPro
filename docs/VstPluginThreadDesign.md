@@ -13,7 +13,7 @@ Date: 2026-12-23 · Status: **decided design v3 — implementation starting** ·
 | dialog parameter/preset/state commands (UI thread) | dialog's `plugin` | **yes** | commands via queue |
 | `Ui/MainWindow.VstHosting.cs:653` quantize-track bounce | **private** instance (`using var plugin = module.CreatePlugin(...)` inside `RunStaAsync`) | **no** — created, used, disposed within one worker call | exclusive use; may render inline on its worker (documented exception) |
 | Sequencer live tracks (`Vst3PatternSequencerProvider`, `BlockVstTrackRenderer`) | one instance per track | **yes** — RT render + UI parameter/note changes | plugin thread per track instance |
-| MCP job runners (`Mcp/VstJobRunner.cs`, `Mcp/VstAudioProbe.cs`) | depends on job | to be mapped in Increment 1 | route through the instance's plugin thread |
+| MCP job runners (`Mcp/VstJobRunner.cs`, `Mcp/VstAudioProbe.cs`) | **private** Instanz pro Job (`using var plugin = module.CreatePlugin(...)` innerhalb eines synchronen Jobs auf eigenem STA-Thread; `FastProbe(targetPlugin)` nutzt dieselbe private Instanz im selben Thread-Flow) | **no** — create/use/dispose in einem Job | exklusiv (P5); kein Plugin-Thread nötig. Geteilt wird nur das `Vst3Module` über `Vst3ModulePool` (dessen Sperrung wurde bereits in `c4a31db` gehärtet) |
 
 **Key consequence:** the split-brain is real and concentrated in the dialog: RT preview `Read`, dialog commands, and the offline-render button all touch one `Vst3Plugin` instance today, serialized only by `lock (plugin)` / `renderGate` from different threads. Strict B replaces all of that with one plugin thread per instance.
 
@@ -25,16 +25,18 @@ Date: 2026-12-23 · Status: **decided design v3 — implementation starting** ·
 - **P4 — VST3 editor GUI stays on the UI thread** (platform constraint; documented exception, unchanged).
 - **P5 — Exclusive private instances** (quantize bounce) may render inline on their owning worker; documented, no plugin thread needed.
 
-## 3. Tensions with NAudio.Vst3 3.4.0 docs — Increment-1 verification targets
+## 3. Tensions with NAudio.Vst3 3.4.0 docs — VERIFIED in Increment 1 (2026-12-23)
 
-The NAudio.Vst3 3.4.0 XML docs (`~/.nuget/packages/naudio.vst3/3.4.0/lib/net9.0/NAudio.Vst3.xml`) define a thread model that strict B deliberately overrides. These are **verification risks**, not blockers — the owner decided strict B anyway. Increment 1 verifies each empirically (read-only source inspection + Hardware-category native probes with Halion/Dexed/Jun-6):
+Source-verified against `naudio/NAudio` `src/NAudio.Vst3` @ tag `v3.4.0` (sha `012a90b`; identical to main). Full report with line references: [Vst3ThreadVerification.md](Vst3ThreadVerification.md).
 
-| # | NAudio doc says | Strict B does | Verify in Increment 1 |
+| # | NAudio doc says | Strict B does | Verification result |
 |---|---|---|---|
-| T1 | `SendNoteOn/Off` "safe to call from any thread… queued, consumed on the audio thread" (NAudio-internal lock-free queue) | notes still routed via the plugin thread | no double-queueing, no added latency, ordering preserved |
-| T2 | `Vst3InstrumentSampleProvider.Read` "all Read calls happen on the audio render thread" | `Read`/`Process` run on the **plugin thread**, not the OS audio callback thread | plugins tolerate render on a dedicated (non-callback) thread — Halion/Dexed/Jun-6 probes |
-| T3 | `Process` "audio thread only; everything else on the host's setup thread" (VST3 two-context model) | both contexts merged onto one plugin thread | state save/load + parameter changes work while processing is paused between blocks |
-| T4 | `SaveState`/`SavePreset` capture component+controller blobs (setup/controller context) | issued as queue commands on the plugin thread | blob capture correct, no crash during/after process |
+| T1 | `SendNoteOn/Off` "safe to call from any thread… queued, consumed on the audio thread" | notes still routed via the plugin thread | **Confirmed safe.** `_liveEvents` is a `ConcurrentQueue`, `_activeNotes` a `ConcurrentDictionary` (Vst3Plugin.cs L105/L108); events are drained inside `Process` (L1378–1379). The only lock in the class is `_clockLock` (L136), a two-store clock snapshot never held across the native call (L1400). No deadlock shape, no double-queueing: NAudio's queue is consumed on whichever thread runs `Process` — under strict B that is the plugin thread. |
+| T2 | `Vst3InstrumentSampleProvider.Read` "all Read calls happen on the audio render thread" | `Read`/`Process` run on the **plugin thread**, not the OS audio callback thread | **No managed blocker.** There is no thread-affinity enforcement anywhere (no thread-id capture); "audio render thread" is documentation-only. `Read` may run on any dedicated thread but must stay **single-consumer** (scratch buffers, `_pendingLiveEvents`, `_samplePosition`). Residual risk is plug-in-side only (RT priority assumptions) → Hardware probes with Halion/Dexed/Jun-6 remain planned. |
+| T3 | `Process` "audio thread only; everything else on the host's setup thread" | both contexts merged onto one plugin thread | **Confirmed consistent.** `Process` (L1277–1428) takes only `_clockLock` for two stores; parameter writes are drained into `inputParameterChanges` at block start. `SetParameterNormalized` (L850–864) both enqueues and mirrors on the caller thread, with the explicit comment that the Parameters API is "single-threaded per the VST 3 controller contract: drive it from one thread" — strict B satisfies exactly that contract. |
+| T4 | `SaveState`/`SavePreset` capture component+controller blobs (setup/controller context) | issued as queue commands on the plugin thread | **Confirmed unsafe today, fixed by construction under strict B.** `SaveState` (L950–970) has no lock and no processing bracket; `LoadState` (L1032–1085) uses a `SetProcessing(0/1)` bracket that is a native call *to the plug-in*, not mutual exclusion — it does not wait for an in-flight `process()` on another thread. Concurrent state call vs in-flight `Process` is a genuine native race. `Dispose` is likewise not synchronized against in-flight `Process` (class doc L34–37). Today's split-brain is therefore truly unsafe at the native level; strict B eliminates it by construction. |
+
+**Overall synchronization inventory of `Vst3Plugin`:** (1) `_clockLock` micro-section, (2) lock-free `ConcurrentQueue`/`ConcurrentDictionary` marshaling. **No** lock/latch/guard serializes `Process` against state/parameter/lifecycle/dispose calls — the caller is fully responsible. This validates the strict-B decision.
 
 ## 4. What happens to today's locks
 
@@ -49,14 +51,14 @@ The NAudio.Vst3 3.4.0 XML docs (`~/.nuget/packages/naudio.vst3/3.4.0/lib/net9.0/
 
 ## 5. Migration increments (each ships as a test EXE to the desktop test folder)
 
-| # | Increment | Addresses | Risk |
-|---|---|---|---|
-| 1 | **Infrastructure, no behavior change:** `PluginThread` class (dedicated thread + bounded command queue + TCS) with unit tests; verify T1–T4 (NAudio source inspection + Hardware probes); map MCP runner instance usage | design validation + foundation | low |
-| 2 | Route dialog parameter/preset/state/program commands through the plugin thread (P2) | part of 6, 8 | medium |
-| 3 | Route sequencer live-track parameter/note changes through the plugin thread; remove redundant note locks | 6 (sequencer part) | medium — timing, needs musical testing |
-| 4 | Route dialog offline render through the **same** plugin thread; document quantize-bounce exclusive-inline exception (P5) | 8, instance sharing | medium |
-| 5 | Preview RT path: render-ahead ring (P3); remove `renderGate`/`WithRenderGate` split-brain; RT `Read` never waits on UI | 6 + 7 core | **high** — dropouts/latency feel, extensive user testing |
-| 6 | Final lock-ordering re-audit; delete dead locks | cleanup | low |
+| # | Increment | Addresses | Risk | Status |
+|---|---|---|---|---|
+| 1 | **Infrastructure, no behavior change:** `PluginThread` class (dedicated thread + bounded command queue + TCS) with unit tests; verify T1–T4; map MCP runner instance usage | design validation + foundation | low | **done** (2026-12-23): `Vst/PluginThread.cs` + 9 unit tests; T1–T4 source-verified (section 3); MCP runners mapped as exclusive private instances |
+| 2 | Route dialog parameter/preset/state/program commands through the plugin thread (P2) | part of 6, 8 | medium | open |
+| 3 | Route sequencer live-track parameter/note changes through the plugin thread; remove redundant note locks | 6 (sequencer part) | medium — timing, needs musical testing | open |
+| 4 | Route dialog offline render through the **same** plugin thread; document quantize-bounce exclusive-inline exception (P5) | 8, instance sharing | medium | open |
+| 5 | Preview RT path: render-ahead ring (P3); remove `renderGate`/`WithRenderGate` split-brain; RT `Read` never waits on UI | 6 + 7 core | **high** — dropouts/latency feel, extensive user testing | open |
+| 6 | Final lock-ordering re-audit; delete dead locks | cleanup | low | open |
 
 ## 6. Test plan
 
@@ -67,8 +69,8 @@ The NAudio.Vst3 3.4.0 XML docs (`~/.nuget/packages/naudio.vst3/3.4.0/lib/net9.0/
 
 ## 7. Risks and open questions
 
-1. **T2 is the biggest technical risk:** rendering on a dedicated plugin thread instead of the OS audio callback thread may not be tolerated by all plugins. If probes fail, fallback for the RT path only: keep `Read` on the audio callback thread and marshal only non-RT commands (a documented partial retreat from strict B, owner decision required).
-2. **P3 latency:** render-ahead ring adds buffering latency (~21 ms at 4×256 @ 48 kHz). User must confirm the preview still feels immediate.
-3. **Plugin-specific behavior:** some plugins may not tolerate state capture between blocks either; hardware tests decide (T3/T4).
-4. **MCP/job runners** instance usage still to be mapped (Increment 1).
+1. **T2 residual risk (reduced after verification):** no managed-level blocker exists for rendering on a dedicated plugin thread (no affinity enforcement in NAudio). The remaining risk is plug-in-side (real-time priority assumptions). Hardware probes with Halion/Dexed/Jun-6 in Increment 5 decide. Fallback if probes fail: keep `Read` on the audio callback thread and marshal only non-RT commands (documented partial retreat from strict B, owner decision required).
+2. **P3 latency:** render-ahead ring adds buffering latency (~21 ms at 4×256 @ 48 kHz). User must confirm the preview still feels immediate (Increment 5).
+3. **Plugin-specific behavior:** some plugins may not tolerate state capture between blocks either; hardware tests decide (Increment 2+).
+4. ~~MCP/job runners instance usage~~ — **mapped in Increment 1:** all exclusive private instances (P5), no plugin thread needed.
 5. Each increment is a separate commit — rollback is `git revert`.
