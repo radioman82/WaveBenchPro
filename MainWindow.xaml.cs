@@ -16,58 +16,60 @@ namespace WellenEditor;
 
 public partial class MainWindow : Window
 {
-    private AudioDocument? document;
-    private readonly List<AudioDocument> openDocuments = new();
-    private int nextUntitledNumber = 1;
+    private readonly DocumentSessionController documentSession = new();
+    private readonly PlaybackSessionController playbackSession = new();
+    private readonly RecordingSessionController recordingSession = new();
+    private readonly VstCatalogController vstCatalog = new();
+
+    private AudioDocument? document { get => documentSession.ActiveDocument; set => documentSession.ActiveDocument = value; }
+    private List<AudioDocument> openDocuments => documentSession.OpenDocuments;
+    private int nextUntitledNumber { get => documentSession.NextUntitledNumber; set => documentSession.NextUntitledNumber = value; }
     private bool isRefreshingFileList;
     private bool isActivatingDocument;
-    private IWavePlayer? player;
-    private readonly AudioPlaybackLifetime hardwareLifetime = new();
-    private IDisposable? playbackProvider;
-    private MeteringWaveProvider? playbackMeter;
-    private AudioDocument? playbackDocument;
-    private AudioDocument? multitrackPlaybackDocument;
-    private MultitrackWaveProvider? multitrackMixer;
-    private PreparedMultitrackPlayback? blockPlayback;
-    private CancellationTokenSource? blockPreparationCancellation;
-    private int blockBufferBlocks = 8;
-    private bool useExperimentalBlockPlayback;
-    private Task<bool> blockStopPending = Task.FromResult(true);
-    private PreparedMultitrackPlayback? retiringBlock;
-    private Task unpublishedPreparationCleanup = Task.CompletedTask;
-    private IWavePlayer? previewPlayer;
-    private Vst3PatternSequencerProvider? activeInstrumentPreviewProvider;
-    private bool isPlaying;
-    // Render-Priorität verhindert, dass Cursor und Meter bei einer großen
-    // Wellenform erst nach weniger wichtigen UI-Aufgaben aktualisiert werden.
+    private IWavePlayer? player { get => playbackSession.Player; set => playbackSession.Player = value; }
+    private AudioPlaybackLifetime hardwareLifetime => playbackSession.HardwareLifetime;
+    private IDisposable? playbackProvider { get => playbackSession.PlaybackProvider; set => playbackSession.PlaybackProvider = value; }
+    private MeteringWaveProvider? playbackMeter { get => playbackSession.PlaybackMeter; set => playbackSession.PlaybackMeter = value; }
+    private AudioDocument? playbackDocument { get => playbackSession.PlaybackDocument; set => playbackSession.PlaybackDocument = value; }
+    private AudioDocument? multitrackPlaybackDocument { get => playbackSession.MultitrackPlaybackDocument; set => playbackSession.MultitrackPlaybackDocument = value; }
+    private MultitrackWaveProvider? multitrackMixer { get => playbackSession.MultitrackMixer; set => playbackSession.MultitrackMixer = value; }
+    private PreparedMultitrackPlayback? blockPlayback { get => playbackSession.BlockPlayback; set => playbackSession.BlockPlayback = value; }
+    private CancellationTokenSource? blockPreparationCancellation { get => playbackSession.BlockPreparationCancellation; set => playbackSession.BlockPreparationCancellation = value; }
+    private int blockBufferBlocks { get => playbackSession.BlockBufferBlocks; set => playbackSession.BlockBufferBlocks = value; }
+    private bool useExperimentalBlockPlayback { get => playbackSession.UseExperimentalBlockPlayback; set => playbackSession.UseExperimentalBlockPlayback = value; }
+    private Task<bool> blockStopPending { get => playbackSession.BlockStopPending; set => playbackSession.BlockStopPending = value; }
+    private PreparedMultitrackPlayback? retiringBlock { get => playbackSession.RetiringBlock; set => playbackSession.RetiringBlock = value; }
+    private Task unpublishedPreparationCleanup { get => playbackSession.UnpublishedPreparationCleanup; set => playbackSession.UnpublishedPreparationCleanup = value; }
+    private IWavePlayer? previewPlayer { get => playbackSession.PreviewPlayer; set => playbackSession.PreviewPlayer = value; }
+    private Vst3PatternSequencerProvider? activeInstrumentPreviewProvider { get => playbackSession.ActiveInstrumentPreviewProvider; set => playbackSession.ActiveInstrumentPreviewProvider = value; }
+    private bool isPlaying { get => playbackSession.IsPlaying; set => playbackSession.IsPlaying = value; }
+    // Render priority prevents cursor and meters from lagging behind less important UI work on large waveforms.
     private readonly DispatcherTimer playbackTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
-    private readonly Stopwatch playbackClock = new();
-    private long playbackStartFrame;
-    private long playbackFrameCount;
-    private long lastMeterFrame;
-    private long playbackSeekBaseOffset;
-    private float[]? meterPeaksScratch;
-    private float[]? meterRmsScratch;
-    // Puffergröße des WasapiOut: Anzeige und Cursor werden um diese Latenz
-    // gegen das tatsächlich hörbare Signal zurückgerechnet.
-    private const int OutputLatencyMs = 50;
-    private bool loopSelection;
-    private bool loopPlaybackEnabled;
-    private long loopStartFrame;
-    private long loopFrameCount;
-    private readonly RecordingEngine recorder = new();
-    private AudioDeviceMonitor? hardwareMonitor;
-    private bool recordingStopPending;
-    private bool closeAfterRecording;
-    private AudioDocument? recordingTargetDocument;
-    private int recordingTargetFrame;
-    private Guid? recordingProjectId;
-    private Guid? recordingTrackId;
-    private long recordingProjectFrame;
-    private IReadOnlyList<Vst3EffectDescriptor> vstEffects = Array.Empty<Vst3EffectDescriptor>();
-    private bool isScanningVst;
-    private IReadOnlyList<Vst3InstrumentDescriptor> vstInstruments = Array.Empty<Vst3InstrumentDescriptor>();
-    private bool isScanningVsti;
+    private Stopwatch playbackClock => playbackSession.PlaybackClock;
+    private long playbackStartFrame { get => playbackSession.PlaybackStartFrame; set => playbackSession.PlaybackStartFrame = value; }
+    private long playbackFrameCount { get => playbackSession.PlaybackFrameCount; set => playbackSession.PlaybackFrameCount = value; }
+    private long lastMeterFrame { get => playbackSession.LastMeterFrame; set => playbackSession.LastMeterFrame = value; }
+    private long playbackSeekBaseOffset { get => playbackSession.PlaybackSeekBaseOffset; set => playbackSession.PlaybackSeekBaseOffset = value; }
+    private float[]? meterPeaksScratch { get => playbackSession.MeterPeaksScratch; set => playbackSession.MeterPeaksScratch = value; }
+    private float[]? meterRmsScratch { get => playbackSession.MeterRmsScratch; set => playbackSession.MeterRmsScratch = value; }
+    private const int OutputLatencyMs = PlaybackSessionController.OutputLatencyMs;
+    private bool loopSelection { get => playbackSession.LoopSelection; set => playbackSession.LoopSelection = value; }
+    private bool loopPlaybackEnabled { get => playbackSession.LoopPlaybackEnabled; set => playbackSession.LoopPlaybackEnabled = value; }
+    private long loopStartFrame { get => playbackSession.LoopStartFrame; set => playbackSession.LoopStartFrame = value; }
+    private long loopFrameCount { get => playbackSession.LoopFrameCount; set => playbackSession.LoopFrameCount = value; }
+    private RecordingEngine recorder => recordingSession.Recorder;
+    private AudioDeviceMonitor? hardwareMonitor { get => recordingSession.HardwareMonitor; set => recordingSession.HardwareMonitor = value; }
+    private bool recordingStopPending { get => recordingSession.RecordingStopPending; set => recordingSession.RecordingStopPending = value; }
+    private bool closeAfterRecording { get => recordingSession.CloseAfterRecording; set => recordingSession.CloseAfterRecording = value; }
+    private AudioDocument? recordingTargetDocument { get => recordingSession.TargetDocument; set => recordingSession.TargetDocument = value; }
+    private int recordingTargetFrame { get => recordingSession.TargetFrame; set => recordingSession.TargetFrame = value; }
+    private Guid? recordingProjectId { get => recordingSession.ProjectId; set => recordingSession.ProjectId = value; }
+    private Guid? recordingTrackId { get => recordingSession.TrackId; set => recordingSession.TrackId = value; }
+    private long recordingProjectFrame { get => recordingSession.ProjectFrame; set => recordingSession.ProjectFrame = value; }
+    private IReadOnlyList<Vst3EffectDescriptor> vstEffects { get => vstCatalog.Effects; set => vstCatalog.Effects = value; }
+    private bool isScanningVst { get => vstCatalog.IsScanningEffects; set => vstCatalog.IsScanningEffects = value; }
+    private IReadOnlyList<Vst3InstrumentDescriptor> vstInstruments { get => vstCatalog.Instruments; set => vstCatalog.Instruments = value; }
+    private bool isScanningVsti { get => vstCatalog.IsScanningInstruments; set => vstCatalog.IsScanningInstruments = value; }
     private readonly ProjectWorkspace projectWorkspace = new();
     private AppSettings appSettings = AppSettings.Load();
     private MultitrackProject multitrack => projectWorkspace.Project;
@@ -77,14 +79,14 @@ public partial class MainWindow : Window
     private AudioDocument? dragSourceDocument;
     private Point dragStartPoint;
     private bool isDocumentDragging;
-    private bool preparingMultitrack;
-    private int playbackPreparationVersion;
+    private bool preparingMultitrack { get => playbackSession.PreparingMultitrack; set => playbackSession.PreparingMultitrack = value; }
+    private int playbackPreparationVersion { get => playbackSession.PlaybackPreparationVersion; set => playbackSession.PlaybackPreparationVersion = value; }
     private readonly DispatcherTimer projectRecoveryTimer = new() { Interval = TimeSpan.FromMinutes(2) };
     private bool recoverySaving;
     private Window? projectProgressOwner;
     private ClipEditSession? clipEditSession;
-    private readonly Dictionary<AudioDocument, AudioDocument> independentCopies = new();
-    private readonly Dictionary<AudioDocument, Guid> documentRecoveryIds = new();
+    private Dictionary<AudioDocument, AudioDocument> independentCopies => documentSession.IndependentCopies;
+    private Dictionary<AudioDocument, Guid> documentRecoveryIds => documentSession.DocumentRecoveryIds;
     private AudioDocument? clipSessionPreviousDocument;
     private double clipSessionVerticalOffset;
 
