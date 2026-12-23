@@ -253,8 +253,11 @@ public sealed class WavFileAudioSourceTests : IDisposable
     }
 
     [Fact]
-    public void ConcurrentReadsSerializeSharedFilePositionAndDecodeBuffer()
+    public void ConcurrentReadsFromDistinctRegionsAreCorrect()
     {
+        // Positioned reads (RandomAccess.Read) must let parallel readers — RT audio
+        // thread and background cache builds — read distinct regions concurrently
+        // without sharing a stream position or decode buffer.
         const int frames = 32_000;
         var path = CreateTempWav(3, channels: 2, sampleRate: 48000, bits: 32, Float32Data(frames, 2));
         using var source = new WavFileAudioSource(path);

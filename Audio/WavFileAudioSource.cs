@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.IO;
 using System.Text;
 
@@ -6,8 +7,9 @@ namespace WaveBenchPro;
 /// <summary>
 /// <see cref="IAudioSource"/> für RIFF/WAVE-Dateien (PCM 16/24/32 Bit, IEEE-Float 32/64 Bit,
 /// inkl. WAVEFORMATEXTENSIBLE). Der data-Chunk bleibt auf Disk: <see cref="ReadFrames"/>
-/// seeked in die Datei und dekodiert nur den angeforderten Block. Dadurch sind auch
-/// WAV-Dateien &gt; 2 GB über long-Frame-Positionen ohne komplettes Laden nutzbar.
+/// liest positionsunabhängig (RandomAccess.Read) nur den angeforderten Block und ist
+/// damit von parallelen Lesern aus RT-Audio- und Hintergrund-Threads aufrufbar.
+/// Auch WAV-Dateien &gt; 2 GB bleiben über long-Frame-Positionen ohne komplettes Laden nutzbar.
 /// Nicht unterstützt: komprimierte Formate (z. B. ADPCM, MPEG) und RF64.
 /// </summary>
 public sealed class WavFileAudioSource : IAudioSource
@@ -20,11 +22,14 @@ public sealed class WavFileAudioSource : IAudioSource
     private const int MaxChunkBytes = 1024 * 1024;
 
     private readonly FileStream stream;
+    // Guards only disposed/activeReaders (counter ops, never IO): reads run lock-free
+    // as positioned reads, Dispose waits here until in-flight readers have finished.
     private readonly object readLock = new();
     private long dataOffset;   // Byte-Offset des data-Chunks in der Datei
     private int blockAlign;    // Bytes pro Frame (Channels * BitsPerSample / 8)
     private short formatTag;   // effektiver Format-Tag (bei Extensible aus der SubFormat-GUID)
-    private byte[]? decodeBuffer;
+    private int activeReaders;
+    private long bytesReadFromDisk;
     private bool disposed;
 
     public int SampleRate { get; private set; }
@@ -37,12 +42,14 @@ public sealed class WavFileAudioSource : IAudioSource
     /// Summe der bisher von Disk gelesenen Audiodaten-Bytes (nur data-Chunk, ohne Header).
     /// Ermöglicht den Nachweis, dass nicht die komplette Datei geladen wird.
     /// </summary>
-    internal long BytesReadFromDisk { get; private set; }
+    internal long BytesReadFromDisk => Interlocked.Read(ref bytesReadFromDisk);
 
     public WavFileAudioSource(string path)
     {
         // Der Hintergrund-Cache darf weder Löschen noch Umbenennen der Quelldatei blockieren.
-        stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        // FileOptions.Asynchronous enables true positioned reads (RandomAccess.Read)
+        // so concurrent readers never share or disturb the stream position.
+        stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.Asynchronous);
         try
         {
             ParseHeader();
@@ -162,46 +169,50 @@ public sealed class WavFileAudioSource : IAudioSource
         lock (readLock)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
+            activeReaders++;
+        }
+        try
+        {
             int framesRead = 0;
             while (framesRead < framesToRead)
             {
                 int chunkFrames = Math.Min(framesToRead - framesRead, MaxChunkBytes / blockAlign);
                 int chunkBytes = chunkFrames * blockAlign;
-
-                if (decodeBuffer == null || decodeBuffer.Length < chunkBytes)
-                    decodeBuffer = new byte[chunkBytes];
-
-                stream.Position = dataOffset + (startFrame + framesRead) * (long)blockAlign;
-                int read = ReadExactly(stream, decodeBuffer, chunkBytes);
-                if (read < chunkBytes)
-                    throw new EndOfStreamException($"Unerwartetes Dateiende: {read} von {chunkBytes} Bytes gelesen (Frame {startFrame + framesRead}).");
-
-                BytesReadFromDisk += chunkBytes;
-                Decode(decodeBuffer, chunkBytes, buffer, (bufferOffsetFrames + framesRead) * Channels, chunkFrames);
-                if (formatTag == FormatIeeeFloat)
+                var rented = ArrayPool<byte>.Shared.Rent(chunkBytes);
+                try
                 {
-                    var sampleStart = (bufferOffsetFrames + framesRead) * Channels;
-                    var sampleEnd = sampleStart + chunkFrames * Channels;
-                    for (var sample = sampleStart; sample < sampleEnd; sample++)
-                        if (!float.IsFinite(buffer[sample]))
-                            throw new InvalidDataException($"WAV enthält einen NaN- oder unendlichen Float-Samplewert bei Frame {startFrame + framesRead + (sample - sampleStart) / Channels}.");
+                    long offset = dataOffset + (startFrame + framesRead) * (long)blockAlign;
+                    int total = 0;
+                    while (total < chunkBytes)
+                    {
+                        var slice = rented.AsSpan(total, chunkBytes - total);
+                        int read = System.IO.RandomAccess.Read(stream.SafeFileHandle, slice, offset + total);
+                        if (read == 0) break;
+                        total += read;
+                    }
+                    if (total < chunkBytes)
+                        throw new EndOfStreamException($"Unerwartetes Dateiende: {total} von {chunkBytes} Bytes gelesen (Frame {startFrame + framesRead}).");
+
+                    Interlocked.Add(ref bytesReadFromDisk, chunkBytes);
+                    Decode(rented, chunkBytes, buffer, (bufferOffsetFrames + framesRead) * Channels, chunkFrames);
+                    if (formatTag == FormatIeeeFloat)
+                    {
+                        var sampleStart = (bufferOffsetFrames + framesRead) * Channels;
+                        var sampleEnd = sampleStart + chunkFrames * Channels;
+                        for (var sample = sampleStart; sample < sampleEnd; sample++)
+                            if (!float.IsFinite(buffer[sample]))
+                                throw new InvalidDataException($"WAV enthält einen NaN- oder unendlichen Float-Samplewert bei Frame {startFrame + framesRead + (sample - sampleStart) / Channels}.");
+                    }
+                    framesRead += chunkFrames;
                 }
-                framesRead += chunkFrames;
+                finally { ArrayPool<byte>.Shared.Return(rented); }
             }
             return framesRead;
         }
-    }
-
-    private static int ReadExactly(Stream s, byte[] buffer, int count)
-    {
-        int total = 0;
-        while (total < count)
+        finally
         {
-            int r = s.Read(buffer, total, count - total);
-            if (r == 0) break;
-            total += r;
+            lock (readLock) { activeReaders--; Monitor.PulseAll(readLock); }
         }
-        return total;
     }
 
     /// <summary>Dekodiert einen gelesenen Block interleaved nach float (-1..1).</summary>
@@ -250,6 +261,7 @@ public sealed class WavFileAudioSource : IAudioSource
         {
             if (disposed) return;
             disposed = true;
+            while (activeReaders > 0) Monitor.Wait(readLock);
             stream.Dispose();
         }
     }
