@@ -376,7 +376,11 @@ public partial class MainWindow
                 else StopPreview();
                 if (liveTrackPreview is { } preview && liveTrackTarget is { } target)
                 {
-                    var state = preview.WithRenderGate(() => liveTrackPlugin?.SaveState() ?? liveTrackMultiOut?.SaveState());
+                    // Striktes B (Increment 3): State-Capture über den Plugin-Thread unter dem
+                    // SyncGate statt nur über das preview-eigene renderGate.
+                    var state = liveTrackAccess is not null && liveTrackPlugin is not null
+                        ? liveTrackAccess.Post(() => liveTrackPlugin.SaveState()).GetAwaiter().GetResult()
+                        : preview.WithRenderGate(() => liveTrackMultiOut?.SaveState());
                     if (state is { Length: > 0 } && (target.InstrumentState is null || !state.AsSpan().SequenceEqual(target.InstrumentState)))
                     {
                         target.InstrumentState = state;
@@ -400,6 +404,7 @@ public partial class MainWindow
 
     private readonly DeferredTrackActivation deferredTrackActivation = new();
     private Vst3Plugin? liveTrackPlugin;
+    private VstPluginAccess? liveTrackAccess;
     private Vst3MultiOutRenderer.MultiOutSession? liveTrackMultiOut;
     private InteractiveVstPreview? liveTrackPreview;
     private MultitrackTrack? liveTrackTarget;
@@ -468,8 +473,20 @@ public partial class MainWindow
             StopPreview();
         try { liveTrackPreview?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.Preview"); }
         liveTrackPreview = null;
-        try { liveTrackPlugin?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.Plugin"); }
+        // Striktes B (Increment 3): Plugin-Dispose über den Plugin-Thread unter dem SyncGate —
+        // NAudio synchronisiert Dispose nicht gegen ein laufendes Process (T4).
+        if (liveTrackAccess is not null && liveTrackPlugin is not null)
+        {
+            try { liveTrackAccess.Post(() => liveTrackPlugin.Dispose()).GetAwaiter().GetResult(); }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.Plugin"); }
+        }
+        else
+        {
+            try { liveTrackPlugin?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.Plugin"); }
+        }
         liveTrackPlugin = null;
+        try { liveTrackAccess?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.Access"); }
+        liveTrackAccess = null;
         try { liveTrackMultiOut?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "DisposeLiveTrack.MultiOut"); }
         liveTrackMultiOut = null;
         liveTrackTarget = null;
@@ -513,10 +530,14 @@ public partial class MainWindow
                 var liveModule = Vst3ModulePool.GetOrLoad(desc.Path);
                 var classInfo = Vst3EffectCatalog.ResolveClassInfo(liveModule, desc.ClassInfo.ClassId);
                 liveTrackPlugin = liveModule.CreatePlugin(classInfo, rate, 512);
-                if (selectedTrack.InstrumentState is { Length: > 0 } st) liveTrackPlugin.LoadState(st);
+                liveTrackAccess = new VstPluginAccess($"VstLiveTrack-{desc.Name}");
+                // Striktes B (Increment 3): LoadState über den Plugin-Thread (Konstruktionsphase,
+                // der Thread ist idle → sync-wait ist sofort fertig).
+                if (selectedTrack.InstrumentState is { Length: > 0 } st)
+                    liveTrackAccess.Post(() => liveTrackPlugin.LoadState(st)).GetAwaiter().GetResult();
                 instrument = new Vst3MidiInstrument(liveTrackPlugin);
             }
-            liveTrackPreview = new InteractiveVstPreview(instrument, Dispatcher)
+            liveTrackPreview = new InteractiveVstPreview(instrument, Dispatcher, liveTrackAccess?.SyncGate)
             { MonitorTrack = selectedTrack, MonitorProject = multitrack };
             liveTrackPreview.SetInput(device);
             liveTrackTarget = selectedTrack;
@@ -554,7 +575,10 @@ public partial class MainWindow
             { HintText.Content = "Liveaufnahme leer – keine Audiodaten übernommen."; return; }
             if (!ReferenceEquals(project, multitrack) || !project.Tracks.Contains(target))
                 throw new InvalidOperationException("Das Aufnahmeziel ist nicht mehr geöffnet. Audio gesichert unter: " + take.Path);
-            var state = liveTrackPreview?.WithRenderGate(() => liveTrackPlugin?.SaveState() ?? liveTrackMultiOut?.SaveState());
+            // Striktes B (Increment 3): State-Capture über den Plugin-Thread unter dem SyncGate.
+            var state = liveTrackAccess is not null && liveTrackPlugin is not null
+                ? await liveTrackAccess.Post(() => liveTrackPlugin.SaveState())
+                : liveTrackPreview?.WithRenderGate(() => liveTrackMultiOut?.SaveState());
             var allNotes = new List<MidiNoteEvent>();
             if (!string.IsNullOrWhiteSpace(target.InstrumentCustomNotes))
             {
