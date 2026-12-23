@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Threading;
 
 namespace WaveBenchPro;
 
@@ -488,8 +490,26 @@ public static unsafe partial class Vst3MultiOutRenderer
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate byte InitDllDelegate();
 
-        private static readonly Dictionary<string, IntPtr> LoadedModules = new(StringComparer.OrdinalIgnoreCase);
-        private static readonly object ModuleLock = new();
+        // Per-key lazy loading: native LoadLibrary runs under the Lazy's own lock, so
+        // different plugins load concurrently and the Windows loader lock is never held
+        // under a process-wide gate. Failed loads are evicted so a later open retries.
+        private static readonly ConcurrentDictionary<string, Lazy<IntPtr>> LoadedModules = new(StringComparer.OrdinalIgnoreCase);
+
+        private static IntPtr LoadModule(string vst3Path)
+        {
+            var lazy = LoadedModules.GetOrAdd(vst3Path, path => new Lazy<IntPtr>(() => LoadModuleCore(path), LazyThreadSafetyMode.ExecutionAndPublication));
+            try { return lazy.Value; }
+            catch { LoadedModules.TryRemove(new KeyValuePair<string, Lazy<IntPtr>>(vst3Path, lazy)); throw; }
+        }
+
+        private static IntPtr LoadModuleCore(string vst3Path)
+        {
+            var mod = LoadLibrary(vst3Path);
+            if (mod == IntPtr.Zero) throw new DllNotFoundException($"VST3 konnte nicht geladen werden: {vst3Path}");
+            var initPtr = GetProcAddress(mod, "InitDll");
+            if (initPtr != IntPtr.Zero) Marshal.GetDelegateForFunctionPointer<InitDllDelegate>(initPtr)();
+            return mod;
+        }
 
         private IntPtr _module;
         private IntPtr _factoryRaw;
@@ -583,18 +603,7 @@ public static unsafe partial class Vst3MultiOutRenderer
 
         public static MultiOutSession Open(string vst3Path, string? classId)
         {
-            IntPtr mod;
-            lock (ModuleLock)
-            {
-                if (!LoadedModules.TryGetValue(vst3Path, out mod) || mod == IntPtr.Zero)
-                {
-                    mod = LoadLibrary(vst3Path);
-                    if (mod == IntPtr.Zero) throw new DllNotFoundException($"VST3 konnte nicht geladen werden: {vst3Path}");
-                    var initPtr = GetProcAddress(mod, "InitDll");
-                    if (initPtr != IntPtr.Zero) Marshal.GetDelegateForFunctionPointer<InitDllDelegate>(initPtr)();
-                    LoadedModules[vst3Path] = mod;
-                }
-            }
+            var mod = LoadModule(vst3Path);
 
             var facPtr = GetProcAddress(mod, "GetPluginFactory");
             if (facPtr == IntPtr.Zero) throw new EntryPointNotFoundException("GetPluginFactory nicht gefunden.");
