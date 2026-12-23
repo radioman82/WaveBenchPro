@@ -25,6 +25,7 @@ internal sealed class VstPluginDialog : Window
     private Vst3Module? module;
     private Vst3PluginView? view;
     private Vst3Plugin? plugin;
+    private VstPluginAccess? pluginAccess;
     private VstEditorHost? editorHost;
     private readonly byte[]? initialState;
     private readonly List<Action> updaters = new();
@@ -44,6 +45,9 @@ internal sealed class VstPluginDialog : Window
 
     /// <summary>Wird gesetzt, wenn ein Instrument direkt in ein AudioDocument gerendert wurde.</summary>
     public AudioDocument? RenderedAudio { get; private set; }
+
+    /// <summary>Gemeinsames Gate aller Zugriffspfade auf die Plugin-Instanz (VstPluginAccess.SyncGate).</summary>
+    internal object? PluginSyncGate => pluginAccess?.SyncGate;
 
     /// <summary>Gibt an, ob das gerenderte Instrument direkt als neue Spur in MultitrackView eingefügt werden soll.</summary>
     public bool InsertIntoMultitrack { get; private set; }
@@ -113,6 +117,7 @@ internal sealed class VstPluginDialog : Window
                 // Echte ClassInfo aus dem Modul lösen (funktioniert auch mit Cache-ClassInfo, die nur die ClassId trägt)
                 var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
                 plugin = module.CreatePlugin(classInfo, rate, 512);
+                pluginAccess = new VstPluginAccess($"VstPlugin-{descriptor.Name}");
                 view = plugin.CreateView();
                 initialState = plugin.SaveState();
                 if (existingState != null && existingState.Length > 0)
@@ -139,6 +144,8 @@ internal sealed class VstPluginDialog : Window
             }
             try { plugin?.Dispose(); } catch { }
             plugin = null; view = null; module = null;
+            try { pluginAccess?.Dispose(); } catch { }
+            pluginAccess = null;
         }
 
         if (multiOutSession is not null)
@@ -224,7 +231,7 @@ internal sealed class VstPluginDialog : Window
             if (InteractivePreviewRequested is null) return;
             IMidiInstrument instrument = plugin is not null ? new Vst3MidiInstrument(plugin)
                 : multiOutSession!.CreateLiveInstrument(sampleRate, currentBpm);
-            interactivePreview = new InteractiveVstPreview(instrument, Dispatcher);
+            interactivePreview = new InteractiveVstPreview(instrument, Dispatcher, pluginAccess?.SyncGate);
             interactivePreview.Volume = interactiveVolume;
             interactivePreview.Failed += ex =>
             {
@@ -958,6 +965,15 @@ internal sealed class VstPluginDialog : Window
                 return multiOutSession!.Render(sampleRate, currentBpm, targetNotes, dur + 1.0f);
             }
 
+            // Offline-Render über den Plugin-Thread unter dem SyncGate: serialisiert
+            // mit allen anderen Pfaden auf derselben Instanz und blockiert die UI nicht.
+            Task<float[]> RenderInstrumentSelectionAsync(InstrumentPattern pat)
+            {
+                if (pluginAccess is not null && plugin is not null)
+                    return pluginAccess.Post(() => RenderInstrumentSelection(pat));
+                return Task.FromResult(RenderInstrumentSelection(pat));
+            }
+
             multitrackBtn.Click += async (_, _) =>
             {
                 try
@@ -971,7 +987,7 @@ internal sealed class VstPluginDialog : Window
                     SelectedPattern = pat;
                     SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
-                    var samples = RenderInstrumentSelection(pat);
+                    var samples = await RenderInstrumentSelectionAsync(pat);
                     if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
                     {
                         var res = AppDialog.ConfirmYesNo(this, UiLocalization.GetResource("VstPluginDia_0f4c5edb"), null, MessageBoxImage.Warning);
@@ -981,7 +997,7 @@ internal sealed class VstPluginDialog : Window
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = !isEditingTrack;
                     UpdateExistingTrack = isEditingTrack;
-                    ResultState = CaptureInstrumentState() ?? currentState ?? initialState;
+                    ResultState = await CaptureInstrumentStateAsync() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
                 }
@@ -1018,7 +1034,7 @@ internal sealed class VstPluginDialog : Window
                     SelectedPattern = pat;
                     SelectedCustomNotes = customNotesBox.Text;
                     SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
-                    var samples = RenderInstrumentSelection(pat);
+                    var samples = await RenderInstrumentSelectionAsync(pat);
                     if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
                     {
                         var res = MessageBox.Show(this, "Die MIDI-Vorschau bleibt stumm. Bitte geladenen Sound sowie MIDI-Port und Kanal im Instrument prüfen.\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
@@ -1028,7 +1044,7 @@ internal sealed class VstPluginDialog : Window
                     RenderedAudio = AudioDocument.FromSamples(samples, 2, sampleRate, $"{descriptor.Name} - {SelectedPatternName}.wav");
                     InsertIntoMultitrack = false;
                     UpdateExistingTrack = false;
-                    ResultState = CaptureInstrumentState() ?? currentState ?? initialState;
+                    ResultState = await CaptureInstrumentStateAsync() ?? currentState ?? initialState;
                     DialogResult = true;
                     Close();
                 }
@@ -1069,15 +1085,29 @@ internal sealed class VstPluginDialog : Window
                 {
                     if (presetCombo.SelectedItem is ComboBoxItem ci && ci.Tag is int progIdx)
                     {
-                        try
+                        if (pluginAccess is not null)
                         {
-                            lock (plugin)
+                            // Programmwechsel auf dem Plugin-Thread unter dem SyncGate:
+                            // nie konkurrierend zum Echtzeit-Read (vorher: lock(plugin)
+                            // ausschloss den RT-Pfad nicht — echter nativer Race).
+                            UiAsyncRunner.FireAndForget(() => pluginAccess.Post(() =>
                             {
-                                try { plugin.AllNotesOff(); } catch { }
-                                plugin.SendProgramChange(progIdx, 0);
-                            }
+                                try { plugin!.AllNotesOff(); } catch { }
+                                plugin!.SendProgramChange(progIdx, 0);
+                            }), "VstPresetChange", this);
                         }
-                        catch { }
+                        else
+                        {
+                            try
+                            {
+                                lock (plugin)
+                                {
+                                    try { plugin.AllNotesOff(); } catch { }
+                                    plugin.SendProgramChange(progIdx, 0);
+                                }
+                            }
+                            catch { }
+                        }
                     }
                 };
                 toolbar.Children.Add(presetLabel);
@@ -1114,20 +1144,32 @@ internal sealed class VstPluginDialog : Window
                     BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                     ToolTip = UiLocalization.GetResource("VstPluginDia_ac4f53ac")
                 };
-                savePresetBtn.Click += (_, _) =>
+                savePresetBtn.Click += async (_, _) =>
                 {
                     try
                     {
                         var vendorSlug = SampleFactory.SanitizeSlug(descriptor.Vendor, "Vendor");
                         var pluginSlug = SampleFactory.SanitizeSlug(descriptor.Name, "Plugin");
                         string? activeProgramName = null;
-                        lock (plugin)
+                        if (pluginAccess is not null)
                         {
-                            if (plugin.ProgramLists.Count > 0 &&
+                            activeProgramName = await pluginAccess.Post(() =>
+                                plugin!.ProgramLists.Count > 0 &&
                                 plugin.CurrentProgram >= 0 &&
-                                plugin.CurrentProgram < plugin.ProgramLists[0].Programs.Count)
+                                plugin.CurrentProgram < plugin.ProgramLists[0].Programs.Count
+                                    ? plugin.ProgramLists[0].Programs[plugin.CurrentProgram]
+                                    : null);
+                        }
+                        else
+                        {
+                            lock (plugin)
                             {
-                                activeProgramName = plugin.ProgramLists[0].Programs[plugin.CurrentProgram];
+                                if (plugin.ProgramLists.Count > 0 &&
+                                    plugin.CurrentProgram >= 0 &&
+                                    plugin.CurrentProgram < plugin.ProgramLists[0].Programs.Count)
+                                {
+                                    activeProgramName = plugin.ProgramLists[0].Programs[plugin.CurrentProgram];
+                                }
                             }
                         }
                         var presetSlug = !string.IsNullOrWhiteSpace(activeProgramName)
@@ -1147,10 +1189,13 @@ internal sealed class VstPluginDialog : Window
                             FileName = $"{pluginSlug}_{presetSlug}.vstpreset"
                         };
                         if (dlg.ShowDialog(this) != true) return;
-                        lock (plugin)
-                        {
-                            plugin.SavePreset(dlg.FileName);
-                        }
+                        if (pluginAccess is not null)
+                            await pluginAccess.Post(() => plugin!.SavePreset(dlg.FileName));
+                        else
+                            lock (plugin)
+                            {
+                                plugin.SavePreset(dlg.FileName);
+                            }
                         AppDialog.ShowInfo(
                             this,
                             UiLocalization.Format("VstPluginDia_c7e19adb", dlg.FileName),
@@ -1200,7 +1245,7 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(37, 99, 235)),
                 Foreground = Brushes.White
             };
-            okBtn.Click += (_, _) => { ResultState = CaptureInstrumentState() ?? currentState ?? initialState; DialogResult = true; };
+            okBtn.Click += async (_, _) => { ResultState = await CaptureInstrumentStateAsync() ?? currentState ?? initialState; DialogResult = true; };
             toolbar.Children.Add(liveBtn);
             toolbar.Children.Add(okBtn);
         }
@@ -1382,13 +1427,40 @@ internal sealed class VstPluginDialog : Window
         return interactivePreview is { } preview ? preview.WithRenderGate(Capture) : Capture();
     }
 
-    private void UpdateState() => currentState = CaptureInstrumentState();
+    /// <summary>
+    /// State-Capture über den Plugin-Thread unter dem gemeinsamen SyncGate —
+    /// läuft damit nie konkurrierend zu einem laufenden Process (T4).
+    /// </summary>
+    private Task<byte[]?> CaptureInstrumentStateAsync()
+    {
+        if (pluginAccess is not null && plugin is not null)
+            return pluginAccess.Post<byte[]?>(() => plugin.SaveState());
+        return Task.FromResult(CaptureInstrumentState());
+    }
+
+    private void UpdateState()
+    {
+        if (pluginAccess is not null)
+        {
+            // Hot Path (Regler-Drehen): UI nicht blockieren; der Capture läuft
+            // FIFO auf dem Plugin-Thread und aktualisiert currentState asynchron.
+            UiAsyncRunner.FireAndForget(UpdateStateAsync, nameof(UpdateState), this);
+            return;
+        }
+        currentState = CaptureInstrumentState();
+    }
+
+    private async Task UpdateStateAsync()
+    {
+        try { currentState = await CaptureInstrumentStateAsync(); }
+        catch { /* Capture-Fehler darf die Regler-Interaktion nicht abbrechen. */ }
+    }
 
     protected override void OnClosed(EventArgs e)
     {
         closing = true;
         if (ResultState is null)
-            try { ResultState = CaptureInstrumentState(); } catch { }
+            try { ResultState = CaptureInstrumentStateAsync().GetAwaiter().GetResult(); } catch { }
         try { StopInteractive(); } catch { }
         toggleLivePreviewAction = null;
         ComponentDispatcher.ThreadFilterMessage -= OnThreadFilterMessage;
@@ -1403,9 +1475,20 @@ internal sealed class VstPluginDialog : Window
         try { view?.Detach(); } catch { }
         try { view?.Dispose(); } catch { }
         view = null;
-        // 3) Plugin disposen.
-        try { plugin?.Dispose(); } catch { }
+        // 3) Plugin disposen – über den Plugin-Thread unter dem SyncGate, damit kein
+        //    Process mehr in Flight ist (NAudio synchronisiert Dispose nicht gegen
+        //    ein laufendes Process, siehe docs/Vst3ThreadVerification.md T4).
+        if (pluginAccess is not null && plugin is not null)
+        {
+            try { pluginAccess.Post(() => plugin.Dispose()).GetAwaiter().GetResult(); } catch { }
+        }
+        else
+        {
+            try { plugin?.Dispose(); } catch { }
+        }
         plugin = null;
+        try { pluginAccess?.Dispose(); } catch { }
+        pluginAccess = null;
         try { multiOutSession?.Dispose(); } catch { }
         // 4) Modul verbleibt sicher im Vst3ModulePool (kein FreeLibrary während Prozesslaufzeit).
         module = null;

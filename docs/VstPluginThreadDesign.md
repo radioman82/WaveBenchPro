@@ -8,14 +8,15 @@ Date: 2026-12-23 · Status: **decided design v3 — implementation starting** ·
 
 | Path | Instance | Shared? | Consequence under strict B |
 |---|---|---|---|
-| `Ui/VstPluginDialog.cs` interactive preview (RT audio callback) | dialog's `plugin` | **yes** — same instance as below | all access via the one per-instance plugin thread |
-| `Ui/VstPluginDialog.cs:950` offline render button → `Vst3OfflineRenderer.RenderInstrumentNotes(plugin, …)` | dialog's `plugin` | **yes** — same instance as preview | offline render must issue through the **same** plugin thread, not an independent worker |
-| dialog parameter/preset/state commands (UI thread) | dialog's `plugin` | **yes** | commands via queue |
-| `Ui/MainWindow.VstHosting.cs:653` quantize-track bounce | **private** instance (`using var plugin = module.CreatePlugin(...)` inside `RunStaAsync`) | **no** — created, used, disposed within one worker call | exclusive use; may render inline on its worker (documented exception) |
-| Sequencer live tracks (`Vst3PatternSequencerProvider`, `BlockVstTrackRenderer`) | one instance per track | **yes** — RT render + UI parameter/note changes | plugin thread per track instance |
-| MCP job runners (`Mcp/VstJobRunner.cs`, `Mcp/VstAudioProbe.cs`) | **private** Instanz pro Job (`using var plugin = module.CreatePlugin(...)` innerhalb eines synchronen Jobs auf eigenem STA-Thread; `FastProbe(targetPlugin)` nutzt dieselbe private Instanz im selben Thread-Flow) | **no** — create/use/dispose in einem Job | exklusiv (P5); kein Plugin-Thread nötig. Geteilt wird nur das `Vst3Module` über `Vst3ModulePool` (dessen Sperrung wurde bereits in `c4a31db` gehärtet) |
+| `Ui/VstPluginDialog.cs` interactive preview (RT audio callback) | dialog's `plugin` | **yes** — same instance as below | all access via the one per-instance plugin thread (Increment 2, done) |
+| `Ui/VstPluginDialog.cs:950` offline render button → `Vst3OfflineRenderer.RenderInstrumentNotes(plugin, …)` | dialog's `plugin` | **yes** — same instance as preview | offline render issues through the **same** plugin thread (Increment 2+4, done) |
+| dialog parameter/preset/state/program commands (UI thread) | dialog's `plugin` | **yes** | state/preset/program via queue (Increment 2, done); parameter set/get deliberately remains on UI thread (see Deviation D1 below) |
+| `Ui/MainWindow.VstHosting.cs` pattern live preview (`StartLiveVstInstrumentPreview` → `Vst3PatternSequencerProvider(livePlugin, …)`, UI-thread DispatcherTimer pump) | dialog's `plugin` (passed via `LivePreviewRequested`) | **yes** — found in Increment 2, missing from earlier maps | provider takes the dialog's `SyncGate` (Increment 2, done) |
+| `Ui/MainWindow.VstHosting.cs:653` quantize-track bounce | **private** instance (`using var plugin = module.CreatePlugin(...)` inside `RunStaAsync`) | **no** — created, used, disposed within one worker call | exclusive use; may render inline on its worker (documented exception P5) |
+| Sequencer live tracks (`Vst3PatternSequencerProvider`, `BlockVstTrackRenderer`, MainWindow `liveTrackPlugin`) | one instance per track | **yes** — RT render + UI parameter/note changes | plugin thread per track instance (Increment 3, open) |
+| MCP job runners (`Mcp/VstJobRunner.cs`, `Mcp/VstAudioProbe.cs`) | **private** instance per job (`using var plugin = module.CreatePlugin(...)` within one synchronous job on its own STA thread; `FastProbe(targetPlugin)` uses the same private instance in the same thread flow) | **no** — create/use/dispose in one job | exclusive (P5); no plugin thread needed. Only the `Vst3Module` is shared via `Vst3ModulePool` (its locking was already hardened in `c4a31db`) |
 
-**Key consequence:** the split-brain is real and concentrated in the dialog: RT preview `Read`, dialog commands, and the offline-render button all touch one `Vst3Plugin` instance today, serialized only by `lock (plugin)` / `renderGate` from different threads. Strict B replaces all of that with one plugin thread per instance.
+**Key consequence:** the split-brain is real and concentrated on the dialog's plugin instance, which is shared by **four** access paths (dialog commands, dialog interactive preview, MainWindow pattern preview, offline render). Until Increment 2 they were serialized by a patchwork of `lock (plugin)`, two different private `renderGate`s and 30 ms stop-heuristics — `lock (plugin)` did **not** exclude the RT preview `Read` (different lock), so preset changes and `SavePreset` could genuinely race an in-flight `Process` (T4). Increment 2+4 replaced this with one shared `SyncGate` per instance (`VstPluginAccess`) plus the plugin thread as command executor.
 
 ## 2. Thread model (strict B)
 
@@ -40,23 +41,27 @@ Source-verified against `naudio/NAudio` `src/NAudio.Vst3` @ tag `v3.4.0` (sha `0
 
 ## 4. What happens to today's locks
 
-| Today | After v3 |
-|---|---|
-| `renderGate` (preview RT vs UI) | removed — replaced by P1/P3 (plugin thread + render-ahead ring) |
-| `lock (plugin)` around note sending (sequencer) | removed — notes via P2 queue (T1 verified) |
-| `lock (plugin)` around preset/state/program APIs (dialog) | removed — P2 queue commands |
-| `lock (plugin)` in `Vst3OfflineRenderer` (dialog path) | removed — offline render issues via the same plugin thread (P2) |
-| `WithRenderGate` (`MainWindow.VstHosting` SaveState) | removed — P2 `CaptureState` command |
-| `recordGate`, `ringLock` | stay (managed state / own ring, unrelated to plugin access) |
+| Today (before Increment 2) | After Increment 2+4 (current) | Target after Increment 5/6 |
+|---|---|---|
+| `renderGate` (dialog preview RT vs UI) — private per preview | **shared `SyncGate`** per instance (`VstPluginAccess`); preview takes it via constructor override | removed — replaced by P1/P3 (plugin thread + render-ahead ring) |
+| `lock (plugin)` around preset/state/program APIs (dialog) | replaced by plugin-thread commands under `SyncGate` | stays removed |
+| `lock (plugin)` in `Vst3PatternSequencerProvider` (MainWindow pattern preview pump) | replaced by `SyncGate` via constructor override (`pluginLockOverride`) | removed with Increment 5/6 |
+| `lock (plugin)` in `Vst3OfflineRenderer` (dialog path) | offline render now issued via plugin thread under `SyncGate`; the renderer's internal `lock (plugin)` is now redundant but harmless (nested) | delete in Increment 6 |
+| `WithRenderGate` (dialog `CaptureInstrumentState`) | state capture via plugin-thread command under `SyncGate` | stays removed |
+| `recordGate`, `ringLock` | stay (managed state / own ring, unrelated to plugin access) | stay |
+
+**Transitional rule P6 (Increment 2+4):** until Increment 5 moves the RT `Read` onto the plugin thread, **all** paths that touch a shared instance — plugin-thread commands, interactive-preview `Read`, pattern-preview pump — take the same per-instance `SyncGate`. This is one mutual-exclusion domain per instance instead of the previous patchwork.
+
+**Deviation D1 (owner-visible, Increment 2):** parameter **set/get** in the dialog deliberately remains on the UI thread. Rationale: NAudio's verified model (T3) explicitly supports parameter changes from the non-audio context thread while the audio thread processes — the VST3 controller is designed to be driven from the UI context; routing high-frequency knob events through the bounded queue would add display lag and queue-pressure risk without fixing a verified race (the verified T4 races are state/preset/program/lifecycle calls, which ARE routed). Revisit in Increment 6 if the owner wants strict-B purity for parameters too.
 
 ## 5. Migration increments (each ships as a test EXE to the desktop test folder)
 
 | # | Increment | Addresses | Risk | Status |
 |---|---|---|---|---|
 | 1 | **Infrastructure, no behavior change:** `PluginThread` class (dedicated thread + bounded command queue + TCS) with unit tests; verify T1–T4; map MCP runner instance usage | design validation + foundation | low | **done** (2026-12-23): `Vst/PluginThread.cs` + 9 unit tests; T1–T4 source-verified (section 3); MCP runners mapped as exclusive private instances |
-| 2 | Route dialog parameter/preset/state/program commands through the plugin thread (P2) | part of 6, 8 | medium | open |
+| 2 | Route dialog preset/state/program commands through the plugin thread; unify all four access paths on one shared `SyncGate` (`VstPluginAccess`); pass gate to interactive preview + MainWindow pattern preview | part of 6, 8; fixes the verified `lock(plugin)`-vs-`renderGate` race | medium | **done** (2026-12-23): `Vst/VstPluginAccess.cs`, gate overrides in `InteractiveVstPreview`/`Vst3PatternSequencerProvider`, dialog routing (preset change, SavePreset, state capture, `OnClosed` dispose), MainWindow gate passing; 4 new unit tests; Deviation D1 documented (section 4) |
 | 3 | Route sequencer live-track parameter/note changes through the plugin thread; remove redundant note locks | 6 (sequencer part) | medium — timing, needs musical testing | open |
-| 4 | Route dialog offline render through the **same** plugin thread; document quantize-bounce exclusive-inline exception (P5) | 8, instance sharing | medium | open |
+| 4 | ~~Route dialog offline render through the same plugin thread~~ | 8, instance sharing | medium | **done together with Increment 2** (2026-12-23): `RenderInstrumentSelectionAsync` via `pluginAccess.Post`; quantize-bounce exclusive-inline exception (P5) documented |
 | 5 | Preview RT path: render-ahead ring (P3); remove `renderGate`/`WithRenderGate` split-brain; RT `Read` never waits on UI | 6 + 7 core | **high** — dropouts/latency feel, extensive user testing | open |
 | 6 | Final lock-ordering re-audit; delete dead locks | cleanup | low | open |
 
@@ -71,6 +76,7 @@ Source-verified against `naudio/NAudio` `src/NAudio.Vst3` @ tag `v3.4.0` (sha `0
 
 1. **T2 residual risk (reduced after verification):** no managed-level blocker exists for rendering on a dedicated plugin thread (no affinity enforcement in NAudio). The remaining risk is plug-in-side (real-time priority assumptions). Hardware probes with Halion/Dexed/Jun-6 in Increment 5 decide. Fallback if probes fail: keep `Read` on the audio callback thread and marshal only non-RT commands (documented partial retreat from strict B, owner decision required).
 2. **P3 latency:** render-ahead ring adds buffering latency (~21 ms at 4×256 @ 48 kHz). User must confirm the preview still feels immediate (Increment 5).
-3. **Plugin-specific behavior:** some plugins may not tolerate state capture between blocks either; hardware tests decide (Increment 2+).
+3. **Plugin-specific behavior:** some plugins may not tolerate state capture between blocks either; hardware tests decide (user test after Increment 2: preset changes / SavePreset / state capture while interactive preview and pattern preview run).
 4. ~~MCP/job runners instance usage~~ — **mapped in Increment 1:** all exclusive private instances (P5), no plugin thread needed.
-5. Each increment is a separate commit — rollback is `git revert`.
+5. **Deviation D1 (parameter set/get on UI thread)** needs owner confirmation — see section 4. If strict-B purity is wanted for parameters too, schedule it as a follow-up increment.
+6. Each increment is a separate commit — rollback is `git revert`.

@@ -165,7 +165,7 @@ public partial class MainWindow
         dialog.LivePreviewRequested += (livePlugin, pattern, customText, bpm) =>
         {
             if (livePlugin is null) StopPreview();
-            else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate, bpm);
+            else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate, bpm, dialog.PluginSyncGate);
         };
         dialog.LiveSamplesPreviewRequested += (samples, sr) => StartLiveAudioBufferPreview(samples, sr);
 
@@ -286,7 +286,7 @@ public partial class MainWindow
         dialog.LivePreviewRequested += (livePlugin, pattern, customText, bpm) =>
         {
             if (livePlugin is null) StopPreview();
-            else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate, bpm);
+            else StartLiveVstInstrumentPreview(livePlugin, pattern, customText, sampleRate, bpm, dialog.PluginSyncGate);
         };
         dialog.LiveSamplesPreviewRequested += (samples, sr) => StartLiveAudioBufferPreview(samples, sr);
 
@@ -707,7 +707,7 @@ public partial class MainWindow
         };
     }
 
-    private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, InstrumentPattern pattern, string? customNotes, int sampleRate, double bpm)
+    private void StartLiveVstInstrumentPreview(Vst3Plugin livePlugin, InstrumentPattern pattern, string? customNotes, int sampleRate, double bpm, object? pluginGate = null)
     {
         try
         {
@@ -733,7 +733,7 @@ public partial class MainWindow
             StopPlayback();
             StopPreview();
 
-            activeInstrumentPreviewProvider = new Vst3PatternSequencerProvider(livePlugin, sampleRate, notes, duration, Dispatcher);
+            activeInstrumentPreviewProvider = new Vst3PatternSequencerProvider(livePlugin, sampleRate, notes, duration, Dispatcher, pluginGate);
             previewPlayer = CreatePlayer();
             previewPlayer.Init(activeInstrumentPreviewProvider);
             previewPlayer.Play();

@@ -18,7 +18,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     private readonly Vst3Plugin plugin;
     private readonly Vst3MidiInstrument midiInst;
     private readonly int sampleRate;
-    private readonly object syncLock = new();
+    private readonly object pluginLock;
     private readonly object ringLock = new();
     private readonly DispatcherTimer? pumpTimer;
     private readonly float[]? ringBuffer;
@@ -45,11 +45,14 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         set => volume = Math.Clamp(value, 0.0f, 3.0f);
     }
 
-    public Vst3PatternSequencerProvider(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float durationSeconds, Dispatcher? uiDispatcher = null)
+    public Vst3PatternSequencerProvider(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float durationSeconds, Dispatcher? uiDispatcher = null, object? pluginLockOverride = null)
     {
         this.plugin = plugin ?? throw new ArgumentNullException(nameof(plugin));
         this.midiInst = new Vst3MidiInstrument(plugin);
         this.sampleRate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
+        // Externes Gate (z. B. VstPluginAccess.SyncGate): teilen sich alle Pfade
+        // auf dieselbe Instanz, ist genau ein gegenseitiger Ausschluss garantiert.
+        pluginLock = pluginLockOverride ?? plugin;
         this.notes = notes?.OrderBy(n => n.StartSeconds).ToList() ?? new List<MidiNoteEvent>();
         this.loopFrames = Math.Max(this.sampleRate / 2, (long)(this.sampleRate * Math.Max(0.5f, durationSeconds)));
         this.loopPositionFrames = 0;
@@ -70,7 +73,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     /// </summary>
     public void UpdatePattern(IEnumerable<MidiNoteEvent> newNotes, float newDurationSeconds)
     {
-        lock (plugin)
+        lock (pluginLock)
         {
             try { plugin.AllNotesOff(); } catch { }
             activeNoteOffs.Clear();
@@ -137,7 +140,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         var framesNeeded = buffer.Length / 2;
         var framesGenerated = 0;
 
-        lock (plugin)
+        lock (pluginLock)
         {
             if (stopped) return 0;
             while (framesGenerated < framesNeeded)
@@ -269,7 +272,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         {
             lock (ringLock) { ringReadPos = 0; ringWritePos = 0; ringCount = 0; }
         }
-        lock (plugin)
+        lock (pluginLock)
         {
             try { plugin.AllNotesOff(); } catch { }
             activeNoteOffs.Clear();

@@ -18,7 +18,7 @@ internal sealed class InteractiveVstPreview : ISampleProvider, IWaveProvider, IH
     private const int SubBlockFrames = 128;
     private readonly IMidiInstrument instrument;
     private LiveMidiInstrument live;
-    private readonly object renderGate = new();
+    private readonly object renderGate;
     private readonly object recordGate = new();
     private readonly List<MidiNoteEvent> recordedNotes = new();
     private readonly Dictionary<int, (double StartSec, float Velocity)> activeRecordNotes = new();
@@ -52,10 +52,13 @@ internal sealed class InteractiveVstPreview : ISampleProvider, IWaveProvider, IH
     public float Volume { get => volume; set => volume = value; }
     public event Action<Exception>? Failed;
 
-    public InteractiveVstPreview(IMidiInstrument instrument, Dispatcher _)
+    public InteractiveVstPreview(IMidiInstrument instrument, Dispatcher _, object? renderGateOverride = null)
     {
         this.instrument = instrument;
         live = new LiveMidiInstrument(instrument);
+        // Externe Gate (z. B. VstPluginAccess.SyncGate): alle Zugriffspfade auf
+        // dieselbe Plugin-Instanz teilen dann genau einen gegenseitigen Ausschluss.
+        renderGate = renderGateOverride ?? new object();
         inputChannels = instrument.WaveFormat.Channels;
         renderBuffer = new float[SubBlockFrames * inputChannels];
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(instrument.WaveFormat.SampleRate, 2);
