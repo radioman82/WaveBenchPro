@@ -1,6 +1,6 @@
 # Your first session with an AI co-producer
 
-[Deutsch](MCP-Anbindung.md) · [Back to WaveBench Pro](../README.md)
+[Deutsch](AI_SETUP-de.md) · [Back to WaveBench Pro](../README.md)
 
 Start small: ask your assistant to sketch a bassline, arrange a few loops or check a mix. You bring the idea and sounds; WaveBench gives the assistant tools to work on a real project.
 

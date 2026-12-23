@@ -91,7 +91,7 @@ WaveBench Pro arbeitet vollständig eigenständig ohne KI. Wenn ein KI-Assistent
 
 1. Öffne **Werkzeuge → KI / MCP-Server** und wähle deinen Client (**Hermes**, **Codex**, **Antigravity**, **Claude Desktop** oder **Claude Code**), oder öffne **Erweiterte Einstellungen und Befehle…**, um den Startbefehl manuell zu kopieren.
 2. Je nach Arbeitsweise kann sich der Assistent mit einem sichtbaren WaveBench-Fenster verbinden oder im Hintergrund direkt an `.wbproj`-Dateien arbeiten.
-3. Optionale Stilvorlagen und Musik-Regeln liegen unter `skills/music/`. Details zur Einrichtung stehen in [MCP-Anbindung.md](MCP-Anbindung.md), die vollständige Werkzeugliste in [McpTools.md](McpTools.md).
+3. Optionale Stilvorlagen und Musik-Regeln liegen unter `skills/music/`. Details zur Einrichtung stehen in [AI_SETUP-de.md](AI_SETUP-de.md), die vollständige Werkzeugliste in [McpTools.md](McpTools.md).
 
 ---
 

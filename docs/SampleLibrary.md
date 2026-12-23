@@ -1,6 +1,6 @@
-# Samplebibliothek — lokaler Entwicklungsstand
+# Sample Library — Development Status
 
-Die [Bedienungsanleitung](Bedienungsanleitung.md) und der [User Guide](UserGuide.md) beschreiben das aktuelle Paket.
+See the [User Guide](UserGuide.md) and [Bedienungsanleitung](UserGuide-de.md) for the current package documentation.
 
 ## Bedienung / operation
 

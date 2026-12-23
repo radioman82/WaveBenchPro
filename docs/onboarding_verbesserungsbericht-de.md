@@ -22,9 +22,9 @@ WaveBench Pro ist ein Windows-x64-Audioeditor und eine Mehrspur-Arbeitsumgebung.
 
 Die Dokumentation umfasst inzwischen allgemeine Einstiegsanleitungen und eigene Anleitungen zum Laden und Bearbeiten einer einzelnen Audiodatei:
 
-- [Erste Schritte](erste_schritte.md)
+- [Erste Schritte](first_steps-de.md)
 - [First Steps (English)](first_steps.md)
-- [Bedienungsanleitung](Bedienungsanleitung.md)
+- [Bedienungsanleitung](UserGuide-de.md)
 - [User Guide (English)](UserGuide.md)
 
 ### Beobachtungen am vorhandenen MultitrackView-Screenshot

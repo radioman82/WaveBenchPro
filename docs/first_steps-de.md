@@ -2,7 +2,7 @@
 
 > WaveBench Pro ist ein Windows-x64-Audioeditor und eine Mehrspur-Arbeitsumgebung in der Beta-Phase. Prüfe Audiogeräte, Plugins und Exporte auf deinem eigenen System, bevor du dich auf ein Projekt verlässt.
 
-**Schon installiert?** Beginne bei Schritt 2. **Du suchst die vollständige Referenz?** Siehe die [Bedienungsanleitung](Bedienungsanleitung.md).
+**Schon installiert?** Beginne bei Schritt 2. **Du suchst die vollständige Referenz?** Siehe die [Bedienungsanleitung](UserGuide-de.md).
 
 ## 1. Installieren und starten
 
@@ -39,5 +39,5 @@ Wähle in der MultitrackView **Projekt → Mixdown exportieren…**, lege Ziel u
 - Die KI- / MCP-Anbindung ist optional. WaveBench Pro funktioniert auch ohne sie; die Einrichtung findest du unter **Werkzeuge → KI / MCP-Server**.
 - **Sample Factory (optional):** 1) VST3-Instrumente scannen. 2) **Werkzeuge → Sample Factory…** öffnen, links die gewünschten Instrumente anhaken, Sound-Kategorien (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`), Tonart/BPM sowie einen Zielordner wählen. 3) Generierung starten (Presets werden bei Bedarf automatisch gescannt) und die erzeugten WAVs in die MultitrackView oder Samplebibliothek übernehmen (aussortierte Kandidaten stehen in `rejected.json`).
 
-Weitere Bedienelemente, Tastenkürzel und Hinweise zur Fehlerbehebung stehen in der [Bedienungsanleitung](Bedienungsanleitung.md) und den [Audio-Hardware-Hinweisen](AudioHardware.md).
+Weitere Bedienelemente, Tastenkürzel und Hinweise zur Fehlerbehebung stehen in der [Bedienungsanleitung](UserGuide-de.md) und den [Audio-Hardware-Hinweisen](AudioHardware.md).
 

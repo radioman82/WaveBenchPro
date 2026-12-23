@@ -14,10 +14,10 @@
 
 <p align="center">
   <a href="README.md">English</a> ·
-  <a href="docs/erste_schritte.md">Erste Schritte</a> ·
-  <a href="docs/Bedienungsanleitung.md">Bedienungsanleitung</a> ·
+  <a href="docs/first_steps-de.md">Erste Schritte</a> ·
+  <a href="docs/UserGuide-de.md">Bedienungsanleitung</a> ·
   <a href="docs/UserGuide.md">User Guide (EN)</a> ·
-  <a href="docs/MCP-Anbindung.md">KI / MCP-Einrichtung</a> ·
+  <a href="docs/AI_SETUP-de.md">KI / MCP-Einrichtung</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/radioman82/WaveBenchPro/releases">Releases</a>
 </p>
@@ -92,7 +92,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 1. Lade `WaveBenchPro-<version>-win-x64.zip` von [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) herunter und entpacke das Archiv in einen beschreibbaren Ordner.
 2. Starte `WaveBenchPro.exe`.
 3. Wähle dein Audiogerät unter **Werkzeuge → Audio-Hardware…** und scanne deine VST3-Ordner über **Werkzeuge → VST-Verwaltung** oder **Werkzeuge → Einstellungen…**.
-4. Lies die [Bedienungsanleitung](docs/Bedienungsanleitung.md) für eine vollständige Übersicht und Menüreferenz.
+4. Lies die [Bedienungsanleitung](docs/UserGuide-de.md) für eine vollständige Übersicht und Menüreferenz.
 
 ## Aus dem Quellcode bauen
 

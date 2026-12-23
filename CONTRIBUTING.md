@@ -16,9 +16,13 @@ Thank you for your interest in contributing to WaveBench Pro!
    dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --configuration Release --filter "Category!=Hardware"
    dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release
    ```
-4. Update `README.md`, `README.de.md`, `docs/UserGuide.md`, `docs/Bedienungsanleitung.md`, and `CHANGELOG.md` if menus or user-facing behavior change.
+4. Update `README.md`, `README.de.md`, `docs/UserGuide.md`, `docs/UserGuide-de.md`, and `CHANGELOG.md` if menus or user-facing behavior change.
 
-## Neue native Abhängigkeit / New Native Dependency
+## Language Policy
+- **Primary language:** All C# code, XML docstrings, inline comments, commit messages, pull requests, `CHANGELOG.md`, and primary `docs/*.md` files must be written in **English**.
+- **German translations:** Maintained as `README.de.md` and `docs/*-de.md` (e.g., `docs/UserGuide-de.md`, `docs/first_steps-de.md`, `docs/AI_SETUP-de.md`).
+
+## New Native Dependency
 
 Any new native DLL or export format requires all four steps before merging:
 1. Record the pinned upstream source URL, tag, and SHA-256 in `licenses/SOURCES.json` (and bundle the source tarball in `licenses/sources/` if LGPL/GPL).

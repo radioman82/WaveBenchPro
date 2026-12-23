@@ -16,7 +16,7 @@
   <a href="README.de.md">Deutsch</a> ·
   <a href="docs/first_steps.md">First Steps</a> ·
   <a href="docs/UserGuide.md">User Guide</a> ·
-  <a href="docs/Bedienungsanleitung.md">Bedienungsanleitung (DE)</a> ·
+  <a href="docs/UserGuide-de.md">Bedienungsanleitung (DE)</a> ·
   <a href="docs/AI_SETUP.md">AI / MCP Setup</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/radioman82/WaveBenchPro/releases">Releases</a>
