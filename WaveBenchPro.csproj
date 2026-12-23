@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>WaveBenchPro</AssemblyName>
+    <Product>WaveBench Pro</Product>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/WaveBenchPro</PathMap>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+  </PropertyGroup>
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BetaProfile)' == 'true'">
+    <DefineConstants>$(DefineConstants);BETA_PROFILE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup>
+    <EnableCompressedAudio Condition="'$(EnableCompressedAudio)' == ''">true</EnableCompressedAudio>
+    <DefineConstants Condition="'$(EnableCompressedAudio)' == 'true'">$(DefineConstants);COMPRESSED_AUDIO</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="**\*.cs" Exclude="tests\**\*.cs;benchmarks\**\*.cs;.tooling\**\*.cs;obj\**\*.cs;bin\**\*.cs;WaveBench.Mcp\**\*.cs" />
+    <InternalsVisibleTo Include="WaveBenchPro.Tests" />
+    <InternalsVisibleTo Include="WaveBench.Mcp" />
+    <PackageReference Include="NAudio" />
+    <PackageReference Include="NAudio.Asio" />
+    <PackageReference Include="NAudio.Vst3" />
+    <PackageReference Include="NAudio.Lame" />
+    <PackageReference Include="NAudio.SoundFile" />
+    <PackageReference Include="org.sndfile.runtime.win-x64" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="skills\**\*.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup Condition="('$(BetaProfile)' != 'true' or '$(EnableCompressedAudio)' == 'true')">
+    <None Include="NativeCodecs\*.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>%(Filename)%(Extension)</Link>
+    </None>
+  </ItemGroup>
+</Project>

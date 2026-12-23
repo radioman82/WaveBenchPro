@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed record SilenceRegion(long StartFrame, long EndFrame, double StartSeconds, double EndSeconds);
 public sealed record AudioSlice(int Index, long StartFrame, long EndFrame, double DurationSeconds, float[] Samples);

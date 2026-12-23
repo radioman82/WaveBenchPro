@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Sequential, bounded WSOLA implementation matching AudioTimeStretch.</summary>
 internal sealed class BlockStretchSource : IAudioSource
@@ -34,7 +34,8 @@ internal sealed class BlockStretchSource : IAudioSource
     {
         ArgumentNullException.ThrowIfNull(buffer);
         if (startFrame != position) throw new NotSupportedException("Der blockweise Time-Stretch unterstützt derzeit nur fortlaufendes Lesen ab dem Clipanfang.");
-        if (frameCount < 0 || bufferOffsetFrames < 0) throw new ArgumentOutOfRangeException();
+        if (frameCount < 0) throw new ArgumentOutOfRangeException(nameof(frameCount));
+        if (bufferOffsetFrames < 0) throw new ArgumentOutOfRangeException(nameof(bufferOffsetFrames));
         var count = (int)Math.Min(frameCount, Math.Max(0, FrameCount - position));
         if (((long)bufferOffsetFrames + count) * 2 > buffer.Length) throw new ArgumentException("Der Ausgabepuffer ist zu klein.", nameof(buffer));
         if (shortInput.Length > 0)

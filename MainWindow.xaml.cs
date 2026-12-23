@@ -12,7 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public partial class MainWindow : Window
 {
@@ -3192,17 +3192,17 @@ public partial class MainWindow : Window
 
     private void InstallMcpClient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not MenuItem item || item.Tag is not string tag || !Enum.TryParse<WellenEditor.Mcp.McpClientTarget>(tag, out var target))
+        if (sender is not MenuItem item || item.Tag is not string tag || !Enum.TryParse<WaveBenchPro.Mcp.McpClientTarget>(tag, out var target))
             return;
         try
         {
-            var preview = WellenEditor.Mcp.McpClientInstaller.PreviewInstall(target);
+            var preview = WaveBenchPro.Mcp.McpClientInstaller.PreviewInstall(target);
             var confirm = AppDialog.ConfirmYesNo(this,
                 UiLocalization.Format("MainWindowxa_c9c49da5", preview.ClientName, preview.ConfigPath, preview.CommandLine),
                 UiLocalization.GetResource("MainWindowxa_1fa38816"));
             if (confirm != MessageBoxResult.Yes) return;
 
-            var result = WellenEditor.Mcp.McpClientInstaller.Install(target);
+            var result = WaveBenchPro.Mcp.McpClientInstaller.Install(target);
             HintText.Content = $"MCP-Server für {result.ClientName} eingerichtet ({result.ConfigPath}).";
             AppDialog.ShowInfo(this,
                 UiLocalization.Format("MainWindowxa_580a44d2", result.ClientName, result.ConfigPath, result.CommandLine),

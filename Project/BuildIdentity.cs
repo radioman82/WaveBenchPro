@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal static class BuildIdentity
 {

@@ -11,12 +11,12 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Central UI localization (German / English) backed exclusively by .resx resources.</summary>
 internal static class UiLocalization
 {
-    private static readonly ResourceManager Resources = new("WellenEditor.Resources.Strings", typeof(UiLocalization).Assembly);
+    private static readonly ResourceManager Resources = new("WaveBenchPro.Resources.Strings", typeof(UiLocalization).Assembly);
     private sealed record MenuOriginals(string Header, string? ToolTip, string? Gesture);
     private sealed record ControlOriginals(object? Content, string? ToolTip);
 

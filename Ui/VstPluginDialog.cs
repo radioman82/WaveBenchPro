@@ -13,7 +13,7 @@ using NAudio.Vst3;
 using NAudio.Midi;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Dialog für VST3-Plugins mit nativer Oberfläche, Parameter-Reglern und Live-Vorschau.</summary>
 internal sealed class VstPluginDialog : Window

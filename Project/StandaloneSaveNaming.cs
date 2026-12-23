@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal static class StandaloneSaveNaming
 {

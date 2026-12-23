@@ -12,7 +12,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public partial class MainWindow
 {

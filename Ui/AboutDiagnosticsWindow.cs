@@ -6,7 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Gebündelter „Über / Diagnose“-Dialog mit Version, Commit, crash.log-Pfad und Audio-Backend.</summary>
 internal sealed class AboutDiagnosticsWindow : Window

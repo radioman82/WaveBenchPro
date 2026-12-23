@@ -2,7 +2,7 @@ using System.IO;
 using NAudio.Vst3;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Per-export VST track rendering to a temporary float WAV. No cache is reused.</summary>
 internal static class BlockVstTrackRenderer

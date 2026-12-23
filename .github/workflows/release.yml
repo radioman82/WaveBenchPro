@@ -19,11 +19,11 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore app (locked mode)
-        run: dotnet restore WellenEditor.csproj --locked-mode
+        run: dotnet restore WaveBenchPro.csproj --locked-mode
 
       - name: Test Editor & MCP Server
         run: |
-          dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --verbosity minimal
+          dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --verbosity minimal
           dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release --verbosity minimal
 
       - name: Package portable release

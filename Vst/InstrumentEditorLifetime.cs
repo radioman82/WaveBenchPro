@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Quiesce the track instance before creating an editor-owned instance.</summary>
 internal sealed class InstrumentEditorLifetime

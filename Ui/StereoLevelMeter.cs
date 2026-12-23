@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Stereo-Pegelanzeige mit dB-Skala, Segmentierung und Peak-Hold.

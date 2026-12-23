@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Offline linear resampling with the same finite low-pass as AudioFormatConverter.</summary>
 internal sealed class BlockResamplingSource : IAudioSource
@@ -37,7 +37,9 @@ internal sealed class BlockResamplingSource : IAudioSource
     public int ReadFrames(long startFrame, float[] buffer, int bufferOffsetFrames, int frameCount)
     {
         ArgumentNullException.ThrowIfNull(buffer);
-        if (startFrame < 0 || bufferOffsetFrames < 0 || frameCount < 0) throw new ArgumentOutOfRangeException();
+        if (startFrame < 0) throw new ArgumentOutOfRangeException(nameof(startFrame));
+        if (bufferOffsetFrames < 0) throw new ArgumentOutOfRangeException(nameof(bufferOffsetFrames));
+        if (frameCount < 0) throw new ArgumentOutOfRangeException(nameof(frameCount));
         var count = (int)Math.Min(frameCount, Math.Max(0, FrameCount - startFrame));
         if (((long)bufferOffsetFrames + count) * Channels > buffer.Length) throw new ArgumentException("Der Ausgabepuffer ist zu klein.", nameof(buffer));
         if (count == 0) return 0;

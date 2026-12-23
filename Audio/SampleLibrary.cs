@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public enum LibraryDestination { Local, SyncFolder, Both }
 
@@ -298,7 +298,7 @@ public sealed class SampleLibrary
             if (full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             {
                 var relative = Path.GetRelativePath(root, full);
-                if (name == "local" && relative.StartsWith("Available" + Path.DirectorySeparatorChar)) return full;
+                if (name == "local" && relative.StartsWith("Available" + Path.DirectorySeparatorChar, StringComparison.Ordinal)) return full;
                 return await MaterializeAsync(name, relative, token: token);
             }
         }
@@ -331,7 +331,7 @@ public sealed class SampleLibrary
         {
             token.ThrowIfCancellationRequested();
             var rel = Path.GetRelativePath(root, file);
-            if (rel.StartsWith("Recovery" + Path.DirectorySeparatorChar) || rel.StartsWith("Available" + Path.DirectorySeparatorChar)) continue;
+            if (rel.StartsWith("Recovery" + Path.DirectorySeparatorChar, StringComparison.Ordinal) || rel.StartsWith("Available" + Path.DirectorySeparatorChar, StringComparison.Ordinal)) continue;
             SafePath(root, rel);
             var entry = await Task.Run(() => Inspect(file, "unknown", [], null, null, "existing library", "unknown", null), token);
             entry = entry with { RelativePath = rel };
@@ -347,7 +347,7 @@ public sealed class SampleLibrary
     public async Task<string> FeedbackAsync(string rootName, LibraryFeedback feedback, CancellationToken token = default)
     {
         if (!Directory.Exists(LocalRoot)) throw new DirectoryNotFoundException("ROOT_UNAVAILABLE");
-        if (feedback.Rating is < -5 or > 5) throw new ArgumentOutOfRangeException(nameof(feedback.Rating));
+        if (feedback.Rating is < -5 or > 5) throw new ArgumentOutOfRangeException(nameof(feedback), "Rating muss zwischen -5 und 5 liegen.");
         if (!Search().Any(m => m.Sample.Id == feedback.SampleId)) throw new FileNotFoundException("SAMPLE_NOT_FOUND");
         // A durable local copy is always retained, even for a sync-only destination.
         if (rootName != "local") throw new ArgumentException("INVALID_ROOT: Feedback wird zuerst lokal gesichert.");

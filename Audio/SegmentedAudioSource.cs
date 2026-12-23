@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Ein unveränderlicher Ausschnitt der Originalquelle samt linearem Gain-Verlauf.</summary>
 internal readonly record struct AudioSourceSegment(long SourceStartFrame, long FrameCount, float GainAtStart = 1f, float GainAtEnd = 1f)

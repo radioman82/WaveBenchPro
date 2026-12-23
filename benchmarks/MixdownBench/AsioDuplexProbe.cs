@@ -1,6 +1,6 @@
 using System.Text.Json;
 using NAudio.Wave;
-using WellenEditor;
+using WaveBenchPro;
 
 internal static class AsioDuplexProbe
 {

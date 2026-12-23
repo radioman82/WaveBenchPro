@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Represents a single reversible edit step in an <see cref="AudioDocument"/>.

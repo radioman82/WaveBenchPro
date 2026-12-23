@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal sealed class MemoryAudioSource : IAudioSource
 {

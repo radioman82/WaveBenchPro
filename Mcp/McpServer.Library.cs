@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.IO;
-using WellenEditor;
+using WaveBenchPro;
 
 namespace WaveBench.Mcp;
 
@@ -90,7 +90,7 @@ public partial class McpServer
                 {
                     EnsureProject();
                     var index = args.GetProperty("track_index").GetInt32();
-                    if (index < 0 || index >= _currentProject!.Tracks.Count) throw new ArgumentOutOfRangeException("track_index");
+                    if (index < 0 || index >= _currentProject!.Tracks.Count) throw new ArgumentOutOfRangeException(nameof(args), "track_index außerhalb des Bereichs");
                     var clipArgs = JsonSerializer.SerializeToElement(new
                     {
                         audio_path = local,

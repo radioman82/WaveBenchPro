@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Sequential interval selection while preserving original summation order.</summary>
 internal sealed class ActiveClipIndex<T>

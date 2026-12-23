@@ -1,6 +1,6 @@
 using System.Windows.Threading;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>ASIO COM/control calls stay on one STA with a message pump; callbacks never marshal here.</summary>
 internal sealed class AudioControlThread : IDisposable

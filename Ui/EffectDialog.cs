@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Dunkler Effekt-Dialog mit Presets, Reglern und Vorschau für Planpunkt 0.4.</summary>
 internal sealed class EffectDialog : Window

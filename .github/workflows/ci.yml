@@ -19,18 +19,18 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore app (locked mode)
-        run: dotnet restore WellenEditor.csproj --locked-mode
+        run: dotnet restore WaveBenchPro.csproj --locked-mode
 
       - name: Check formatting
-        run: dotnet format whitespace WellenEditor.csproj --verify-no-changes --no-restore
+        run: dotnet format whitespace WaveBenchPro.csproj --verify-no-changes --no-restore
 
       - name: Build app and MCP server
         run: |
-          dotnet build WellenEditor.csproj --configuration Release --no-restore
+          dotnet build WaveBenchPro.csproj --configuration Release --no-restore
           dotnet build WaveBench.Mcp/WaveBench.Mcp.csproj --configuration Release
 
       - name: Test Editor (excluding hardware/plugin probes)
-        run: dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --verbosity minimal
+        run: dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --verbosity minimal
 
       - name: Test MCP Server
         run: dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release --blame-hang-timeout 30s --verbosity minimal

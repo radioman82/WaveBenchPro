@@ -4,7 +4,7 @@ using NAudio.Wave;
 using System.IO;
 using System.Threading;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Rendert ein VST3-Plugin offline über einen Sample-Block (Datei oder Auswahl).</summary>
 public static class Vst3OfflineRenderer

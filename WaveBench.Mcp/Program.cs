@@ -6,7 +6,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace WaveBench.Mcp
 {
-    class Program
+    sealed class Program
     {
         [DllImport("ucrtbase.dll", CallingConvention = CallingConvention.Cdecl)]
         private static extern int _dup(int fd);
@@ -28,7 +28,7 @@ namespace WaveBench.Mcp
             var vstJobIndex = Array.FindIndex(args, a => a.Equals("--vst-job", StringComparison.OrdinalIgnoreCase));
             if (vstJobIndex >= 0 && vstJobIndex + 1 < args.Length)
             {
-                Environment.ExitCode = WellenEditor.Mcp.VstJobRunner.ExecuteJobFile(args[vstJobIndex + 1]);
+                Environment.ExitCode = WaveBenchPro.Mcp.VstJobRunner.ExecuteJobFile(args[vstJobIndex + 1]);
                 return;
             }
 
@@ -44,7 +44,7 @@ namespace WaveBench.Mcp
                     if (hProto != IntPtr.Zero && hProto != new IntPtr(-1))
                     {
                         protocolOut = new FileStream(new SafeFileHandle(hProto, ownsHandle: true), FileAccess.Write);
-                        _dup2(2, 1);
+                        _ = _dup2(2, 1);
                         IntPtr hErr = GetStdHandle(-12); // STD_ERROR_HANDLE
                         if (hErr != IntPtr.Zero && hErr != new IntPtr(-1)) SetStdHandle(-11, hErr);
                         Console.SetOut(Console.Error);
@@ -53,7 +53,7 @@ namespace WaveBench.Mcp
             }
             catch { }
 
-            Console.Error.WriteLine($"WaveBench.Mcp {WellenEditor.BuildIdentity.InformationalVersion} - MCP-Server fuer WaveBench Pro");
+            Console.Error.WriteLine($"WaveBench.Mcp {WaveBenchPro.BuildIdentity.InformationalVersion} - MCP-Server fuer WaveBench Pro");
             Console.Error.WriteLine("Protokoll: JSON-RPC 2.0 ueber stdio");
 
             using var mcpServer = new McpServer(protocolOutputStream: protocolOut);

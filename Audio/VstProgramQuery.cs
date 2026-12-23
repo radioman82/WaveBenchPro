@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NAudio.Vst3;
-using WellenEditor.Mcp;
+using WaveBenchPro.Mcp;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed record VstProgramInfo(
     int GlobalIndex,

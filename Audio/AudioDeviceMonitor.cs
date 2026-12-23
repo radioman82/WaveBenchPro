@@ -1,6 +1,6 @@
 using NAudio.CoreAudioApi;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal enum AudioDeviceChangeKind { Unavailable, DefaultChanged, FormatChanged }
 internal sealed record AudioDeviceChange(string DeviceId, AudioDeviceChangeKind Kind, DataFlow? Flow = null);

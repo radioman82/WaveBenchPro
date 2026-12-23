@@ -5,7 +5,7 @@ using System.IO;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed class AudioDocument : IDisposable
 {

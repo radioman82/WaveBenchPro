@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using WellenEditor.Mcp;
+using WaveBenchPro.Mcp;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Pure mapping from measured raw probe roles (VstAudioProbe) to the 6 canonical Sample Factory buckets.

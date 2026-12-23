@@ -2,7 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using NAudio.Vst3;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal enum ProjectSaveMode { Reference, Portable }
 

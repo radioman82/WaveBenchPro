@@ -1,7 +1,7 @@
 using NAudio.Wave;
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal interface IHardwareReadyWaveProvider { bool HardwareReady { get; } }
 

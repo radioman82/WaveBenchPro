@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal static class VstInstrumentHosting
 {

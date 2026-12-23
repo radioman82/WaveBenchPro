@@ -6,7 +6,7 @@ using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using NAudio.Wave.Asio;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal sealed class WasapiRecordingCapture : ISpanRecordingCapture
 {

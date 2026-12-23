@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Vollständig lokalisierter Dialog „Projekt speichern unter“ / „Portables Projekt speichern unter“.

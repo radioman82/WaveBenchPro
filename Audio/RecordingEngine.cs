@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal interface IRecordingCapture : IDisposable
 {

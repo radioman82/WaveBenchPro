@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Mehrstufiger Min/Max-Cache für eine diskbasierte Audioquelle. Er enthält keine

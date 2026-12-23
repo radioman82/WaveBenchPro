@@ -1,7 +1,7 @@
 using System.IO;
 using Microsoft.Win32;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal static class AudioSamplePicker
 {

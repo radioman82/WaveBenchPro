@@ -1,7 +1,7 @@
 using System.Windows.Input;
 using System.Windows.Threading;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Keep native instrument loading out of an unfinished mouse click.</summary>
 internal sealed class DeferredTrackActivation : IDisposable

@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>GUI and MCP share target validation, audio rendering and mutation semantics.</summary>
 internal static class ClipOperations
@@ -25,16 +25,16 @@ internal static class ClipOperations
                 documents.Add(parts.Left); documents.Add(parts.Right); break;
             case "move":
                 var frame = request.Frame ?? throw new ArgumentException("Zielposition fehlt.");
-                if (frame < 0) throw new ArgumentOutOfRangeException(nameof(request.Frame));
+                if (frame < 0) throw new ArgumentOutOfRangeException(nameof(request));
                 clip.StartFrame = frame; break;
             case "delete": track.RemoveClip(clip); break;
             case "duplicate":
                 var destination = request.Frame ?? checked(clip.StartFrame + (long)Math.Round(clip.SourceFrameCount * clip.DurationScale * project.SampleRate / clip.Source.SampleRate));
-                if (destination < 0) throw new ArgumentOutOfRangeException(nameof(request.Frame));
+                if (destination < 0) throw new ArgumentOutOfRangeException(nameof(request));
                 track.InsertClip(clip.CopyAt(destination)); break;
             case "stretch":
                 var scale = request.DurationScale ?? throw new ArgumentException("Dauerfaktor fehlt.");
-                if (!double.IsFinite(scale) || scale <= 0 || scale > 100) throw new ArgumentOutOfRangeException(nameof(request.DurationScale));
+                if (!double.IsFinite(scale) || scale <= 0 || scale > 100) throw new ArgumentOutOfRangeException(nameof(request));
                 clip.DurationScale = scale; break;
             case "replace":
                 var source = request.Source ?? throw new ArgumentException("Neue Medienversion fehlt.");
@@ -52,7 +52,7 @@ internal static class ClipOperations
                 var offset = request.SourceOffset ?? throw new ArgumentException("Quellanfang fehlt.");
                 var length = request.SourceLength ?? throw new ArgumentException("Quelllänge fehlt.");
                 if (offset < 0 || length <= 0 || offset > clip.Source.FrameCount || length > clip.Source.FrameCount - offset)
-                    throw new ArgumentOutOfRangeException(nameof(request.SourceOffset), "Trim muss innerhalb der Quelle liegen.");
+                    throw new ArgumentOutOfRangeException(nameof(request), "Trim muss innerhalb der Quelle liegen.");
                 var start = checked(clip.StartFrame + (long)Math.Round((offset - clip.SourceOffsetFrames) * clip.DurationScale * project.SampleRate / clip.Source.SampleRate));
                 clip.SourceOffsetFrames = offset; clip.SourceLengthFrames = length; clip.StartFrame = Math.Max(0, start);
                 break;
@@ -60,11 +60,11 @@ internal static class ClipOperations
                 var next = track.Clips.Where(c => c.StartFrame > clip.StartFrame).OrderBy(c => c.StartFrame).FirstOrDefault()
                     ?? throw new InvalidOperationException("Auf dieser Spur folgt kein zweiter Clip.");
                 var milliseconds = request.FadeOutMs ?? throw new ArgumentException("Überblenddauer fehlt.");
-                if (!double.IsFinite(milliseconds) || milliseconds <= 0 || milliseconds > 600000) throw new ArgumentOutOfRangeException(nameof(request.FadeOutMs));
+                if (!double.IsFinite(milliseconds) || milliseconds <= 0 || milliseconds > 600000) throw new ArgumentOutOfRangeException(nameof(request));
                 var overlap = (long)Math.Round(milliseconds * project.SampleRate / 1000);
                 var clipFrames = (long)Math.Round(clip.SourceFrameCount * clip.DurationScale * project.SampleRate / clip.Source.SampleRate);
                 var nextFrames = (long)Math.Round(next.SourceFrameCount * next.DurationScale * project.SampleRate / next.Source.SampleRate);
-                if (overlap < 1 || overlap >= clipFrames || overlap >= nextFrames) throw new ArgumentOutOfRangeException(nameof(request.FadeOutMs), "Überblendung muss kürzer als beide Clips sein.");
+                if (overlap < 1 || overlap >= clipFrames || overlap >= nextFrames) throw new ArgumentOutOfRangeException(nameof(request), "Überblendung muss kürzer als beide Clips sein.");
                 next.StartFrame = checked(clip.StartFrame + clipFrames - overlap);
                 clip.FadeOutMs = milliseconds; next.FadeInMs = milliseconds;
                 break;

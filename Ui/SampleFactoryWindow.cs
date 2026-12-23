@@ -11,7 +11,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Self-explanatory 1-click Sample Factory:

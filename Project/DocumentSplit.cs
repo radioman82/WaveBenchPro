@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Standalone EditView split. Does not access or modify a multitrack project.</summary>
 internal static class DocumentSplit

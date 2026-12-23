@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Sequential offline mixer with per-export VST track preparation.</summary>
 internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer

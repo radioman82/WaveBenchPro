@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NAudio.Vst3;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed record SampleFactoryJob(
     string Id,
@@ -533,12 +533,12 @@ public static class SampleFactory
             var tempFiles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                var workerRequests = new List<WellenEditor.Mcp.VstJobRequest>(groupJobs.Count);
+                var workerRequests = new List<WaveBenchPro.Mcp.VstJobRequest>(groupJobs.Count);
                 foreach (var job in groupJobs)
                 {
                     var tmpWav = Path.Combine(plan.OutputDirectory, job.OutputFileName + $".{Guid.NewGuid():N}.tmp.wav");
                     tempFiles[job.Id] = tmpWav;
-                    workerRequests.Add(new WellenEditor.Mcp.VstJobRequest
+                    workerRequests.Add(new WaveBenchPro.Mcp.VstJobRequest
                     {
                         Kind = "render_instrument_clip",
                         PluginPath = descriptor.Path,
@@ -552,7 +552,7 @@ public static class SampleFactory
                             ? job.Bars.Value * 4.0 * (60.0 / Math.Clamp(job.Bpm, 30, 300))
                             : null,
                         SeamlessLoop = job.TailSeconds == 0.0 && job.Bars is > 0,
-                        Notes = job.Notes?.Select(n => new WellenEditor.Mcp.VstJobNote { Pitch = n.Pitch, Velocity = n.Velocity, StartSec = n.StartSeconds, DurSec = n.DurationSeconds }).ToList(),
+                        Notes = job.Notes?.Select(n => new WaveBenchPro.Mcp.VstJobNote { Pitch = n.Pitch, Velocity = n.Velocity, StartSec = n.StartSeconds, DurSec = n.DurationSeconds }).ToList(),
                         PresetPath = job.PresetPath,
                         ProgramIndex = job.PresetIndex,
                         ProgramName = job.ProgramName,
@@ -560,7 +560,7 @@ public static class SampleFactory
                     });
                 }
 
-                var batchReq = new WellenEditor.Mcp.VstBatchJobRequest
+                var batchReq = new WaveBenchPro.Mcp.VstBatchJobRequest
                 {
                     PluginPath = descriptor.Path,
                     ClassId = descriptor.ClassInfo.ClassId,
@@ -569,7 +569,7 @@ public static class SampleFactory
                     Jobs = workerRequests
                 };
 
-                var batchRes = await WellenEditor.Mcp.VstJobRunner.RunBatchAsync(batchReq).ConfigureAwait(false);
+                var batchRes = await WaveBenchPro.Mcp.VstJobRunner.RunBatchAsync(batchReq).ConfigureAwait(false);
                 for (int i = 0; i < groupJobs.Count; i++)
                 {
                     if (cancellationToken.IsCancellationRequested) break;
@@ -1069,6 +1069,6 @@ public static class SampleFactory
     {
         using var sha = SHA256.Create();
         using var fs = File.OpenRead(filePath);
-        return BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
+        return Convert.ToHexStringLower(sha.ComputeHash(fs));
     }
 }

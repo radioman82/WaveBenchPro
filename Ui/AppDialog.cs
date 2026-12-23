@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Zentrale MessageBox-Hilfe mit einheitlichen Titeln und konsistentem Diagnose-/Melde-Hinweis.</summary>
 internal static class AppDialog

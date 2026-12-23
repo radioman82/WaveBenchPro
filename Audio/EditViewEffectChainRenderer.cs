@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Renderiert eine EditView-Effektkette in einem temporären Puffer, bevor sie atomar in das Dokument geschrieben wird.</summary>
 internal static class EditViewEffectChainRenderer

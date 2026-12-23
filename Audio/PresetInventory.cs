@@ -6,9 +6,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using WellenEditor.Mcp;
+using WaveBenchPro.Mcp;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed record PresetInventoryEntry(
     string Id,

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using NAudio.Wave;
-using WellenEditor;
+using WaveBenchPro;
 using Xunit;
 
 namespace WaveBench.Mcp.Tests;

@@ -1,6 +1,6 @@
 # Native Codec Provenance & Build Status
 
-WaveBench Pro does **not** compile native codec DLLs from source during CI or `scripts/Publish-Portable.ps1`. Instead, `dotnet restore WellenEditor.csproj --locked-mode` restores the exact NuGet packages locked in `packages.lock.json`:
+WaveBench Pro does **not** compile native codec DLLs from source during CI or `scripts/Publish-Portable.ps1`. Instead, `dotnet restore WaveBenchPro.csproj --locked-mode` restores the exact NuGet packages locked in `packages.lock.json`:
 
 | NuGet Package | Version | Bundled DLLs | Publisher |
 |---|---|---|---|

@@ -6,7 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using NAudio.Vst3;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal sealed class TrackEffectsWindow : Window
 {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace WellenEditor.Mcp;
+namespace WaveBenchPro.Mcp;
 
 public sealed record DiscoveredVstPreset(string Name, string Category, string Path, string? VendorFolder = null);
 

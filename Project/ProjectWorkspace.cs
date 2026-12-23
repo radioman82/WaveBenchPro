@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Transactional UI-facing project state, testable without a visible window.</summary>
 internal sealed class ProjectWorkspace : IDisposable

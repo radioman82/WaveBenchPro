@@ -29,3 +29,29 @@ dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggest
 dotnet_diagnostic.CA1822.severity = suggestion
 dotnet_diagnostic.CA1848.severity = suggestion
 dotnet_diagnostic.IDE0005.severity = suggestion
+
+# Analyzer triage 2026-12: the rules below fire on the existing codebase and are
+# downgraded to suggestion so build output stays readable. Correctness-relevant
+# rules (CA2208, CA2016, CA1816, CA2101, CA1310, CA1872) were fixed at the call
+# sites instead and remain enabled. Raise a rule back to warning once its
+# findings are addressed.
+
+# Micro-optimization suggestions
+dotnet_diagnostic.CA1512.severity = suggestion
+dotnet_diagnostic.CA1826.severity = suggestion
+dotnet_diagnostic.CA1859.severity = suggestion
+dotnet_diagnostic.CA1861.severity = suggestion
+dotnet_diagnostic.CA1869.severity = suggestion
+
+# User-facing text intentionally uses the current culture
+dotnet_diagnostic.CA1305.severity = suggestion
+
+# Naming style (test method names use underscores; Float32 enum member; OnRender parameter names)
+dotnet_diagnostic.CA1707.severity = suggestion
+dotnet_diagnostic.CA1720.severity = suggestion
+dotnet_diagnostic.CA1725.severity = suggestion
+
+# Known design debt, tracked for future refactoring
+dotnet_diagnostic.CA1001.severity = suggestion
+dotnet_diagnostic.CA1068.severity = suggestion
+dotnet_diagnostic.CA2219.severity = suggestion

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using NAudio.Vst3;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Hält geladene VST3-Module prozessweit im Speicher.

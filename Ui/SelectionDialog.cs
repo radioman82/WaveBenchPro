@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Direkte Zeiteingabe für eine samplescharfe Auswahl.</summary>
 internal sealed class SelectionDialog : Window

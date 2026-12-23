@@ -1,6 +1,6 @@
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Owns every producer, including queues that never reached publication.</summary>
 internal sealed class PreparedMultitrackPlayback : IWaveProvider, IDisposable
@@ -31,11 +31,13 @@ internal sealed class PreparedMultitrackPlayback : IWaveProvider, IDisposable
         TimeSpan? prefillTimeout = null, TimeSpan? retirementTimeout = null)
     {
         ArgumentNullException.ThrowIfNull(session);
-        if (blockFrames is < 1 or > 65536 || bufferBlocks is < 2 or > 256) throw new ArgumentOutOfRangeException();
+        if (blockFrames is < 1 or > 65536) throw new ArgumentOutOfRangeException(nameof(blockFrames));
+        if (bufferBlocks is < 2 or > 256) throw new ArgumentOutOfRangeException(nameof(bufferBlocks));
         this.session = session; BlockFrames = blockFrames; BufferBlocks = bufferBlocks;
         this.prefillTimeout = prefillTimeout ?? TimeSpan.FromSeconds(5);
         this.retirementTimeout = retirementTimeout ?? TimeSpan.FromSeconds(2);
-        if (this.prefillTimeout < TimeSpan.Zero || this.retirementTimeout < TimeSpan.Zero) throw new ArgumentOutOfRangeException();
+        if (this.prefillTimeout < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(prefillTimeout));
+        if (this.retirementTimeout < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(retirementTimeout));
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(session.SampleRate, 2);
     }
 
@@ -68,7 +70,7 @@ internal sealed class PreparedMultitrackPlayback : IWaveProvider, IDisposable
             Volatile.Write(ref region, new PlaybackRegion(start, count, loop));
             Interlocked.Exchange(ref requestedFrame, initial);
         }
-        await transportGate.WaitAsync().ConfigureAwait(false);
+        await transportGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         BufferedBlockWaveProvider? next = null;
         try
         {
@@ -176,7 +178,7 @@ internal sealed class PreparedMultitrackPlayback : IWaveProvider, IDisposable
 
     private async Task FinalizeAsync(Task cancellation)
     {
-        await transportGate.WaitAsync().ConfigureAwait(false);
+        await transportGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         var errors = new List<Exception>();
         try
         {

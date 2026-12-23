@@ -1,6 +1,6 @@
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Control-thread ownership of failed retirement; source resources outlive native playback.</summary>
 internal sealed class AudioPlaybackLifetime

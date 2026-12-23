@@ -2,7 +2,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Erzeugt ein kleines, lizenzfreies 2-Spur-Beispielprojekt ohne externe Medien- oder Plugin-Abhängigkeiten.</summary>
 internal static class DemoProjectBuilder

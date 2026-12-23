@@ -2,7 +2,7 @@ using System.Numerics;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Vorgeberechnete FFT-Übersicht für die Spektralansicht.</summary>
 internal sealed class SpectrogramCache

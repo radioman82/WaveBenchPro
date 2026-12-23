@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Owned block reader over a non-destructive source window.</summary>
 internal sealed class AudioSliceSource : IAudioSource

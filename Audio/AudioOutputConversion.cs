@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Explicit, bounded PCM conversion; never resamples or allocates in Read.</summary>
 internal sealed class AudioOutputConversion : IWaveProvider

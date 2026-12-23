@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Session history for project structure, inserts and immutable media references.</summary>
 internal sealed class ProjectHistory

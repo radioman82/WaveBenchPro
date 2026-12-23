@@ -1,6 +1,6 @@
 using System;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Owns audio recording engine state and target document/track routing for active takes.

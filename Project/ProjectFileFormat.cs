@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Strict, bounded on-disk representation of a WaveBench multitrack project.</summary>
 internal static class ProjectFileFormat

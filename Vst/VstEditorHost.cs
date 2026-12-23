@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using NAudio.Vst3;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>WPF HwndHost für die native VST3-Plugin-Oberfläche.</summary>
 internal sealed class VstEditorHost : HwndHost

@@ -4,9 +4,9 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
-using WellenEditor;
+using WaveBenchPro;
 using NAudio.Vst3;
-using WellenEditor.Mcp;
+using WaveBenchPro.Mcp;
 
 namespace WaveBench.Mcp
 {
@@ -17,7 +17,7 @@ namespace WaveBench.Mcp
             EnsureProject();
             var idx = args.GetProperty("track_index").GetInt32();
             if (idx < 0 || idx >= _currentProject!.Tracks.Count)
-                throw new ArgumentOutOfRangeException(nameof(idx), "track_index außerhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(args), "track_index außerhalb des Bereichs");
 
             var track = _currentProject.Tracks[idx];
             var name = args.TryGetProperty("name", out var n) ? n.GetString() : null;
@@ -58,7 +58,7 @@ namespace WaveBench.Mcp
             EnsureProject();
             var trackIdx = args.GetProperty("track_index").GetInt32();
             if (trackIdx < 0 || trackIdx >= _currentProject!.Tracks.Count)
-                throw new ArgumentOutOfRangeException(nameof(trackIdx), "track_index außerhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(args), "track_index außerhalb des Bereichs");
             var track = _currentProject.Tracks[trackIdx];
             if (track.Clips.Count == 0) throw new InvalidOperationException("Spur enthaelt keine Clips.");
 
@@ -70,7 +70,7 @@ namespace WaveBench.Mcp
                 if (clipIdx < 0) throw new KeyNotFoundException($"Clip {guid} nicht gefunden.");
             }
             if (clipIdx < 0 || clipIdx >= track.Clips.Count)
-                throw new ArgumentOutOfRangeException(nameof(clipIdx), "clip_index außerhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(args), "clip_index außerhalb des Bereichs");
 
             var action = args.GetProperty("action").GetString()?.ToLowerInvariant()
                 ?? throw new ArgumentException("action fehlt");
@@ -212,7 +212,7 @@ namespace WaveBench.Mcp
             {
                 var idx = args.GetProperty("track_index").GetInt32();
                 if (idx < 0 || idx >= _currentProject!.Tracks.Count)
-                    throw new ArgumentOutOfRangeException(nameof(idx), "track_index außerhalb des Bereichs");
+                    throw new ArgumentOutOfRangeException(nameof(args), "track_index außerhalb des Bereichs");
                 var isolated = _currentProject.IsolateTrack(_currentProject.Tracks[idx]);
                 return AnalyzeProjectStreaming(isolated);
             }

@@ -3,13 +3,13 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WellenEditor", "WellenEditor.csproj", "{AFC638ED-4B12-47CD-9A36-F91148F489D0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WaveBenchPro", "WaveBenchPro.csproj", "{AFC638ED-4B12-47CD-9A36-F91148F489D0}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WaveBench.Mcp", "WaveBench.Mcp\WaveBench.Mcp.csproj", "{2461E727-501D-47E8-9E76-7F9D66AACBE9}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WellenEditor.Tests", "tests\WellenEditor.Tests\WellenEditor.Tests.csproj", "{CF065251-676F-49FA-A628-E16E519DBB6F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WaveBenchPro.Tests", "tests\WaveBenchPro.Tests\WaveBenchPro.Tests.csproj", "{CF065251-676F-49FA-A628-E16E519DBB6F}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WaveBench.Mcp.Tests", "tests\WaveBench.Mcp.Tests\WaveBench.Mcp.Tests.csproj", "{A158B099-7FE6-4355-8178-2B8822F0178C}"
 EndProject

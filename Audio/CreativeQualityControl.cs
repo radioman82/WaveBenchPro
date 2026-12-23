@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed record QualityAssessment(
     string Genre,

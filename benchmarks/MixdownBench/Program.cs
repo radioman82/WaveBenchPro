@@ -3,7 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using NAudio.Wave;
-using WellenEditor;
+using WaveBenchPro;
 
 if (args.Length == 2 && args[0] == "hardware08") return await HardwareMeasurements08.Run(args[1]);
 if (args.Length == 3 && args[0] == "asio-handles" && int.TryParse(args[2], out var handleCycles))

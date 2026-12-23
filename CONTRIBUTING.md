@@ -11,9 +11,9 @@ Thank you for your interest in contributing to WaveBench Pro!
 2. Keep WaveBench Pro focused as a lean audio editor and multitrack workstation—avoid bloated DAW complexity.
 3. Run formatting and the non-hardware test suites before opening a PR:
    ```powershell
-   dotnet restore WellenEditor.csproj --locked-mode
-   dotnet format WellenEditor.csproj --verify-no-changes
-   dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --configuration Release --filter "Category!=Hardware"
+   dotnet restore WaveBenchPro.csproj --locked-mode
+   dotnet format WaveBenchPro.csproj --verify-no-changes
+   dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --configuration Release --filter "Category!=Hardware"
    dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release
    ```
 4. Update `README.md`, `README.de.md`, `docs/UserGuide.md`, `docs/UserGuide-de.md`, and `CHANGELOG.md` if menus or user-facing behavior change.

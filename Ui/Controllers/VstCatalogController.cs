@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Owns discovered VST3 effect and instrument catalogs and scan-in-progress state.

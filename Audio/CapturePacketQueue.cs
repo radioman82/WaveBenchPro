@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Preallocated SPSC capture queue. One extra slot lets the writer retain its current block.</summary>
 internal sealed class CapturePacketQueue : IDisposable

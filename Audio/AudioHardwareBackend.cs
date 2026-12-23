@@ -2,7 +2,7 @@ using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed record AudioEndpoint(string Name, string? Id);
 internal sealed record AudioStreamStatus(string DeviceId, string DeviceName, AudioBackendKind Backend,

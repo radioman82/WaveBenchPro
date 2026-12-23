@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using NAudio.Wave;
 using WaveBench.Mcp;
-using WellenEditor.Mcp;
+using WaveBenchPro.Mcp;
 using Xunit;
 
 namespace WaveBench.Mcp.Tests
@@ -526,7 +526,7 @@ namespace WaveBench.Mcp.Tests
                     buf[(start + i) * 2 + 1] = v;
                 }
             }
-            using (var doc = WellenEditor.AudioDocument.FromSamples(buf, 2, sr))
+            using (var doc = WaveBenchPro.AudioDocument.FromSamples(buf, 2, sr))
                 doc.SaveAsWave(sample);
 
             using var analyzeDoc = await ToolAsync(server, "smart_edit_audio", new

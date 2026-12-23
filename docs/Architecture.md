@@ -50,13 +50,13 @@ Stable endpoint IDs/driver names and modes persist independently for input/outpu
 
 ## Build and packaging
 
-The application version is defined in [WellenEditor.csproj](../WellenEditor.csproj). global.json pins the SDK; packages.lock.json pins application dependency resolution.
+The application version is defined in [WaveBenchPro.csproj](../WaveBenchPro.csproj). global.json pins the SDK; packages.lock.json pins application dependency resolution.
 
 ```powershell
-dotnet restore .\WellenEditor.csproj --locked-mode
-dotnet test .\tests\WellenEditor.Tests\WellenEditor.Tests.csproj
+dotnet restore .\WaveBenchPro.csproj --locked-mode
+dotnet test .\tests\WaveBenchPro.Tests\WaveBenchPro.Tests.csproj
 dotnet test .\tests\WaveBench.Mcp.Tests\WaveBench.Mcp.Tests.csproj
-dotnet build .\WellenEditor.csproj -c Release --no-restore
+dotnet build .\WaveBenchPro.csproj -c Release --no-restore
 powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Portable.ps1
 ```
 

@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\WaveBench.Mcp\WaveBench.Mcp.csproj" />
-    <ProjectReference Include="..\..\WellenEditor.csproj" />
+    <ProjectReference Include="..\..\WaveBenchPro.csproj" />
   </ItemGroup>
 
 </Project>

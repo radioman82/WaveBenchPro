@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Owns the open standalone <see cref="AudioDocument"/> collection, active document selection,

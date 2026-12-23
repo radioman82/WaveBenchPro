@@ -1,7 +1,7 @@
 using NAudio.Wave;
 using System.Runtime.InteropServices;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Adaptiert eine blockweise <see cref="IAudioSource"/> an NAudio, ohne das

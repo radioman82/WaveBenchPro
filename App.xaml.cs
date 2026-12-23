@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public partial class App : Application
 {
@@ -61,14 +61,14 @@ public partial class App : Application
 
         if (isVstJob)
         {
-            var exitCode = WellenEditor.Mcp.VstJobRunner.ExecuteJobFile(e.Args[vstJobIndex + 1]);
+            var exitCode = WaveBenchPro.Mcp.VstJobRunner.ExecuteJobFile(e.Args[vstJobIndex + 1]);
             Shutdown(exitCode);
             return;
         }
 
         if (isVstBatch)
         {
-            var exitCode = WellenEditor.Mcp.VstJobRunner.ExecuteBatchFile(e.Args[vstBatchIndex + 1]);
+            var exitCode = WaveBenchPro.Mcp.VstJobRunner.ExecuteBatchFile(e.Args[vstBatchIndex + 1]);
             Shutdown(exitCode);
             return;
         }

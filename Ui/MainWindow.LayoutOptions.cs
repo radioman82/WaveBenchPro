@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public partial class MainWindow
 {

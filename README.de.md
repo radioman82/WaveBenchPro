@@ -99,8 +99,8 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 Erfordert Windows x64 und das .NET-10-SDK gemäß [global.json](global.json):
 
 ```powershell
-dotnet restore WellenEditor.csproj --locked-mode
-dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --filter "Category!=Hardware"
+dotnet restore WaveBenchPro.csproj --locked-mode
+dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --filter "Category!=Hardware"
 pwsh -File scripts/Publish-Portable.ps1
 ```
 

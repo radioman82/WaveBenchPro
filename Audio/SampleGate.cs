@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed record SampleGateResult(
     bool Accepted,

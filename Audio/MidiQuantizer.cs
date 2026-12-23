@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Richtet MIDI-Noten und Audio-Clips am musikalischen Taktraster aus.</summary>
 internal static class MidiQuantizer

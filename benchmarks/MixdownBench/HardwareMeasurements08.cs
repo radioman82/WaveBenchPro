@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
-using WellenEditor;
+using WaveBenchPro;
 
 internal sealed record HardwareRequest08
 {

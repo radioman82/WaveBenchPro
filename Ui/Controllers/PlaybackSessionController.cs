@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Owns transport, playback timing, loop range, and multitrack block-preparation state

@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Threading;
 using NAudio.Vst3;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Ein im Dateisystem gefundenes, ladbares VST3-Instrumentenmodul.</summary>
 public sealed record Vst3InstrumentDescriptor(string Name, string Vendor, string Path, Vst3ClassInfo ClassInfo, string SubCategories)

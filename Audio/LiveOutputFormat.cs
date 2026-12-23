@@ -1,7 +1,7 @@
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>One streaming conversion at the shared output boundary, leaving project and recording clocks unchanged.</summary>
 internal static class LiveOutputFormat

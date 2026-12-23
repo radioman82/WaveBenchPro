@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Owns one private cache directory; inactive, identifiable leftovers can be reclaimed.</summary>
 internal sealed class VstCacheLease : IDisposable

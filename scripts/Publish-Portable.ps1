@@ -15,7 +15,7 @@ $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $version = @($props.Project.PropertyGroup.Version | Where-Object { $_ })[0]
 $fileVersion = @($props.Project.PropertyGroup.FileVersion | Where-Object { $_ })[0]
 if (-not $version) {
-    [xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot "WellenEditor.csproj")
+    [xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot "WaveBenchPro.csproj")
     $version = @($project.Project.PropertyGroup.Version | Where-Object { $_ })[0]
     $fileVersion = @($project.Project.PropertyGroup.FileVersion | Where-Object { $_ })[0]
 }
@@ -29,9 +29,9 @@ $commit = (& git -C $projectRoot rev-parse HEAD).Trim()
 $publishRoot = Join-Path $OutputDirectory "package"
 $publish = Join-Path $publishRoot "WaveBenchPro-$version"
 New-Item -ItemType Directory -Path $publish -Force | Out-Null
-& $Dotnet restore (Join-Path $projectRoot "WellenEditor.csproj") --locked-mode
+& $Dotnet restore (Join-Path $projectRoot "WaveBenchPro.csproj") --locked-mode
 if ($LASTEXITCODE -ne 0) { throw "Restore failed." }
-& $Dotnet publish (Join-Path $projectRoot "WellenEditor.csproj") -c Release -r win-x64 --self-contained true --no-restore -p:BetaProfile=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ContinuousIntegrationBuild=true "-p:OutputPath=$(Join-Path $OutputDirectory 'build')" -o $publish
+& $Dotnet publish (Join-Path $projectRoot "WaveBenchPro.csproj") -c Release -r win-x64 --self-contained true --no-restore -p:BetaProfile=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ContinuousIntegrationBuild=true "-p:OutputPath=$(Join-Path $OutputDirectory 'build')" -o $publish
 if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
 $identity = (Get-Item -LiteralPath (Join-Path $publish "WaveBenchPro.exe")).VersionInfo
 if ($identity.FileVersion -ne $fileVersion -or $identity.ProductVersion -ne "$version+$commit") {

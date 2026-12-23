@@ -2,7 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public static unsafe partial class Vst3MultiOutRenderer
 {

@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public enum AudioBackendKind { WasapiShared, WasapiExclusive, Asio, WasapiLoopback }
 public enum AudioSampleEncoding { Source, Pcm16, Pcm24, Pcm32, Float32 }

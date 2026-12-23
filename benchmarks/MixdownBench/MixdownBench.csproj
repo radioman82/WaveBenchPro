@@ -10,6 +10,6 @@
     <AssemblyName>MixdownBench</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\WellenEditor.csproj" />
+    <ProjectReference Include="..\..\WaveBenchPro.csproj" />
   </ItemGroup>
 </Project>

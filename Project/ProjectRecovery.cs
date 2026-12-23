@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Owned recovery generations. Open generations stay leased until editor close.</summary>
 internal static class ProjectRecovery

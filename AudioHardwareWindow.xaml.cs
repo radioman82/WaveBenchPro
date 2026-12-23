@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public partial class AudioHardwareWindow : Window
 {

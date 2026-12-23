@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Professioneller DAW-Drehregler (Rotary Knob) mit 270°-Bogen, Beschriftung oben,

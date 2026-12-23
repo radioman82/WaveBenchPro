@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal static class MasterEffectPreview
 {

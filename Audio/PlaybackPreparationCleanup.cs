@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Every UI restoration step is attempted even if resource cleanup fails.</summary>
 internal static class PlaybackPreparationCleanup

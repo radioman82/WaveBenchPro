@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>One file-type decision for dialogs, recent files and Explorer drops.</summary>
 internal sealed record ContextOpenRequest(string[] Files, bool IsProject)

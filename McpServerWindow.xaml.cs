@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
-namespace WellenEditor
+namespace WaveBenchPro
 {
     public partial class McpServerWindow : Window
     {
@@ -23,7 +23,7 @@ namespace WellenEditor
                     "Details and examples: docs/AI_SETUP.md and docs/McpTools.md in the program folder.";
             }
 
-            var resolved = WellenEditor.Mcp.McpClientInstaller.ResolveServerCommand();
+            var resolved = WaveBenchPro.Mcp.McpClientInstaller.ResolveServerCommand();
             _actualPath = resolved.Command;
             _actualArgs = resolved.Args;
 

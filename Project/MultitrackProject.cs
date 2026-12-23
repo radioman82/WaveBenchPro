@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Ein bewusst kleines Mehrspurprojekt: Clips verweisen auf offene Dokumente,

@@ -6,9 +6,9 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using WellenEditor;
+using WaveBenchPro;
 using NAudio.Vst3;
-using WellenEditor.Mcp;
+using WaveBenchPro.Mcp;
 
 namespace WaveBench.Mcp
 {
@@ -42,6 +42,7 @@ namespace WaveBench.Mcp
             foreach (var doc in _loadedDocuments.Values) doc.Dispose();
             _loadedDocuments.Clear();
             _clipWorkspace.Dispose();
+            GC.SuppressFinalize(this);
         }
 
         public async Task RunAsync()

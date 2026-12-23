@@ -3,7 +3,7 @@ using System.IO;
 using NAudio.CoreAudioApi;
 using NAudio.Vst3;
 using NAudio.Wave;
-using WellenEditor;
+using WaveBenchPro;
 
 internal static class PlaybackMeasurements
 {

@@ -21,7 +21,7 @@ Application restore resolves `NAudio` 3.4.0 family (`NAudio`, `NAudio.Asio`, `NA
 
 ## Native codecs & LGPL compliance
 
-All 12 native codec DLLs are excluded from the single-file bundle (`WaveBenchPro.exe`) and placed as replaceable sidecars beside the executable (`WellenEditor.csproj`, `scripts/Publish-Portable.ps1`). Users may replace any sidecar `.dll` with an ABI-compatible build without recompiling `WaveBenchPro.exe`.
+All 12 native codec DLLs are excluded from the single-file bundle (`WaveBenchPro.exe`) and placed as replaceable sidecars beside the executable (`WaveBenchPro.csproj`, `scripts/Publish-Portable.ps1`). Users may replace any sidecar `.dll` with an ABI-compatible build without recompiling `WaveBenchPro.exe`.
 
 The NuGet metadata of `org.sndfile.runtime.win-x64` (`1.2.2`) declares `Apache-2.0`, whereas the upstream [libsndfile licensing page](https://libsndfile.github.io/libsndfile/#licensing) and bundled `COPYING` texts identify LGPL/BSD terms per library. The aggregate NuGet label is non-authoritative and does not replace each library's license.
 
@@ -45,6 +45,6 @@ See [ExportFormats.md](ExportFormats.md) for the complete format matrix, patent 
 
 ## Verification & release gates
 
-- Automated xUnit compliance tests (`tests/WellenEditor.Tests/LicenseComplianceTests.cs`) verify that every DLL in the package has an inventory entry, a license text in `licenses/`, a pinned source URL (no `/master/` or `/main/`), no open-status placeholders, and that the export dialog format list remains closed (`WAV`, `MP3`, `FLAC`, `OGG Vorbis`, `Opus`).
+- Automated xUnit compliance tests (`tests/WaveBenchPro.Tests/LicenseComplianceTests.cs`) verify that every DLL in the package has an inventory entry, a license text in `licenses/`, a pinned source URL (no `/master/` or `/main/`), no open-status placeholders, and that the export dialog format list remains closed (`WAV`, `MP3`, `FLAC`, `OGG Vorbis`, `Opus`).
 - `scripts/Publish-Portable.ps1` verifies DLL hashes against `docs/NativeDependencies.json`, validates `licenses/sources/` and `licenses/SOURCE_OFFER.md`, blocks packaging if unpinned URLs or open markers appear, excludes internal matrix docs from the user ZIP, and records the SHA-256 of `THIRD-PARTY-NOTICES.md` in `BUILD.json`.
 - Authenticode code signing is not enabled for beta builds (tracked separately from licensing).

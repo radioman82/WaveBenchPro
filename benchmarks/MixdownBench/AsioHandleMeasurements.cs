@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using NAudio.Wave;
 using NAudio.Wave.Asio;
-using WellenEditor;
+using WaveBenchPro;
 
 internal static class AsioHandleMeasurements
 {

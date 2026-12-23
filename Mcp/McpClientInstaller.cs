@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace WellenEditor.Mcp;
+namespace WaveBenchPro.Mcp;
 
 public enum McpClientTarget
 {

@@ -6,7 +6,7 @@ using System.Windows.Threading;
 using NAudio.Midi;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Echtzeit-Live-Vorschau für VST3-Instrumente direkt im Audio-Thread (MMCSS "Pro Audio"):

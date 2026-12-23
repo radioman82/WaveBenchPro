@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Persistente Benutzer-Einstellungen für Standardordner (Projekte, Samplequellen, Wave-Dateien).</summary>
 public sealed class AppSettings

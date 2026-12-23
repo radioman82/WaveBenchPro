@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal enum EditingViewKind
 {

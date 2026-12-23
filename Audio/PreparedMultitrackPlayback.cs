@@ -2,7 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal interface IPreparedPlaybackSession : IDisposable
 {

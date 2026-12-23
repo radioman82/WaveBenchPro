@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal sealed class InstrumentPickerWindow : Window
 {

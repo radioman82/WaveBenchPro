@@ -2,7 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Copies the actual live render to a reserved SPSC queue. Disk and peak work never run on the audio thread.</summary>
 internal sealed class LiveInstrumentTake : IAsyncDisposable

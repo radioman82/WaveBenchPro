@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Centralizes async execution from WPF UI event handlers and commands so exceptions are logged

@@ -5,7 +5,7 @@ using System.Windows.Threading;
 using NAudio.Vst3;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Echtzeit-Midi-Sequencer-SampleProvider für VST3-Instrumente:

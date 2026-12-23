@@ -2,7 +2,7 @@ using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public partial class MainWindow
 {

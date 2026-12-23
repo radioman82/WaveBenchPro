@@ -2,7 +2,7 @@ using NAudio.Wave;
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Prepared clip audio; only summing and reading atomic mixer controls happen in Read.</summary>
 internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwareReadyWaveProvider

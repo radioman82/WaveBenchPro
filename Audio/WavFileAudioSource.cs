@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// <see cref="IAudioSource"/> für RIFF/WAVE-Dateien (PCM 16/24/32 Bit, IEEE-Float 32/64 Bit,

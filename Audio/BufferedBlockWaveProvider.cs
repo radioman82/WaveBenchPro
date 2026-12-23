@@ -1,7 +1,7 @@
 using NAudio.Wave;
 using System.Runtime.InteropServices;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal interface IBlockAudioRenderer : IDisposable
 {

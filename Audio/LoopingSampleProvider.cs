@@ -1,7 +1,7 @@
 using System;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Endlosschleife über einen fertigen Sample-Puffer – Quelle für die Live-VST-Vorschau.

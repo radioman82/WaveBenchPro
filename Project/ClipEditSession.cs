@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Isolated media editing; only Apply can replace the selected project placement.</summary>
 internal sealed class ClipEditSession : IDisposable

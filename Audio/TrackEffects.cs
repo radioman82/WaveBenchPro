@@ -1,7 +1,7 @@
 using System.IO;
 using System.Threading;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal sealed record TrackEffectSlot(Guid Id, NativeEffectKind Kind, EffectSettings Settings, bool Enabled = true, Vst3EffectDescriptor? Vst = null, byte[]? VstState = null)
 {

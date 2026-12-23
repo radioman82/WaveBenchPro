@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Blockweise lesbare Audioquelle mit 64-Bit-Frame-Positionen (Dateien &gt; 2 GB adressierbar).

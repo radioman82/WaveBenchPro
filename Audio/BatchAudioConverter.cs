@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public sealed record BatchConvertOptions(
     string OutputDirectory,

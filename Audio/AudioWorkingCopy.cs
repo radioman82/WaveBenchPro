@@ -1,7 +1,7 @@
 using System.IO;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal static class AudioWorkingCopy
 {

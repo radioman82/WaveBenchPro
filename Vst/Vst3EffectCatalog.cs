@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Threading;
 using NAudio.Vst3;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Gemeinsame Basis für VST3-Effekt- und -Instrument-Descriptoren.</summary>
 public abstract record Vst3PluginDescriptorBase(string Name, string Vendor, string Path, Vst3ClassInfo ClassInfo, string SubCategories)

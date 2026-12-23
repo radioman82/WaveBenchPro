@@ -1,7 +1,7 @@
 using NAudio.Wave;
 using System.IO;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Dezodiert rohe Capture-Blöcke und wandelt Audioformate kontrolliert um.

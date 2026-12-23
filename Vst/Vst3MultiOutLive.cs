@@ -5,7 +5,7 @@ using System.Runtime.InteropServices.Marshalling;
 using NAudio.Midi;
 using NAudio.Wave;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 public static unsafe partial class Vst3MultiOutRenderer
 {

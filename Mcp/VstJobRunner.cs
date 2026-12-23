@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NAudio.Vst3;
 
-namespace WellenEditor.Mcp;
+namespace WaveBenchPro.Mcp;
 
 internal sealed class VstJobRequest
 {
@@ -119,7 +119,7 @@ internal static class VstJobRunner
             // Stream stdout for live WB_PROGRESS updates and drain stderr to avoid pipe deadlocks.
             var stdoutTask = Task.Run(async () =>
             {
-                while (await proc.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
+                while (await proc.StandardOutput.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
                 {
                     if (line.StartsWith("WB_PROGRESS|", StringComparison.Ordinal))
                     {
@@ -132,8 +132,8 @@ internal static class VstJobRunner
                         }
                     }
                 }
-            });
-            _ = proc.StandardError.ReadToEndAsync();
+            }, cancellationToken);
+            _ = proc.StandardError.ReadToEndAsync(cancellationToken);
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(timeoutMs);
             try

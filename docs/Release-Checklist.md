@@ -1,8 +1,8 @@
 # Release Checklist
 
 1. **Automated Tests & Compliance Gate**
-   - `dotnet restore WellenEditor.csproj --locked-mode`
-   - `dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --configuration Release --filter "Category!=Hardware"` (includes `LicenseComplianceTests`, `PresetInventoryTests`, `SampleFactoryPhase1Tests`, `SampleSearchTests`)
+   - `dotnet restore WaveBenchPro.csproj --locked-mode`
+   - `dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --configuration Release --filter "Category!=Hardware"` (includes `LicenseComplianceTests`, `PresetInventoryTests`, `SampleFactoryPhase1Tests`, `SampleSearchTests`)
    - `dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release`
 2. **Packaging & License Verification**
    - `pwsh -File scripts/Publish-Portable.ps1` (verifies DLL SHA-256s, `licenses/sources/`, `licenses/SOURCE_OFFER.md`, `THIRD-PARTY-NOTICES.md`, `BUILD.json`, and LF `SHA256SUMS.txt`)

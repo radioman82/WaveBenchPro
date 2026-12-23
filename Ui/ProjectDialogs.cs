@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 internal enum RecoveryChoice { Later, Restore, Discard }
 internal sealed class ProjectRecoveryDialog : Window

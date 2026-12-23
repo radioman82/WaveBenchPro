@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Minimaler VST3-Multi-Output-Bus-Renderer für Drum- und Multi-Out-Instrumente
@@ -479,8 +479,10 @@ public static unsafe partial class Vst3MultiOutRenderer
         private static extern IntPtr LoadLibrary(string path);
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool FreeLibrary(IntPtr hModule);
-        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Ansi)]
-        private static extern IntPtr GetProcAddress(IntPtr hModule, string procName);
+#pragma warning disable CA2101 // Marshalling is explicit: LPStr (ANSI) is required by GetProcAddress.
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GetProcAddress(IntPtr hModule, [MarshalAs(UnmanagedType.LPStr)] string procName);
+#pragma warning restore CA2101
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate IntPtr GetPluginFactoryDelegate();
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]

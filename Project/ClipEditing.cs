@@ -1,4 +1,4 @@
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Shared split path for edited audio and timeline clips; inserts remain on the track.</summary>
 internal static class ClipEditing

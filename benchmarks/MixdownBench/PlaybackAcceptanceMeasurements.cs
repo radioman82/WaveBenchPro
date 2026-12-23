@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.IO;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
-using WellenEditor;
+using WaveBenchPro;
 
 internal static class PlaybackAcceptanceMeasurements
 {

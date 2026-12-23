@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>
 /// Lightweight Standard MIDI File (SMF Format 0/1) reader and writer for VSTi sequences.

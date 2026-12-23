@@ -11,7 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace WellenEditor;
+namespace WaveBenchPro;
 
 /// <summary>Was der Ordnerbaum-Scandialog suchen soll.</summary>
 public enum ScanTarget
