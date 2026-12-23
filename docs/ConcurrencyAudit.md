@@ -4,13 +4,13 @@ Date: 2026-12-22 · Scope: all 68 `lock` statements in the app codebase (`Audio/
 
 Method: three independent read-only audits (audio core, VST/UI hosting, project/MCP/core) cross-checked against each other. Locks are identified by file + method; line numbers refer to the state at audit time.
 
-> **Status: audit only — no fixes applied yet.** The HIGH findings below touch real-time audio and native driver/plugin paths that CI cannot verify (the `Hardware` test category is excluded from CI). They should be implemented one at a time with hardware-in-the-loop testing, not as a batch refactor.
+> **Status: audit + first fix applied.** Finding 1 (ProjectRecovery TOCTOU) was fixed on 2026-12-22 with deterministic tests. The remaining HIGH findings below touch real-time audio and native driver/plugin paths that CI cannot verify (the `Hardware` test category is excluded from CI). They should be implemented one at a time with hardware-in-the-loop testing, not as a batch refactor.
 
 ## Summary
 
 | Risk | Count | Meaning |
 |---|---|---|
-| HIGH | ~12 distinct findings | Native calls, file IO, or multi-second blocking waits while holding a lock; TOCTOU with data-loss potential; RT audio thread blockable by UI-held locks; split-brain locking on one native resource |
+| HIGH | ~11 distinct findings (1 fixed, see below) | Native calls, file IO, or multi-second blocking waits while holding a lock; TOCTOU with data-loss potential; RT audio thread blockable by UI-held locks; split-brain locking on one native resource |
 | MEDIUM | ~15 | Foreign code (cancellation callbacks, dispose) runs inside the critical section; unsynchronized cross-thread state reads |
 | LOW | ~40 | Short, managed-only critical sections |
 
@@ -18,9 +18,10 @@ Positive findings: **no monitor lock is held across an `await` anywhere**; **no 
 
 ## HIGH findings (prioritized)
 
-### 1. ProjectRecovery: TOCTOU between leased-check and recursive delete — data-loss potential
+### 1. ProjectRecovery: TOCTOU between leased-check and recursive delete — data-loss potential ✅ FIXED
 - `Project/ProjectRecovery.cs` `ResolveAsync` (~:74) and `Prune` (~:85): the "is this directory leased?" check happens under `lock (Leased)`, but the recursive `Directory.Delete` runs **after the lock is released**. `Lease` (~:61) does not take the `Gate` semaphore, so a concurrent `Lease` can register the directory between check and delete → an actively open recovery generation can be deleted.
-- **Recommended fix:** make check-and-mark atomic under `lock (Leased)` (tombstone set that `Lease` honors), or make `Lease` take `Gate` so the check and the delete are serialized against new leases.
+- **Fix (applied 2026-12-22):** a `PendingDelete` tombstone set guarded by the same `lock (Leased)`. `TryMarkPendingDelete` performs the leased-check and the mark atomically; `ResolveAsync`/`Prune` delete only after marking and clear the mark in a `finally`; `Lease` refuses (throws `InvalidOperationException`) while a generation is marked. Additionally `LeaseHandle.Dispose` now uses `Interlocked.Exchange` plus `TryGetValue`, closing the concurrent double-dispose `KeyNotFoundException`.
+- **Verified by:** `RecoveryLeaseIsRefusedWhileGenerationIsPendingDelete`, `RecoveryPendingDeleteMarkSkipsLeasedGenerations`, `RecoveryLeaseHandleConcurrentDisposeReleasesLeaseExactlyOnce` (661/661 tests green).
 
 ### 2. RecordingEngine: native driver calls under `captureGate` — deadlock shape
 - `Audio/RecordingEngine.cs` `StopHardwareCapture` (~:416): `lock (captureGate) capture?.StopRecording();` — native driver code under the lock. `DeviceLost` arrives on a native callback thread that then waits for `captureGate` while the UI may hold it inside native `StopRecording`/`Dispose` (`ReleaseCapture` ~:421) → classic deadlock cycle (UI waits for the callback thread, callback thread waits for the lock).
@@ -89,7 +90,7 @@ Positive findings: **no monitor lock is held across an `await` anywhere**; **no 
 
 ## Recommended implementation order
 
-1. **ProjectRecovery TOCTOU** (finding 1) — smallest blast radius, data-loss potential.
+1. ~~**ProjectRecovery TOCTOU** (finding 1)~~ — **done 2026-12-22** (tombstone fix, see above).
 2. **RecordingEngine capture/writer gates** (findings 2–3) — requires hardware-in-the-loop recording tests.
 3. **WavFileAudioSource per-consumer handles** (finding 4) — verify with playback under load.
 4. **VST single-gate-per-plugin** (findings 6–8) — largest design change; do last and incrementally.

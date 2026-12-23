@@ -8,6 +8,9 @@ internal static class ProjectRecovery
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly Dictionary<string, int> Leased = new(StringComparer.OrdinalIgnoreCase);
+    // Generations marked for deletion under the same lock as Leased, so a concurrent
+    // Lease cannot register a directory between the leased-check and the recursive delete.
+    private static readonly HashSet<string> PendingDelete = new(StringComparer.OrdinalIgnoreCase);
     internal static string Root => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveBenchPro", "Recovery");
     internal sealed record Entry(Guid ProjectId, string ProjectPath, string Name, DateTime SavedUtc, string? OriginalPath, bool IsStandalone = false);
     private sealed record Metadata(Guid ProjectId, string Name, DateTime SavedUtc, string? OriginalPath, bool IsStandalone = false);
@@ -58,7 +61,28 @@ internal static class ProjectRecovery
     internal static IDisposable Lease(Entry entry)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(entry.ProjectPath))!; ProjectStorage.EnsureNoReparse(directory);
-        lock (Leased) Leased[directory] = Leased.GetValueOrDefault(directory) + 1; return new LeaseHandle(directory);
+        lock (Leased)
+        {
+            if (PendingDelete.Contains(directory))
+                throw new InvalidOperationException("Die Wiederherstellungsgeneration wird gerade gelöscht; Eintragsliste aktualisieren und erneut versuchen.");
+            Leased[directory] = Leased.GetValueOrDefault(directory) + 1;
+        }
+        return new LeaseHandle(directory);
+    }
+    // Atomically checks whether a generation is leased and, if not, marks it as pending
+    // deletion. Internal so tests can verify the synchronization invariant deterministically.
+    internal static bool TryMarkPendingDelete(string directory)
+    {
+        lock (Leased)
+        {
+            if (Leased.ContainsKey(directory)) return false;
+            PendingDelete.Add(directory);
+            return true;
+        }
+    }
+    internal static void ClearPendingDelete(string directory)
+    {
+        lock (Leased) PendingDelete.Remove(directory);
     }
     internal static void Reactivate(Entry entry) => File.Delete(Path.Combine(Path.GetDirectoryName(entry.ProjectPath)!, "resolved"));
     internal static async Task ResolveAsync(Guid id, CancellationToken token, string? recoveryRoot = null)
@@ -71,8 +95,9 @@ internal static class ProjectRecovery
             foreach (var directory in Directory.EnumerateDirectories(project))
             {
                 ProjectStorage.EnsureNoReparse(directory); File.WriteAllText(Path.Combine(directory, "resolved"), "Resolved by explicit save/discard.");
-                lock (Leased) { if (Leased.ContainsKey(directory)) continue; }
-                DeleteOwned(directory, root);
+                if (!TryMarkPendingDelete(directory)) continue;
+                try { DeleteOwned(directory, root); }
+                finally { ClearPendingDelete(directory); }
             }
         }
         finally { Gate.Release(); }
@@ -82,8 +107,12 @@ internal static class ProjectRecovery
         var unleased = 0;
         foreach (var directory in Directory.EnumerateDirectories(project).OrderByDescending(Path.GetFileName, StringComparer.Ordinal))
         {
-            lock (Leased) { if (Leased.ContainsKey(directory)) continue; }
-            if (++unleased > 3 || File.Exists(Path.Combine(directory, "resolved"))) DeleteOwned(directory, Path.GetDirectoryName(project)!);
+            if (!TryMarkPendingDelete(directory)) continue;
+            try
+            {
+                if (++unleased > 3 || File.Exists(Path.Combine(directory, "resolved"))) DeleteOwned(directory, Path.GetDirectoryName(project)!);
+            }
+            finally { ClearPendingDelete(directory); }
         }
     }
     private static void DeleteOwned(string directory, string root)
@@ -100,11 +129,18 @@ internal static class ProjectRecovery
     }
     private sealed class LeaseHandle(string directory) : IDisposable
     {
-        private bool disposed;
+        private int disposed;
         public void Dispose()
         {
-            if (disposed) return; disposed = true;
-            lock (Leased) { if (Leased[directory] > 1) Leased[directory]--; else Leased.Remove(directory); }
+            if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+            lock (Leased)
+            {
+                if (Leased.TryGetValue(directory, out var count))
+                {
+                    if (count > 1) Leased[directory] = count - 1;
+                    else Leased.Remove(directory);
+                }
+            }
             if (!Gate.Wait(0)) return;
             try { Prune(Path.GetDirectoryName(directory)!); }
             catch (IOException) { }

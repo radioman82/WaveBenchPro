@@ -245,6 +245,40 @@ public sealed class Project09ATests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ProjectRecovery.SaveAsync(w.Project, null, cancellation.Token, root)); Assert.Empty(ProjectRecovery.Find(root));
     }
     [Fact]
+    public async Task RecoveryLeaseIsRefusedWhileGenerationIsPendingDelete()
+    {
+        using var f = new Files(); using var w = f.Workspace(); var root = Path.Combine(f.Root, "recovery");
+        await ProjectRecovery.SaveAsync(w.Project, null, default, root); var entry = Assert.Single(ProjectRecovery.Find(root));
+        var directory = Path.GetDirectoryName(entry.ProjectPath)!;
+        Assert.True(ProjectRecovery.TryMarkPendingDelete(directory));
+        try { Assert.Throws<InvalidOperationException>(() => ProjectRecovery.Lease(entry)); }
+        finally { ProjectRecovery.ClearPendingDelete(directory); }
+        using var lease = ProjectRecovery.Lease(entry); Assert.True(File.Exists(entry.ProjectPath));
+    }
+    [Fact]
+    public async Task RecoveryPendingDeleteMarkSkipsLeasedGenerations()
+    {
+        using var f = new Files(); using var w = f.Workspace(); var root = Path.Combine(f.Root, "recovery");
+        await ProjectRecovery.SaveAsync(w.Project, null, default, root); var entry = Assert.Single(ProjectRecovery.Find(root));
+        var directory = Path.GetDirectoryName(entry.ProjectPath)!;
+        using (var lease = ProjectRecovery.Lease(entry)) Assert.False(ProjectRecovery.TryMarkPendingDelete(directory));
+        Assert.True(ProjectRecovery.TryMarkPendingDelete(directory));
+        ProjectRecovery.ClearPendingDelete(directory);
+        await ProjectRecovery.ResolveAsync(entry.ProjectId, default, root); Assert.Empty(ProjectRecovery.Find(root));
+    }
+    [Fact]
+    public async Task RecoveryLeaseHandleConcurrentDisposeReleasesLeaseExactlyOnce()
+    {
+        using var f = new Files(); using var w = f.Workspace(); var root = Path.Combine(f.Root, "recovery");
+        await ProjectRecovery.SaveAsync(w.Project, null, default, root); var entry = Assert.Single(ProjectRecovery.Find(root));
+        var lease = ProjectRecovery.Lease(entry);
+        var errors = new List<Exception>();
+        Parallel.Invoke(() => { try { lease.Dispose(); } catch (Exception e) { lock (errors) errors.Add(e); } },
+                        () => { try { lease.Dispose(); } catch (Exception e) { lock (errors) errors.Add(e); } });
+        Assert.Empty(errors);
+        await ProjectRecovery.ResolveAsync(entry.ProjectId, default, root); Assert.Empty(ProjectRecovery.Find(root));
+    }
+    [Fact]
     public void DuplicateJsonFieldsAreRejected()
     {
         var json = System.Text.Encoding.UTF8.GetBytes("{\"formatVersion\":3,\"formatVersion\":2}");
