@@ -61,6 +61,9 @@ public sealed class RecordingEngine : IDisposable
 {
     private readonly ManualResetEventSlim stopped = new(false);
     private readonly object writerGate = new();
+    // Serializes whole CloseWriter bodies (including the drain wait) without
+    // holding writerGate, so UI state getters and Start never block on disk IO.
+    private readonly object closeSerialize = new();
     private readonly object captureGate = new();
     private readonly Func<string?, IRecordingCapture> captureFactory;
     private readonly Func<int, float[]> sampleAllocator;
@@ -140,6 +143,16 @@ public sealed class RecordingEngine : IDisposable
     }
 
     public void Start(string? deviceId)
+    {
+        // Serialized against CloseWriter via closeSerialize: the original code
+        // blocked here on writerGate while CloseWriter held it across its drain
+        // wait; with the wait moved out of writerGate this lock preserves that
+        // mutual exclusion so a concurrent Start can never be clobbered by a
+        // finishing CloseWriter (and vice versa).
+        lock (closeSerialize) StartCore(deviceId);
+    }
+
+    private void StartCore(string? deviceId)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         lock (writerGate)
@@ -455,44 +468,69 @@ public sealed class RecordingEngine : IDisposable
 
     private void CloseWriter()
     {
-        lock (writerGate)
+        lock (closeSerialize)
         {
-            if (deferredWriterCleanup is { IsCompleted: false })
-                throw new TimeoutException("Die vorherige Aufnahme wird noch im Hintergrund abgeschlossen.");
-            Volatile.Write(ref acceptingCaptureData, 0);
-            CompleteCaptureQueue();
-            var writerTask = captureWriterTask;
+            Task? writerTask;
+            lock (writerGate)
+            {
+                if (deferredWriterCleanup is { IsCompleted: false })
+                    throw new TimeoutException("Die vorherige Aufnahme wird noch im Hintergrund abgeschlossen.");
+                Volatile.Write(ref acceptingCaptureData, 0);
+                CompleteCaptureQueue();
+                writerTask = captureWriterTask;
+            }
+
+            // Wait outside writerGate: up to stopTimeout for the writer to drain,
+            // without blocking PendingFinalization/IsFinalizationPending/Start.
             if (writerTask is not null && Task.WhenAny(writerTask, Task.Delay(stopTimeout)).GetAwaiter().GetResult() != writerTask)
             {
-                var path = recordingPath;
-                recordingPath = null;
-                var queue = captureQueue;
-                // The worker still uses the fields: retain them until it has finished.
-                deferredWriterCleanup = writerTask.ContinueWith(_ =>
+                string path;
+                lock (writerGate)
                 {
-                    lock (writerGate)
+                    path = recordingPath!;
+                    recordingPath = null;
+                    var queue = captureQueue;
+                    // The worker still uses the fields: retain them until it has finished.
+                    deferredWriterCleanup = writerTask.ContinueWith(_ =>
                     {
-                        queue?.Dispose();
-                        peakQueueSlots = queue?.HighWater ?? 0;
-                        recorded = null;
-                        captureQueue = null;
-                        captureWriterTask = null;
-                    }
-                }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                        CapturePacketQueue? retired;
+                        lock (writerGate)
+                        {
+                            retired = queue;
+                            peakQueueSlots = queue?.HighWater ?? 0;
+                            recorded = null;
+                            captureQueue = null;
+                            captureWriterTask = null;
+                        }
+                        retired?.Dispose();
+                    }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                }
                 throw new TimeoutException($"Der Datenträger antwortet nicht. Die Aufnahme wird noch im Hintergrund abgeschlossen. Die Datei bleibt erhalten unter: {path}. Erst nach Abschluss ist sie verwendbar.");
             }
+
             try { writerTask?.GetAwaiter().GetResult(); }
             catch (Exception exception) { SetRecordingError(exception); }
-            if (writerTask is null)
+
+            IRecordingSink? sinkToDispose = null;
+            CapturePacketQueue? queueToDispose = null;
+            lock (writerGate)
             {
-                try { recorded?.Dispose(); }
+                // The worker disposes the sink itself when it ran; only a start
+                // that failed before the worker existed leaves it to us.
+                if (writerTask is null) sinkToDispose = recorded;
+                captureWriterTask = null;
+                recorded = null;
+                peakQueueSlots = captureQueue?.HighWater ?? peakQueueSlots;
+                queueToDispose = captureQueue;
+                captureQueue = null;
+            }
+            // File close and queue retirement stay outside writerGate as well.
+            if (sinkToDispose is not null)
+            {
+                try { sinkToDispose.Dispose(); }
                 catch (Exception exception) { SetRecordingError(exception); }
             }
-            captureWriterTask = null;
-            recorded = null;
-            peakQueueSlots = captureQueue?.HighWater ?? peakQueueSlots;
-            captureQueue?.Dispose();
-            captureQueue = null;
+            queueToDispose?.Dispose();
         }
     }
 
