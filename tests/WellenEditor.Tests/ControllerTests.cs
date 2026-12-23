@@ -10,8 +10,8 @@ public sealed class ControllerTests
     public void DocumentSessionController_TracksActiveAndIndependentDocuments()
     {
         var controller = new DocumentSessionController();
-        var doc1 = AudioDocument.CreateSilent(44100, 2, 0.5, "one.wav");
-        var doc2 = AudioDocument.CreateSilent(44100, 2, 0.5, "two.wav");
+        var doc1 = AudioDocument.FromSamples(new float[1024], 2, 44100, "one.wav");
+        var doc2 = AudioDocument.FromSamples(new float[1024], 2, 44100, "two.wav");
 
         controller.AddDocument(doc1);
         controller.AddDocument(doc2, activate: false);
@@ -49,7 +49,7 @@ public sealed class ControllerTests
     public void RecordingSessionController_SwitchesBetweenEditAndProjectTargets()
     {
         var controller = new RecordingSessionController();
-        var doc = AudioDocument.CreateSilent(44100, 2, 0.25, "rec.wav");
+        var doc = AudioDocument.FromSamples(new float[1024], 2, 44100, "rec.wav");
 
         controller.SetEditTarget(doc, 1024);
         controller.TargetDocument.Should().BeSameAs(doc);

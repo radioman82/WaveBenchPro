@@ -16,12 +16,7 @@ public sealed class AudioDocument : IDisposable
     internal void OwnTemporaryMedia(Action cleanup) => ownedMediaCleanup = cleanup;
 
     private sealed record AudioSnapshot(string Path);
-    private readonly Stack<AudioSnapshot> undoHistory = new();
-    private readonly Stack<AudioSnapshot> redoHistory = new();
-    private readonly Stack<string> undoDescriptions = new();
-    private readonly Stack<string> redoDescriptions = new();
-    private readonly Stack<AppliedEffectState> undoEffectStates = new();
-    private readonly Stack<AppliedEffectState> redoEffectStates = new();
+    private readonly UndoHistoryManager history = new();
     private readonly List<string> appliedEffectChains = new();
     private TrackEffectSlot[] lastAppliedEffectSlots = Array.Empty<TrackEffectSlot>();
 
@@ -31,8 +26,6 @@ public sealed class AudioDocument : IDisposable
     private string? streamingWavPath;
     private int streamingFrameCount;
     private List<AudioSourceSegment>? streamingSegments;
-    private readonly Stack<List<AudioSourceSegment>> streamingUndoHistory = new();
-    private readonly Stack<List<AudioSourceSegment>> streamingRedoHistory = new();
     private readonly object peakCacheGate = new();
     private CancellationTokenSource? peakCacheCancellation;
     private long peakCacheGeneration;
@@ -123,10 +116,10 @@ public sealed class AudioDocument : IDisposable
     public bool OriginalWaveIsIeeeFloat { get; private set; }
     public int FrameCount => IsStreaming ? streamingFrameCount : samples.Length / Channels;
     public TimeSpan Duration => TimeSpan.FromSeconds(FrameCount / (double)SampleRate);
-    public bool CanUndo => streamingUndoHistory.Count > 0 || undoHistory.Count > 0;
-    public bool CanRedo => streamingRedoHistory.Count > 0 || redoHistory.Count > 0;
-    public string? LastUndoDescription => undoDescriptions.TryPeek(out var description) ? description : null;
-    public string? LastRedoDescription => redoDescriptions.TryPeek(out var description) ? description : null;
+    public bool CanUndo => history.CanUndo;
+    public bool CanRedo => history.CanRedo;
+    public string? LastUndoDescription => history.LastUndoDescription;
+    public string? LastRedoDescription => history.LastRedoDescription;
     public IReadOnlyList<string> AppliedEffectChains => appliedEffectChains.ToArray();
     internal IReadOnlyList<TrackEffectSlot> LastAppliedEffectSlots => lastAppliedEffectSlots.Select(CloneEffectSlot).ToArray();
     public void MarkEffectChainApplied(string name) => MarkEffectChainApplied(name, null);
@@ -255,26 +248,15 @@ public sealed class AudioDocument : IDisposable
 
     private void ConvertStreamingHistoryToSnapshots()
     {
-        var convertedUndo = new Stack<AudioSnapshot>();
-        var convertedRedo = new Stack<AudioSnapshot>();
-        try
+        history.TransformAll(cmd =>
         {
-            foreach (var segments in streamingUndoHistory.Reverse())
-                convertedUndo.Push(CreateSnapshot(ReadStreamingSegments(segments)));
-            foreach (var segments in streamingRedoHistory.Reverse())
-                convertedRedo.Push(CreateSnapshot(ReadStreamingSegments(segments)));
-        }
-        catch
-        {
-            ClearSnapshots(convertedUndo);
-            ClearSnapshots(convertedRedo);
-            throw;
-        }
-
-        foreach (var snapshot in convertedUndo.Reverse()) undoHistory.Push(snapshot);
-        foreach (var snapshot in convertedRedo.Reverse()) redoHistory.Push(snapshot);
-        streamingUndoHistory.Clear();
-        streamingRedoHistory.Clear();
+            if (cmd is StreamingSegmentsUndoCommand streamingCmd)
+            {
+                var snapshot = CreateSnapshot(ReadStreamingSegments(streamingCmd.Segments));
+                return new SnapshotUndoCommand(this, streamingCmd.Description, snapshot, streamingCmd.EffectState);
+            }
+            return cmd;
+        });
     }
 
     private float[] ReadStreamingSegments(List<AudioSourceSegment> segments)
@@ -420,13 +402,11 @@ public sealed class AudioDocument : IDisposable
 
     private void SaveStreamingUndo()
     {
-        streamingUndoHistory.Push(streamingSegments!.ToList());
-        streamingRedoHistory.Clear();
-        ClearSnapshots(redoHistory);
-        undoDescriptions.Push("Audiobearbeitung");
-        redoDescriptions.Clear();
-        undoEffectStates.Push(CaptureAppliedEffectState());
-        redoEffectStates.Clear();
+        history.Record(new StreamingSegmentsUndoCommand(
+            this,
+            "Audiobearbeitung",
+            streamingSegments!.ToList(),
+            CaptureAppliedEffectState()));
     }
 
     private void ApplyStreamingEdit(List<AudioSourceSegment> segments)
@@ -479,12 +459,7 @@ public sealed class AudioDocument : IDisposable
             spectrogramCancellation?.Cancel();
             spectrogramCancellation?.Dispose();
         }
-        ClearSnapshots(undoHistory);
-        ClearSnapshots(redoHistory);
-        undoDescriptions.Clear();
-        redoDescriptions.Clear();
-        undoEffectStates.Clear();
-        redoEffectStates.Clear();
+        history.Dispose();
         Interlocked.Exchange(ref ownedMediaCleanup, null)?.Invoke();
     }
 
@@ -566,93 +541,9 @@ public sealed class AudioDocument : IDisposable
         Samples = edited;
     }
 
-    public void Undo()
-    {
-        if (IsStreaming)
-        {
-            if (!streamingUndoHistory.TryPop(out var streamedRestored))
-            {
-                if (undoHistory.Count > 0) { EnsureMaterialized(); Undo(); }
-                return;
-            }
-            streamingRedoHistory.Push(streamingSegments!.ToList());
-            if (undoDescriptions.TryPop(out var streamingDescription)) redoDescriptions.Push(streamingDescription);
-            redoEffectStates.Push(CaptureAppliedEffectState());
-            if (undoEffectStates.TryPop(out var priorEffectState)) RestoreAppliedEffectChains(priorEffectState);
-            streamingSegments = streamedRestored;
-            streamingFrameCount = checked((int)streamedRestored.Sum(segment => segment.FrameCount));
-            IsModified = true;
-            RefreshStreamingVisuals();
-            return;
-        }
-        if (!undoHistory.TryPop(out var restored)) return;
-        AudioSnapshot? current = null;
-        try
-        {
-            current = CreateSnapshot(Samples);
-            var restoredSamples = LoadSnapshot(restored);
-            redoHistory.Push(current);
-            if (undoDescriptions.TryPop(out var description)) redoDescriptions.Push(description);
-            redoEffectStates.Push(CaptureAppliedEffectState());
-            if (undoEffectStates.TryPop(out var priorEffectState)) RestoreAppliedEffectChains(priorEffectState);
-            Samples = restoredSamples;
-            waveformSamples = restoredSamples;
-            IsModified = true;
-            InvalidatePeakCache();
-            InvalidateSpectrogram();
-            current = null;
-        }
-        catch
-        {
-            if (current is not null) TryDeleteSnapshot(current);
-            undoHistory.Push(restored);
-            throw;
-        }
-    }
+    public void Undo() => history.Undo();
 
-    public void Redo()
-    {
-        if (IsStreaming)
-        {
-            if (!streamingRedoHistory.TryPop(out var streamedRestored))
-            {
-                if (redoHistory.Count > 0) { EnsureMaterialized(); Redo(); }
-                return;
-            }
-            streamingUndoHistory.Push(streamingSegments!.ToList());
-            if (redoDescriptions.TryPop(out var streamingDescription)) undoDescriptions.Push(streamingDescription);
-            undoEffectStates.Push(CaptureAppliedEffectState());
-            if (redoEffectStates.TryPop(out var priorEffectState)) RestoreAppliedEffectChains(priorEffectState);
-            streamingSegments = streamedRestored;
-            streamingFrameCount = checked((int)streamedRestored.Sum(segment => segment.FrameCount));
-            IsModified = true;
-            RefreshStreamingVisuals();
-            return;
-        }
-        if (!redoHistory.TryPop(out var restored)) return;
-        AudioSnapshot? current = null;
-        try
-        {
-            current = CreateSnapshot(Samples);
-            var restoredSamples = LoadSnapshot(restored);
-            undoHistory.Push(current);
-            if (redoDescriptions.TryPop(out var description)) undoDescriptions.Push(description);
-            undoEffectStates.Push(CaptureAppliedEffectState());
-            if (redoEffectStates.TryPop(out var priorEffectState)) RestoreAppliedEffectChains(priorEffectState);
-            Samples = restoredSamples;
-            waveformSamples = restoredSamples;
-            IsModified = true;
-            InvalidatePeakCache();
-            InvalidateSpectrogram();
-            current = null;
-        }
-        catch
-        {
-            if (current is not null) TryDeleteSnapshot(current);
-            redoHistory.Push(restored);
-            throw;
-        }
-    }
+    public void Redo() => history.Redo();
 
     public void Normalize(Selection? selection)
     {
@@ -1200,14 +1091,95 @@ public sealed class AudioDocument : IDisposable
     private void SaveUndo(string description = "Audiobearbeitung")
     {
         var snapshot = CreateSnapshot(Samples);
-        undoHistory.Push(snapshot);
-        ClearSnapshots(redoHistory);
-        undoDescriptions.Push(string.IsNullOrWhiteSpace(description) ? "Audiobearbeitung" : description);
-        redoDescriptions.Clear();
-        undoEffectStates.Push(CaptureAppliedEffectState());
-        redoEffectStates.Clear();
+        var label = string.IsNullOrWhiteSpace(description) ? "Audiobearbeitung" : description;
+        history.Record(new SnapshotUndoCommand(this, label, snapshot, CaptureAppliedEffectState()));
         IsModified = true;
         InvalidateSpectrogram();
+    }
+
+    private sealed class SnapshotUndoCommand : IUndoableCommand
+    {
+        private readonly AudioDocument doc;
+        private AudioSnapshot snapshot;
+        private AppliedEffectState effectState;
+
+        public SnapshotUndoCommand(AudioDocument doc, string description, AudioSnapshot snapshot, AppliedEffectState effectState)
+        {
+            this.doc = doc;
+            Description = description;
+            this.snapshot = snapshot;
+            this.effectState = effectState;
+        }
+
+        public string Description { get; }
+
+        public void Execute() => Swap();
+
+        public void Undo() => Swap();
+
+        private void Swap()
+        {
+            if (doc.IsStreaming) doc.EnsureMaterialized();
+            AudioSnapshot? current = null;
+            try
+            {
+                current = doc.CreateSnapshot(doc.Samples);
+                var currentEffectState = doc.CaptureAppliedEffectState();
+                var restoredSamples = LoadSnapshot(snapshot);
+                doc.RestoreAppliedEffectChains(effectState);
+                doc.Samples = restoredSamples;
+                doc.waveformSamples = restoredSamples;
+                doc.IsModified = true;
+                doc.InvalidatePeakCache();
+                doc.InvalidateSpectrogram();
+                snapshot = current;
+                effectState = currentEffectState;
+                current = null;
+            }
+            catch
+            {
+                if (current is not null) TryDeleteSnapshot(current);
+                throw;
+            }
+        }
+
+        public void Dispose() => TryDeleteSnapshot(snapshot);
+    }
+
+    private sealed class StreamingSegmentsUndoCommand : IUndoableCommand
+    {
+        private readonly AudioDocument doc;
+        public List<AudioSourceSegment> Segments { get; private set; }
+        public AppliedEffectState EffectState { get; private set; }
+
+        public StreamingSegmentsUndoCommand(AudioDocument doc, string description, List<AudioSourceSegment> segments, AppliedEffectState effectState)
+        {
+            this.doc = doc;
+            Description = description;
+            Segments = segments;
+            EffectState = effectState;
+        }
+
+        public string Description { get; }
+
+        public void Execute() => Swap();
+
+        public void Undo() => Swap();
+
+        private void Swap()
+        {
+            var currentSegments = doc.streamingSegments!.ToList();
+            var currentEffectState = doc.CaptureAppliedEffectState();
+            doc.RestoreAppliedEffectChains(EffectState);
+            doc.streamingSegments = Segments;
+            doc.streamingFrameCount = checked((int)Segments.Sum(segment => segment.FrameCount));
+            doc.IsModified = true;
+            doc.RefreshStreamingVisuals();
+            Segments = currentSegments;
+            EffectState = currentEffectState;
+        }
+
+        public void Dispose() { }
     }
 
     private static void CleanupOrphanedSnapshots()
@@ -1270,15 +1242,9 @@ public sealed class AudioDocument : IDisposable
         return restored;
     }
 
-    private static void ClearSnapshots(Stack<AudioSnapshot> snapshots)
-    {
-        while (snapshots.TryPop(out var snapshot))
-            TryDeleteSnapshot(snapshot);
-    }
-
     private static void TryDeleteSnapshot(AudioSnapshot snapshot)
     {
-        try { File.Delete(snapshot.Path); } catch { /* temporäre Undo-Datei später bereinigen */ }
+        try { File.Delete(snapshot.Path); } catch { /* clean up temporary undo file later */ }
     }
 
     private void InvalidateSpectrogram()
