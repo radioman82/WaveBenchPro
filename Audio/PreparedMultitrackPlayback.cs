@@ -69,12 +69,22 @@ internal sealed class PreparedMultitrackSession : IPreparedPlaybackSession
 
     public Renderer OpenRenderer(long start, long count, bool loop, int blockFrames, long? initialFrame = null)
     {
+        // Reserve the reader slot under the gate so a concurrent Dispose defers
+        // cleanup, then construct outside the gate: the constructor opens one file
+        // per track and must not hold the gate across that IO.
         lock (gate)
         {
             ObjectDisposedException.ThrowIf(closing, this);
-            var renderer = new Renderer(this, start, count, loop, blockFrames, initialFrame);
             readers++;
-            return renderer;
+        }
+        try
+        {
+            return new Renderer(this, start, count, loop, blockFrames, initialFrame);
+        }
+        catch (Exception error)
+        {
+            try { Release(); } catch (Exception cleanup) { error.Data["ReleaseError"] = cleanup.Message; }
+            throw;
         }
     }
 
