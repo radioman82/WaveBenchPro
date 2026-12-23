@@ -346,7 +346,7 @@ public sealed class TrackEffectsTests
     }
 
     [Fact]
-    public void MultitrackPlaybackAndMixdownAgreeOnEffectChangeAndBypass()
+    public async Task MultitrackPlaybackAndMixdownAgreeOnEffectChangeAndBypass()
     {
         var samples = Enumerable.Range(0, 2048).Select(i => 0.4f * MathF.Sin(i * 0.1f)).ToArray();
         using var doc = AudioDocument.FromSamples(samples, 1, 48000);
@@ -368,7 +368,7 @@ public sealed class TrackEffectsTests
 
         // Bypass umschalten und prüfen, dass Originalpegel wieder anliegt
         track.SetEffects(new[] { gainSlot with { Enabled = false } });
-        playback.UpdateTrackEffects(track).GetAwaiter().GetResult();
+        await playback.UpdateTrackEffects(track);
         playback.ConfigurePlayback(0, playback.FrameCount, false);
         playback.Seek(0);
         Assert.Equal(pbBytes.Length, playback.Read(pbBytes, 0, pbBytes.Length));

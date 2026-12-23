@@ -215,7 +215,7 @@ public sealed class P001E1TransactionTests
 
         // undo clip op first (LIFO)
         ws.Undo();
-        Assert.Equal(1, ws.Project.Tracks[0].Clips.Count);
+        Assert.Single(ws.Project.Tracks[0].Clips);
 
         // undo project op
         ws.Undo();
