@@ -28,9 +28,7 @@ internal sealed class VstPluginDialog : Window
     private VstPluginAccess? pluginAccess;
     private VstEditorHost? editorHost;
     private readonly byte[]? initialState;
-    private readonly List<Action> updaters = new();
     private byte[]? currentState;
-    private bool updating;
     private InteractiveVstPreview? interactivePreview;
     private CheckBox? directPlayBox;
     private ComboBox? midiDevices;
@@ -1106,33 +1104,18 @@ internal sealed class VstPluginDialog : Window
                     presetCombo.SelectedIndex = programSnapshot.CurrentProgram;
                 presetCombo.SelectionChanged += (_, _) =>
                 {
-                    if (presetCombo.SelectedItem is ComboBoxItem ci && ci.Tag is int progIdx)
+                    if (presetCombo.SelectedItem is ComboBoxItem ci && ci.Tag is int progIdx && pluginAccess is not null)
                     {
-                        if (pluginAccess is not null)
+                        // Programmwechsel auf dem Plugin-Thread unter dem SyncGate:
+                        // nie konkurrierend zum Echtzeit-Read (vorher: lock(plugin)
+                        // ausschloss den RT-Pfad nicht — echter nativer Race).
+                        // (Increment 6: unerreichbare lock(plugin)-Rückfallebene entfernt —
+                        // die Combo existiert nur bei vorhandenem pluginAccess.)
+                        UiAsyncRunner.FireAndForget(() => pluginAccess.Post(() =>
                         {
-                            // Programmwechsel auf dem Plugin-Thread unter dem SyncGate:
-                            // nie konkurrierend zum Echtzeit-Read (vorher: lock(plugin)
-                            // ausschloss den RT-Pfad nicht — echter nativer Race).
-                            UiAsyncRunner.FireAndForget(() => pluginAccess.Post(() =>
-                            {
-                                try { plugin!.AllNotesOff(); } catch { }
-                                plugin!.SendProgramChange(progIdx, 0);
-                            }), "VstPresetChange", this);
-                        }
-                        else
-                        {
-                            // Defensive Rückfallebene (faktisch unerreichbar: programSnapshot
-                            // existiert nur, wenn plugin und pluginAccess existieren).
-                            try
-                            {
-                                lock (plugin!)
-                                {
-                                    try { plugin!.AllNotesOff(); } catch { }
-                                    plugin.SendProgramChange(progIdx, 0);
-                                }
-                            }
-                            catch { }
-                        }
+                            try { plugin!.AllNotesOff(); } catch { }
+                            plugin!.SendProgramChange(progIdx, 0);
+                        }), "VstPresetChange", this);
                     }
                 };
                 toolbar.Children.Add(presetLabel);
@@ -1175,28 +1158,16 @@ internal sealed class VstPluginDialog : Window
                     {
                         var vendorSlug = SampleFactory.SanitizeSlug(descriptor.Vendor, "Vendor");
                         var pluginSlug = SampleFactory.SanitizeSlug(descriptor.Name, "Plugin");
-                        string? activeProgramName = null;
-                        if (pluginAccess is not null)
-                        {
-                            activeProgramName = await pluginAccess.Post(() =>
+                        // Der Button existiert nur bei vorhandenem pluginAccess (Increment 6:
+                        // unerreichbare lock(plugin)-Rückfallebenen entfernt).
+                        string? activeProgramName = pluginAccess is not null
+                            ? await pluginAccess.Post(() =>
                                 plugin!.ProgramLists.Count > 0 &&
                                 plugin.CurrentProgram >= 0 &&
                                 plugin.CurrentProgram < plugin.ProgramLists[0].Programs.Count
                                     ? plugin.ProgramLists[0].Programs[plugin.CurrentProgram]
-                                    : null);
-                        }
-                        else
-                        {
-                            lock (plugin)
-                            {
-                                if (plugin.ProgramLists.Count > 0 &&
-                                    plugin.CurrentProgram >= 0 &&
-                                    plugin.CurrentProgram < plugin.ProgramLists[0].Programs.Count)
-                                {
-                                    activeProgramName = plugin.ProgramLists[0].Programs[plugin.CurrentProgram];
-                                }
-                            }
-                        }
+                                    : null)
+                            : null;
                         var presetSlug = !string.IsNullOrWhiteSpace(activeProgramName)
                             ? SampleFactory.SanitizeSlug(activeProgramName, "Preset")
                             : "Preset";
@@ -1216,11 +1187,6 @@ internal sealed class VstPluginDialog : Window
                         if (dlg.ShowDialog(this) != true) return;
                         if (pluginAccess is not null)
                             await pluginAccess.Post(() => plugin!.SavePreset(dlg.FileName));
-                        else
-                            lock (plugin)
-                            {
-                                plugin.SavePreset(dlg.FileName);
-                            }
                         AppDialog.ShowInfo(
                             this,
                             UiLocalization.Format("VstPluginDia_c7e19adb", dlg.FileName),
@@ -1398,7 +1364,6 @@ internal sealed class VstPluginDialog : Window
             var changeSeq = 0;
             toggle.Click += (_, _) =>
             {
-                if (updating) return;
                 toggle.Content = toggle.IsChecked == true ? "Ein" : "Aus";
                 var seq = ++changeSeq;
                 PostParamChange(param, toggle.IsChecked == true ? 1 : 0, display =>
@@ -1408,14 +1373,6 @@ internal sealed class VstPluginDialog : Window
                 });
                 UpdateState();
             };
-            updaters.Add(() =>
-            {
-                updating = true;
-                toggle.IsChecked = param.NormalizedValue >= 0.5;
-                toggle.Content = toggle.IsChecked == true ? "Ein" : "Aus";
-                valText.Text = param.DisplayValue;
-                updating = false;
-            });
             stack.Children.Add(label);
             stack.Children.Add(toggle);
             stack.Children.Add(valText);
@@ -1435,7 +1392,6 @@ internal sealed class VstPluginDialog : Window
                 0.5,
                 v =>
                 {
-                    if (updating) return;
                     var seq = ++changeSeq;
                     PostParamChange(param, v, display =>
                     {
@@ -1450,12 +1406,6 @@ internal sealed class VstPluginDialog : Window
                 IsStepped = snapshot.StepCount > 1 && snapshot.StepCount <= 12,
                 StepCount = snapshot.StepCount
             };
-            updaters.Add(() =>
-            {
-                updating = true;
-                knob.Value = param.NormalizedValue;
-                updating = false;
-            });
             card.Child = knob;
         }
 
@@ -1470,13 +1420,9 @@ internal sealed class VstPluginDialog : Window
     /// </summary>
     private void PostParamChange(Vst3Parameter param, double value, Action<string> updateDisplay)
     {
-        if (pluginAccess is null)
-        {
-            // Defensive Rückfallebene (pluginAccess existiert faktisch immer, wenn plugin existiert).
-            param.NormalizedValue = value;
-            updateDisplay(param.DisplayValue);
-            return;
-        }
+        // Karten existieren nur bei vorhandenem pluginAccess (Increment 6: tote
+        // Rückfallebene mit direktem nativen Zugriff entfernt).
+        if (pluginAccess is null) return;
         UiAsyncRunner.FireAndForget(async () =>
         {
             var (_, display) = await pluginAccess.Post(() =>

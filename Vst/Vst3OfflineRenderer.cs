@@ -159,56 +159,57 @@ public static class Vst3OfflineRenderer
 
     /// <summary>
     /// Rendert eine Sequenz von MIDI-Noten offline über das Instrument.
+    /// Threading-Vertrag (Increment 6): Das frühere lock(plugin) ist entfernt —
+    /// Aufrufer mit geteilter Instanz müssen selbst serialisieren (z. B. über
+    /// VstPluginAccess.SyncGate, wie der Dialog es tut); alle übrigen Aufrufer
+    /// (SampleFactory, MCP, Quantize-Bounce) verwenden private Exklusiv-Instanzen.
     /// </summary>
     public static float[] RenderInstrumentNotes(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float totalDurationSeconds, bool normalize = true)
     {
         ArgumentNullException.ThrowIfNull(plugin);
-        lock (plugin)
+        var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
+        var midiInst = new Vst3MidiInstrument(plugin);
+        var totalFrames = (int)Math.Round(rate * Math.Max(0.5f, totalDurationSeconds));
+        var buffer = new float[totalFrames * 2];
+        var noteList = notes.OrderBy(n => n.StartSeconds).ToList();
+
+        var activeNoteOffs = new List<(long Frame, int Pitch)>();
+        int nextNoteIndex = 0;
+        int currentFrame = 0;
+        var block = new float[512];
+
+        // Warm up plugin DSP for one block before frame 0 so the first note attacks cleanly.
+        midiInst.Read(block.AsSpan(0, block.Length));
+
+        while (currentFrame < totalFrames)
         {
-            var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
-            var midiInst = new Vst3MidiInstrument(plugin);
-            var totalFrames = (int)Math.Round(rate * Math.Max(0.5f, totalDurationSeconds));
-            var buffer = new float[totalFrames * 2];
-            var noteList = notes.OrderBy(n => n.StartSeconds).ToList();
-
-            var activeNoteOffs = new List<(long Frame, int Pitch)>();
-            int nextNoteIndex = 0;
-            int currentFrame = 0;
-            var block = new float[512];
-
-            // Warm up plugin DSP for one block before frame 0 so the first note attacks cleanly.
-            midiInst.Read(block.AsSpan(0, block.Length));
-
-            while (currentFrame < totalFrames)
+            while (nextNoteIndex < noteList.Count && (long)(noteList[nextNoteIndex].StartSeconds * rate) <= currentFrame)
             {
-                while (nextNoteIndex < noteList.Count && (long)(noteList[nextNoteIndex].StartSeconds * rate) <= currentFrame)
-                {
-                    var n = noteList[nextNoteIndex];
-                    plugin.SendNoteOn(n.Pitch, n.Velocity, 0);
-                    activeNoteOffs.Add(((long)((n.StartSeconds + n.DurationSeconds) * rate), n.Pitch));
-                    nextNoteIndex++;
-                }
-
-                for (int i = activeNoteOffs.Count - 1; i >= 0; i--)
-                {
-                    if (activeNoteOffs[i].Frame <= currentFrame)
-                    {
-                        plugin.SendNoteOff(activeNoteOffs[i].Pitch, 0.0f, 0);
-                        activeNoteOffs.RemoveAt(i);
-                    }
-                }
-
-                int framesToRead = Math.Min(block.Length / 2, totalFrames - currentFrame);
-                int samplesRead = midiInst.Read(block.AsSpan(0, framesToRead * 2));
-                if (samplesRead <= 0) break;
-                Array.Copy(block, 0, buffer, currentFrame * 2, samplesRead);
-                currentFrame += samplesRead / 2;
+                var n = noteList[nextNoteIndex];
+                plugin.SendNoteOn(n.Pitch, n.Velocity, 0);
+                activeNoteOffs.Add(((long)((n.StartSeconds + n.DurationSeconds) * rate), n.Pitch));
+                nextNoteIndex++;
             }
 
-            plugin.AllNotesOff();
-            if (normalize) NormalizePeak(buffer, 0.95f);
-            return buffer;
+            for (int i = activeNoteOffs.Count - 1; i >= 0; i--)
+            {
+                if (activeNoteOffs[i].Frame <= currentFrame)
+                {
+                    plugin.SendNoteOff(activeNoteOffs[i].Pitch, 0.0f, 0);
+                    activeNoteOffs.RemoveAt(i);
+                }
+            }
+
+            int framesToRead = Math.Min(block.Length / 2, totalFrames - currentFrame);
+            int samplesRead = midiInst.Read(block.AsSpan(0, framesToRead * 2));
+            if (samplesRead <= 0) break;
+            Array.Copy(block, 0, buffer, currentFrame * 2, samplesRead);
+            currentFrame += samplesRead / 2;
         }
+
+        plugin.AllNotesOff();
+        if (normalize) NormalizePeak(buffer, 0.95f);
+        return buffer;
     }
 
     /// <summary>
