@@ -71,9 +71,7 @@ public static class VstProgramQuery
                 !p.Name.StartsWith("MIDI Channel", StringComparison.OrdinalIgnoreCase));
 
             string? info = programs.Count == 0
-                ? UiLocalization.T(
-                    "Dieses Plugin stellt keine VST3-ProgramLists bereit; es wird das aktuelle Preset (oder .vstpreset-Dateien) verwendet.",
-                    "This plugin exposes no VST3 ProgramLists; the current preset (or .vstpreset files) will be used.")
+                ? UiLocalization.GetResource("VstProgramQu_108adc81")
                 : null;
 
             return new VstProgramQueryResult(descriptor.Name, programs, presets, hasNamed, info);
@@ -85,9 +83,7 @@ public static class VstProgramQuery
                 Array.Empty<VstProgramInfo>(),
                 presets,
                 false,
-                UiLocalization.T(
-                    $"Programmliste konnte nicht abgefragt werden: {ex.Message}",
-                    $"Could not query program list: {ex.Message}"));
+                UiLocalization.Format("VstProgramQu_de9ceea3", ex.Message));
         }
     }
 }

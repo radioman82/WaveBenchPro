@@ -26,7 +26,7 @@ internal sealed class EffectDialog : Window
         current = EffectSettings.For(kind);
         Settings = current;
 
-        Title = UiLocalization.T($"{DisplayName(kind)} – Effekt", $"{DisplayName(kind)} – Effect");
+        Title = UiLocalization.Format("EffectDialog_77bd678c", DisplayName(kind));
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -52,8 +52,8 @@ internal sealed class EffectDialog : Window
         root.Children.Add(new TextBlock
         {
             Text = trackMode
-                ? UiLocalization.T($"{DisplayName(kind)} – Spur-Effekt", $"{DisplayName(kind)} – Track Effect")
-                : UiLocalization.T($"{DisplayName(kind)} auf die Auswahl anwenden (ohne Auswahl auf den gesamten Clip).", $"Apply {DisplayName(kind)} to the selection (or the entire clip if nothing is selected)."),
+                ? UiLocalization.Format("EffectDialog_3773b2ab", DisplayName(kind))
+                : UiLocalization.Format("EffectDialog_9ee980a3", DisplayName(kind)),
             TextWrapping = TextWrapping.Wrap,
             Foreground = Application.Current.FindResource("Muted") as Brush ?? Brushes.Gray,
             Margin = new Thickness(0, 0, 0, 12)
@@ -77,35 +77,35 @@ internal sealed class EffectDialog : Window
         switch (kind)
         {
             case NativeEffectKind.Gain:
-                AddDb(UiLocalization.T("Verstärkung", "Gain"), -24, 12, settings => settings.GainDb, (settings, value) => settings with { GainDb = value });
+                AddDb(UiLocalization.GetResource("EffectDialog_ba5506df"), -24, 12, settings => settings.GainDb, (settings, value) => settings with { GainDb = value });
                 break;
             case NativeEffectKind.Equalizer:
-                AddFrequency(UiLocalization.T("Frequenz", "Frequency"), settings => settings.Frequency, (settings, value) => settings with { Frequency = value });
+                AddFrequency(UiLocalization.GetResource("EffectDialog_c29a7f00"), settings => settings.Frequency, (settings, value) => settings with { Frequency = value });
                 AddLinear("Q", 0.3, 10, settings => settings.Q, (settings, value) => settings with { Q = value }, "0.00");
-                AddDb(UiLocalization.T("Anhebung / Absenkung", "Boost / Cut"), -18, 18, settings => settings.GainDb, (settings, value) => settings with { GainDb = value });
+                AddDb(UiLocalization.GetResource("EffectDialog_37a409bf"), -18, 18, settings => settings.GainDb, (settings, value) => settings with { GainDb = value });
                 break;
             case NativeEffectKind.HighPass:
             case NativeEffectKind.LowPass:
-                AddFrequency(UiLocalization.T("Grenzfrequenz", "Cutoff Frequency"), settings => settings.Frequency, (settings, value) => settings with { Frequency = value });
+                AddFrequency(UiLocalization.GetResource("EffectDialog_219761ba"), settings => settings.Frequency, (settings, value) => settings with { Frequency = value });
                 break;
             case NativeEffectKind.Compressor:
-                AddDb(UiLocalization.T("Schwelle", "Threshold"), -60, 0, settings => settings.ThresholdDb, (settings, value) => settings with { ThresholdDb = value });
+                AddDb(UiLocalization.GetResource("EffectDialog_f5095d0d"), -60, 0, settings => settings.ThresholdDb, (settings, value) => settings with { ThresholdDb = value });
                 AddLinear("Ratio", 1, 20, settings => settings.Ratio, (settings, value) => settings with { Ratio = value }, "0.0");
-                AddLinear(UiLocalization.T("Angriff (ms)", "Attack (ms)"), 1, 100, settings => settings.AttackMs, (settings, value) => settings with { AttackMs = value }, "0");
-                AddLinear(UiLocalization.T("Freigabe (ms)", "Release (ms)"), 20, 1000, settings => settings.ReleaseMs, (settings, value) => settings with { ReleaseMs = value }, "0");
+                AddLinear(UiLocalization.GetResource("EffectDialog_82981703"), 1, 100, settings => settings.AttackMs, (settings, value) => settings with { AttackMs = value }, "0");
+                AddLinear(UiLocalization.GetResource("EffectDialog_fcc7cb71"), 20, 1000, settings => settings.ReleaseMs, (settings, value) => settings with { ReleaseMs = value }, "0");
                 AddDb("Make-up", 0, 12, settings => settings.MakeupDb, (settings, value) => settings with { MakeupDb = value });
                 break;
             case NativeEffectKind.Limiter:
-                AddDb(UiLocalization.T("Schwelle", "Threshold"), -12, 0, settings => settings.ThresholdDb, (settings, value) => settings with { ThresholdDb = value });
+                AddDb(UiLocalization.GetResource("EffectDialog_f5095d0d"), -12, 0, settings => settings.ThresholdDb, (settings, value) => settings with { ThresholdDb = value });
                 break;
         }
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        var preview = new Button { Content = trackMode ? "▶ Live" : UiLocalization.T("Vorschau", "Preview"), MinWidth = 100, Margin = new Thickness(0, 0, 8, 0), FontSize = 13 };
+        var preview = new Button { Content = trackMode ? "▶ Live" : UiLocalization.GetResource("EffectDialog_df968561"), MinWidth = 100, Margin = new Thickness(0, 0, 8, 0), FontSize = 13 };
         preview.Click += (_, _) => PreviewRequested?.Invoke(current);
         var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), FontSize = 13 };
         ok.Click += (_, _) => { Settings = current; DialogResult = true; };
-        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), IsCancel = true, MinWidth = 110, FontSize = 13 };
+        var cancel = new Button { Content = UiLocalization.GetResource("EffectDialog_07af7cb3"), IsCancel = true, MinWidth = 110, FontSize = 13 };
         cancel.Click += (_, _) => { DialogResult = false; };
         buttons.Children.Add(preview);
         buttons.Children.Add(ok);
@@ -116,12 +116,12 @@ internal sealed class EffectDialog : Window
 
     private static string DisplayName(NativeEffectKind kind) => kind switch
     {
-        NativeEffectKind.Gain => UiLocalization.T("Verstärkung", "Gain"),
+        NativeEffectKind.Gain => UiLocalization.GetResource("EffectDialog_ba5506df"),
         NativeEffectKind.Equalizer => "Equalizer",
-        NativeEffectKind.HighPass => UiLocalization.T("Hochpass", "High-Pass"),
-        NativeEffectKind.LowPass => UiLocalization.T("Tiefpass", "Low-Pass"),
-        NativeEffectKind.Compressor => UiLocalization.T("Kompressor", "Compressor"),
-        NativeEffectKind.Limiter => UiLocalization.T("Peak-Clipper", "Peak Clipper"),
+        NativeEffectKind.HighPass => UiLocalization.GetResource("EffectDialog_a7350b68"),
+        NativeEffectKind.LowPass => UiLocalization.GetResource("EffectDialog_602eed6e"),
+        NativeEffectKind.Compressor => UiLocalization.GetResource("EffectDialog_d54268cd"),
+        NativeEffectKind.Limiter => UiLocalization.GetResource("EffectDialog_6a20ca01"),
         _ => NativeEffects.DisplayName(kind)
     };
 

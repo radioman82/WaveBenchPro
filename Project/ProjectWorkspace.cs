@@ -349,7 +349,7 @@ internal sealed class ProjectWorkspace : IDisposable
         {
             var fullPath = System.IO.Path.GetFullPath(path);
             if (!fullPath.EndsWith(".wbproj", StringComparison.OrdinalIgnoreCase)) fullPath += ".wbproj";
-            if (File.Exists(fullPath)) throw new IOException(UiLocalization.T("Eine Projektdatei mit diesem Namen existiert bereits.", "A project file with this name already exists."));
+            if (File.Exists(fullPath)) throw new IOException(UiLocalization.GetResource("ProjectWorks_1f1219a0"));
             var candidate = new MultitrackProject { Name = System.IO.Path.GetFileNameWithoutExtension(fullPath) };
             await ProjectStorage.SaveAsync(fullPath, candidate, ProjectSaveMode.Reference, token, hooks, overwrite: false);
             // Adopt only after the new manifest was written successfully. Cancel/failure leaves the old workspace intact.

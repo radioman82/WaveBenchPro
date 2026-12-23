@@ -26,8 +26,8 @@ public partial class MainWindow
         BrowserSplitterColumn.Width = new GridLength(visible ? 8 : 0);
         VstBrowser.Visibility = BrowserSplitter.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         BrowserToggleButton.ToolTip = visible
-            ? UiLocalization.T("VST-Browser ausblenden", "Hide VST Browser")
-            : UiLocalization.T("VST-Browser einblenden", "Show VST Browser");
+            ? UiLocalization.GetResource("MainWindowRe_b19800e5")
+            : UiLocalization.GetResource("MainWindowRe_196b9c70");
         if (BrowserMenuItem is not null) BrowserMenuItem.IsChecked = visible;
         if (persist) SaveBrowserLayout();
     }
@@ -60,13 +60,13 @@ public partial class MainWindow
         var mutedBrush = TryFindResource("Muted") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Gray;
         var filteredInstruments = vstInstruments.Where(item => Match(item.DisplayName)).ToList();
         if (filteredInstruments.Count == 0 && query.Length == 0 && vstInstruments.Count == 0)
-            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.T("Noch nicht gescannt", "Not scanned yet"), Foreground = mutedBrush } });
+            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowRe_592fb74f"), Foreground = mutedBrush } });
         else
             ReplaceItemsSource(VstInstrumentsList, filteredInstruments);
 
         var filteredEffects = vstEffects.Where(item => Match(item.DisplayName)).ToList();
         if (filteredEffects.Count == 0 && query.Length == 0 && vstEffects.Count == 0)
-            ReplaceItemsSource(VstEffectsList, new[] { new ListBoxItem { Content = UiLocalization.T("Noch nicht gescannt", "Not scanned yet"), Foreground = mutedBrush } });
+            ReplaceItemsSource(VstEffectsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowRe_592fb74f"), Foreground = mutedBrush } });
         else
             ReplaceItemsSource(VstEffectsList, filteredEffects);
     }
@@ -113,8 +113,8 @@ public partial class MainWindow
     private void ProjectsPlus_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
-        var create = new MenuItem { Header = UiLocalization.T("Neues Mehrspurprojekt…", "New Multitrack Project…") }; create.Click += NewProject_Click;
-        var open = new MenuItem { Header = UiLocalization.T("Projekt öffnen…", "Open Project…") }; open.Click += OpenProject_Click;
+        var create = new MenuItem { Header = UiLocalization.GetResource("MainWindowRe_5471cae2") }; create.Click += NewProject_Click;
+        var open = new MenuItem { Header = UiLocalization.GetResource("MainWindowRe_0a8adfcc") }; open.Click += OpenProject_Click;
         menu.Items.Add(create); menu.Items.Add(open); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
     private void ProjectsMinus_Click(object sender, RoutedEventArgs e) =>
@@ -157,10 +157,8 @@ public partial class MainWindow
         if (used)
         {
             if (!(confirmed ?? AppDialog.ConfirmYesNo(this,
-                UiLocalization.T(
-                    "Die Datei wird im Projekt verwendet. Alle ihre Platzierungen entfernen und die Datei aus der Liste schließen?\nDie Originaldatei bleibt gespeichert. Rückgängig stellt die Platzierungen wieder her.",
-                    "This file is used in the project. Remove all its placements and close the file from the list?\nThe original file remains on disk. Undo restores the placements."),
-                UiLocalization.T("Projektmedium entfernen", "Remove Project Media")) == MessageBoxResult.Yes)) return false;
+                UiLocalization.GetResource("MainWindowRe_04b2c2c2"),
+                UiLocalization.GetResource("MainWindowRe_71e0c8e2")) == MessageBoxResult.Yes)) return false;
         }
         // Confirm save/discard before changing the project. Detach placements
         // first, then close the list entry; keep the source alive through Undo.
@@ -169,15 +167,15 @@ public partial class MainWindow
         if (!RequestCloseDocument(source, alreadyConfirmed: true)) return false;
         RefreshSidebar();
         HintText.Content = used
-            ? UiLocalization.T("Platzierungen und Listeneintrag entfernt; Originaldatei unverändert. Rückgängig ist verfügbar.", "Placements and list entry removed; original file unchanged. Undo is available.")
-            : UiLocalization.T("Datei geschlossen; Originaldatei unverändert.", "File closed; original file unchanged.");
+            ? UiLocalization.GetResource("MainWindowRe_b88453b5")
+            : UiLocalization.GetResource("MainWindowRe_36b80464");
         return true;
     }
     private void TracksPlus_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
-        var audio = new MenuItem { Header = UiLocalization.T("Leere Audiospur", "Empty Audio Track") }; audio.Click += AddTrack_Click;
-        var instrument = new MenuItem { Header = UiLocalization.T("Instrumentenspur…", "Instrument Track…") }; instrument.Click += AddInstrument_Click;
+        var audio = new MenuItem { Header = UiLocalization.GetResource("MainWindowRe_bda65e59") }; audio.Click += AddTrack_Click;
+        var instrument = new MenuItem { Header = UiLocalization.GetResource("MainWindowRe_d99eb07d") }; instrument.Click += AddInstrument_Click;
         menu.Items.Add(audio); menu.Items.Add(instrument); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
     private void TracksMinus_Click(object sender, RoutedEventArgs e)
@@ -188,10 +186,8 @@ public partial class MainWindow
         if (track is null || clipEditSession is not null || !ProjectIoAvailable()) return false;
         if ((track.Clips.Count > 0 || track.IsInstrumentTrack || track.Effects.Length > 0) &&
             !(confirmed ?? AppDialog.ConfirmYesNo(this,
-                UiLocalization.T(
-                    $"Spur „{track.Name}“ mit ihren Platzierungen und Zuordnungen entfernen? Originaldateien bleiben erhalten; Rückgängig ist möglich.",
-                    $"Remove track \"{track.Name}\" along with its placements and assignments? Original files remain on disk; Undo is available."),
-                UiLocalization.T("Spur entfernen", "Remove Track")) == MessageBoxResult.Yes)) return false;
+                UiLocalization.Format("MainWindowRe_9beafdba", track.Name),
+                UiLocalization.GetResource("MainWindowRe_2c55b691")) == MessageBoxResult.Yes)) return false;
         if (!await StopForProjectAsync()) return false;
         DisposeLiveTrackInstrument();
         projectWorkspace.ExecuteProject(new("remove_track", TargetId: id));
@@ -211,10 +207,8 @@ public partial class MainWindow
         { await AddInstrumentAsync(targetId, descriptor); return true; }
         if (!track.IsInstrumentTrack) { HintText.Content = "Instrumente bitte auf eine Instrumentenspur oder freie Fläche ziehen."; return false; }
         if (!(confirmed ?? AppDialog.ConfirmYesNo(this,
-                UiLocalization.T(
-                    $"Instrument auf „{track.Name}“ durch „{descriptor.Name}“ ersetzen?\nMIDI und vorhandene Audioclips bleiben erhalten; der bisherige Pluginzustand wird über Rückgängig wiederherstellbar.",
-                    $"Replace instrument on \"{track.Name}\" with \"{descriptor.Name}\"?\nMIDI and existing audio clips are preserved; the previous plugin state can be restored via Undo."),
-                UiLocalization.T("Instrument wechseln", "Switch Instrument")) == MessageBoxResult.Yes)) return false;
+                UiLocalization.Format("MainWindowRe_eed123a1", track.Name, descriptor.Name),
+                UiLocalization.GetResource("MainWindowRe_54d65011")) == MessageBoxResult.Yes)) return false;
         if (!await StopForProjectAsync()) return false;
         DisposeLiveTrackInstrument();
         projectWorkspace.ExecuteProject(new("replace_instrument", TargetId: track.Id, Payload: new ProjectWorkspace.AssignInstrumentPayload(descriptor)));

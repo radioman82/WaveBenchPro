@@ -123,7 +123,7 @@ public partial class MainWindow : Window
             hardwareMonitor = new AudioDeviceMonitor();
             hardwareMonitor.Changed += change => Dispatcher.BeginInvoke(new Action(() => HardwareChanged(change)));
         }
-        catch (Exception e) { HardwareStatusText.Text = UiLocalization.T("Geräteüberwachung nicht verfügbar: ", "Device monitoring unavailable: ") + e.Message; }
+        catch (Exception e) { HardwareStatusText.Text = UiLocalization.GetResource("MainWindowxa_12acff6e") + e.Message; }
         Closed += (_, _) => { deferredTrackActivation.Dispose(); hardwareMonitor?.Dispose(); projectWorkspace.Dispose(); projectRecoveryTimer.Stop(); };
         PreviewMouseMove += FileList_PreviewMouseMove;
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
@@ -168,7 +168,7 @@ public partial class MainWindow : Window
             if (!ProjectIoAvailable() || !await EnsureImportProjectAsync()) return;
             var project = multitrack;
             try { if (await StopForProjectAsync() && ReferenceEquals(project, multitrack)) ImportDocuments(sources, trackId, frame); }
-            catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Audio einfügen", "Insert Audio")); }
+            catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowxa_1df8399f")); }
         };
         Sequencer.InstrumentDropped += async (descriptor, target) => await HandleInstrumentDropAsync(descriptor, target);
         Sequencer.EffectDropped += async (descriptor, target) => await AppendBrowserEffectAsync(descriptor, target, false);
@@ -216,9 +216,7 @@ public partial class MainWindow : Window
             multitrackDirty = true;
             RestartBlockPlayback();
             BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
-            MultitrackInfo.Text = UiLocalization.T(
-                $"{multitrack.Tracks.Count} Spuren · {multitrack.Bpm:0.##} BPM",
-                $"{multitrack.Tracks.Count} tracks · {multitrack.Bpm:0.##} BPM");
+            MultitrackInfo.Text = UiLocalization.Format("MainWindowxa_198c2fef", multitrack.Tracks.Count, multitrack.Bpm);
             UpdateSelectionText();
             HintText.Content = "Clip im Beat-Raster platziert. Projekt abspielen startet alle Spuren.";
         };
@@ -258,7 +256,7 @@ public partial class MainWindow : Window
             if (hardwareLifetime.HasPending)
             {
                 e.Cancel = true;
-                AppDialog.ShowWarning(this, UiLocalization.T("Ein Audiogerät ist noch nicht sicher freigegeben. Bitte Stopp erneut versuchen; aktive Ressourcen werden nicht parallel freigegeben.", "An audio device is not yet safely released. Please try Stop again; active resources are not released in parallel."), UiLocalization.T("Audio-Hardware", "Audio Hardware"));
+                AppDialog.ShowWarning(this, UiLocalization.GetResource("MainWindowxa_c9556181"), UiLocalization.GetResource("MainWindowxa_0dc5390a"));
                 return;
             }
             if (recordingStopPending || preparingMultitrack)
@@ -270,7 +268,7 @@ public partial class MainWindow : Window
             if (recorder.IsFinalizationPending)
             {
                 e.Cancel = true;
-                AppDialog.ShowWarning(this, UiLocalization.T("Die Aufnahme wird noch abgeschlossen. Bitte das Programm geöffnet lassen, bis der Datenträger wieder reagiert.", "Recording is still finalizing. Please keep the application open until disk I/O responds."), UiLocalization.T("Aufnahme", "Recording"));
+                AppDialog.ShowWarning(this, UiLocalization.GetResource("MainWindowxa_1172c822"), UiLocalization.GetResource("MainWindowxa_70807c97"));
                 return;
             }
             if (!await ConfirmProjectDiscardAsync())
@@ -291,7 +289,7 @@ public partial class MainWindow : Window
                 try { await Task.Run(recorder.Cancel); }
                 catch (Exception exception)
                 {
-                    AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Aufnahme", "Recording"));
+                    AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowxa_70807c97"));
                     return;
                 }
                 finally { recordingStopPending = false; }
@@ -305,7 +303,7 @@ public partial class MainWindow : Window
             if (!DisposeRecorderForClose()) return;
             if (hardwareLifetime.HasPending)
             {
-                AppDialog.ShowWarning(this, UiLocalization.T("Ein Audiogerät wird noch freigegeben. Bitte kurz warten und erneut schließen.", "An audio device is still releasing. Please wait a moment and close again."), UiLocalization.T("Audio-Hardware", "Audio Hardware"));
+                AppDialog.ShowWarning(this, UiLocalization.GetResource("MainWindowxa_42999fdf"), UiLocalization.GetResource("MainWindowxa_0dc5390a"));
                 return;
             }
             projectRecoveryTimer.Stop();
@@ -416,13 +414,11 @@ public partial class MainWindow : Window
                     var demoPath = await DemoProjectBuilder.CreateOrLoadDemoProjectAsync();
                     await OpenProjectPathAsync(demoPath);
                     MultitrackView_Click(this, new RoutedEventArgs());
-                    HintText.Content = UiLocalization.T(
-                        "Beispielprojekt geladen. ▶ spielt ab; M/S schaltet Spuren stumm/solo.",
-                        "Demo project loaded. Press ▶ to play; use M/S to mute/solo tracks.");
+                    HintText.Content = UiLocalization.GetResource("MainWindowxa_b00f33d8");
                 }
                 catch (Exception ex)
                 {
-                    AppDialog.ShowWarning(this, ex.Message, UiLocalization.T("Beispielprojekt", "Demo Project"));
+                    AppDialog.ShowWarning(this, ex.Message, UiLocalization.GetResource("MainWindowxa_bd8d71ad"));
                 }
                 break;
         }
@@ -498,14 +494,14 @@ public partial class MainWindow : Window
         string candidatePath;
         do
         {
-            defaultName = UiLocalization.T($"Neues Projekt {idx++}", $"New Project {idx++}");
+            defaultName = UiLocalization.Format("MainWindowxa_d009ca56", idx++);
             candidatePath = Path.Combine(targetDir, defaultName + ".wbproj");
         }
         while (File.Exists(candidatePath));
 
         var win = new Window
         {
-            Title = UiLocalization.T("Neues Projekt erstellen", "Create New Project"),
+            Title = UiLocalization.GetResource("MainWindowxa_87e08ee8"),
             Width = 360,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -515,13 +511,13 @@ public partial class MainWindow : Window
             Foreground = UiTheme.Brush("Text")
         };
         var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Projektname:", "Project name:"), Margin = new Thickness(0, 0, 0, 6) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowxa_4dce1939"), Margin = new Thickness(0, 0, 0, 6) });
         var nameBox = new TextBox { Text = defaultName, MaxLength = 200, Margin = new Thickness(0, 0, 0, 12) };
         nameBox.SelectAll();
         panel.Children.Add(nameBox);
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = UiLocalization.T("Erstellen", "Create"), Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.GetResource("MainWindowxa_dbc9fb8c"), Width = 95, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowxa_07af7cb3"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         panel.Children.Add(btns);
@@ -565,7 +561,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, UiLocalization.T($"Neues Projekt konnte nicht erstellt werden.\n\n{exception.Message}", $"Could not create new project.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_77b13277", exception.Message));
             return false;
         }
     }
@@ -586,7 +582,7 @@ public partial class MainWindow : Window
         {
             ReplaceItemsSource(ProjectsList, new[]
             {
-                new ListBoxItem { Content = UiLocalization.T("Keine Projekte geöffnet", "No projects open"), Foreground = (TryFindResource("Muted") as Brush) ?? UiTheme.Brush("Muted"), IsEnabled = false }
+                new ListBoxItem { Content = UiLocalization.GetResource("MainWindowxa_4284e16b"), Foreground = (TryFindResource("Muted") as Brush) ?? UiTheme.Brush("Muted"), IsEnabled = false }
             });
             ProjectsList.SelectedItem = null;
         }
@@ -768,11 +764,11 @@ public partial class MainWindow : Window
             appSettings.HideProject(path);
             appSettings.Save();
             RefreshProjectsList(); RefreshRecentMenu();
-            HintText.Content = UiLocalization.T("Projekt entfernt. Die Projektdatei bleibt gespeichert und kann erneut geöffnet werden.", "Project removed. The project file remains saved and can be reopened.");
+            HintText.Content = UiLocalization.GetResource("MainWindowxa_5fe89829");
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, UiLocalization.T("Projekt konnte nicht entfernt werden.\n\n", "Could not remove project.\n\n") + exception.Message);
+            AppDialog.ShowError(this, UiLocalization.GetResource("MainWindowxa_4ad48a58") + exception.Message);
         }
     }
 
@@ -806,8 +802,8 @@ public partial class MainWindow : Window
         if (!await ConfirmProjectDiscardAsync()) return;
         var dialog = new OpenFileDialog
         {
-            Title = UiLocalization.T("Projekt öffnen", "Open Project"),
-            Filter = UiLocalization.T("WaveBench-Projekt|*.wbproj", "WaveBench Project|*.wbproj")
+            Title = UiLocalization.GetResource("MainWindowxa_d8d03432"),
+            Filter = UiLocalization.GetResource("MainWindowxa_9817f594")
         };
         var initialProjDir = Directory.Exists(appSettings.LastOpenedProjectDirectory) ? appSettings.LastOpenedProjectDirectory
             : (Directory.Exists(appSettings.ProjectsDirectory) ? appSettings.ProjectsDirectory : null);
@@ -850,7 +846,7 @@ public partial class MainWindow : Window
             if (mode == ProjectSaveMode.Portable)
             {
                 var bytes = multitrack.Tracks.SelectMany(track => track.Clips).Select(clip => clip.Source).Distinct().Sum(source => checked(source.FrameCount * (long)source.Channels * 4));
-                if (bytes > 64L * 1024 * 1024 && AppDialog.ConfirmYesNo(this, UiLocalization.T($"Die portable Kopie benötigt ungefähr {bytes / 1048576d:0.0} MiB Audio-Assets. Fortfahren?", $"The portable copy requires approximately {bytes / 1048576d:0.0} MiB of audio assets. Continue?"), UiLocalization.T("Portables Projekt", "Portable Project")) != MessageBoxResult.Yes) return false;
+                if (bytes > 64L * 1024 * 1024 && AppDialog.ConfirmYesNo(this, UiLocalization.Format("MainWindowxa_e7f679c4", bytes / 1048576d), UiLocalization.GetResource("MainWindowxa_7f67ac3e")) != MessageBoxResult.Yes) return false;
             }
             CaptureProjectView();
             HintText.Content = "Projekt wird gespeichert …";
@@ -860,7 +856,7 @@ public partial class MainWindow : Window
             HintText.Content = "Projekt gespeichert: " + Path.GetFileName(multitrackProjectPath); return true;
         }
         catch (OperationCanceledException) { HintText.Content = "Projektspeichern abgebrochen; bisherige Datei bleibt erhalten."; return false; }
-        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T("Projekt konnte nicht gespeichert werden.\n\n", "Project could not be saved.\n\n") + exception.Message, UiLocalization.T("Projekt speichern", "Save Project")); return false; }
+        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.GetResource("MainWindowxa_e78b8c0d") + exception.Message, UiLocalization.GetResource("MainWindowxa_fe67d02d")); return false; }
     }
 
     private async Task<bool> ConfirmProjectDiscardAsync()
@@ -868,7 +864,7 @@ public partial class MainWindow : Window
         if (clipEditSession is not null && !await ResolveClipSessionAsync(true, false)) return false;
         if (!ProjectIoAvailable()) return false;
         if (!multitrackDirty || (multitrack.Tracks.Count == 0 && multitrackProjectPath is null)) return true;
-        var answer = AppDialog.ConfirmYesNoCancel(this, UiLocalization.T("Das Mehrspurprojekt enthält ungespeicherte Änderungen.\n\nSpeichern?", "The multitrack project has unsaved changes.\n\nSave?"), UiLocalization.T("Projekt", "Project"), MessageBoxImage.Warning);
+        var answer = AppDialog.ConfirmYesNoCancel(this, UiLocalization.GetResource("MainWindowxa_7a1bb51c"), UiLocalization.GetResource("MainWindowxa_20bda6d2"), MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Cancel) return false;
         if (answer == MessageBoxResult.Yes) return await SaveProjectAsync(false) && !multitrackDirty;
         try { await ProjectRecovery.ResolveAsync(multitrack.Id, CancellationToken.None); }
@@ -953,7 +949,7 @@ public partial class MainWindow : Window
             if (loaded.Warnings.Count > 0) HintText.Content += " " + string.Join(" · ", loaded.Warnings);
         }
         catch (OperationCanceledException) { HintText.Content = "Projektöffnen abgebrochen; aktuelles Projekt bleibt erhalten."; }
-        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T("Projekt konnte nicht geöffnet werden.\n\n", "Could not open project.\n\n") + exception.Message); }
+        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.GetResource("MainWindowxa_19a22e6c") + exception.Message); }
     }
     private void RecoverProject_Click(object sender, RoutedEventArgs e) =>
         UiAsyncRunner.FireAndForget(OfferProjectRecoveryAsync, nameof(RecoverProject_Click), this);
@@ -1049,7 +1045,7 @@ public partial class MainWindow : Window
             HintText.Content = "Clip bearbeiten. Zurück zu MultitrackView übernimmt die Änderung direkt in dieselbe Spur; Verwerfen bleibt möglich.";
         }
         catch (OperationCanceledException) { HintText.Content = "Clipbearbeitung öffnen abgebrochen."; }
-        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Clip bearbeiten", "Edit Clip")); }
+        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowxa_ba4aaf51")); }
     }
 
     private void ApplyClipEdit_Click(object sender, RoutedEventArgs e) =>
@@ -1065,7 +1061,7 @@ public partial class MainWindow : Window
         if (!ProjectIoAvailable()) return false;
         if (apply is null && session.HasChanges)
         {
-            var choice = AppDialog.ConfirmYesNoCancel(this, UiLocalization.T("Clipbearbeitung übernehmen?\n\nJa: Übernehmen · Nein: Verwerfen · Abbrechen: Weiterbearbeiten", "Apply clip edits?\n\nYes: Apply · No: Discard · Cancel: Keep editing"), UiLocalization.T("Clip bearbeiten", "Edit Clip"));
+            var choice = AppDialog.ConfirmYesNoCancel(this, UiLocalization.GetResource("MainWindowxa_9d9f80bf"), UiLocalization.GetResource("MainWindowxa_ba4aaf51"));
             if (choice == MessageBoxResult.Cancel) return false;
             apply = choice == MessageBoxResult.Yes;
         }
@@ -1112,7 +1108,7 @@ public partial class MainWindow : Window
             return true;
         }
         catch (Exception exception)
-        { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Clip übernehmen", "Apply Clip")); return false; }
+        { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowxa_27bd9530")); return false; }
     }
 
     private void EditView_Click(object sender, RoutedEventArgs e) =>
@@ -1193,17 +1189,17 @@ public partial class MainWindow : Window
         if (EditingContextText is null || ProjectContextText is null) return;
         RefreshSidebar();
         var changed = document?.IsModified == true
-            ? UiLocalization.T(" · geändert *", " · modified *")
-            : UiLocalization.T(" · unverändert", " · unchanged");
+            ? UiLocalization.GetResource("MainWindowxa_9ee4a7fd")
+            : UiLocalization.GetResource("MainWindowxa_9b7f97fa");
         var track = clipEditSession is null ? selectedTrack : multitrack.Tracks.FirstOrDefault(t => t.Id == clipEditSession.TrackId);
         var clip = clipEditSession is null ? Sequencer.ActiveClip : track?.Clips.FirstOrDefault(c => c.Id == clipEditSession.ClipId);
         var projectName = multitrack.Name == "Unbenanntes Projekt"
-            ? UiLocalization.T("Unbenanntes Projekt", "Untitled Project")
+            ? UiLocalization.GetResource("MainWindowxa_7ad11e32")
             : multitrack.Name;
         EditingContextText.Text = clipEditSession is null
-            ? UiLocalization.T("Eigenständige Datei · ", "Standalone File · ") + (document?.DisplayName ?? UiLocalization.T("keine Datei", "no file")) + changed
-            : UiLocalization.T($"Clip bearbeiten · {projectName} · {track?.Name}{changed}", $"Edit Clip · {projectName} · {track?.Name}{changed}");
-        EditingContextText.ToolTip = clipEditSession is null ? document?.SourcePath : UiLocalization.T($"Projekt {multitrack.Id} · Spur {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Quelle: {clipEditSession.OriginalSource.DisplayName}", $"Project {multitrack.Id} · Track {clipEditSession.TrackId} · Clip {clipEditSession.ClipId} · Source: {clipEditSession.OriginalSource.DisplayName}");
+            ? UiLocalization.GetResource("MainWindowxa_3ac977eb") + (document?.DisplayName ?? UiLocalization.GetResource("MainWindowxa_1fdb9a63")) + changed
+            : UiLocalization.Format("MainWindowxa_7fa08b5c", projectName, track?.Name, changed);
+        EditingContextText.ToolTip = clipEditSession is null ? document?.SourcePath : UiLocalization.Format("MainWindowxa_5e796bb8", multitrack.Id, clipEditSession.TrackId, clipEditSession.ClipId, clipEditSession.OriginalSource.DisplayName);
         ProjectContextText.Text = projectName + (multitrackDirty ? " *" : "");
         ProjectContextText.ToolTip = ProjectContextText.Text;
         UpdateFileTransferButton();
@@ -1428,7 +1424,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             var cleanup = exception.Data["MixdownCleanupError"] as string;
-            AppDialog.ShowError(this, UiLocalization.T($"Mixdown fehlgeschlagen.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}", $"Mixdown failed.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}"), "Mixdown");
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_bc4c9503", exception.Message, (cleanup is null ? "" : $"\n\n{cleanup}")), "Mixdown");
         }
         finally { if (workspace is not null) workspace.IsEnabled = true; }
     }
@@ -1495,7 +1491,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             var cleanup = exception.Data["MixdownCleanupError"] as string;
-            AppDialog.ShowError(this, UiLocalization.T($"Mixdown fehlgeschlagen.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}", $"Mixdown failed.\n\n{exception.Message}{(cleanup is null ? "" : $"\n\n{cleanup}")}"), "Mixdown");
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_bc4c9503", exception.Message, (cleanup is null ? "" : $"\n\n{cleanup}")), "Mixdown");
         }
         finally
         {
@@ -1582,7 +1578,7 @@ public partial class MainWindow : Window
         {
             StopPlayback();
             if (isMidiTrackRecording) await FinishMidiTrackRecordingAsync();
-            AppDialog.ShowError(this, UiLocalization.T($"Mehrspur-Wiedergabe konnte nicht gestartet werden.\n\n{exception.Message}", $"Multitrack playback could not be started.\n\n{exception.Message}"), UiLocalization.T("Wiedergabe", "Playback"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_ffe78bef", exception.Message), UiLocalization.GetResource("MainWindowxa_f50f85c1"));
         }
         finally
         {
@@ -1754,10 +1750,8 @@ public partial class MainWindow : Window
         if (!BpmText.IsKeyboardFocusWithin)
             BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
         MultitrackInfo.Text = multitrack.Tracks.Count == 0
-            ? UiLocalization.T("Noch keine Spuren", "No tracks yet")
-            : UiLocalization.T(
-                $"{multitrack.Tracks.Count} Spur(en) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz",
-                $"{multitrack.Tracks.Count} track(s) · {multitrack.Bpm:0.##} BPM · {multitrack.SampleRate:N0} Hz");
+            ? UiLocalization.GetResource("MainWindowxa_56dcfbcf")
+            : UiLocalization.Format("MainWindowxa_040a1edb", multitrack.Tracks.Count, multitrack.Bpm, multitrack.SampleRate);
         UpdateSelectionText();
         RefreshEditingContext();
         UpdateUndoRedoState();
@@ -1806,11 +1800,9 @@ public partial class MainWindow : Window
             ActivateDocument(loaded);
             RecordRecentAudio(fullPath);
             if (switchToEditView) EditView_Click(this, new RoutedEventArgs());
-            HintText.Content = UiLocalization.T(
-                $"Audio geladen: {loaded.DisplayName}. Mit der Maus einen Bereich markieren.",
-                $"Audio loaded: {loaded.DisplayName}. Drag with the mouse to select a range.");
+            HintText.Content = UiLocalization.Format("MainWindowxa_793f9424", loaded.DisplayName);
         }
-        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.T($"Die Datei konnte nicht geöffnet werden.\n\n{exception.Message}", $"The file could not be opened.\n\n{exception.Message}"), UiLocalization.T("Datei öffnen", "Open File")); }
+        catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_f87bbf00", exception.Message), UiLocalization.GetResource("MainWindowxa_c3694109")); }
     }
 
     private string? TryResolveLibraryDisplayName(string fullPath, string hash)
@@ -1911,12 +1903,12 @@ public partial class MainWindow : Window
         RefreshEditingContext();
         if (document is null)
         {
-            DurationText.Text = UiLocalization.T("Länge: 0:00.000", "Length: 0:00.000");
-            FormatText.Text = UiLocalization.T("Rate: — · Kanäle: —", "Rate: — · Channels: —");
+            DurationText.Text = UiLocalization.GetResource("MainWindowxa_8a24ffa8");
+            FormatText.Text = UiLocalization.GetResource("MainWindowxa_d72357ba");
             ViewRangeText.Text = "0:00.000 – 0:00.000";
             return;
         }
-        DurationText.Text = UiLocalization.T($"Länge: {FormatTime(document.Duration)}", $"Length: {FormatTime(document.Duration)}");
+        DurationText.Text = UiLocalization.Format("MainWindowxa_da678709", FormatTime(document.Duration));
         FormatText.Text = $"{document.SampleRate:N0} Hz · {ChannelText(document.Channels)} · 32-bit float";
         ViewRangeText.Text = $"0:00.000 – {FormatTime(document.Duration)}";
     }
@@ -1949,7 +1941,7 @@ public partial class MainWindow : Window
         isRefreshingFileList = true;
         var displayItems = DisplayedDocuments.Select(d => new FileEntry(d)).ToList();
         if (displayItems.Count == 0)
-            ReplaceItemsSource(FileList, new[] { new ListBoxItem { Content = UiLocalization.T("Keine Datei geöffnet", "No file open"), Foreground = TryFindResource("Muted") as Brush ?? Brushes.Gray, IsHitTestVisible = false } });
+            ReplaceItemsSource(FileList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowxa_c18c0161"), Foreground = TryFindResource("Muted") as Brush ?? Brushes.Gray, IsHitTestVisible = false } });
         else
             ReplaceItemsSource(FileList, displayItems);
         var currentIndex = document is null ? -1 : DisplayedDocuments.ToList().IndexOf(document);
@@ -1966,7 +1958,7 @@ public partial class MainWindow : Window
     private async Task NewDocumentAsync()
     {
         if (!await ResolveClipSessionAsync(true, false)) return;
-        var name = UiLocalization.T($"Unbenannt {nextUntitledNumber++}.wav", $"Untitled {nextUntitledNumber++}.wav");
+        var name = UiLocalization.Format("MainWindowxa_eb807f84", nextUntitledNumber++);
         var newDoc = AudioDocument.CreateEmpty(2, 44100, name);
         openDocuments.Add(newDoc);
         ActivateDocument(newDoc);
@@ -1982,14 +1974,14 @@ public partial class MainWindow : Window
         if (MultitrackPanel.Visibility == Visibility.Visible) return;
         if (document is null || Waveform.GetSelection() is not Selection selection || selection.Length <= 0)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst einen Bereich in der Wellenform markieren.", "Please select a range in the waveform first."));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowxa_724c58f9"));
             return;
         }
         StopPlayback();
         var extracted = document.Extract(selection);
         if (!await ResolveClipSessionAsync(true, false)) return;
         var newDocument = AudioDocument.FromSamples(extracted.Samples, extracted.Channels, extracted.SampleRate);
-        newDocument.DisplayName = UiLocalization.T($"Unbenannt {nextUntitledNumber++}", $"Untitled {nextUntitledNumber++}");
+        newDocument.DisplayName = UiLocalization.Format("MainWindowxa_6db7ca5e", nextUntitledNumber++);
         newDocument.MarkModified();
         openDocuments.Add(newDocument);
         ActivateDocument(newDocument);
@@ -2022,7 +2014,7 @@ public partial class MainWindow : Window
                 HintText.Content = "Clip an der Cursorlinie getrennt. Die Teile lassen sich jetzt verschieben.";
             }
             catch (Exception exception)
-            { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Trennen am Cursor", "Split at Cursor")); }
+            { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowxa_247b2f10")); }
             return;
         }
         if (clipEditSession is not null)
@@ -2031,7 +2023,7 @@ public partial class MainWindow : Window
         var frame = Waveform.CursorSample;
         if (frame <= 0 || frame >= document.FrameCount)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte den Cursor innerhalb der Audiodatei positionieren.", "Please position the cursor inside the audio file."), UiLocalization.T("Am Cursor teilen", "Split at Cursor"));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowxa_14fdc355"), UiLocalization.GetResource("MainWindowxa_6f288b3f"));
             return;
         }
         if (!ProjectIoAvailable() || !await StopForProjectAsync()) return;
@@ -2045,7 +2037,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Datei am Cursor teilen", "Split File at Cursor"));
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowxa_1b1d0e8b"));
         }
     }
 
@@ -2053,7 +2045,7 @@ public partial class MainWindow : Window
     {
         if (document is null || Waveform.GetSelection() is not Selection selection || selection.Length <= 0)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst einen Bereich in der Wellenform markieren.", "Please select a range in the waveform first."), UiLocalization.T("Auf Auswahl kürzen", "Trim to Selection"));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowxa_724c58f9"), UiLocalization.GetResource("MainWindowxa_ac47b104"));
             return;
         }
         StopPlayback();
@@ -2135,7 +2127,7 @@ public partial class MainWindow : Window
         var root = new StackPanel { Margin = new Thickness(18) };
         root.Children.Add(new TextBlock
         {
-            Text = UiLocalization.T($"„{displayName}“ schließen?\n\nWas möchten Sie tun?", $"Close \"{displayName}\"?\n\nWhat would you like to do?"),
+            Text = UiLocalization.Format("MainWindowxa_ee126a91", displayName),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 16)
         });
@@ -2144,16 +2136,16 @@ public partial class MainWindow : Window
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right
         };
-        var saveButton = new Button { Content = UiLocalization.T("Speichern", "Save"), IsDefault = true, MinWidth = 100, FontSize = 13, Margin = new Thickness(0, 0, 8, 0) };
+        var saveButton = new Button { Content = UiLocalization.GetResource("MainWindowxa_70b73bbc"), IsDefault = true, MinWidth = 100, FontSize = 13, Margin = new Thickness(0, 0, 8, 0) };
         var discardButton = new Button
         {
-            Content = UiLocalization.T("Schließen", "Close"),
+            Content = UiLocalization.GetResource("MainWindowxa_44424b18"),
             MinWidth = 100,
             FontSize = 13,
             Margin = new Thickness(0, 0, 8, 0),
-            ToolTip = UiLocalization.T("Ohne speichern schließen", "Close without saving")
+            ToolTip = UiLocalization.GetResource("MainWindowxa_3e3d071a")
         };
-        var cancelButton = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), IsCancel = true, MinWidth = 100, FontSize = 13 };
+        var cancelButton = new Button { Content = UiLocalization.GetResource("MainWindowxa_07af7cb3"), IsCancel = true, MinWidth = 100, FontSize = 13 };
         saveButton.Click += (_, _) => { result = SavePromptResult.Save; dialog.DialogResult = true; };
         discardButton.Click += (_, _) => { result = SavePromptResult.Discard; dialog.DialogResult = true; };
         cancelButton.Click += (_, _) => { result = SavePromptResult.Cancel; dialog.DialogResult = false; };
@@ -2314,7 +2306,7 @@ public partial class MainWindow : Window
             }
             catch (Exception exception)
             {
-                AppDialog.ShowError(this, UiLocalization.T($"Speichern fehlgeschlagen: {exception.Message}", $"Save failed: {exception.Message}"));
+                AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_dedde7bc", exception.Message));
                 return false;
             }
         }
@@ -2339,7 +2331,7 @@ public partial class MainWindow : Window
             }
             catch (Exception exception)
             {
-                AppDialog.ShowError(this, UiLocalization.T($"Speichern fehlgeschlagen: {exception.Message}", $"Save failed: {exception.Message}"));
+                AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_dedde7bc", exception.Message));
                 return false;
             }
         }
@@ -2355,7 +2347,7 @@ public partial class MainWindow : Window
             HintText.Content = "Keine Datei geladen.";
             return false;
         }
-        var editedSuffix = UiLocalization.T("_bearbeitet.wav", "_edited.wav");
+        var editedSuffix = UiLocalization.GetResource("MainWindowxa_ba84061c");
 #if BETA_PROFILE && !COMPRESSED_AUDIO
         var dialog = new SaveFileDialog { Filter = "WAV 16-Bit PCM|*.wav|WAV 24-Bit PCM|*.wav|WAV 32-Bit Float|*.wav", FilterIndex = 2, FileName = $"{Path.GetFileNameWithoutExtension(document.DisplayName)}{editedSuffix}" };
 #else
@@ -2387,7 +2379,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, UiLocalization.T($"Die Datei konnte nicht gespeichert werden.\n\n{exception.Message}", $"The file could not be saved.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_8c84cbb9", exception.Message));
             return false;
         }
     }
@@ -2453,7 +2445,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, UiLocalization.T($"Der Export ist fehlgeschlagen.\n\n{exception.Message}", $"Export failed.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_138cb603", exception.Message));
             HintText.Content = "Export fehlgeschlagen.";
         }
         finally { if (workspace is not null) workspace.IsEnabled = true; }
@@ -2519,7 +2511,7 @@ public partial class MainWindow : Window
             HintText.Content = "Markierter Bereich entfernt. Andere Clips bleiben an ihrer Position; die Lücke bleibt erhalten.";
         }
         catch (Exception exception)
-        { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Bereich entfernen", "Remove Range")); }
+        { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowxa_236ae387")); }
     }
 
     private void Paste_Click(object sender, RoutedEventArgs e)
@@ -2536,7 +2528,7 @@ public partial class MainWindow : Window
             RefreshAfterEdit(point + document.FrameCount - previousLength);
             RefreshFileList();
         }
-        catch (Exception exception) { AppDialog.ShowInfo(this, UiLocalization.T($"Einfügen fehlgeschlagen: {exception.Message}", $"Paste failed: {exception.Message}")); }
+        catch (Exception exception) { AppDialog.ShowInfo(this, UiLocalization.Format("MainWindowxa_ed8c8376", exception.Message)); }
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e) =>
@@ -2579,7 +2571,7 @@ public partial class MainWindow : Window
             RefreshFileList(); RefreshDocumentTabs();
             HintText.Content = redo ? "Projektschritt wiederholt." : "Projektschritt rückgängig gemacht.";
         }
-        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Projektverlauf", "Project History")); }
+        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowxa_55dd71a3")); }
     }
     private void SelectAll_Click(object sender, RoutedEventArgs e)
     {
@@ -2708,8 +2700,8 @@ public partial class MainWindow : Window
 
     private string? PromptMarkerName(string defaultName) =>
         PromptTextInput(
-            UiLocalization.T("Marker setzen", "Add Marker"),
-            UiLocalization.T("Marker-Bezeichnung:", "Marker name:"),
+            UiLocalization.GetResource("MainWindowxa_7010a6c5"),
+            UiLocalization.GetResource("MainWindowxa_b8368ab6"),
             defaultName);
 
     private void Normalize_Click(object sender, RoutedEventArgs e) { if (document is not null) ApplyEffect(document.Normalize, "Normalisierung abgeschlossen."); }
@@ -2724,13 +2716,13 @@ public partial class MainWindow : Window
     {
         if (document is null) return;
         var input = PromptTextInput(
-            UiLocalization.T("Stille einfügen", "Insert Silence"),
-            UiLocalization.T("Dauer in Sekunden (z. B. 1.5):", "Duration in seconds (e.g. 1.5):"),
+            UiLocalization.GetResource("MainWindowxa_157b56ec"),
+            UiLocalization.GetResource("MainWindowxa_c752abb5"),
             "1.0");
         if (input is null) return;
         if (!double.TryParse(input.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds <= 0 || seconds > 600)
         {
-            AppDialog.ShowWarning(this, UiLocalization.T("Bitte eine gültige Dauer zwischen 0 und 600 Sekunden angeben.", "Please enter a valid duration between 0 and 600 seconds."), UiLocalization.T("Stille einfügen", "Insert Silence"));
+            AppDialog.ShowWarning(this, UiLocalization.GetResource("MainWindowxa_e5093a74"), UiLocalization.GetResource("MainWindowxa_157b56ec"));
             return;
         }
         StopPlayback();
@@ -2760,7 +2752,7 @@ public partial class MainWindow : Window
         panel.Children.Add(box);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var ok = new Button { Content = "OK", Width = 75, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
+        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowxa_07af7cb3"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { dialog.DialogResult = true; dialog.Close(); };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
@@ -2786,7 +2778,7 @@ public partial class MainWindow : Window
     {
         if (document is null)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst eine Audiodatei öffnen.", "Please open an audio file first."));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowxa_cbad1b55"));
             return;
         }
         var dialog = new EffectDialog(this, kind);
@@ -2801,7 +2793,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, UiLocalization.T($"Der Effekt konnte nicht angewendet werden.\n\n{exception.Message}", $"The effect could not be applied.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_60d64f4f", exception.Message));
         }
         finally { StopPreview(); }
     }
@@ -2827,7 +2819,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             StopPreview();
-            AppDialog.ShowError(this, UiLocalization.T($"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", $"Preview could not be started.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_73926935", exception.Message));
         }
     }
 
@@ -2880,7 +2872,7 @@ public partial class MainWindow : Window
                 var endBeat = (loop.Start + loop.Count) / (double)multitrack.FramesPerBeat;
                 var bStart = (int)(startBeat / 4) + 1;
                 var bEnd = (int)Math.Ceiling(endBeat / 4);
-                SampleText.Content = UiLocalization.T($"🔁 Loop: Takt {bStart}–{bEnd}", $"🔁 Loop: Bar {bStart}–{bEnd}");
+                SampleText.Content = UiLocalization.Format("MainWindowxa_f758ba65", bStart, bEnd);
             }
             else
             {
@@ -2904,15 +2896,15 @@ public partial class MainWindow : Window
             UndoButton.IsEnabled = ctx.CanExecute(EditingCommandKind.Undo);
             RedoButton.IsEnabled = ctx.CanExecute(EditingCommandKind.Redo);
             UndoButton.ToolTip = projectView
-                ? UiLocalization.T("Projekt rückgängig", "Undo project action")
-                : UiLocalization.T($"Rückgängig: {document?.LastUndoDescription ?? "keine Änderung"}", $"Undo: {document?.LastUndoDescription ?? "nothing to undo"}");
+                ? UiLocalization.GetResource("MainWindowxa_da3150ee")
+                : UiLocalization.Format("MainWindowxa_UndoTooltip", document?.LastUndoDescription ?? UiLocalization.GetResource("MainWindowxa_NothingToUndo"));
             RedoButton.ToolTip = projectView
-                ? UiLocalization.T("Projekt wiederholen", "Redo project action")
-                : UiLocalization.T($"Wiederholen: {document?.LastRedoDescription ?? "keine Änderung"}", $"Redo: {document?.LastRedoDescription ?? "nothing to redo"}");
+                ? UiLocalization.GetResource("MainWindowxa_64e63072")
+                : UiLocalization.Format("MainWindowxa_RedoTooltip", document?.LastRedoDescription ?? UiLocalization.GetResource("MainWindowxa_NothingToRedo"));
         }
         if (projectView) return;
-        if (document is null) { HintText.Content = UiLocalization.T("Keine Datei geladen.", "No file loaded."); return; }
-        HintText.Content = document.CanUndo ? UiLocalization.T("Rückgängig möglich.", "Undo available.") : UiLocalization.T("Keine Rückgängig-Schritte.", "Nothing to undo.");
+        if (document is null) { HintText.Content = UiLocalization.GetResource("MainWindowxa_a091045d"); return; }
+        HintText.Content = document.CanUndo ? UiLocalization.GetResource("MainWindowxa_15f64788") : UiLocalization.GetResource("MainWindowxa_4c2caace");
     }
 
     private void AudioHardware_Click(object sender, RoutedEventArgs e)
@@ -3204,23 +3196,19 @@ public partial class MainWindow : Window
         {
             var preview = WellenEditor.Mcp.McpClientInstaller.PreviewInstall(target);
             var confirm = AppDialog.ConfirmYesNo(this,
-                UiLocalization.T(
-                    $"WaveBench Pro MCP-Server für {preview.ClientName} einrichten?\n\nZieldatei:\n{preview.ConfigPath}\n\nStartbefehl:\n{preview.CommandLine}\n\nFalls die Datei bereits existiert, wird zuvor automatisch eine .bak-Sicherung angelegt.",
-                    $"Configure WaveBench Pro MCP server for {preview.ClientName}?\n\nTarget file:\n{preview.ConfigPath}\n\nLaunch command:\n{preview.CommandLine}\n\nIf the file already exists, a .bak backup will be created automatically."),
-                UiLocalization.T("KI / MCP-Server einrichten", "Configure AI / MCP Server"));
+                UiLocalization.Format("MainWindowxa_c9c49da5", preview.ClientName, preview.ConfigPath, preview.CommandLine),
+                UiLocalization.GetResource("MainWindowxa_1fa38816"));
             if (confirm != MessageBoxResult.Yes) return;
 
             var result = WellenEditor.Mcp.McpClientInstaller.Install(target);
             HintText.Content = $"MCP-Server für {result.ClientName} eingerichtet ({result.ConfigPath}).";
             AppDialog.ShowInfo(this,
-                UiLocalization.T(
-                    $"WaveBench Pro MCP-Server wurde für {result.ClientName} eingerichtet.\n\nKonfiguration:\n{result.ConfigPath}\n\nStartbefehl:\n{result.CommandLine}",
-                    $"WaveBench Pro MCP server has been configured for {result.ClientName}.\n\nConfiguration:\n{result.ConfigPath}\n\nLaunch command:\n{result.CommandLine}"),
-                UiLocalization.T("KI / MCP-Server", "AI / MCP Server"));
+                UiLocalization.Format("MainWindowxa_580a44d2", result.ClientName, result.ConfigPath, result.CommandLine),
+                UiLocalization.GetResource("MainWindowxa_c6d14e86"));
         }
         catch (Exception ex)
         {
-            AppDialog.ShowError(this, UiLocalization.T($"MCP-Einrichtung fehlgeschlagen:\n\n{ex.Message}", $"MCP setup failed:\n\n{ex.Message}"), UiLocalization.T("KI / MCP-Server", "AI / MCP Server"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowxa_ba7c4463", ex.Message), UiLocalization.GetResource("MainWindowxa_c6d14e86"));
         }
     }
 

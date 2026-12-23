@@ -151,12 +151,12 @@ public partial class MainWindow
             ImportDocuments(sources, null, CurrentInsertFrame);
             MultitrackView_Click(this, new RoutedEventArgs());
             HintText.Content = sources.Length == 1
-                ? UiLocalization.T($"'{sources[0].DisplayName}' als neue Audiospur übernommen.", $"Added '{sources[0].DisplayName}' as a new audio track.")
-                : UiLocalization.T($"{sources.Length} ausgewählte Dateien als eigene Audiospuren übernommen.", $"Added {sources.Length} selected files as separate audio tracks.");
+                ? UiLocalization.Format("MainWindowFi_72c97dfc", sources[0].DisplayName)
+                : UiLocalization.Format("MainWindowFi_7a4c1620", sources.Length);
         }
         catch (Exception exception)
         {
-            AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Dateien ins Mehrspurprojekt übernehmen", "Add Files to Multitrack Project"));
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowFi_7f0a5bc1"));
         }
     }
 
@@ -166,14 +166,14 @@ public partial class MainWindow
     {
         if (document is not { FrameCount: > 0 } target)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst eine Audiodatei öffnen.", "Please open an audio file first."), UiLocalization.T("EditView-Effektkette", "EditView Effect Chain"));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowFi_cbad1b55"), UiLocalization.GetResource("MainWindowFi_5dbddeb5"));
             return;
         }
         if (!pendingEditEffectChains.TryGetValue(target, out var slots))
             pendingEditEffectChains[target] = slots = new List<TrackEffectSlot>();
         slots.Add(TrackEffectSlot.ForVst(descriptor));
         RefreshVstEffectStatus();
-        HintText.Content = UiLocalization.T($"'{descriptor.DisplayName}' zur EditView-Effektkette hinzugefügt. Noch nicht gerendert.", $"Added '{descriptor.DisplayName}' to the EditView effect chain. Not yet rendered.");
+        HintText.Content = UiLocalization.Format("MainWindowFi_a3027a20", descriptor.DisplayName);
         if (openRack) OpenEditViewEffectRack();
     }
 
@@ -246,7 +246,7 @@ public partial class MainWindow
             HintText.Content = $"Effektkette in '{target.DisplayName}' gerendert: {renderedNames}. Undo macht den ganzen Schritt rückgängig; die Slots bleiben im Rack erhalten.";
         }
 
-        var window = new TrackEffectsWindow(this, UiLocalization.T("EditView-Effektkette · ", "EditView Effect Chain · ") + target.DisplayName, effects,
+        var window = new TrackEffectsWindow(this, UiLocalization.GetResource("MainWindowFi_29e06024") + target.DisplayName, effects,
             SetEffects, bypass, SetBypass, target.SampleRate, Publish,
             () =>
             {
@@ -296,16 +296,16 @@ public partial class MainWindow
         VstEffectStatusPanel.Visibility = Visibility.Visible;
         var pieces = new List<string>();
         if (document.AppliedEffectChains.Count > 0)
-            pieces.Add(UiLocalization.T("Gerendert: ", "Rendered: ") + string.Join(" | ", document.AppliedEffectChains));
+            pieces.Add(UiLocalization.GetResource("MainWindowFi_f37c5f69") + string.Join(" | ", document.AppliedEffectChains));
         if (pendingEditEffectChains.TryGetValue(document, out var pending) && pending.Count > 0 &&
             !EffectSlotsMatch(pending, document.LastAppliedEffectSlots))
-            pieces.Add(UiLocalization.T("Effektkette: ", "Effect chain: ") + string.Join(" → ", pending.Select(EffectSlotDisplayName)));
-        if (pieces.Count == 0) pieces.Add(UiLocalization.T("Keine Effekte angewendet", "No effects applied"));
+            pieces.Add(UiLocalization.GetResource("MainWindowFi_a2a08407") + string.Join(" → ", pending.Select(EffectSlotDisplayName)));
+        if (pieces.Count == 0) pieces.Add(UiLocalization.GetResource("MainWindowFi_0304fe85"));
         VstEffectStatusText.Text = string.Join("   •   ", pieces);
-        VstEffectStatusText.ToolTip = VstEffectStatusText.Text + UiLocalization.T("\nÜbernehmen rendert die gesamte Effektkette als einen Undo-Schritt.", "\nApply renders the entire effect chain as one Undo step.");
+        VstEffectStatusText.ToolTip = VstEffectStatusText.Text + UiLocalization.GetResource("MainWindowFi_7e06c460");
         EditEffectRackButton.Content = pendingEditEffectChains.TryGetValue(document, out var queuedEffects) && queuedEffects.Count > 0
-            ? UiLocalization.T("Effektkette bearbeiten…", "Edit Effect Chain…")
-            : UiLocalization.T("Effekte hinzufügen…", "Add Effects…");
+            ? UiLocalization.GetResource("MainWindowFi_f332afe1")
+            : UiLocalization.GetResource("MainWindowFi_f3657b01");
     }
 
     private void UpdateFileTransferButton()

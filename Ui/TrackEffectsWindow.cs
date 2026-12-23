@@ -30,13 +30,13 @@ internal sealed class TrackEffectsWindow : Window
 
     public TrackEffectsWindow(Window owner, MultitrackTrack track, Action publish, Action play, Action stop,
         IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null)
-        : this(owner, UiLocalization.T($"Spur-Effekte – {track.Name}", $"Track Effects – {track.Name}"), track.Effects, track.SetEffects, track.EffectsBypassed,
+        : this(owner, UiLocalization.Format("TrackEffects_449db68e", track.Name), track.Effects, track.SetEffects, track.EffectsBypassed,
             value => track.EffectsBypassed = value, track.ProjectSampleRate, publish, play, stop, vstEffects, livePreview, previewPublish)
     { }
 
     public TrackEffectsWindow(Window owner, MultitrackProject project, Action publish, Action play, Action stop,
         IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null)
-        : this(owner, UiLocalization.T($"Master-Effekte – {project.Name}", $"Master Effects – {project.Name}"), project.MasterEffects, project.SetMasterEffects, project.MasterEffectsBypassed,
+        : this(owner, UiLocalization.Format("TrackEffects_147c7a22", project.Name), project.MasterEffects, project.SetMasterEffects, project.MasterEffectsBypassed,
             value => project.MasterEffectsBypassed = value, project.SampleRate, publish, play, stop, vstEffects, livePreview, previewPublish)
     { }
 
@@ -68,21 +68,21 @@ internal sealed class TrackEffectsWindow : Window
         var root = new DockPanel { Margin = new Thickness(14), Background = Background };
         TextElement.SetForeground(root, Foreground); TextElement.SetFontSize(root, 13);
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        AddButton(footer, UiLocalization.T("▶ Anhören", "▶ Preview"), Listen);
-        AddButton(footer, UiLocalization.T("Übernehmen", "Apply"), ApplyDraft);
-        AddButton(footer, UiLocalization.T("■ Stopp", "■ Stop"), StopListening);
+        AddButton(footer, UiLocalization.GetResource("TrackEffects_590b757b"), Listen);
+        AddButton(footer, UiLocalization.GetResource("TrackEffects_59430842"), ApplyDraft);
+        AddButton(footer, UiLocalization.GetResource("TrackEffects_cf031bda"), StopListening);
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
-        hint.Text = UiLocalization.T("Effekte links auswählen und nach rechts ziehen. Übernehmen speichert die Kette.", "Select effects on the left and drag them to the right. Apply saves the chain.");
+        hint.Text = UiLocalization.GetResource("TrackEffects_699b27a4");
         hint.TextWrapping = TextWrapping.Wrap; hint.Margin = new Thickness(0, 0, 0, 10); DockPanel.SetDock(hint, Dock.Top); root.Children.Add(hint);
         var columns = new Grid(); columns.ColumnDefinitions.Add(new ColumnDefinition()); columns.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); columns.ColumnDefinitions.Add(new ColumnDefinition());
-        var left = new DockPanel(); var leftHead = new StackPanel(); leftHead.Children.Add(new TextBlock { Text = UiLocalization.T("Verfügbare Effekte", "Available Effects"), FontSize = 16, FontWeight = FontWeights.SemiBold });
-        search.Margin = new Thickness(0, 8, 0, 8); search.ToolTip = UiLocalization.T("Effekte suchen", "Search effects"); search.TextChanged += (_, _) => FilterCatalog(); leftHead.Children.Add(search);
+        var left = new DockPanel(); var leftHead = new StackPanel(); leftHead.Children.Add(new TextBlock { Text = UiLocalization.GetResource("TrackEffects_19a61a51"), FontSize = 16, FontWeight = FontWeights.SemiBold });
+        search.Margin = new Thickness(0, 8, 0, 8); search.ToolTip = UiLocalization.GetResource("TrackEffects_8bde68ed"); search.TextChanged += (_, _) => FilterCatalog(); leftHead.Children.Add(search);
         DockPanel.SetDock(leftHead, Dock.Top); left.Children.Add(leftHead); left.Children.Add(catalog); columns.Children.Add(left);
         var transfer = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8) }; AddButton(transfer, "→", AddSelected); Grid.SetColumn(transfer, 1); columns.Children.Add(transfer);
-        var right = new DockPanel(); var rightHead = new StackPanel(); rightHead.Children.Add(new TextBlock { Text = UiLocalization.T("Effektkette · von oben nach unten", "Effect Chain · top to bottom"), FontSize = 16, FontWeight = FontWeights.SemiBold });
+        var right = new DockPanel(); var rightHead = new StackPanel(); rightHead.Children.Add(new TextBlock { Text = UiLocalization.GetResource("TrackEffects_29ba480c"), FontSize = 16, FontWeight = FontWeights.SemiBold });
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 8) };
         AddButton(tools, "↑", () => MoveSelected(-1)); AddButton(tools, "↓", () => MoveSelected(1));
-        var bypassBox = new CheckBox { Content = UiLocalization.T("Kette umgehen", "Bypass chain"), IsChecked = bypass, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Foreground = Foreground };
+        var bypassBox = new CheckBox { Content = UiLocalization.GetResource("TrackEffects_545548fa"), IsChecked = bypass, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Foreground = Foreground };
         bypassBox.Click += (_, _) => { draftBypass = bypassBox.IsChecked == true; }; tools.Children.Add(bypassBox); rightHead.Children.Add(tools);
         DockPanel.SetDock(rightHead, Dock.Top); right.Children.Add(rightHead); right.Children.Add(chain); Grid.SetColumn(right, 2); columns.Children.Add(right); root.Children.Add(columns);
         catalog.MouseDoubleClick += (_, e) => { if (FindItem(e.OriginalSource as DependencyObject)?.Tag is not null) AddSelected(); };
@@ -126,13 +126,13 @@ internal sealed class TrackEffectsWindow : Window
                 setEffects(draft.Slots); setBypass(draftBypass); publish();
                 committed = draft.Slots.ToArray(); committedBypass = draftBypass;
             }
-            hint.Text = UiLocalization.T("Effektkette übernommen.", "Effect chain applied.");
+            hint.Text = UiLocalization.GetResource("TrackEffects_55841fc2");
             if (closeAfterApply) Close();
         }
         catch (Exception exception)
         {
-            hint.Text = UiLocalization.T("Effektkette konnte nicht gerendert werden: ", "Effect chain could not be rendered: ") + exception.Message;
-            AppDialog.ShowError(this, exception.Message, UiLocalization.T("Effektkette anwenden", "Apply Effect Chain"));
+            hint.Text = UiLocalization.GetResource("TrackEffects_504c8da8") + exception.Message;
+            AppDialog.ShowError(this, exception.Message, UiLocalization.GetResource("TrackEffects_ddc82d1e"));
         }
     }
     private void Listen()
@@ -140,13 +140,13 @@ internal sealed class TrackEffectsWindow : Window
         try
         {
             StopListening(); setEffects(draft.Slots); setBypass(draftBypass); previewPublish(); play(); previewing = true;
-            hint.Text = UiLocalization.T("Vorschau der zusammengestellten Kette. Übernehmen rendert die gesamte Kette als einen Audiobearbeitungsschritt.", "Previewing assembled chain. Apply renders the entire chain as a single audio edit step.");
+            hint.Text = UiLocalization.GetResource("TrackEffects_13501fb9");
         }
         catch (Exception exception)
         {
             try { stop(); } catch { }
-            hint.Text = UiLocalization.T("Vorschau fehlgeschlagen: ", "Preview failed: ") + exception.Message;
-            AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Effektvorschau", "Effect Preview"));
+            hint.Text = UiLocalization.GetResource("TrackEffects_7e6d3891") + exception.Message;
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("TrackEffects_890df829"));
         }
     }
     private void StopListening()
@@ -158,7 +158,7 @@ internal sealed class TrackEffectsWindow : Window
     {
         if (!committed.SequenceEqual(draft.Slots) || committedBypass != draftBypass)
         {
-            var answer = AppDialog.ConfirmYesNoCancel(this, UiLocalization.T("Änderungen an der Effektkette übernehmen?", "Apply changes to the effect chain?"), UiLocalization.T("Effektkette", "Effect Chain"));
+            var answer = AppDialog.ConfirmYesNoCancel(this, UiLocalization.GetResource("TrackEffects_45f833fa"), UiLocalization.GetResource("TrackEffects_9e6627f0"));
             if (answer == MessageBoxResult.Cancel) { e.Cancel = true; return; }
             if (answer == MessageBoxResult.Yes) ApplyDraft();
         }
@@ -195,7 +195,7 @@ internal sealed class TrackEffectsWindow : Window
             var enabled = new CheckBox { IsChecked = slot.Enabled, VerticalAlignment = VerticalAlignment.Center, Foreground = Foreground, Margin = new Thickness(0, 0, 8, 0) };
             enabled.Click += (_, _) => draft.Update(slot with { Enabled = enabled.IsChecked == true }); row.Children.Add(enabled);
             var controls = new StackPanel { Orientation = Orientation.Horizontal };
-            AddButton(controls, UiLocalization.T("Bearbeiten…", "Edit…"), () => { var current = draft.Slots.First(item => item.Id == slot.Id); if (current.Vst is not null) EditVst(current, false); else Edit(current); });
+            AddButton(controls, UiLocalization.GetResource("TrackEffects_736da1ae"), () => { var current = draft.Slots.First(item => item.Id == slot.Id); if (current.Vst is not null) EditVst(current, false); else Edit(current); });
             AddButton(controls, "×", () => { draft.Remove(slot.Id); Refresh(); }); DockPanel.SetDock(controls, Dock.Right); row.Children.Add(controls);
             row.Children.Add(new TextBlock { Text = slot.Vst?.DisplayName ?? NativeEffects.DisplayName(slot.Kind), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
             var item = new ListBoxItem { Content = row, Tag = slot.Id, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(3) }; chain.Items.Add(item);

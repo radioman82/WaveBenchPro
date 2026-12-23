@@ -52,19 +52,19 @@ namespace WellenEditor
         private void CopyCommand_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(ExePathBox.Text);
-            SetStatus(UiLocalization.T("Befehl in Zwischenablage kopiert!", "Command copied to clipboard!"));
+            SetStatus(UiLocalization.GetResource("McpServerWin_2f4fceca"));
         }
 
         private void CopyHermesCli_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(HermesCliBox.Text);
-            SetStatus(UiLocalization.T("Hermes-CLI-Befehl in Zwischenablage kopiert!", "Hermes CLI command copied to clipboard!"));
+            SetStatus(UiLocalization.GetResource("McpServerWin_a62e1965"));
         }
 
         private void CopyJson_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(JsonConfigBox.Text);
-            SetStatus(UiLocalization.T("JSON-Konfiguration in Zwischenablage kopiert!", "JSON configuration copied to clipboard!"));
+            SetStatus(UiLocalization.GetResource("McpServerWin_e9ff14ce"));
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

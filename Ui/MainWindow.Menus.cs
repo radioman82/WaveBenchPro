@@ -72,12 +72,12 @@ public partial class MainWindow
         if (ProjectSavePortableMenuItem is not null) ProjectSavePortableMenuItem.IsEnabled = projectView;
 
         // Strg+S / Ctrl+S and Strg+Umschalt+S / Ctrl+Shift+S are context-sensitive in the application.
-        DocumentSaveMenuItem.InputGestureText = hasDocument ? UiLocalization.T("Strg+S", "Ctrl+S") : string.Empty;
-        ProjectSaveMenuItem.InputGestureText = projectView ? UiLocalization.T("Strg+S", "Ctrl+S") : string.Empty;
-        DocumentSaveAsMenuItem.InputGestureText = hasDocument ? UiLocalization.T("Strg+Umschalt+S", "Ctrl+Shift+S") : string.Empty;
-        ProjectSaveAsMenuItem.InputGestureText = projectView ? UiLocalization.T("Strg+Umschalt+S", "Ctrl+Shift+S") : string.Empty;
-        DocumentExportMenuItem.InputGestureText = hasDocument ? UiLocalization.T("Strg+E", "Ctrl+E") : string.Empty;
-        ProjectMixdownExportMenuItem.InputGestureText = projectView ? UiLocalization.T("Strg+E", "Ctrl+E") : string.Empty;
+        DocumentSaveMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMe_1f1d1d5c") : string.Empty;
+        ProjectSaveMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMe_1f1d1d5c") : string.Empty;
+        DocumentSaveAsMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMe_36402366") : string.Empty;
+        ProjectSaveAsMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMe_36402366") : string.Empty;
+        DocumentExportMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMe_98c415e6") : string.Empty;
+        ProjectMixdownExportMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMe_98c415e6") : string.Empty;
 
         var hasWaveSelection = !projectView && document is not null && Waveform.GetSelection() is not null;
         var hasProjectSelection = Sequencer.SelectedClips.Count > 0 || Sequencer.HasEditRangeSelection;
@@ -164,7 +164,7 @@ public partial class MainWindow
             appSettings = fresh;
         }
         ApplyUiLanguage();
-        HintText.Content = UiLocalization.T("Oberfläche auf Deutsch umgestellt.", "UI language switched to English.");
+        HintText.Content = UiLocalization.GetResource("MainWindowMe_f4aa36ad");
     }
 
     internal void ApplyUiLanguage()
@@ -206,7 +206,7 @@ public partial class MainWindow
         if (LiveMidiCombo is not null)
         {
             foreach (var item in LiveMidiCombo.Items.OfType<ComboBoxItem>().Where(i => i.Tag is null))
-                item.Content = UiLocalization.T("MIDI Aus", "MIDI Off");
+                item.Content = UiLocalization.GetResource("MainWindowMe_dba2ecf5");
         }
         if (HintText is not null)
         {
@@ -232,8 +232,8 @@ public partial class MainWindow
         {
             var visible = VstBrowser.Visibility == Visibility.Visible;
             BrowserToggleButton.ToolTip = visible
-                ? UiLocalization.T("VST-Browser ausblenden", "Hide VST Browser")
-                : UiLocalization.T("VST-Browser einblenden", "Show VST Browser");
+                ? UiLocalization.GetResource("MainWindowMe_b19800e5")
+                : UiLocalization.GetResource("MainWindowMe_196b9c70");
         }
         Waveform?.InvalidateVisual();
     }
@@ -243,19 +243,7 @@ public partial class MainWindow
     private void HelpOverview_Click(object sender, RoutedEventArgs e)
     {
         AppDialog.ShowInfo(this,
-            UiLocalization.T(
-                "WaveBench Pro – kurze Bedienübersicht\n\n" +
-                "1. Ansichten: EditView bearbeitet einzelne Audiodateien; MultitrackView arrangiert Spuren, Clips und Instrumente.\n" +
-                "2. Speichern: Strg+S / Datei → Audiodokument speichern speichert in EditView die aktive Datei; im Projektmodus speichert Projekt → Projekt speichern das Projekt (.wbproj).\n" +
-                "3. Transport: Leertaste startet/pausiert, Stopp setzt an den Anfang, Aufnahme Strg+R, Metronom ♩, Loop ↻, Quantisierung Q pro Spur.\n" +
-                "4. Listen & Umbenennen: F2 oder Rechtsklick benennt das gewählte Projekt bzw. die gewählte Datei um.\n" +
-                "5. Tastenkürzel: Strg+N Neu, Strg+O Öffnen, Strg+E Export/Mixdown, Strg+Z/Y Rückgängig/Wiederholen, F2/Umschalt+F2 Marker.",
-                "WaveBench Pro – Quick Guide\n\n" +
-                "1. Views: EditView edits individual audio files; MultitrackView arranges tracks, clips, and VST3 instruments.\n" +
-                "2. Saving: Ctrl+S saves the active file in EditView or the multitrack project (.wbproj) in MultitrackView.\n" +
-                "3. Transport: Space plays/pauses, Stop returns to start, Record Ctrl+R, Metronome ♩, Loop ↻, per-track Quantize Q.\n" +
-                "4. Lists & Rename: F2 or right-click renames the selected project or file.\n" +
-                "5. Shortcuts: Ctrl+N New, Ctrl+O Open, Ctrl+E Export/Mixdown, Ctrl+Z/Y Undo/Redo, F2/Shift+F2 Markers."),
-            UiLocalization.T("Bedienübersicht", "Quick Guide"));
+            UiLocalization.GetResource("MainWindowMe_QuickGuide"),
+            UiLocalization.GetResource("MainWindowMe_dad4b803"));
     }
 }

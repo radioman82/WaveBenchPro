@@ -40,39 +40,39 @@ public sealed record EffectSettings
     {
         NativeEffectKind.Gain => new[]
         {
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Sanft (-3 dB)", "Gentle (-3 dB)"), new EffectSettings { GainDb = -3 }),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Standard (+3 dB)", "Default (+3 dB)"), For(kind)),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Stark (+6 dB)", "Strong (+6 dB)"), new EffectSettings { GainDb = 6 })
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_79151477"), new EffectSettings { GainDb = -3 }),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_68c95dde"), For(kind)),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_71fe295b"), new EffectSettings { GainDb = 6 })
         },
         NativeEffectKind.Equalizer => new[]
         {
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Tief (250 Hz)", "Low (250 Hz)"), new EffectSettings { Frequency = 250, Q = 0.7, GainDb = 6 }),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Mitte (1 kHz)", "Mid (1 kHz)"), For(kind)),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Höhen (4 kHz)", "High (4 kHz)"), new EffectSettings { Frequency = 4000, Q = 2, GainDb = -9 })
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_61a0e7cc"), new EffectSettings { Frequency = 250, Q = 0.7, GainDb = 6 }),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_2c469b2a"), For(kind)),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_676e1fc7"), new EffectSettings { Frequency = 4000, Q = 2, GainDb = -9 })
         },
         NativeEffectKind.HighPass => new[]
         {
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Tief (40 Hz)", "Low (40 Hz)"), new EffectSettings { Frequency = 40 }),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Standard (80 Hz)", "Default (80 Hz)"), For(kind)),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Stark (160 Hz)", "Strong (160 Hz)"), new EffectSettings { Frequency = 160 })
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_f23bd7cb"), new EffectSettings { Frequency = 40 }),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_ac090218"), For(kind)),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_d6060bff"), new EffectSettings { Frequency = 160 })
         },
         NativeEffectKind.LowPass => new[]
         {
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Hoch (18 kHz)", "High (18 kHz)"), new EffectSettings { Frequency = 18000 }),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Standard (12 kHz)", "Default (12 kHz)"), For(kind)),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Stark (6 kHz)", "Strong (6 kHz)"), new EffectSettings { Frequency = 6000 })
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_f2c84f3b"), new EffectSettings { Frequency = 18000 }),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_a15adebe"), For(kind)),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_c791fbb1"), new EffectSettings { Frequency = 6000 })
         },
         NativeEffectKind.Compressor => new[]
         {
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Sanft", "Gentle"), new EffectSettings { ThresholdDb = -24, Ratio = 2, AttackMs = 20, ReleaseMs = 200 }),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Standard", "Default"), For(kind)),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Stark", "Strong"), new EffectSettings { ThresholdDb = -12, Ratio = 8, AttackMs = 5, ReleaseMs = 80, MakeupDb = 3 })
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_e98e330b"), new EffectSettings { ThresholdDb = -24, Ratio = 2, AttackMs = 20, ReleaseMs = 200 }),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_2dfa6607"), For(kind)),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_a5a48a13"), new EffectSettings { ThresholdDb = -12, Ratio = 8, AttackMs = 5, ReleaseMs = 80, MakeupDb = 3 })
         },
         NativeEffectKind.Limiter => new[]
         {
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Sanft (-3 dB)", "Gentle (-3 dB)"), new EffectSettings { ThresholdDb = -3 }),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Standard (-1 dB)", "Default (-1 dB)"), For(kind)),
-            new KeyValuePair<string, EffectSettings>(UiLocalization.T("Hart (-0,3 dB)", "Hard (-0.3 dB)"), new EffectSettings { ThresholdDb = -0.3 })
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_79151477"), new EffectSettings { ThresholdDb = -3 }),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_e65578db"), For(kind)),
+            new KeyValuePair<string, EffectSettings>(UiLocalization.GetResource("NativeEffect_5f962ce1"), new EffectSettings { ThresholdDb = -0.3 })
         },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };

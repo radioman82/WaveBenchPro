@@ -84,7 +84,7 @@ public sealed partial class SequencerView : UserControl
         ActiveTrack = track; ActiveClip = clip;
         if (heads.Children.Count > 0 && heads.Children[0] is TextBlock caption)
         {
-            caption.Text = track is null ? UiLocalization.T("SPUREN", "TRACKS") : UiLocalization.T("AKTIV: ", "ACTIVE: ") + track.Name;
+            caption.Text = track is null ? UiLocalization.GetResource("SequencerVie_6051add4") : UiLocalization.GetResource("SequencerVie_3151f078") + track.Name;
             caption.ToolTip = track is null ? "Zum Bearbeiten eine Spur anklicken" : "Aktive Bearbeitungsspur: " + track.Name;
             caption.TextTrimming = TextTrimming.CharacterEllipsis;
         }
@@ -299,15 +299,15 @@ public sealed partial class SequencerView : UserControl
 
     internal MenuItem[] CreateInsertionCommands(MultitrackTrack? track, long frame)
     {
-        var audio = new MenuItem { Header = UiLocalization.T("Audiodatei einfügen…", "Insert Audio File…"), IsEnabled = track?.IsInstrumentTrack != true };
+        var audio = new MenuItem { Header = UiLocalization.GetResource("SequencerVie_9862dadb"), IsEnabled = track?.IsInstrumentTrack != true };
         audio.Click += (_, _) => AudioInsertRequested?.Invoke(track?.Id, frame);
-        var instrument = new MenuItem { Header = UiLocalization.T("VST-Instrument hinzufügen…", "Add VST Instrument…") };
+        var instrument = new MenuItem { Header = UiLocalization.GetResource("SequencerVie_d0c93b74") };
         instrument.Click += (_, _) => InstrumentInsertRequested?.Invoke(track?.Id);
-        var record = new MenuItem { Header = UiLocalization.T("Aufnahmespur vorbereiten", "Arm Track for Recording"), IsEnabled = track?.IsInstrumentTrack != true };
+        var record = new MenuItem { Header = UiLocalization.GetResource("SequencerVie_e121bea1"), IsEnabled = track?.IsInstrumentTrack != true };
         record.Click += (_, _) => RecordingTrackRequested?.Invoke(track?.Id, frame);
-        var empty = new MenuItem { Header = UiLocalization.T("Leere Spur hinzufügen", "Add Empty Track") };
+        var empty = new MenuItem { Header = UiLocalization.GetResource("SequencerVie_4b546fce") };
         empty.Click += (_, _) => EmptyTrackRequested?.Invoke();
-        var paste = new MenuItem { Header = UiLocalization.T("Einfügen", "Paste"), IsEnabled = CanPasteClip && track?.IsInstrumentTrack != true };
+        var paste = new MenuItem { Header = UiLocalization.GetResource("SequencerVie_0a393b9b"), IsEnabled = CanPasteClip && track?.IsInstrumentTrack != true };
         paste.Click += (_, _) => PasteCopiedClip(track, frame);
         return new[] { audio, instrument, record, empty, paste };
     }
@@ -449,7 +449,7 @@ public sealed partial class SequencerView : UserControl
         navigator.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         navigator.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var scroll = new System.Windows.Controls.Primitives.ScrollBar
-        { Orientation = Orientation.Vertical, Minimum = 0, SmallChange = 32, MinWidth = 24, ToolTip = UiLocalization.T("Spuren vertikal verschieben", "Scroll tracks vertically"), Tag = "track-vertical-scroll" };
+        { Orientation = Orientation.Vertical, Minimum = 0, SmallChange = 32, MinWidth = 24, ToolTip = UiLocalization.GetResource("SequencerVie_98bda488"), Tag = "track-vertical-scroll" };
         Grid.SetRow(scroll, 1); navigator.Children.Add(scroll);
         scroll.ValueChanged += (_, e) => vertical.ScrollToVerticalOffset(e.NewValue);
         vertical.ScrollChanged += (_, _) =>
@@ -464,9 +464,9 @@ public sealed partial class SequencerView : UserControl
             var button = new Button { Content = label, Tag = tag, FontSize = 24, Height = 36, Padding = new Thickness(0), ToolTip = tip };
             button.Click += (_, _) => action(); Grid.SetRow(button, row); navigator.Children.Add(button);
         }
-        AddZoomButton("+", "track-zoom-in", UiLocalization.T("Spurhöhe vergrößern", "Increase track height"), 0, () => ZoomVertical(1.25));
-        AddZoomButton("−", "track-zoom-out", UiLocalization.T("Spurhöhe verkleinern", "Decrease track height"), 2, () => ZoomVertical(1 / 1.25));
-        AddZoomButton("↺", "track-zoom-reset", UiLocalization.T("Spurhöhe zurücksetzen", "Reset track height"), 3, ResetVerticalZoom);
+        AddZoomButton("+", "track-zoom-in", UiLocalization.GetResource("SequencerVie_3e107f2f"), 0, () => ZoomVertical(1.25));
+        AddZoomButton("−", "track-zoom-out", UiLocalization.GetResource("SequencerVie_4231e182"), 2, () => ZoomVertical(1 / 1.25));
+        AddZoomButton("↺", "track-zoom-reset", UiLocalization.GetResource("SequencerVie_e8a4305f"), 3, ResetVerticalZoom);
         var viewport = new DockPanel(); DockPanel.SetDock(navigator, Dock.Right);
         viewport.Children.Add(navigator); viewport.Children.Add(vertical);
         Content = viewport;
@@ -523,13 +523,13 @@ public sealed partial class SequencerView : UserControl
         }
         heads.Children.Clear();
         trackHeaders.Clear();
-        heads.Children.Add(new TextBlock { Text = UiLocalization.T("SPUREN", "TRACKS"), Height = 28, Foreground = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))), Margin = new Thickness(6, 0, 0, 0) });
+        heads.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SequencerVie_6051add4"), Height = 28, Foreground = new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))), Margin = new Thickness(6, 0, 0, 0) });
         foreach (var track in value.Tracks)
         {
             var color = TrackColor(value.Tracks.ToList().IndexOf(track));
             var panel = new StackPanel { Margin = new Thickness(5, 3, 5, 3) };
             var title = new DockPanel();
-            var expand = new Button { Content = track.Expanded ? "▾" : "▸", Width = 32, Padding = new Thickness(4), Margin = new Thickness(0, 0, 4, 0), ToolTip = UiLocalization.T("Spurregler ein-/ausklappen", "Expand/collapse track controls") };
+            var expand = new Button { Content = track.Expanded ? "▾" : "▸", Width = 32, Padding = new Thickness(4), Margin = new Thickness(0, 0, 4, 0), ToolTip = UiLocalization.GetResource("SequencerVie_66899d5e") };
             expand.Click += (_, _) => { track.Expanded = !track.Expanded; SetProject(value); };
             title.Children.Add(expand);
             var remove = new Button
@@ -545,7 +545,7 @@ public sealed partial class SequencerView : UserControl
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand,
-                ToolTip = UiLocalization.T("Diese Spur entfernen", "Remove this track")
+                ToolTip = UiLocalization.GetResource("SequencerVie_964c23e0")
             };
             remove.MouseEnter += (_, _) => { remove.Background = new SolidColorBrush(Color.FromArgb(0x44, 0xAA, 0x33, 0x33)); remove.Foreground = Brushes.OrangeRed; };
             remove.MouseLeave += (_, _) => { remove.Background = Brushes.Transparent; remove.Foreground = Brushes.IndianRed; };
@@ -567,22 +567,22 @@ public sealed partial class SequencerView : UserControl
             }
             mute.Click += (_, _) => { track.Muted = !track.Muted; RefreshMixerButtons(); ProjectChanged?.Invoke(); };
             solo.Click += (_, _) => { track.Solo = !track.Solo; RefreshMixerButtons(); ProjectChanged?.Invoke(); };
-            mute.ToolTip = UiLocalization.T("Spur stummschalten", "Mute track"); solo.ToolTip = UiLocalization.T("Spur solo", "Solo track");
+            mute.ToolTip = UiLocalization.GetResource("SequencerVie_f5d7450c"); solo.ToolTip = UiLocalization.GetResource("SequencerVie_7c3a11f2");
             buttons.Children.Add(mute); buttons.Children.Add(solo);
-            var record = MixerButton("R", false, Colors.IndianRed); record.ToolTip = UiLocalization.T("Aufnahme auf dieser Spur starten/stoppen", "Start/stop recording on this track");
+            var record = MixerButton("R", false, Colors.IndianRed); record.ToolTip = UiLocalization.GetResource("SequencerVie_3de4184c");
             record.Tag = "track-record";
             record.Click += (_, _) => { SelectTrack(track); TrackRecordRequested?.Invoke(track); };
             buttons.Children.Add(record);
-            var quantize = MixerButton("Q", false, Colors.Teal); quantize.ToolTip = UiLocalization.T("Spur quantisieren (1/16 Note · Rechtsklick für Raster)", "Quantize track (1/16 note · right-click for grid)");
+            var quantize = MixerButton("Q", false, Colors.Teal); quantize.ToolTip = UiLocalization.GetResource("SequencerVie_70ac1ef7");
             quantize.Tag = "track-quantize";
             quantize.Click += (_, _) => { SelectTrack(track); TrackQuantizeRequested?.Invoke(track, 0.25); };
             var qMenu = new ContextMenu();
             foreach (var (label, grid) in new[]
             {
-                (UiLocalization.T("1/4 Note", "1/4 Note"), 1.0),
-                (UiLocalization.T("1/8 Note", "1/8 Note"), 0.5),
-                (UiLocalization.T("1/16 Note (Standard)", "1/16 Note (Default)"), 0.25),
-                (UiLocalization.T("1/32 Note", "1/32 Note"), 0.125)
+                (UiLocalization.GetResource("SequencerVie_4b9c9527"), 1.0),
+                (UiLocalization.GetResource("SequencerVie_5032b36b"), 0.5),
+                (UiLocalization.GetResource("SequencerVie_ae6e6869"), 0.25),
+                (UiLocalization.GetResource("SequencerVie_0c8549e8"), 0.125)
             })
             {
                 var gridItem = new MenuItem { Header = label };
@@ -592,8 +592,8 @@ public sealed partial class SequencerView : UserControl
             quantize.ContextMenu = qMenu;
             buttons.Children.Add(quantize);
             var activeFx = track.Effects.Count(fx => fx.Enabled);
-            var fxButton = MixerButton("FX: " + (track.Effects.Length == 0 ? UiLocalization.T("keine", "none") : string.Join(", ", track.Effects.Select(effect => effect.Vst?.Name ?? NativeEffects.DisplayName(effect.Kind)))), activeFx > 0, Colors.MediumPurple);
-            fxButton.MinWidth = 35; fxButton.ToolTip = UiLocalization.T("Spur-Effekte bearbeiten", "Edit track effects");
+            var fxButton = MixerButton("FX: " + (track.Effects.Length == 0 ? UiLocalization.GetResource("SequencerVie_4fd219cc") : string.Join(", ", track.Effects.Select(effect => effect.Vst?.Name ?? NativeEffects.DisplayName(effect.Kind)))), activeFx > 0, Colors.MediumPurple);
+            fxButton.MinWidth = 35; fxButton.ToolTip = UiLocalization.GetResource("SequencerVie_646c71d9");
             if (activeFx > 0) fxButton.Foreground = Brushes.White;
             fxButton.Click += (_, _) => EffectsRequested?.Invoke(track);
 
@@ -603,14 +603,14 @@ public sealed partial class SequencerView : UserControl
             vstiButton.MinWidth = 42; vstiButton.Tag = isVstTrack ? "instrument-editor" : "audio-source";
             if (isVstTrack) vstiButton.Foreground = Brushes.White;
             vstiButton.ToolTip = isVstTrack
-                ? UiLocalization.T("VST-Instrument dieser Spur öffnen und anpassen (Doppelklick auf die Spur öffnet es ebenfalls)", "Open and edit this track's VST instrument (double-clicking the track also opens it)")
-                : UiLocalization.T("Audiosamples auswählen und in diese Spur einfügen – Startordner unter Einstellungen festlegen", "Select and insert audio samples into this track – set default folder in Settings");
+                ? UiLocalization.GetResource("SequencerVie_5384012e")
+                : UiLocalization.GetResource("SequencerVie_5b4eb274");
             vstiButton.Click += (_, _) => RequestTrackSource(track);
 
 
             panel.Children.Add(buttons);
             var instrumentRow = new DockPanel();
-            var choose = new Button { Content = "▾", Tag = "track-source-choose", Width = 24, Padding = new Thickness(1), ToolTip = isVstTrack ? UiLocalization.T("Instrument wählen / wechseln", "Choose / switch instrument") : UiLocalization.T("Audiosamples aus den eingestellten Sampleordnern wählen", "Choose audio samples from configured sample folders") };
+            var choose = new Button { Content = "▾", Tag = "track-source-choose", Width = 24, Padding = new Thickness(1), ToolTip = isVstTrack ? UiLocalization.GetResource("SequencerVie_b9ddcd4b") : UiLocalization.GetResource("SequencerVie_2feb9bb2") };
             DockPanel.SetDock(choose, Dock.Right); choose.Click += (_, _) => RequestTrackSource(track, chooseInstrument: true);
             instrumentRow.Children.Add(choose); instrumentRow.Children.Add(vstiButton); panel.Children.Add(instrumentRow);
             panel.Children.Add(fxButton);
@@ -719,7 +719,7 @@ public sealed partial class SequencerView : UserControl
     }
     private static Button MixerButton(string label, bool active, Color color)
     {
-        var button = new Button { Content = label, FontSize = 10, Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(0, 3, 5, 0), MinWidth = 49, ToolTip = label == "Solo" ? UiLocalization.T("Nur Solo-Spuren hören", "Hear solo tracks only") : UiLocalization.T("Spur stummschalten", "Mute track") };
+        var button = new Button { Content = label, FontSize = 10, Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(0, 3, 5, 0), MinWidth = 49, ToolTip = label == "Solo" ? UiLocalization.GetResource("SequencerVie_d97692cb") : UiLocalization.GetResource("SequencerVie_f5d7450c") };
         PaintButton(button, active, color); return button;
     }
     private static void PaintButton(Button button, bool active, Color color)
@@ -1252,21 +1252,21 @@ public sealed partial class SequencerView : UserControl
                 var barStart = Math.Floor(clickedBeat / 4) * 4;
                 var barNumber = (int)(barStart / 4) + 1;
 
-                var item2Bars = new MenuItem { Header = UiLocalization.T($"🔁 Loop: 2 Takte ab Takt {barNumber}", $"🔁 Loop: 2 bars from bar {barNumber}") };
+                var item2Bars = new MenuItem { Header = UiLocalization.Format("SequencerVie_702f4225", barNumber) };
                 item2Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 8);
                 menu.Items.Add(item2Bars);
 
-                var item4Bars = new MenuItem { Header = UiLocalization.T($"🔁 Loop: 4 Takte ab Takt {barNumber}", $"🔁 Loop: 4 bars from bar {barNumber}") };
+                var item4Bars = new MenuItem { Header = UiLocalization.Format("SequencerVie_86dcdc7b", barNumber) };
                 item4Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 16);
                 menu.Items.Add(item4Bars);
 
-                var item8Bars = new MenuItem { Header = UiLocalization.T($"🔁 Loop: 8 Takte ab Takt {barNumber}", $"🔁 Loop: 8 bars from bar {barNumber}") };
+                var item8Bars = new MenuItem { Header = UiLocalization.Format("SequencerVie_6b0b1271", barNumber) };
                 item8Bars.Click += (_, _) => owner.SetPlaybackRangeBeats(barStart, barStart + 32);
                 menu.Items.Add(item8Bars);
 
                 menu.Items.Add(new Separator());
 
-                var itemAll = new MenuItem { Header = UiLocalization.T("🔁 Loop auf gesamtes Projekt setzen", "🔁 Set loop to entire project") };
+                var itemAll = new MenuItem { Header = UiLocalization.GetResource("SequencerVie_12b50db2") };
                 itemAll.Click += (_, _) =>
                 {
                     var totalFrames = project.TimelineFrames;
@@ -1344,7 +1344,7 @@ public sealed partial class SequencerView : UserControl
                 var bStart = (int)(Math.Min(anchor, edge) / 4) + 1;
                 var bEnd = (int)Math.Ceiling(Math.Max(anchor, edge) / 4);
                 var bCount = Math.Max(1, bEnd - bStart + 1);
-                var loopTxt = width >= 80 ? UiLocalization.T($"🔁 Takt {bStart}–{bEnd} ({bCount} Takte)", $"🔁 Bar {bStart}–{bEnd} ({bCount} bars)") : "🔁";
+                var loopTxt = width >= 80 ? UiLocalization.Format("SequencerVie_c2512cb8", bStart, bEnd, bCount) : "🔁";
                 Text(dc, loopTxt, left + 9, 6, Brushes.White, 10);
             }
             if (resizing is not null && duplicateCount > 1)
@@ -1437,7 +1437,7 @@ public sealed partial class SequencerView : UserControl
                     {
                         var x = beat * beatWidth;
                         dc.DrawLine(new Pen(new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(169, 191, 208))), 1.2), new Point(x, 28), new Point(x, ActualHeight));
-                        Text(dc, UiLocalization.T($"Takt {bar + 1}", $"Bar {bar + 1}"), x + 4, 6, new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))));
+                        Text(dc, UiLocalization.Format("SequencerVie_8fcb80aa", bar + 1), x + 4, 6, new SolidColorBrush(UiTheme.Adapt(Color.FromRgb(52, 76, 99))));
                     }
                 }
                 else if (beatWidth >= 20)

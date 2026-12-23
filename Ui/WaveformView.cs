@@ -450,7 +450,7 @@ public sealed class WaveformView : FrameworkElement
             var effectiveHeight = ActualHeight > 0 ? ActualHeight : bounds.Height;
             if (FrameCount == 0 || effectiveWidth < 2 || effectiveHeight < 2)
             {
-                DrawCenteredText(context, UiLocalization.T("Hier erscheint die Wellenform", "Waveform will appear here"), bounds, UiTheme.Adapt(Color.FromRgb(122, 145, 158)));
+                DrawCenteredText(context, UiLocalization.GetResource("WaveformView_bafd12f6"), bounds, UiTheme.Adapt(Color.FromRgb(122, 145, 158)));
             }
             else
             {

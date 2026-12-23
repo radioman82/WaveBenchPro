@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -29,5 +29,3218 @@
   </data>
   <data name="Common_Close" xml:space="preserve">
     <value>Close</value>
+  </data>
+  <data name="Ui_c9990e6d" xml:space="preserve">
+    <value>_File</value>
+  </data>
+  <data name="Ui_f4c1dce4" xml:space="preserve">
+    <value>Audio Document</value>
+  </data>
+  <data name="Ui_4c85b7fc" xml:space="preserve">
+    <value>New Audio Document</value>
+  </data>
+  <data name="Ui_d29ffe64" xml:space="preserve">
+    <value>Open Audio File…</value>
+  </data>
+  <data name="Ui_72885290" xml:space="preserve">
+    <value>Recent Files</value>
+  </data>
+  <data name="Ui_334737f4" xml:space="preserve">
+    <value>Save and Export</value>
+  </data>
+  <data name="Ui_d95e4215" xml:space="preserve">
+    <value>Save Audio Document</value>
+  </data>
+  <data name="Ui_a0f613dc" xml:space="preserve">
+    <value>Save Audio Document As…</value>
+  </data>
+  <data name="Ui_fd4304e2" xml:space="preserve">
+    <value>Export Audio Document…</value>
+  </data>
+  <data name="Ui_6781267b" xml:space="preserve">
+    <value>Batch Conversion…</value>
+  </data>
+  <data name="Ui_44424b18" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Ui_ce9e650e" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Ui_46ce38bb" xml:space="preserve">
+    <value>_Edit</value>
+  </data>
+  <data name="Ui_b626f2e4" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Ui_6a36d3b7" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="Ui_fa89f6e7" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="Ui_d37925ec" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Ui_0a393b9b" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="Ui_ffa5a8a7" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Ui_47d7f581" xml:space="preserve">
+    <value>Insert Silence…</value>
+  </data>
+  <data name="Ui_c062043d" xml:space="preserve">
+    <value>Silence Selection</value>
+  </data>
+  <data name="Ui_b11c875c" xml:space="preserve">
+    <value>New from Selection</value>
+  </data>
+  <data name="Ui_6f288b3f" xml:space="preserve">
+    <value>Split at Cursor</value>
+  </data>
+  <data name="Ui_ac47b104" xml:space="preserve">
+    <value>Trim to Selection</value>
+  </data>
+  <data name="Ui_76b8e2ac" xml:space="preserve">
+    <value>Set Precise Selection…</value>
+  </data>
+  <data name="Ui_638ccfee" xml:space="preserve">
+    <value>Restore Last Selection</value>
+  </data>
+  <data name="Ui_becdd6af" xml:space="preserve">
+    <value>Select All</value>
+  </data>
+  <data name="Ui_47c6f0bf" xml:space="preserve">
+    <value>_Project</value>
+  </data>
+  <data name="Ui_3d22c7bd" xml:space="preserve">
+    <value>New / Open Project</value>
+  </data>
+  <data name="Ui_5471cae2" xml:space="preserve">
+    <value>New Multitrack Project…</value>
+  </data>
+  <data name="Ui_0a8adfcc" xml:space="preserve">
+    <value>Open Project…</value>
+  </data>
+  <data name="Ui_9135e43c" xml:space="preserve">
+    <value>Recover Project…</value>
+  </data>
+  <data name="Ui_fe67d02d" xml:space="preserve">
+    <value>Save Project</value>
+  </data>
+  <data name="Ui_9c250a5d" xml:space="preserve">
+    <value>Save Project As…</value>
+  </data>
+  <data name="Ui_78583c50" xml:space="preserve">
+    <value>Save Portable Project…</value>
+  </data>
+  <data name="Ui_15f48a4b" xml:space="preserve">
+    <value>Project Metadata…</value>
+  </data>
+  <data name="Ui_ee20c14b" xml:space="preserve">
+    <value>Audition Mixdown</value>
+  </data>
+  <data name="Ui_7a3c419f" xml:space="preserve">
+    <value>Export Mixdown…</value>
+  </data>
+  <data name="Ui_f4e1ad14" xml:space="preserve">
+    <value>_View</value>
+  </data>
+  <data name="Ui_6f9b7920" xml:space="preserve">
+    <value>Projects Pane</value>
+  </data>
+  <data name="Ui_55d9a11b" xml:space="preserve">
+    <value>Files Pane</value>
+  </data>
+  <data name="Ui_055a0cae" xml:space="preserve">
+    <value>Zoom, Markers &amp; Display</value>
+  </data>
+  <data name="Ui_59b0933a" xml:space="preserve">
+    <value>Zoom In Horizontally</value>
+  </data>
+  <data name="Ui_f62dfa6a" xml:space="preserve">
+    <value>Zoom Out Horizontally</value>
+  </data>
+  <data name="Ui_654a6470" xml:space="preserve">
+    <value>Zoom in vertically</value>
+  </data>
+  <data name="Ui_31d19b42" xml:space="preserve">
+    <value>Zoom out vertically</value>
+  </data>
+  <data name="Ui_32b51796" xml:space="preserve">
+    <value>Zoom to Selection</value>
+  </data>
+  <data name="Ui_2abb8cb5" xml:space="preserve">
+    <value>Restore Previous Zoom</value>
+  </data>
+  <data name="Ui_448d9234" xml:space="preserve">
+    <value>Restore Previous Zoom</value>
+  </data>
+  <data name="Ui_c7f5917b" xml:space="preserve">
+    <value>Show Full File or Timeline</value>
+  </data>
+  <data name="Ui_4290a803" xml:space="preserve">
+    <value>Markers</value>
+  </data>
+  <data name="Ui_0c43ee12" xml:space="preserve">
+    <value>Add Marker…</value>
+  </data>
+  <data name="Ui_4f34166e" xml:space="preserve">
+    <value>Next Marker</value>
+  </data>
+  <data name="Ui_91073638" xml:space="preserve">
+    <value>Previous Marker</value>
+  </data>
+  <data name="Ui_8fd3910a" xml:space="preserve">
+    <value>Remove Marker at Cursor</value>
+  </data>
+  <data name="Ui_72b178c6" xml:space="preserve">
+    <value>Clear All Markers</value>
+  </data>
+  <data name="Ui_54e10ff8" xml:space="preserve">
+    <value>Spectrogram</value>
+  </data>
+  <data name="Ui_d6bda2e6" xml:space="preserve">
+    <value>Stereo Level Meter</value>
+  </data>
+  <data name="Ui_7f81ebf2" xml:space="preserve">
+    <value>Light Theme</value>
+  </data>
+  <data name="Ui_1fa0d911" xml:space="preserve">
+    <value>Dark Theme</value>
+  </data>
+  <data name="Ui_068b983a" xml:space="preserve">
+    <value>Language / Sprache</value>
+  </data>
+  <data name="Ui_a6a77092" xml:space="preserve">
+    <value>Deutsch</value>
+  </data>
+  <data name="Ui_649df08a" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Ui_d41b5aa6" xml:space="preserve">
+    <value>_Effects</value>
+  </data>
+  <data name="Ui_4791a884" xml:space="preserve">
+    <value>Effect Chain (Built-in &amp; VST3)…</value>
+  </data>
+  <data name="Ui_15b948e1" xml:space="preserve">
+    <value>Amplitude</value>
+  </data>
+  <data name="Ui_5cbd4618" xml:space="preserve">
+    <value>Gain…</value>
+  </data>
+  <data name="Ui_77a4c4c3" xml:space="preserve">
+    <value>Normalize…</value>
+  </data>
+  <data name="Ui_c416b2ac" xml:space="preserve">
+    <value>Fade In</value>
+  </data>
+  <data name="Ui_2e03e3a6" xml:space="preserve">
+    <value>Fade Out</value>
+  </data>
+  <data name="Ui_64410058" xml:space="preserve">
+    <value>Invert Polarity</value>
+  </data>
+  <data name="Ui_0b1d8195" xml:space="preserve">
+    <value>Reverse Audio</value>
+  </data>
+  <data name="Ui_eb63c83a" xml:space="preserve">
+    <value>Remove DC Offset</value>
+  </data>
+  <data name="Ui_d7decf1a" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Ui_37d3aedd" xml:space="preserve">
+    <value>High-Pass…</value>
+  </data>
+  <data name="Ui_9d5a6e4f" xml:space="preserve">
+    <value>Low-Pass…</value>
+  </data>
+  <data name="Ui_b474f020" xml:space="preserve">
+    <value>Equalizer…</value>
+  </data>
+  <data name="Ui_b1e6bf80" xml:space="preserve">
+    <value>Dynamics</value>
+  </data>
+  <data name="Ui_c15f23d8" xml:space="preserve">
+    <value>Compressor…</value>
+  </data>
+  <data name="Ui_ca81b33d" xml:space="preserve">
+    <value>Peak Clipper…</value>
+  </data>
+  <data name="Ui_a8657b77" xml:space="preserve">
+    <value>Track Effect Chain…</value>
+  </data>
+  <data name="Ui_9f0ccb0d" xml:space="preserve">
+    <value>Project Master Effects…</value>
+  </data>
+  <data name="Ui_0bacaee7" xml:space="preserve">
+    <value>Edit Selected Clip in EditView…</value>
+  </data>
+  <data name="Ui_4474ea65" xml:space="preserve">
+    <value>_Tools</value>
+  </data>
+  <data name="Ui_08a96d26" xml:space="preserve">
+    <value>Audio Analysis…</value>
+  </data>
+  <data name="Ui_5d64fdae" xml:space="preserve">
+    <value>Auto-Detect Samples…</value>
+  </data>
+  <data name="Ui_7161e9f1" xml:space="preserve">
+    <value>Sample Library…</value>
+  </data>
+  <data name="Ui_4a6d6ee9" xml:space="preserve">
+    <value>Preset Inventory…</value>
+  </data>
+  <data name="Ui_afc577ab" xml:space="preserve">
+    <value>Sample Factory…</value>
+  </data>
+  <data name="Ui_675e4b95" xml:space="preserve">
+    <value>VST Management</value>
+  </data>
+  <data name="Ui_52f214c3" xml:space="preserve">
+    <value>Show VST3 Effect Browser</value>
+  </data>
+  <data name="Ui_e377ef85" xml:space="preserve">
+    <value>Rescan VST3 Effects</value>
+  </data>
+  <data name="Ui_d675edfd" xml:space="preserve">
+    <value>Rescan VST3 Instruments</value>
+  </data>
+  <data name="Ui_66abc059" xml:space="preserve">
+    <value>Audio Hardware…</value>
+  </data>
+  <data name="Ui_7bc75bb4" xml:space="preserve">
+    <value>Refresh MIDI Inputs</value>
+  </data>
+  <data name="Ui_a1c6ae76" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="Ui_c6d14e86" xml:space="preserve">
+    <value>AI / MCP Server</value>
+  </data>
+  <data name="Ui_240b953a" xml:space="preserve">
+    <value>Configure for Hermes</value>
+  </data>
+  <data name="Ui_5b005bec" xml:space="preserve">
+    <value>Configure for Codex</value>
+  </data>
+  <data name="Ui_32c69ef1" xml:space="preserve">
+    <value>Configure for Antigravity</value>
+  </data>
+  <data name="Ui_2e0bc639" xml:space="preserve">
+    <value>Configure for Claude Desktop</value>
+  </data>
+  <data name="Ui_f483bf5a" xml:space="preserve">
+    <value>Configure for Claude Code</value>
+  </data>
+  <data name="Ui_400df06a" xml:space="preserve">
+    <value>Advanced Settings &amp; Commands…</value>
+  </data>
+  <data name="Ui_611c0307" xml:space="preserve">
+    <value>_Help</value>
+  </data>
+  <data name="Ui_952b9993" xml:space="preserve">
+    <value>Getting Started…</value>
+  </data>
+  <data name="Ui_dad4b803" xml:space="preserve">
+    <value>Quick Guide</value>
+  </data>
+  <data name="Ui_548bcdaf" xml:space="preserve">
+    <value>About WaveBench Pro</value>
+  </data>
+  <data name="Ui_c1468610" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="Ui_67b6fedd" xml:space="preserve">
+    <value>Open and save audio documents; multitrack projects are managed under Project.</value>
+  </data>
+  <data name="Ui_448ed5a1" xml:space="preserve">
+    <value>Commands to create and open individual audio files.</value>
+  </data>
+  <data name="Ui_80f7fc07" xml:space="preserve">
+    <value>Create an empty audio document.</value>
+  </data>
+  <data name="Ui_946d28f8" xml:space="preserve">
+    <value>Open audio files in EditView or import them into MultitrackView.</value>
+  </data>
+  <data name="Ui_742aa6f8" xml:space="preserve">
+    <value>Reopen a recently used audio file or project.</value>
+  </data>
+  <data name="Ui_3b254762" xml:space="preserve">
+    <value>Save or export the active audio document.</value>
+  </data>
+  <data name="Ui_62b6a82e" xml:space="preserve">
+    <value>Save the active audio document.</value>
+  </data>
+  <data name="Ui_298a8570" xml:space="preserve">
+    <value>Save the active audio document under a different name.</value>
+  </data>
+  <data name="Ui_7f90384e" xml:space="preserve">
+    <value>Export the active audio document to an audio format.</value>
+  </data>
+  <data name="Ui_d56eef1d" xml:space="preserve">
+    <value>Convert multiple audio files in one batch.</value>
+  </data>
+  <data name="Ui_902de0e8" xml:space="preserve">
+    <value>Close the active audio document.</value>
+  </data>
+  <data name="Ui_239115c9" xml:space="preserve">
+    <value>Exit WaveBench Pro.</value>
+  </data>
+  <data name="Ui_c74c7518" xml:space="preserve">
+    <value>Edit the current selection or selected clips and tracks.</value>
+  </data>
+  <data name="Ui_48ab4540" xml:space="preserve">
+    <value>Undo the last edit.</value>
+  </data>
+  <data name="Ui_13b7e142" xml:space="preserve">
+    <value>Redo the last undone edit.</value>
+  </data>
+  <data name="Ui_daf1fbf5" xml:space="preserve">
+    <value>Cut selection to clipboard.</value>
+  </data>
+  <data name="Ui_a097caac" xml:space="preserve">
+    <value>Copy selection to clipboard.</value>
+  </data>
+  <data name="Ui_ac66c3c0" xml:space="preserve">
+    <value>Paste clipboard contents at the current target.</value>
+  </data>
+  <data name="Ui_7f8c967e" xml:space="preserve">
+    <value>Delete the current selection or selected track.</value>
+  </data>
+  <data name="Ui_3f53e0d1" xml:space="preserve">
+    <value>Insert silence at the cursor position.</value>
+  </data>
+  <data name="Ui_2665d508" xml:space="preserve">
+    <value>Replace the selected audio range with silence.</value>
+  </data>
+  <data name="Ui_9404a471" xml:space="preserve">
+    <value>Create a new audio document from the current selection.</value>
+  </data>
+  <data name="Ui_aa98b7d2" xml:space="preserve">
+    <value>Split audio or clip at the cursor position.</value>
+  </data>
+  <data name="Ui_d3da43c7" xml:space="preserve">
+    <value>Keep only the current selection.</value>
+  </data>
+  <data name="Ui_717a9750" xml:space="preserve">
+    <value>Enter exact start and end positions for the selection.</value>
+  </data>
+  <data name="Ui_2ea88fde" xml:space="preserve">
+    <value>Restore the previous audio selection.</value>
+  </data>
+  <data name="Ui_7ec68fe3" xml:space="preserve">
+    <value>Select all content in the focused workspace.</value>
+  </data>
+  <data name="Ui_5a6e869d" xml:space="preserve">
+    <value>Manage the active multitrack project and its mix.</value>
+  </data>
+  <data name="Ui_229d002b" xml:space="preserve">
+    <value>Create, open, or recover a multitrack project.</value>
+  </data>
+  <data name="Ui_8263dc05" xml:space="preserve">
+    <value>Create a new multitrack project.</value>
+  </data>
+  <data name="Ui_b88709d0" xml:space="preserve">
+    <value>Open an existing WaveBench project.</value>
+  </data>
+  <data name="Ui_ac507c41" xml:space="preserve">
+    <value>Open an available project recovery snapshot.</value>
+  </data>
+  <data name="Ui_24ccb1a8" xml:space="preserve">
+    <value>Save the project and its file references.</value>
+  </data>
+  <data name="Ui_e3fd533b" xml:space="preserve">
+    <value>Save the active multitrack project.</value>
+  </data>
+  <data name="Ui_52aa5823" xml:space="preserve">
+    <value>Save the project under a new name.</value>
+  </data>
+  <data name="Ui_dbf5ab3e" xml:space="preserve">
+    <value>Save the project along with all required audio files for portable transfer.</value>
+  </data>
+  <data name="Ui_e880a415" xml:space="preserve">
+    <value>View and edit project metadata.</value>
+  </data>
+  <data name="Ui_59ec6c23" xml:space="preserve">
+    <value>Temporarily render and play the project mixdown.</value>
+  </data>
+  <data name="Ui_e163c78c" xml:space="preserve">
+    <value>Export the multitrack mix as WAV, MP3, FLAC, OGG, or Opus.</value>
+  </data>
+  <data name="Ui_66032579" xml:space="preserve">
+    <value>Control panels, zoom, markers, and display options.</value>
+  </data>
+  <data name="Ui_034759e3" xml:space="preserve">
+    <value>Show or hide the left Projects pane.</value>
+  </data>
+  <data name="Ui_25c18cb1" xml:space="preserve">
+    <value>Show or hide the left Files pane.</value>
+  </data>
+  <data name="Ui_142b056e" xml:space="preserve">
+    <value>Control visible range and display options.</value>
+  </data>
+  <data name="Ui_51cf1706" xml:space="preserve">
+    <value>Zoom in horizontally.</value>
+  </data>
+  <data name="Ui_d504dd2d" xml:space="preserve">
+    <value>Zoom out horizontally.</value>
+  </data>
+  <data name="Ui_c14069f4" xml:space="preserve">
+    <value>Increase vertical height.</value>
+  </data>
+  <data name="Ui_7573ebea" xml:space="preserve">
+    <value>Decrease vertical height.</value>
+  </data>
+  <data name="Ui_82dec71a" xml:space="preserve">
+    <value>Zoom to fit the current selection.</value>
+  </data>
+  <data name="Ui_8eeae88f" xml:space="preserve">
+    <value>Restore the previous zoom range.</value>
+  </data>
+  <data name="Ui_7968f36c" xml:space="preserve">
+    <value>Fit the entire audio file or timeline into view.</value>
+  </data>
+  <data name="Ui_049934fb" xml:space="preserve">
+    <value>Add, navigate, or remove markers.</value>
+  </data>
+  <data name="Ui_4a69798e" xml:space="preserve">
+    <value>Add a marker at the cursor position.</value>
+  </data>
+  <data name="Ui_d0b28c0e" xml:space="preserve">
+    <value>Jump to the next marker.</value>
+  </data>
+  <data name="Ui_1bf67ee7" xml:space="preserve">
+    <value>Jump to the previous marker.</value>
+  </data>
+  <data name="Ui_cfcc7cb6" xml:space="preserve">
+    <value>Remove the marker at the cursor position.</value>
+  </data>
+  <data name="Ui_127e1690" xml:space="preserve">
+    <value>Remove all markers in the active document.</value>
+  </data>
+  <data name="Ui_1e97e2ef" xml:space="preserve">
+    <value>Show frequency spectrum over time.</value>
+  </data>
+  <data name="Ui_1a934363" xml:space="preserve">
+    <value>Show or hide the stereo level meter.</value>
+  </data>
+  <data name="Ui_290d7c7d" xml:space="preserve">
+    <value>Switch to the light color theme.</value>
+  </data>
+  <data name="Ui_daf11ae3" xml:space="preserve">
+    <value>Switch to the dark color theme.</value>
+  </data>
+  <data name="Ui_89e18ada" xml:space="preserve">
+    <value>Switch application language between German and English.</value>
+  </data>
+  <data name="Ui_4a6a1ceb" xml:space="preserve">
+    <value>Use German UI.</value>
+  </data>
+  <data name="Ui_3f87f72b" xml:space="preserve">
+    <value>Switch UI to English.</value>
+  </data>
+  <data name="Ui_762ecc0d" xml:space="preserve">
+    <value>Apply audio effects to the active document or selected track.</value>
+  </data>
+  <data name="Ui_bf42743e" xml:space="preserve">
+    <value>Open the effect chain for built-in and VST3 effects.</value>
+  </data>
+  <data name="Ui_c948740f" xml:space="preserve">
+    <value>Adjust gain and envelope of the selection.</value>
+  </data>
+  <data name="Ui_736d2b6e" xml:space="preserve">
+    <value>Adjust gain of the selection.</value>
+  </data>
+  <data name="Ui_7cc1554d" xml:space="preserve">
+    <value>Normalize selection to a target peak level.</value>
+  </data>
+  <data name="Ui_65c8d1ce" xml:space="preserve">
+    <value>Fade in the start of the selection.</value>
+  </data>
+  <data name="Ui_9d451479" xml:space="preserve">
+    <value>Fade out the end of the selection.</value>
+  </data>
+  <data name="Ui_b9a150fa" xml:space="preserve">
+    <value>Invert polarity of the selection.</value>
+  </data>
+  <data name="Ui_ed8e77fb" xml:space="preserve">
+    <value>Reverse the selected audio.</value>
+  </data>
+  <data name="Ui_2aa323f1" xml:space="preserve">
+    <value>Remove DC offset from the selection.</value>
+  </data>
+  <data name="Ui_aaeb2718" xml:space="preserve">
+    <value>Attenuate or boost frequency ranges.</value>
+  </data>
+  <data name="Ui_f246ced1" xml:space="preserve">
+    <value>Attenuate frequencies below the cutoff.</value>
+  </data>
+  <data name="Ui_ad711150" xml:space="preserve">
+    <value>Attenuate frequencies above the cutoff.</value>
+  </data>
+  <data name="Ui_d168f87a" xml:space="preserve">
+    <value>Adjust frequency bands.</value>
+  </data>
+  <data name="Ui_aaa8b5ca" xml:space="preserve">
+    <value>Control dynamic range and peaks.</value>
+  </data>
+  <data name="Ui_01690318" xml:space="preserve">
+    <value>Reduce dynamic range between loud and quiet parts.</value>
+  </data>
+  <data name="Ui_cdcfd9d9" xml:space="preserve">
+    <value>Limit short peak transients.</value>
+  </data>
+  <data name="Ui_48cc7552" xml:space="preserve">
+    <value>Open the effect chain for the selected track.</value>
+  </data>
+  <data name="Ui_3b0242de" xml:space="preserve">
+    <value>Open the master effect chain for the multitrack mix.</value>
+  </data>
+  <data name="Ui_04ede709" xml:space="preserve">
+    <value>Open the selected clip in EditView for waveform editing.</value>
+  </data>
+  <data name="Ui_946a8172" xml:space="preserve">
+    <value>Open analysis, sample, plugin, and system tools.</value>
+  </data>
+  <data name="Ui_be06d712" xml:space="preserve">
+    <value>Analyze levels and properties of the active audio.</value>
+  </data>
+  <data name="Ui_dca6fb66" xml:space="preserve">
+    <value>Detect sample boundaries using the bar grid.</value>
+  </data>
+  <data name="Ui_b663dadf" xml:space="preserve">
+    <value>Manage configured sample library folders.</value>
+  </data>
+  <data name="Ui_ccb10c36" xml:space="preserve">
+    <value>Scan and probe VST3 instrument presets.</value>
+  </data>
+  <data name="Ui_85c6abcd" xml:space="preserve">
+    <value>Open built-in sample generation tools.</value>
+  </data>
+  <data name="Ui_05e04e0c" xml:space="preserve">
+    <value>Open the plugin browser or rescan plugins.</value>
+  </data>
+  <data name="Ui_bb279c45" xml:space="preserve">
+    <value>Show or hide the right-hand VST3 effects &amp; instruments browser.</value>
+  </data>
+  <data name="Ui_64ffb54c" xml:space="preserve">
+    <value>Rescan installed VST3 effect plugins.</value>
+  </data>
+  <data name="Ui_76a001d1" xml:space="preserve">
+    <value>Rescan installed VST3 instrument plugins.</value>
+  </data>
+  <data name="Ui_eedf2ff3" xml:space="preserve">
+    <value>Select audio device and playback/capture settings.</value>
+  </data>
+  <data name="Ui_99dd3fc3" xml:space="preserve">
+    <value>Refresh available MIDI input devices.</value>
+  </data>
+  <data name="Ui_620e4506" xml:space="preserve">
+    <value>Open application settings (folders, plugin scan, block playback).</value>
+  </data>
+  <data name="Ui_ecdbda87" xml:space="preserve">
+    <value>Connect WaveBench with compatible MCP clients.</value>
+  </data>
+  <data name="Ui_3d911d97" xml:space="preserve">
+    <value>Configure MCP integration for Hermes.</value>
+  </data>
+  <data name="Ui_f07e7910" xml:space="preserve">
+    <value>Configure MCP integration for Codex.</value>
+  </data>
+  <data name="Ui_549ae412" xml:space="preserve">
+    <value>Configure MCP integration for Antigravity.</value>
+  </data>
+  <data name="Ui_3e3208d6" xml:space="preserve">
+    <value>Configure MCP integration for Claude Desktop.</value>
+  </data>
+  <data name="Ui_55daee82" xml:space="preserve">
+    <value>Configure MCP integration for Claude Code.</value>
+  </data>
+  <data name="Ui_44759dc1" xml:space="preserve">
+    <value>Open advanced MCP settings and commands.</value>
+  </data>
+  <data name="Ui_c175204a" xml:space="preserve">
+    <value>Show quick guide and application information.</value>
+  </data>
+  <data name="Ui_2f22c912" xml:space="preserve">
+    <value>Open the first-start Getting Started dialog.</value>
+  </data>
+  <data name="Ui_df8266bd" xml:space="preserve">
+    <value>Show main workflows and keyboard shortcuts.</value>
+  </data>
+  <data name="Ui_18534983" xml:space="preserve">
+    <value>Show version and application information.</value>
+  </data>
+  <data name="Ui_7599c10b" xml:space="preserve">
+    <value>Create a new audio document from the selection.</value>
+  </data>
+  <data name="Ui_7b26dc6d" xml:space="preserve">
+    <value>Split document into two parts at cursor.</value>
+  </data>
+  <data name="Ui_c2910e92" xml:space="preserve">
+    <value>Keep only the selected range.</value>
+  </data>
+  <data name="Ui_cf83d7d4" xml:space="preserve">
+    <value>Copy selected audio range.</value>
+  </data>
+  <data name="Ui_5351178b" xml:space="preserve">
+    <value>Cut selected audio range.</value>
+  </data>
+  <data name="Ui_f38b1c3a" xml:space="preserve">
+    <value>Paste audio from clipboard at cursor.</value>
+  </data>
+  <data name="Ui_dde1160c" xml:space="preserve">
+    <value>Delete selected audio range.</value>
+  </data>
+  <data name="Ui_4a45f077" xml:space="preserve">
+    <value>Jump to Start</value>
+  </data>
+  <data name="Ui_94f672e9" xml:space="preserve">
+    <value>Jump to End</value>
+  </data>
+  <data name="Ui_090c14c7" xml:space="preserve">
+    <value>Stop — Return to Start</value>
+  </data>
+  <data name="Ui_0ccbabb3" xml:space="preserve">
+    <value>Pause — Keep Cursor Position</value>
+  </data>
+  <data name="Ui_f50f85c1" xml:space="preserve">
+    <value>Playback</value>
+  </data>
+  <data name="Ui_4c6c676e" xml:space="preserve">
+    <value>Start / Stop Recording (Ctrl+R)</value>
+  </data>
+  <data name="Ui_0438b0c5" xml:space="preserve">
+    <value>Loop Playback</value>
+  </data>
+  <data name="Ui_da16ec31" xml:space="preserve">
+    <value>Toggle Metronome Click in Multitrack Playback</value>
+  </data>
+  <data name="Ui_4a380d8d" xml:space="preserve">
+    <value>MIDI keyboard for the selected instrument track</value>
+  </data>
+  <data name="Ui_52722f97" xml:space="preserve">
+    <value>Show / Hide VST Browser</value>
+  </data>
+  <data name="Ui_b19800e5" xml:space="preserve">
+    <value>Hide VST Browser</value>
+  </data>
+  <data name="Ui_196b9c70" xml:space="preserve">
+    <value>Show VST Browser</value>
+  </data>
+  <data name="Ui_c6268d35" xml:space="preserve">
+    <value>Close VST Browser</value>
+  </data>
+  <data name="Ui_75600ffe" xml:space="preserve">
+    <value>Collapse Projects; reopen via side tab</value>
+  </data>
+  <data name="Ui_072ac193" xml:space="preserve">
+    <value>Collapse Files; reopen via side tab</value>
+  </data>
+  <data name="Ui_f2af3eb4" xml:space="preserve">
+    <value>Create or open project</value>
+  </data>
+  <data name="Ui_7198ffc3" xml:space="preserve">
+    <value>Close / remove selected project from list (original stays on disk)</value>
+  </data>
+  <data name="Ui_50303d0d" xml:space="preserve">
+    <value>Open file / import samples into project</value>
+  </data>
+  <data name="Ui_5af620d7" xml:space="preserve">
+    <value>Remove selected file/placements (original stays on disk)</value>
+  </data>
+  <data name="Ui_31114db0" xml:space="preserve">
+    <value>Send selected EditView files as separate tracks to MultitrackView</value>
+  </data>
+  <data name="Ui_c7634dbc" xml:space="preserve">
+    <value>Open effect chain with built-in and VST3 effects</value>
+  </data>
+  <data name="Ui_99aebedc" xml:space="preserve">
+    <value>Search plugins by name or vendor</value>
+  </data>
+  <data name="Ui_aa1f8dcd" xml:space="preserve">
+    <value>Add Track</value>
+  </data>
+  <data name="Ui_582ce89a" xml:space="preserve">
+    <value>Remove Selected Track</value>
+  </data>
+  <data name="Ui_82f4afb7" xml:space="preserve">
+    <value>F2 or right-click to rename</value>
+  </data>
+  <data name="Ui_60aa4630" xml:space="preserve">
+    <value>Double-click to open · F2 or right-click to rename</value>
+  </data>
+  <data name="Ui_46c5b66d" xml:space="preserve">
+    <value>Timeline / horizontal zoom</value>
+  </data>
+  <data name="Ui_a7033b9d" xml:space="preserve">
+    <value>Zoom out horizontally</value>
+  </data>
+  <data name="Ui_1b29dac1" xml:space="preserve">
+    <value>Zoom in horizontally</value>
+  </data>
+  <data name="Ui_4c15d219" xml:space="preserve">
+    <value>Reset horizontal zoom</value>
+  </data>
+  <data name="Ui_6b0424e7" xml:space="preserve">
+    <value>Track height / vertical zoom</value>
+  </data>
+  <data name="Ui_c3ffece7" xml:space="preserve">
+    <value>Reset vertical zoom</value>
+  </data>
+  <data name="Ui_dcb5d335" xml:space="preserve">
+    <value>Open audio file (Ctrl+O)</value>
+  </data>
+  <data name="Ui_fb3238f5" xml:space="preserve">
+    <value>Not in project · Drag onto tracks or double-click for EditView</value>
+  </data>
+  <data name="Ui_98bda488" xml:space="preserve">
+    <value>Scroll tracks vertically</value>
+  </data>
+  <data name="Ui_3e107f2f" xml:space="preserve">
+    <value>Increase track height</value>
+  </data>
+  <data name="Ui_4231e182" xml:space="preserve">
+    <value>Decrease track height</value>
+  </data>
+  <data name="Ui_e8a4305f" xml:space="preserve">
+    <value>Reset track height</value>
+  </data>
+  <data name="Ui_2c43bcd5" xml:space="preserve">
+    <value>Reopen Files pane</value>
+  </data>
+  <data name="Ui_39276816" xml:space="preserve">
+    <value>Reopen Projects pane</value>
+  </data>
+  <data name="Ui_02754ca8" xml:space="preserve">
+    <value>Activate document</value>
+  </data>
+  <data name="Ui_1b1ee7e7" xml:space="preserve">
+    <value>Close document (Ctrl+W)</value>
+  </data>
+  <data name="Ui_ef8ccc10" xml:space="preserve">
+    <value>Mute this track</value>
+  </data>
+  <data name="Ui_6abcd5ed" xml:space="preserve">
+    <value>Solo this track</value>
+  </data>
+  <data name="Ui_096f4c46" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Ui_434cb506" xml:space="preserve">
+    <value>Pan</value>
+  </data>
+  <data name="Ui_6880262d" xml:space="preserve">
+    <value>Resize track header width</value>
+  </data>
+  <data name="Ui_f5d7450c" xml:space="preserve">
+    <value>Mute track</value>
+  </data>
+  <data name="Ui_7c3a11f2" xml:space="preserve">
+    <value>Solo track</value>
+  </data>
+  <data name="Ui_3de4184c" xml:space="preserve">
+    <value>Start/stop recording on this track</value>
+  </data>
+  <data name="Ui_70ac1ef7" xml:space="preserve">
+    <value>Quantize track (1/16 note · right-click for grid)</value>
+  </data>
+  <data name="Ui_646c71d9" xml:space="preserve">
+    <value>Edit track effects</value>
+  </data>
+  <data name="Ui_b9ddcd4b" xml:space="preserve">
+    <value>Choose / switch instrument</value>
+  </data>
+  <data name="Ui_2feb9bb2" xml:space="preserve">
+    <value>Choose audio samples from configured sample folders</value>
+  </data>
+  <data name="Ui_5384012e" xml:space="preserve">
+    <value>Open and edit this track's VST instrument (double-clicking the track also opens it)</value>
+  </data>
+  <data name="Ui_5b4eb274" xml:space="preserve">
+    <value>Select and insert audio samples into this track – set default folder in Settings</value>
+  </data>
+  <data name="Ui_cecb4a15" xml:space="preserve">
+    <value>dBFS: colored bar = Peak, bright bottom strip = RMS. Number and vertical line hold recent peak. Red from −1 dBFS. CLIP = 0 dBFS reached; click clears CLIP indicator.</value>
+  </data>
+  <data name="Ui_0dc5390a" xml:space="preserve">
+    <value>Audio Hardware</value>
+  </data>
+  <data name="Ui_a2065feb" xml:space="preserve">
+    <value>Shared remains the default. Another mode is only applied if you select it.</value>
+  </data>
+  <data name="Ui_59430842" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Ui_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Ui_b1eb428c" xml:space="preserve">
+    <value>Backend / Mode</value>
+  </data>
+  <data name="Ui_d537b488" xml:space="preserve">
+    <value>Device / Driver</value>
+  </data>
+  <data name="Ui_93287128" xml:space="preserve">
+    <value>Rate / Output Format</value>
+  </data>
+  <data name="Ui_e718d18e" xml:space="preserve">
+    <value>WASAPI Buffer (ms)</value>
+  </data>
+  <data name="Ui_15c9efd4" xml:space="preserve">
+    <value>ASIO: Channels / Frames</value>
+  </data>
+  <data name="Ui_e5f786f1" xml:space="preserve">
+    <value>1-based channel numbers, e.g. 1,2; empty = first source channels</value>
+  </data>
+  <data name="Ui_8f4fe908" xml:space="preserve">
+    <value>Empty = preferred driver buffer; otherwise exact frame count</value>
+  </data>
+  <data name="Ui_0d7c03e9" xml:space="preserve">
+    <value>Query Formats &amp; Buffer</value>
+  </data>
+  <data name="Ui_fdde5679" xml:space="preserve">
+    <value>ASIO Control Panel</value>
+  </data>
+  <data name="Ui_70807c97" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="Ui_d5cd1910" xml:space="preserve">
+    <value>Rate / WASAPI ms</value>
+  </data>
+  <data name="Ui_9e9d10b4" xml:space="preserve">
+    <value>1-based channel numbers, e.g. 1,2; empty = first two inputs</value>
+  </data>
+  <data name="Ui_bd4c20bd" xml:space="preserve">
+    <value>Empty = preferred driver buffer</value>
+  </data>
+  <data name="Ui_a64410f8" xml:space="preserve">
+    <value>Query Capabilities</value>
+  </data>
+  <data name="Ui_9cd4ee91" xml:space="preserve">
+    <value>Monitor ASIO input during recording</value>
+  </data>
+  <data name="Ui_89b4308d" xml:space="preserve">
+    <value>Use headphones for monitoring. Input and output must use the same ASIO driver. This setting applies until the application exits.</value>
+  </data>
+  <data name="Ui_89ca80ce" xml:space="preserve">
+    <value>ASIO and WASAPI Exclusive may lock the device for other applications. The selected backend mode remains binding.</value>
+  </data>
+  <data name="Ui_edee56a6" xml:space="preserve">
+    <value>AI &amp; MCP Server Connection</value>
+  </data>
+  <data name="Ui_f0917b8d" xml:space="preserve">
+    <value>AI &amp; MCP Server (Model Context Protocol)</value>
+  </data>
+  <data name="Ui_5ce58407" xml:space="preserve">
+    <value>Connect an MCP-compatible AI client to WaveBench Pro. The AI and its credentials are configured in your client; WaveBench provides the local audio tools.</value>
+  </data>
+  <data name="Ui_bdeda355" xml:space="preserve">
+    <value>1. Executable (MCP Server)</value>
+  </data>
+  <data name="Ui_becff077" xml:space="preserve">
+    <value>Launch command for a local MCP client (stdio):</value>
+  </data>
+  <data name="Ui_46792f87" xml:space="preserve">
+    <value>Copy Command</value>
+  </data>
+  <data name="Ui_37d2f0ba" xml:space="preserve">
+    <value>Use current local path (otherwise example path)</value>
+  </data>
+  <data name="Ui_0d89e595" xml:space="preserve">
+    <value>WaveBenchPro.exe --mcp starts headless by default. For a visible studio window: WaveBenchPro.exe --mcp --show-ui.</value>
+  </data>
+  <data name="Ui_05f360db" xml:space="preserve">
+    <value>2. Configuration for Hermes Agent</value>
+  </data>
+  <data name="Ui_15e85b03" xml:space="preserve">
+    <value>CLI command (run in terminal):</value>
+  </data>
+  <data name="Ui_e2e8c704" xml:space="preserve">
+    <value>Copy CLI Command</value>
+  </data>
+  <data name="Ui_fdf2d634" xml:space="preserve">
+    <value>3. Example for JSON-configured MCP Clients</value>
+  </data>
+  <data name="Ui_65f54a84" xml:space="preserve">
+    <value>Example for a client using mcpServers. Location and format depend on the client. Codex uses TOML; use the 'Configure for Codex' menu item for that.</value>
+  </data>
+  <data name="Ui_1b8ddd32" xml:space="preserve">
+    <value>Copy JSON Configuration</value>
+  </data>
+  <data name="Ui_5e3f85eb" xml:space="preserve">
+    <value>4. Tools and Music Styles</value>
+  </data>
+  <data name="Ui_22bea83c" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Ui_6aa98b53" xml:space="preserve">
+    <value>Stopped – cursor at start.</value>
+  </data>
+  <data name="Ui_8743f25d" xml:space="preserve">
+    <value>Finishing recording.</value>
+  </data>
+  <data name="Ui_cd78e803" xml:space="preserve">
+    <value>Metronome click disabled.</value>
+  </data>
+  <data name="Ui_1db57656" xml:space="preserve">
+    <value>Loop playback enabled. Drag the bar ruler above or right-click to set loop length.</value>
+  </data>
+  <data name="Ui_58ba097d" xml:space="preserve">
+    <value>Loop playback disabled.</value>
+  </data>
+  <data name="Ui_e53740a3" xml:space="preserve">
+    <value>Playback stopped.</value>
+  </data>
+  <data name="Ui_58faffad" xml:space="preserve">
+    <value>Audio device is not yet safely released. Restart locked.</value>
+  </data>
+  <data name="Ui_ce2b2301" xml:space="preserve">
+    <value>Multitrack loop playing.</value>
+  </data>
+  <data name="Ui_d053ed08" xml:space="preserve">
+    <value>Playing multitrack project.</value>
+  </data>
+  <data name="Ui_5ba93239" xml:space="preserve">
+    <value>Looping selection.</value>
+  </data>
+  <data name="Ui_6fdad56f" xml:space="preserve">
+    <value>Loop playback active – Stop ends playback.</value>
+  </data>
+  <data name="Ui_434c937d" xml:space="preserve">
+    <value>Playing selection.</value>
+  </data>
+  <data name="Ui_2117cea5" xml:space="preserve">
+    <value>Playing from cursor position.</value>
+  </data>
+  <data name="Ui_1b586c4a" xml:space="preserve">
+    <value>File and its clips removed from project. Original file stays on disk.</value>
+  </data>
+  <data name="Ui_152d82b4" xml:space="preserve">
+    <value>File closed. Original file stays on disk.</value>
+  </data>
+  <data name="Ui_3ed02464" xml:space="preserve">
+    <value>Cursor at start.</value>
+  </data>
+  <data name="Ui_49c32c18" xml:space="preserve">
+    <value>Cursor at end.</value>
+  </data>
+  <data name="Ui_15f64788" xml:space="preserve">
+    <value>Undo available.</value>
+  </data>
+  <data name="Ui_4c2caace" xml:space="preserve">
+    <value>Nothing to undo.</value>
+  </data>
+  <data name="Ui_295bdcb7" xml:space="preserve">
+    <value>No project step to redo.</value>
+  </data>
+  <data name="Ui_1831c89d" xml:space="preserve">
+    <value>No project step to undo.</value>
+  </data>
+  <data name="Ui_e70e1579" xml:space="preserve">
+    <value>Project step redone.</value>
+  </data>
+  <data name="Ui_e19aeda2" xml:space="preserve">
+    <value>Project step undone.</value>
+  </data>
+  <data name="Ui_ef93d38c" xml:space="preserve">
+    <value>No next marker.</value>
+  </data>
+  <data name="Ui_252bf373" xml:space="preserve">
+    <value>No previous marker.</value>
+  </data>
+  <data name="Ui_c0dc4056" xml:space="preserve">
+    <value>File name unchanged.</value>
+  </data>
+  <data name="Ui_483705b8" xml:space="preserve">
+    <value>Normalization complete.</value>
+  </data>
+  <data name="Ui_6cfc7f6f" xml:space="preserve">
+    <value>Fade in applied.</value>
+  </data>
+  <data name="Ui_272a83d4" xml:space="preserve">
+    <value>Fade out applied.</value>
+  </data>
+  <data name="Ui_61be1d30" xml:space="preserve">
+    <value>Selection replaced with silence.</value>
+  </data>
+  <data name="Ui_ec6fa1cb" xml:space="preserve">
+    <value>Polarity inverted.</value>
+  </data>
+  <data name="Ui_caf519c2" xml:space="preserve">
+    <value>Audio reversed.</value>
+  </data>
+  <data name="Ui_e29b6cf9" xml:space="preserve">
+    <value>DC offset removed.</value>
+  </data>
+  <data name="Ui_86e5efc5" xml:space="preserve">
+    <value>All markers deleted.</value>
+  </data>
+  <data name="Ui_7ce0042a" xml:space="preserve">
+    <value>All project markers deleted.</value>
+  </data>
+  <data name="Ui_7483e531" xml:space="preserve">
+    <value>Audio hardware assignment saved.</value>
+  </data>
+  <data name="Ui_88da345b" xml:space="preserve">
+    <value>Audio release not yet complete; current project kept.</value>
+  </data>
+  <data name="Ui_1ea42d6c" xml:space="preserve">
+    <value>Drag audio samples onto an audio track or empty area.</value>
+  </data>
+  <data name="Ui_7d5d2281" xml:space="preserve">
+    <value>Audio track selected for recording. ● starts recording at the cursor position.</value>
+  </data>
+  <data name="Ui_cdb6a3cd" xml:space="preserve">
+    <value>Audio preparation cancelled.</value>
+  </data>
+  <data name="Ui_dfc2d1cb" xml:space="preserve">
+    <value>Zoomed to selection.</value>
+  </data>
+  <data name="Ui_3486a4e8" xml:space="preserve">
+    <value>Recording requires a selected audio input.</value>
+  </data>
+  <data name="Ui_dd686777" xml:space="preserve">
+    <value>Recording in progress – stop to finish. Pause is for playback.</value>
+  </data>
+  <data name="Ui_f871a50e" xml:space="preserve">
+    <value>Recording empty – no audio data captured.</value>
+  </data>
+  <data name="Ui_fd0a76e6" xml:space="preserve">
+    <value>Recording applied.</value>
+  </data>
+  <data name="Ui_dafb32e1" xml:space="preserve">
+    <value>Selected clip removed. Undo restores it; original file remains on disk.</value>
+  </data>
+  <data name="Ui_831aa600" xml:space="preserve">
+    <value>Selection copied.</value>
+  </data>
+  <data name="Ui_b224b5c7" xml:space="preserve">
+    <value>Selection set precisely.</value>
+  </data>
+  <data name="Ui_062165c7" xml:space="preserve">
+    <value>Select exactly one instrument when switching instruments.</value>
+  </data>
+  <data name="Ui_9eafb047" xml:space="preserve">
+    <value>Please enter BPM as a number, e.g. 120.</value>
+  </data>
+  <data name="Ui_30a8d945" xml:space="preserve">
+    <value>Please apply or discard the clip edit before recording.</value>
+  </data>
+  <data name="Ui_b9fdea0b" xml:space="preserve">
+    <value>Please apply or discard the clip edit first.</value>
+  </data>
+  <data name="Ui_6bf32a56" xml:space="preserve">
+    <value>Please finish live recording first.</value>
+  </data>
+  <data name="Ui_23086adf" xml:space="preserve">
+    <value>Please stop live recording first.</value>
+  </data>
+  <data name="Ui_8110817e" xml:space="preserve">
+    <value>Please select the file to remove in the left list.</value>
+  </data>
+  <data name="Ui_c471a047" xml:space="preserve">
+    <value>Please select a project in the list.</value>
+  </data>
+  <data name="Ui_16f2361c" xml:space="preserve">
+    <value>Please finish the active recording first.</value>
+  </data>
+  <data name="Ui_dc2f2b6c" xml:space="preserve">
+    <value>Please finish active project I/O or recording first.</value>
+  </data>
+  <data name="Ui_878806d8" xml:space="preserve">
+    <value>Please wait for the current operation to finish.</value>
+  </data>
+  <data name="Ui_3fdab1ef" xml:space="preserve">
+    <value>Please stop recording or preparation first.</value>
+  </data>
+  <data name="Ui_edc5f761" xml:space="preserve">
+    <value>Please click a track first.</value>
+  </data>
+  <data name="Ui_9c167860" xml:space="preserve">
+    <value>Please select a range first.</value>
+  </data>
+  <data name="Ui_a68ba2ae" xml:space="preserve">
+    <value>BPM must be between 30 and 300.</value>
+  </data>
+  <data name="Ui_3f1dc72a" xml:space="preserve">
+    <value>Clip split at cursor. Both parts can now be moved.</value>
+  </data>
+  <data name="Ui_61023a2d" xml:space="preserve">
+    <value>Editing clip. Back to Multitrack applies changes directly to the same track; discarding remains possible.</value>
+  </data>
+  <data name="Ui_d771e1f4" xml:space="preserve">
+    <value>Apply and return from clip edit first; splitting and moving happen in Multitrack.</value>
+  </data>
+  <data name="Ui_ff29ddf4" xml:space="preserve">
+    <value>Clip placed on beat grid. Play starts all tracks.</value>
+  </data>
+  <data name="Ui_e4bbb7d8" xml:space="preserve">
+    <value>Opening clip edit cancelled.</value>
+  </data>
+  <data name="Ui_face3dba" xml:space="preserve">
+    <value>The recording target document can only be closed after stopping recording.</value>
+  </data>
+  <data name="Ui_af8f37f4" xml:space="preserve">
+    <value>Effect chain is bypassed or has no active effects; WAV remained unchanged.</value>
+  </data>
+  <data name="Ui_02decdb0" xml:space="preserve">
+    <value>This effect chain is already rendered. Add another effect for a new undo step.</value>
+  </data>
+  <data name="Ui_fe51dea1" xml:space="preserve">
+    <value>Drag effect onto a track or Master FX.</value>
+  </data>
+  <data name="Ui_244e6a74" xml:space="preserve">
+    <value>Effect added to chain; Undo is available.</value>
+  </data>
+  <data name="Ui_15962bdb" xml:space="preserve">
+    <value>Click a clip or Shift+drag to select a time range on the track.</value>
+  </data>
+  <data name="Ui_13e675bb" xml:space="preserve">
+    <value>Click inside the desired clip, then choose Split at Cursor.</value>
+  </data>
+  <data name="Ui_e3c40767" xml:space="preserve">
+    <value>Single file recovered. Please save under a new name; open project remained untouched.</value>
+  </data>
+  <data name="Ui_a9695d3e" xml:space="preserve">
+    <value>Export failed.</value>
+  </data>
+  <data name="Ui_59e9956d" xml:space="preserve">
+    <value>Export stopped due to missing/invalid project media.</value>
+  </data>
+  <data name="Ui_78ff6a29" xml:space="preserve">
+    <value>Rendering export…</value>
+  </data>
+  <data name="Ui_73455a6f" xml:space="preserve">
+    <value>Choose Back to Multitrack or Discard Changes for this clip.</value>
+  </data>
+  <data name="Ui_122e4c5b" xml:space="preserve">
+    <value>No audio on this track in the selected range.</value>
+  </data>
+  <data name="Ui_ab0c01f1" xml:space="preserve">
+    <value>Instrument switched; MIDI/audio clips kept. Start live play or render when ready.</value>
+  </data>
+  <data name="Ui_836a0cd9" xml:space="preserve">
+    <value>Instrument not ready. Please check MIDI input above and audio output.</value>
+  </data>
+  <data name="Ui_c2b0172f" xml:space="preserve">
+    <value>Instrument preview active: pattern looping – sound and parameter changes are audible immediately.</value>
+  </data>
+  <data name="Ui_18d4fe3a" xml:space="preserve">
+    <value>Drag instruments onto an instrument track or empty area.</value>
+  </data>
+  <data name="Ui_d8642523" xml:space="preserve">
+    <value>Drag instruments onto an instrument track or empty multitrack area.</value>
+  </data>
+  <data name="Ui_f3cb30a7" xml:space="preserve">
+    <value>Add instruments in MultitrackView; double-click opens the existing instrument preview.</value>
+  </data>
+  <data name="Ui_ab06cabc" xml:space="preserve">
+    <value>Invalid plugin target. Instruments belong on instrument tracks.</value>
+  </data>
+  <data name="Ui_b0cb2aec" xml:space="preserve">
+    <value>No marker found at cursor.</value>
+  </data>
+  <data name="Ui_f3ea8f29" xml:space="preserve">
+    <value>No previous zoom in history.</value>
+  </data>
+  <data name="Ui_5c06ce3f" xml:space="preserve">
+    <value>No audio clips to play.</value>
+  </data>
+  <data name="Ui_a091045d" xml:space="preserve">
+    <value>No file loaded.</value>
+  </data>
+  <data name="Ui_e7cded69" xml:space="preserve">
+    <value>No previous selection to restore.</value>
+  </data>
+  <data name="Ui_a0e5b233" xml:space="preserve">
+    <value>No VST3 effects found.</value>
+  </data>
+  <data name="Ui_440a9629" xml:space="preserve">
+    <value>No VST3 instruments selected.</value>
+  </data>
+  <data name="Ui_97955f3c" xml:space="preserve">
+    <value>Last selection restored.</value>
+  </data>
+  <data name="Ui_bcd2f919" xml:space="preserve">
+    <value>Session project list updated.</value>
+  </data>
+  <data name="Ui_1f49b0a0" xml:space="preserve">
+    <value>Live recording stopped; partial take is being saved.</value>
+  </data>
+  <data name="Ui_85607c8b" xml:space="preserve">
+    <value>Live recording empty – no audio data captured.</value>
+  </data>
+  <data name="Ui_6680c392" xml:space="preserve">
+    <value>Finishing live recording. The window can be closed afterwards.</value>
+  </data>
+  <data name="Ui_6d2555c8" xml:space="preserve">
+    <value>Loop range cleared.</value>
+  </data>
+  <data name="Ui_e9053a18" xml:space="preserve">
+    <value>Loop range set – loop playback active.</value>
+  </data>
+  <data name="Ui_0fa6b194" xml:space="preserve">
+    <value>Selected range removed. Other clips stay in place; gap is preserved.</value>
+  </data>
+  <data name="Ui_2eaf7dd1" xml:space="preserve">
+    <value>Media removed from project. File stays open and saved; Undo restores placements.</value>
+  </data>
+  <data name="Ui_e8f72be3" xml:space="preserve">
+    <value>Rendering multitrack mixdown…</value>
+  </data>
+  <data name="Ui_3eacfb1d" xml:space="preserve">
+    <value>Preparing multitrack playback…</value>
+  </data>
+  <data name="Ui_b73e1611" xml:space="preserve">
+    <value>Mixdown cancelled.</value>
+  </data>
+  <data name="Ui_ad3dbb07" xml:space="preserve">
+    <value>Mixdown created – original tracks remain unchanged.</value>
+  </data>
+  <data name="Ui_b993924b" xml:space="preserve">
+    <value>Multi-out instrument preview active (looping).</value>
+  </data>
+  <data name="Ui_bc5837fc" xml:space="preserve">
+    <value>New empty track created. Rename it and drag a file from the left onto the track.</value>
+  </data>
+  <data name="Ui_48819d53" xml:space="preserve">
+    <value>Open cancelled; project unchanged.</value>
+  </data>
+  <data name="Ui_7d47341a" xml:space="preserve">
+    <value>Paused – Play resumes from this cursor position.</value>
+  </data>
+  <data name="Ui_5fe89829" xml:space="preserve">
+    <value>Project removed. The project file stays on disk and can be reopened.</value>
+  </data>
+  <data name="Ui_1f1dbc96" xml:space="preserve">
+    <value>Project closed.</value>
+  </data>
+  <data name="Ui_ca0d63e6" xml:space="preserve">
+    <value>Project closed. Standalone open files remain open.</value>
+  </data>
+  <data name="Ui_6fb351c5" xml:space="preserve">
+    <value>Project recovered; changes are not yet manually saved.</value>
+  </data>
+  <data name="Ui_279a81ff" xml:space="preserve">
+    <value>Saving project…</value>
+  </data>
+  <data name="Ui_a9e90ca7" xml:space="preserve">
+    <value>Project is still saving — please wait a moment.</value>
+  </data>
+  <data name="Ui_dfc141a2" xml:space="preserve">
+    <value>Project autosave failed; please save manually.</value>
+  </data>
+  <data name="Ui_dd5b684f" xml:space="preserve">
+    <value>Project metadata updated.</value>
+  </data>
+  <data name="Ui_46a69224" xml:space="preserve">
+    <value>Project creation cancelled; current project kept.</value>
+  </data>
+  <data name="Ui_0fe193e5" xml:space="preserve">
+    <value>Project open cancelled; current project kept.</value>
+  </data>
+  <data name="Ui_d1b5845a" xml:space="preserve">
+    <value>Project save cancelled; previous file kept.</value>
+  </data>
+  <data name="Ui_9337ca8f" xml:space="preserve">
+    <value>Sample Factory / library import failed.</value>
+  </data>
+  <data name="Ui_60d36ff5" xml:space="preserve">
+    <value>Sample Factory rendering...</value>
+  </data>
+  <data name="Ui_d9f934a3" xml:space="preserve">
+    <value>Computing spectrogram…</value>
+  </data>
+  <data name="Ui_5de6cdfd" xml:space="preserve">
+    <value>Batch conversion running...</value>
+  </data>
+  <data name="Ui_4ec48278" xml:space="preserve">
+    <value>Invalid file name.</value>
+  </data>
+  <data name="Ui_582ce0c2" xml:space="preserve">
+    <value>Previous zoom restored.</value>
+  </data>
+  <data name="Ui_bd805ec5" xml:space="preserve">
+    <value>VST3 effect browser hidden.</value>
+  </data>
+  <data name="Ui_69df034a" xml:space="preserve">
+    <value>VST3 effect browser shown on the right.</value>
+  </data>
+  <data name="Ui_ad23de31" xml:space="preserve">
+    <value>VST3 instrument could not be loaded (see dialog for details).</value>
+  </data>
+  <data name="Ui_569b41f1" xml:space="preserve">
+    <value>VST3 instrument could not be loaded.</value>
+  </data>
+  <data name="Ui_e545dd6a" xml:space="preserve">
+    <value>Opening VST3 instruments scan dialog…</value>
+  </data>
+  <data name="Ui_07b15d41" xml:space="preserve">
+    <value>VST3 instruments scan failed.</value>
+  </data>
+  <data name="Ui_ec020dd7" xml:space="preserve">
+    <value>VST3 scan failed.</value>
+  </data>
+  <data name="Ui_33b1e87c" xml:space="preserve">
+    <value>Opening VST3 scan dialog…</value>
+  </data>
+  <data name="Ui_aa97bc4a" xml:space="preserve">
+    <value>VSTi preview active – choose a sound and apply.</value>
+  </data>
+  <data name="Ui_59d8ecaf" xml:space="preserve">
+    <value>Continue editing: changes are not yet applied to Multitrack.</value>
+  </data>
+  <data name="Ui_11ff261e" xml:space="preserve">
+    <value>Playback finished.</value>
+  </data>
+  <data name="Ui_1edb7956" xml:space="preserve">
+    <value>Recovery cancelled.</value>
+  </data>
+  <data name="Ui_d698a3cc" xml:space="preserve">
+    <value>Please apply or discard the current clip edit first.</value>
+  </data>
+  <data name="Ui_95467ccd" xml:space="preserve">
+    <value>Created two separate documents. EditView stays open; the multitrack project is unchanged. Drag parts to Multitrack if needed.</value>
+  </data>
+  <data name="Appxaml_d3329fdf" xml:space="preserve">
+    <value>An unexpected error occurred:
+
+{0}
+
+Diagnostics log:
+{1}
+
+Report issues: {2}
+
+Continue running (Yes) or exit safely (No)?</value>
+  </data>
+  <data name="Appxaml_47306e41" xml:space="preserve">
+    <value>Unexpected Error</value>
+  </data>
+  <data name="AudioHardwar_44412fc5" xml:space="preserve">
+    <value>Source / Device Mix</value>
+  </data>
+  <data name="AudioHardwar_186ac010" xml:space="preserve">
+    <value>Source Format</value>
+  </data>
+  <data name="AudioHardwar_fc9b69e6" xml:space="preserve">
+    <value>Please select an entry.</value>
+  </data>
+  <data name="AudioHardwar_2db07e4c" xml:space="preserve">
+    <value>Windows Default Device (bound at startup)</value>
+  </data>
+  <data name="AudioHardwar_e7966931" xml:space="preserve">
+    <value>Unavailable — saved device</value>
+  </data>
+  <data name="AudioHardwar_f4c9bdb6" xml:space="preserve">
+    <value>The control panel is only available when an ASIO driver is selected.</value>
+  </data>
+  <data name="MainWindowxa_12acff6e" xml:space="preserve">
+    <value>Device monitoring unavailable: </value>
+  </data>
+  <data name="MainWindowxa_1df8399f" xml:space="preserve">
+    <value>Insert Audio</value>
+  </data>
+  <data name="MainWindowxa_198c2fef" xml:space="preserve">
+    <value>{0} tracks · {1:0.##} BPM</value>
+  </data>
+  <data name="MainWindowxa_c9556181" xml:space="preserve">
+    <value>An audio device is not yet safely released. Please try Stop again; active resources are not released in parallel.</value>
+  </data>
+  <data name="MainWindowxa_0dc5390a" xml:space="preserve">
+    <value>Audio Hardware</value>
+  </data>
+  <data name="MainWindowxa_1172c822" xml:space="preserve">
+    <value>Recording is still finalizing. Please keep the application open until disk I/O responds.</value>
+  </data>
+  <data name="MainWindowxa_70807c97" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="MainWindowxa_42999fdf" xml:space="preserve">
+    <value>An audio device is still releasing. Please wait a moment and close again.</value>
+  </data>
+  <data name="MainWindowxa_b00f33d8" xml:space="preserve">
+    <value>Demo project loaded. Press ▶ to play; use M/S to mute/solo tracks.</value>
+  </data>
+  <data name="MainWindowxa_bd8d71ad" xml:space="preserve">
+    <value>Demo Project</value>
+  </data>
+  <data name="MainWindowxa_d009ca56" xml:space="preserve">
+    <value>New Project {0}</value>
+  </data>
+  <data name="MainWindowxa_87e08ee8" xml:space="preserve">
+    <value>Create New Project</value>
+  </data>
+  <data name="MainWindowxa_4dce1939" xml:space="preserve">
+    <value>Project name:</value>
+  </data>
+  <data name="MainWindowxa_dbc9fb8c" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="MainWindowxa_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="MainWindowxa_77b13277" xml:space="preserve">
+    <value>Could not create new project.
+
+{0}</value>
+  </data>
+  <data name="MainWindowxa_4284e16b" xml:space="preserve">
+    <value>No projects open</value>
+  </data>
+  <data name="MainWindowxa_5fe89829" xml:space="preserve">
+    <value>Project removed. The project file remains saved and can be reopened.</value>
+  </data>
+  <data name="MainWindowxa_4ad48a58" xml:space="preserve">
+    <value>Could not remove project.
+
+</value>
+  </data>
+  <data name="MainWindowxa_d8d03432" xml:space="preserve">
+    <value>Open Project</value>
+  </data>
+  <data name="MainWindowxa_9817f594" xml:space="preserve">
+    <value>WaveBench Project|*.wbproj</value>
+  </data>
+  <data name="MainWindowxa_e7f679c4" xml:space="preserve">
+    <value>The portable copy requires approximately {0:0.0} MiB of audio assets. Continue?</value>
+  </data>
+  <data name="MainWindowxa_7f67ac3e" xml:space="preserve">
+    <value>Portable Project</value>
+  </data>
+  <data name="MainWindowxa_e78b8c0d" xml:space="preserve">
+    <value>Project could not be saved.
+
+</value>
+  </data>
+  <data name="MainWindowxa_fe67d02d" xml:space="preserve">
+    <value>Save Project</value>
+  </data>
+  <data name="MainWindowxa_7a1bb51c" xml:space="preserve">
+    <value>The multitrack project has unsaved changes.
+
+Save?</value>
+  </data>
+  <data name="MainWindowxa_20bda6d2" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="MainWindowxa_19a22e6c" xml:space="preserve">
+    <value>Could not open project.
+
+</value>
+  </data>
+  <data name="MainWindowxa_ba4aaf51" xml:space="preserve">
+    <value>Edit Clip</value>
+  </data>
+  <data name="MainWindowxa_9d9f80bf" xml:space="preserve">
+    <value>Apply clip edits?
+
+Yes: Apply · No: Discard · Cancel: Keep editing</value>
+  </data>
+  <data name="MainWindowxa_27bd9530" xml:space="preserve">
+    <value>Apply Clip</value>
+  </data>
+  <data name="MainWindowxa_9ee4a7fd" xml:space="preserve">
+    <value> · modified *</value>
+  </data>
+  <data name="MainWindowxa_9b7f97fa" xml:space="preserve">
+    <value> · unchanged</value>
+  </data>
+  <data name="MainWindowxa_7ad11e32" xml:space="preserve">
+    <value>Untitled Project</value>
+  </data>
+  <data name="MainWindowxa_3ac977eb" xml:space="preserve">
+    <value>Standalone File · </value>
+  </data>
+  <data name="MainWindowxa_1fdb9a63" xml:space="preserve">
+    <value>no file</value>
+  </data>
+  <data name="MainWindowxa_7fa08b5c" xml:space="preserve">
+    <value>Edit Clip · {0} · {1}{2}</value>
+  </data>
+  <data name="MainWindowxa_5e796bb8" xml:space="preserve">
+    <value>Project {0} · Track {1} · Clip {2} · Source: {3}</value>
+  </data>
+  <data name="MainWindowxa_bc4c9503" xml:space="preserve">
+    <value>Mixdown failed.
+
+{0}{1}</value>
+  </data>
+  <data name="MainWindowxa_ffe78bef" xml:space="preserve">
+    <value>Multitrack playback could not be started.
+
+{0}</value>
+  </data>
+  <data name="MainWindowxa_f50f85c1" xml:space="preserve">
+    <value>Playback</value>
+  </data>
+  <data name="MainWindowxa_56dcfbcf" xml:space="preserve">
+    <value>No tracks yet</value>
+  </data>
+  <data name="MainWindowxa_040a1edb" xml:space="preserve">
+    <value>{0} track(s) · {1:0.##} BPM · {2:N0} Hz</value>
+  </data>
+  <data name="MainWindowxa_793f9424" xml:space="preserve">
+    <value>Audio loaded: {0}. Drag with the mouse to select a range.</value>
+  </data>
+  <data name="MainWindowxa_f87bbf00" xml:space="preserve">
+    <value>The file could not be opened.
+
+{0}</value>
+  </data>
+  <data name="MainWindowxa_c3694109" xml:space="preserve">
+    <value>Open File</value>
+  </data>
+  <data name="MainWindowxa_8a24ffa8" xml:space="preserve">
+    <value>Length: 0:00.000</value>
+  </data>
+  <data name="MainWindowxa_d72357ba" xml:space="preserve">
+    <value>Rate: — · Channels: —</value>
+  </data>
+  <data name="MainWindowxa_da678709" xml:space="preserve">
+    <value>Length: {0}</value>
+  </data>
+  <data name="MainWindowxa_c18c0161" xml:space="preserve">
+    <value>No file open</value>
+  </data>
+  <data name="MainWindowxa_eb807f84" xml:space="preserve">
+    <value>Untitled {0}.wav</value>
+  </data>
+  <data name="MainWindowxa_724c58f9" xml:space="preserve">
+    <value>Please select a range in the waveform first.</value>
+  </data>
+  <data name="MainWindowxa_6db7ca5e" xml:space="preserve">
+    <value>Untitled {0}</value>
+  </data>
+  <data name="MainWindowxa_247b2f10" xml:space="preserve">
+    <value>Split at Cursor</value>
+  </data>
+  <data name="MainWindowxa_14fdc355" xml:space="preserve">
+    <value>Please position the cursor inside the audio file.</value>
+  </data>
+  <data name="MainWindowxa_6f288b3f" xml:space="preserve">
+    <value>Split at Cursor</value>
+  </data>
+  <data name="MainWindowxa_1b1d0e8b" xml:space="preserve">
+    <value>Split File at Cursor</value>
+  </data>
+  <data name="MainWindowxa_ac47b104" xml:space="preserve">
+    <value>Trim to Selection</value>
+  </data>
+  <data name="MainWindowxa_ee126a91" xml:space="preserve">
+    <value>Close "{0}"?
+
+What would you like to do?</value>
+  </data>
+  <data name="MainWindowxa_70b73bbc" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="MainWindowxa_44424b18" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="MainWindowxa_3e3d071a" xml:space="preserve">
+    <value>Close without saving</value>
+  </data>
+  <data name="MainWindowxa_dedde7bc" xml:space="preserve">
+    <value>Save failed: {0}</value>
+  </data>
+  <data name="MainWindowxa_ba84061c" xml:space="preserve">
+    <value>_edited.wav</value>
+  </data>
+  <data name="MainWindowxa_8c84cbb9" xml:space="preserve">
+    <value>The file could not be saved.
+
+{0}</value>
+  </data>
+  <data name="MainWindowxa_138cb603" xml:space="preserve">
+    <value>Export failed.
+
+{0}</value>
+  </data>
+  <data name="MainWindowxa_236ae387" xml:space="preserve">
+    <value>Remove Range</value>
+  </data>
+  <data name="MainWindowxa_ed8c8376" xml:space="preserve">
+    <value>Paste failed: {0}</value>
+  </data>
+  <data name="MainWindowxa_55dd71a3" xml:space="preserve">
+    <value>Project History</value>
+  </data>
+  <data name="MainWindowxa_7010a6c5" xml:space="preserve">
+    <value>Add Marker</value>
+  </data>
+  <data name="MainWindowxa_b8368ab6" xml:space="preserve">
+    <value>Marker name:</value>
+  </data>
+  <data name="MainWindowxa_157b56ec" xml:space="preserve">
+    <value>Insert Silence</value>
+  </data>
+  <data name="MainWindowxa_c752abb5" xml:space="preserve">
+    <value>Duration in seconds (e.g. 1.5):</value>
+  </data>
+  <data name="MainWindowxa_e5093a74" xml:space="preserve">
+    <value>Please enter a valid duration between 0 and 600 seconds.</value>
+  </data>
+  <data name="MainWindowxa_cbad1b55" xml:space="preserve">
+    <value>Please open an audio file first.</value>
+  </data>
+  <data name="MainWindowxa_60d64f4f" xml:space="preserve">
+    <value>The effect could not be applied.
+
+{0}</value>
+  </data>
+  <data name="MainWindowxa_73926935" xml:space="preserve">
+    <value>Preview could not be started.
+
+{0}</value>
+  </data>
+  <data name="MainWindowxa_f758ba65" xml:space="preserve">
+    <value>🔁 Loop: Bar {0}–{1}</value>
+  </data>
+  <data name="MainWindowxa_da3150ee" xml:space="preserve">
+    <value>Undo project action</value>
+  </data>
+  <data name="MainWindowxa_64e63072" xml:space="preserve">
+    <value>Redo project action</value>
+  </data>
+  <data name="MainWindowxa_a091045d" xml:space="preserve">
+    <value>No file loaded.</value>
+  </data>
+  <data name="MainWindowxa_15f64788" xml:space="preserve">
+    <value>Undo available.</value>
+  </data>
+  <data name="MainWindowxa_4c2caace" xml:space="preserve">
+    <value>Nothing to undo.</value>
+  </data>
+  <data name="MainWindowxa_c9c49da5" xml:space="preserve">
+    <value>Configure WaveBench Pro MCP server for {0}?
+
+Target file:
+{1}
+
+Launch command:
+{2}
+
+If the file already exists, a .bak backup will be created automatically.</value>
+  </data>
+  <data name="MainWindowxa_1fa38816" xml:space="preserve">
+    <value>Configure AI / MCP Server</value>
+  </data>
+  <data name="MainWindowxa_580a44d2" xml:space="preserve">
+    <value>WaveBench Pro MCP server has been configured for {0}.
+
+Configuration:
+{1}
+
+Launch command:
+{2}</value>
+  </data>
+  <data name="MainWindowxa_c6d14e86" xml:space="preserve">
+    <value>AI / MCP Server</value>
+  </data>
+  <data name="MainWindowxa_ba7c4463" xml:space="preserve">
+    <value>MCP setup failed:
+
+{0}</value>
+  </data>
+  <data name="McpServerWin_2f4fceca" xml:space="preserve">
+    <value>Command copied to clipboard!</value>
+  </data>
+  <data name="McpServerWin_a62e1965" xml:space="preserve">
+    <value>Hermes CLI command copied to clipboard!</value>
+  </data>
+  <data name="McpServerWin_e9ff14ce" xml:space="preserve">
+    <value>JSON configuration copied to clipboard!</value>
+  </data>
+  <data name="NativeEffect_79151477" xml:space="preserve">
+    <value>Gentle (-3 dB)</value>
+  </data>
+  <data name="NativeEffect_68c95dde" xml:space="preserve">
+    <value>Default (+3 dB)</value>
+  </data>
+  <data name="NativeEffect_71fe295b" xml:space="preserve">
+    <value>Strong (+6 dB)</value>
+  </data>
+  <data name="NativeEffect_61a0e7cc" xml:space="preserve">
+    <value>Low (250 Hz)</value>
+  </data>
+  <data name="NativeEffect_2c469b2a" xml:space="preserve">
+    <value>Mid (1 kHz)</value>
+  </data>
+  <data name="NativeEffect_676e1fc7" xml:space="preserve">
+    <value>High (4 kHz)</value>
+  </data>
+  <data name="NativeEffect_f23bd7cb" xml:space="preserve">
+    <value>Low (40 Hz)</value>
+  </data>
+  <data name="NativeEffect_ac090218" xml:space="preserve">
+    <value>Default (80 Hz)</value>
+  </data>
+  <data name="NativeEffect_d6060bff" xml:space="preserve">
+    <value>Strong (160 Hz)</value>
+  </data>
+  <data name="NativeEffect_f2c84f3b" xml:space="preserve">
+    <value>High (18 kHz)</value>
+  </data>
+  <data name="NativeEffect_a15adebe" xml:space="preserve">
+    <value>Default (12 kHz)</value>
+  </data>
+  <data name="NativeEffect_c791fbb1" xml:space="preserve">
+    <value>Strong (6 kHz)</value>
+  </data>
+  <data name="NativeEffect_e98e330b" xml:space="preserve">
+    <value>Gentle</value>
+  </data>
+  <data name="NativeEffect_2dfa6607" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="NativeEffect_a5a48a13" xml:space="preserve">
+    <value>Strong</value>
+  </data>
+  <data name="NativeEffect_e65578db" xml:space="preserve">
+    <value>Default (-1 dB)</value>
+  </data>
+  <data name="NativeEffect_5f962ce1" xml:space="preserve">
+    <value>Hard (-0.3 dB)</value>
+  </data>
+  <data name="VstProgramQu_108adc81" xml:space="preserve">
+    <value>This plugin exposes no VST3 ProgramLists; the current preset (or .vstpreset files) will be used.</value>
+  </data>
+  <data name="VstProgramQu_de9ceea3" xml:space="preserve">
+    <value>Could not query program list: {0}</value>
+  </data>
+  <data name="MultitrackPr_55def237" xml:space="preserve">
+    <value>Track {0}</value>
+  </data>
+  <data name="MultitrackPr_afeb76bc" xml:space="preserve">
+    <value>Drop audio from the left file list here</value>
+  </data>
+  <data name="ProjectStora_ef55998e" xml:space="preserve">
+    <value>A project with this name already exists.</value>
+  </data>
+  <data name="ProjectWorks_1f1219a0" xml:space="preserve">
+    <value>A project file with this name already exists.</value>
+  </data>
+  <data name="AboutDiagnos_fa729c4f" xml:space="preserve">
+    <value>About &amp; Diagnostics</value>
+  </data>
+  <data name="AboutDiagnos_d191cff1" xml:space="preserve">
+    <value>Audio Editor and Multitrack Sequencer for Windows</value>
+  </data>
+  <data name="AboutDiagnos_1426c049" xml:space="preserve">
+    <value>Copy Diagnostics</value>
+  </data>
+  <data name="AboutDiagnos_35887e0d" xml:space="preserve">
+    <value>Diagnostics copied to clipboard.</value>
+  </data>
+  <data name="AboutDiagnos_c74c679b" xml:space="preserve">
+    <value>Open Log Folder</value>
+  </data>
+  <data name="AboutDiagnos_bf11c7e9" xml:space="preserve">
+    <value>Report Issue (GitHub)</value>
+  </data>
+  <data name="AboutDiagnos_081afefd" xml:space="preserve">
+    <value>License Notices</value>
+  </data>
+  <data name="AboutDiagnos_0c24ca7e" xml:space="preserve">
+    <value>Opened license folder: {0}</value>
+  </data>
+  <data name="AboutDiagnos_44424b18" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="AboutDiagnos_3d4dd8c5" xml:space="preserve">
+    <value>not embedded</value>
+  </data>
+  <data name="AboutDiagnos_912968f7" xml:space="preserve">
+    <value>present ({0} bytes)</value>
+  </data>
+  <data name="AboutDiagnos_59fab601" xml:space="preserve">
+    <value>no crashes logged</value>
+  </data>
+  <data name="AboutDiagnos_654f7258" xml:space="preserve">
+    <value>UI Language</value>
+  </data>
+  <data name="AboutDiagnos_548064a1" xml:space="preserve">
+    <value>Audio Output</value>
+  </data>
+  <data name="AboutDiagnos_b7cb42c1" xml:space="preserve">
+    <value>Windows Default</value>
+  </data>
+  <data name="AboutDiagnos_febabc88" xml:space="preserve">
+    <value>Audio Input</value>
+  </data>
+  <data name="AboutDiagnos_17e3070c" xml:space="preserve">
+    <value>Own code: MIT License (LICENSE). Native sidecar DLLs: LGPL-2.1 (sndfile, mpg123/out123/syn123), LGPL-2.0 (libmp3lame), and BSD-3 (FLAC, Ogg, Vorbis, Opus).</value>
+  </data>
+  <data name="AboutDiagnos_93e336f2" xml:space="preserve">
+    <value>Sidecar DLLs beside WaveBenchPro.exe may be replaced with ABI-compatible builds; the MIT License does not restrict modification or reverse engineering for debugging.</value>
+  </data>
+  <data name="AboutDiagnos_6976fce9" xml:space="preserve">
+    <value>Source archives &amp; written 3-year offer: licenses/SOURCE_OFFER.md &amp; licenses/sources/ (or {0}).</value>
+  </data>
+  <data name="AppDialog_42e3f963" xml:space="preserve">
+    <value>For recurring errors: Help → About WaveBench Pro (Diagnostics &amp; crash.log).</value>
+  </data>
+  <data name="AppDialog_b9eb6bf7" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="AudioSampleP_630329e5" xml:space="preserve">
+    <value>Insert Audio Samples into Track</value>
+  </data>
+  <data name="AudioSampleP_2dd2eaac" xml:space="preserve">
+    <value>WAV Samples|*.wav</value>
+  </data>
+  <data name="AudioSampleP_645b37c2" xml:space="preserve">
+    <value>Audio Samples|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma</value>
+  </data>
+  <data name="EffectDialog_77bd678c" xml:space="preserve">
+    <value>{0} – Effect</value>
+  </data>
+  <data name="EffectDialog_3773b2ab" xml:space="preserve">
+    <value>{0} – Track Effect</value>
+  </data>
+  <data name="EffectDialog_9ee980a3" xml:space="preserve">
+    <value>Apply {0} to the selection (or the entire clip if nothing is selected).</value>
+  </data>
+  <data name="EffectDialog_ba5506df" xml:space="preserve">
+    <value>Gain</value>
+  </data>
+  <data name="EffectDialog_c29a7f00" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="EffectDialog_37a409bf" xml:space="preserve">
+    <value>Boost / Cut</value>
+  </data>
+  <data name="EffectDialog_219761ba" xml:space="preserve">
+    <value>Cutoff Frequency</value>
+  </data>
+  <data name="EffectDialog_f5095d0d" xml:space="preserve">
+    <value>Threshold</value>
+  </data>
+  <data name="EffectDialog_82981703" xml:space="preserve">
+    <value>Attack (ms)</value>
+  </data>
+  <data name="EffectDialog_fcc7cb71" xml:space="preserve">
+    <value>Release (ms)</value>
+  </data>
+  <data name="EffectDialog_df968561" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="EffectDialog_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="EffectDialog_a7350b68" xml:space="preserve">
+    <value>High-Pass</value>
+  </data>
+  <data name="EffectDialog_602eed6e" xml:space="preserve">
+    <value>Low-Pass</value>
+  </data>
+  <data name="EffectDialog_d54268cd" xml:space="preserve">
+    <value>Compressor</value>
+  </data>
+  <data name="EffectDialog_6a20ca01" xml:space="preserve">
+    <value>Peak Clipper</value>
+  </data>
+  <data name="ExportDialog_8fdda852" xml:space="preserve">
+    <value>Also add WAV to sample library</value>
+  </data>
+  <data name="ExportDialog_f067af40" xml:space="preserve">
+    <value>WaveBench Pro – Export</value>
+  </data>
+  <data name="ExportDialog_96fb1f91" xml:space="preserve">
+    <value>Entire file</value>
+  </data>
+  <data name="ExportDialog_dd804281" xml:space="preserve">
+    <value>Selection only ({0} – {1})</value>
+  </data>
+  <data name="ExportDialog_4c2df016" xml:space="preserve">
+    <value>Export creates a copy. The open document remains unchanged.</value>
+  </data>
+  <data name="ExportDialog_b0654cd1" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="ExportDialog_4e4a0d71" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="ExportDialog_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ExportDialog_f34404f4" xml:space="preserve">
+    <value>Target file</value>
+  </data>
+  <data name="ExportDialog_7a3ac9a3" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="ExportDialog_b17ad979" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="ExportDialog_a9444bf0" xml:space="preserve">
+    <value>Please specify a target file name.</value>
+  </data>
+  <data name="ExportDialog_5f8ca74b" xml:space="preserve">
+    <value>Invalid target path.
+
+{0}</value>
+  </data>
+  <data name="ExportDialog_c3f1244f" xml:space="preserve">
+    <value>The target directory does not exist.</value>
+  </data>
+  <data name="ExportDialog_6f0bbf67" xml:space="preserve">
+    <value>No selection is active.</value>
+  </data>
+  <data name="ExportDialog_b509e348" xml:space="preserve">
+    <value>"{0}" already exists. Overwrite?</value>
+  </data>
+  <data name="InstrumentPi_65e99a2f" xml:space="preserve">
+    <value>Add VST Instruments</value>
+  </data>
+  <data name="InstrumentPi_b4d0295c" xml:space="preserve">
+    <value>Select multiple: Ctrl + Click · Range: Shift + Click · All: Ctrl + A</value>
+  </data>
+  <data name="InstrumentPi_e72d0dce" xml:space="preserve">
+    <value>Add All</value>
+  </data>
+  <data name="InstrumentPi_73563848" xml:space="preserve">
+    <value>Add Selected</value>
+  </data>
+  <data name="InstrumentPi_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="MainWindowCo_0865016f" xml:space="preserve">
+    <value>Open File Dialog</value>
+  </data>
+  <data name="MainWindowCo_e1ae3cc9" xml:space="preserve">
+    <value>Open / Insert File</value>
+  </data>
+  <data name="MainWindowCo_69f16bdd" xml:space="preserve">
+    <value>{0} audio file(s) inserted directly into the multitrack project. Undo removes the entire import.</value>
+  </data>
+  <data name="MainWindowCo_8f9fddf9" xml:space="preserve">
+    <value>No VST3 instruments in catalog. Please refresh the catalog via Scan VST3 Instruments.</value>
+  </data>
+  <data name="MainWindowCo_87996134" xml:space="preserve">
+    <value>Add Instrument</value>
+  </data>
+  <data name="MainWindowFi_72c97dfc" xml:space="preserve">
+    <value>Added '{0}' as a new audio track.</value>
+  </data>
+  <data name="MainWindowFi_7a4c1620" xml:space="preserve">
+    <value>Added {0} selected files as separate audio tracks.</value>
+  </data>
+  <data name="MainWindowFi_7f0a5bc1" xml:space="preserve">
+    <value>Add Files to Multitrack Project</value>
+  </data>
+  <data name="MainWindowFi_cbad1b55" xml:space="preserve">
+    <value>Please open an audio file first.</value>
+  </data>
+  <data name="MainWindowFi_5dbddeb5" xml:space="preserve">
+    <value>EditView Effect Chain</value>
+  </data>
+  <data name="MainWindowFi_a3027a20" xml:space="preserve">
+    <value>Added '{0}' to the EditView effect chain. Not yet rendered.</value>
+  </data>
+  <data name="MainWindowFi_29e06024" xml:space="preserve">
+    <value>EditView Effect Chain · </value>
+  </data>
+  <data name="MainWindowFi_f37c5f69" xml:space="preserve">
+    <value>Rendered: </value>
+  </data>
+  <data name="MainWindowFi_a2a08407" xml:space="preserve">
+    <value>Effect chain: </value>
+  </data>
+  <data name="MainWindowFi_0304fe85" xml:space="preserve">
+    <value>No effects applied</value>
+  </data>
+  <data name="MainWindowFi_7e06c460" xml:space="preserve">
+    <value>
+Apply renders the entire effect chain as one Undo step.</value>
+  </data>
+  <data name="MainWindowFi_f332afe1" xml:space="preserve">
+    <value>Edit Effect Chain…</value>
+  </data>
+  <data name="MainWindowFi_f3657b01" xml:space="preserve">
+    <value>Add Effects…</value>
+  </data>
+  <data name="MainWindowMe_1f1d1d5c" xml:space="preserve">
+    <value>Ctrl+S</value>
+  </data>
+  <data name="MainWindowMe_36402366" xml:space="preserve">
+    <value>Ctrl+Shift+S</value>
+  </data>
+  <data name="MainWindowMe_98c415e6" xml:space="preserve">
+    <value>Ctrl+E</value>
+  </data>
+  <data name="MainWindowMe_f4aa36ad" xml:space="preserve">
+    <value>UI language switched to English.</value>
+  </data>
+  <data name="MainWindowMe_dba2ecf5" xml:space="preserve">
+    <value>MIDI Off</value>
+  </data>
+  <data name="MainWindowMe_b19800e5" xml:space="preserve">
+    <value>Hide VST Browser</value>
+  </data>
+  <data name="MainWindowMe_196b9c70" xml:space="preserve">
+    <value>Show VST Browser</value>
+  </data>
+  <data name="MainWindowMe_dad4b803" xml:space="preserve">
+    <value>Quick Guide</value>
+  </data>
+  <data name="MainWindowPl_61cd42e1" xml:space="preserve">
+    <value>Playback could not be started.
+
+{0}</value>
+  </data>
+  <data name="MainWindowRe_b19800e5" xml:space="preserve">
+    <value>Hide VST Browser</value>
+  </data>
+  <data name="MainWindowRe_196b9c70" xml:space="preserve">
+    <value>Show VST Browser</value>
+  </data>
+  <data name="MainWindowRe_592fb74f" xml:space="preserve">
+    <value>Not scanned yet</value>
+  </data>
+  <data name="MainWindowRe_5471cae2" xml:space="preserve">
+    <value>New Multitrack Project…</value>
+  </data>
+  <data name="MainWindowRe_0a8adfcc" xml:space="preserve">
+    <value>Open Project…</value>
+  </data>
+  <data name="MainWindowRe_04b2c2c2" xml:space="preserve">
+    <value>This file is used in the project. Remove all its placements and close the file from the list?
+The original file remains on disk. Undo restores the placements.</value>
+  </data>
+  <data name="MainWindowRe_71e0c8e2" xml:space="preserve">
+    <value>Remove Project Media</value>
+  </data>
+  <data name="MainWindowRe_b88453b5" xml:space="preserve">
+    <value>Placements and list entry removed; original file unchanged. Undo is available.</value>
+  </data>
+  <data name="MainWindowRe_36b80464" xml:space="preserve">
+    <value>File closed; original file unchanged.</value>
+  </data>
+  <data name="MainWindowRe_bda65e59" xml:space="preserve">
+    <value>Empty Audio Track</value>
+  </data>
+  <data name="MainWindowRe_d99eb07d" xml:space="preserve">
+    <value>Instrument Track…</value>
+  </data>
+  <data name="MainWindowRe_9beafdba" xml:space="preserve">
+    <value>Remove track "{0}" along with its placements and assignments? Original files remain on disk; Undo is available.</value>
+  </data>
+  <data name="MainWindowRe_2c55b691" xml:space="preserve">
+    <value>Remove Track</value>
+  </data>
+  <data name="MainWindowRe_eed123a1" xml:space="preserve">
+    <value>Replace instrument on "{0}" with "{1}"?
+MIDI and existing audio clips are preserved; the previous plugin state can be restored via Undo.</value>
+  </data>
+  <data name="MainWindowRe_54d65011" xml:space="preserve">
+    <value>Switch Instrument</value>
+  </data>
+  <data name="MainWindowSa_bab8c5f7" xml:space="preserve">
+    <value>Sample Library settings saved.</value>
+  </data>
+  <data name="MainWindowSa_d84799ae" xml:space="preserve">
+    <value>Sample Library</value>
+  </data>
+  <data name="MainWindowSa_a2f648b7" xml:space="preserve">
+    <value>Saved to Sample Library: {0}</value>
+  </data>
+  <data name="MainWindowSa_3f247998" xml:space="preserve">
+    <value>Saved to Sample Library ({0}) · Note: {1}</value>
+  </data>
+  <data name="MainWindowSa_707f59a7" xml:space="preserve">
+    <value>Please open an audio file or project first.</value>
+  </data>
+  <data name="MainWindowSa_8e2fc9a5" xml:space="preserve">
+    <value>Audio Analysis</value>
+  </data>
+  <data name="MainWindowSa_5851eb07" xml:space="preserve">
+    <value>Audio analysis failed: {0}</value>
+  </data>
+  <data name="MainWindowSa_aa9aff31" xml:space="preserve">
+    <value>Please open an audio file in EditView first.</value>
+  </data>
+  <data name="MainWindowSa_782f8e17" xml:space="preserve">
+    <value>Sample Detection</value>
+  </data>
+  <data name="MainWindowSa_5d20ede0" xml:space="preserve">
+    <value>Auto-Detect Samples (1 / 2 / 4 / 8 / 16 Bars)</value>
+  </data>
+  <data name="MainWindowSa_383c5534" xml:space="preserve">
+    <value>Category: {0} · Validation: {1}
+Tempo Conf: {2:P0} · Phase Conf: {3:P0}</value>
+  </data>
+  <data name="MainWindowSa_851a7341" xml:space="preserve">
+    <value>Bar length per loop:</value>
+  </data>
+  <data name="MainWindowSa_df82d065" xml:space="preserve">
+    <value>1 Bar</value>
+  </data>
+  <data name="MainWindowSa_6883bdd9" xml:space="preserve">
+    <value>2 Bars</value>
+  </data>
+  <data name="MainWindowSa_a3993677" xml:space="preserve">
+    <value>4 Bars</value>
+  </data>
+  <data name="MainWindowSa_d91eaedd" xml:space="preserve">
+    <value>8 Bars</value>
+  </data>
+  <data name="MainWindowSa_c5f45155" xml:space="preserve">
+    <value>16 Bars</value>
+  </data>
+  <data name="MainWindowSa_283dc71d" xml:space="preserve">
+    <value>Tempo (BPM, detected: {0:0.00}):</value>
+  </data>
+  <data name="MainWindowSa_c7627375" xml:space="preserve">
+    <value>Downbeat offset (ms, detected: {0:0.0}):</value>
+  </data>
+  <data name="MainWindowSa_bf79e9f1" xml:space="preserve">
+    <value>Also export detected loops as WAV files</value>
+  </data>
+  <data name="MainWindowSa_193b425e" xml:space="preserve">
+    <value>Detect &amp; Mark</value>
+  </data>
+  <data name="MainWindowSa_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="MainWindowSa_1001e150" xml:space="preserve">
+    <value>Loop extraction failed: {0}</value>
+  </data>
+  <data name="MainWindowSa_920e9c46" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="MainWindowSa_98e98f67" xml:space="preserve">
+    <value>See validation status</value>
+  </data>
+  <data name="MainWindowSa_6b7da3c1" xml:space="preserve">
+    <value>{0} of {1} loops validated.
+Note: {2}</value>
+  </data>
+  <data name="MainWindowSa_d6391c25" xml:space="preserve">
+    <value>Loop Validation</value>
+  </data>
+  <data name="MainWindowSa_624f2f73" xml:space="preserve">
+    <value>Choose destination folder for sliced loops</value>
+  </data>
+  <data name="MainWindowSa_fb9e749e" xml:space="preserve">
+    <value>{0} loop section(s) ({1} bars @ {2:0.##} BPM · {3} validated) marked (F2 = next marker).</value>
+  </data>
+  <data name="MainWindowSa_a0389aef" xml:space="preserve">
+    <value>Project Metadata</value>
+  </data>
+  <data name="MainWindowSa_d60797e2" xml:space="preserve">
+    <value>Title:</value>
+  </data>
+  <data name="MainWindowSa_8240cdca" xml:space="preserve">
+    <value>Artist:</value>
+  </data>
+  <data name="MainWindowSa_481f5cdb" xml:space="preserve">
+    <value>Comment:</value>
+  </data>
+  <data name="MainWindowSa_70b73bbc" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="MainWindowSa_ff062f18" xml:space="preserve">
+    <value>Select Audio Files for Batch Conversion</value>
+  </data>
+  <data name="MainWindowSa_2f585435" xml:space="preserve">
+    <value>Audio files|*.wav;*.flac;*.ogg;*.opus;*.mp3|All files|*.*</value>
+  </data>
+  <data name="MainWindowSa_8eff2f3b" xml:space="preserve">
+    <value>Choose destination folder for converted files</value>
+  </data>
+  <data name="MainWindowSa_cbd8f3b2" xml:space="preserve">
+    <value>Batch Conversion ({0} files)</value>
+  </data>
+  <data name="MainWindowSa_efbf8b92" xml:space="preserve">
+    <value>Target format:</value>
+  </data>
+  <data name="MainWindowSa_f1fa8710" xml:space="preserve">
+    <value>Sample rate:</value>
+  </data>
+  <data name="MainWindowSa_f07df99a" xml:space="preserve">
+    <value>Keep original</value>
+  </data>
+  <data name="MainWindowSa_6c42a00d" xml:space="preserve">
+    <value>Normalize (0.98 peak)</value>
+  </data>
+  <data name="MainWindowSa_eb63c83a" xml:space="preserve">
+    <value>Remove DC offset</value>
+  </data>
+  <data name="MainWindowSa_a3262ed0" xml:space="preserve">
+    <value>Convert</value>
+  </data>
+  <data name="MainWindowSa_30d09c72" xml:space="preserve">
+    <value>Batch Conversion – Notes</value>
+  </data>
+  <data name="MainWindowSa_020ce034" xml:space="preserve">
+    <value>No VST3 instruments found in catalog. Please scan VST3 instruments under Tools first.</value>
+  </data>
+  <data name="MainWindowSa_b34d612b" xml:space="preserve">
+    <value>Untitled</value>
+  </data>
+  <data name="MainWindowSa_991515bb" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="MainWindowSa_b0654cd1" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="MainWindowSa_580c9ac5" xml:space="preserve">
+    <value>Projects folder:</value>
+  </data>
+  <data name="MainWindowSa_98ab0ab0" xml:space="preserve">
+    <value>Samples folder:</value>
+  </data>
+  <data name="MainWindowSa_77eed608" xml:space="preserve">
+    <value>Wave files folder:</value>
+  </data>
+  <data name="MainWindowSa_cedd725d" xml:space="preserve">
+    <value>Automatically hide unused project files from the file list</value>
+  </data>
+  <data name="MainWindowSa_b01f4dfa" xml:space="preserve">
+    <value>Multitrack: Block playback (experimental, pre-rendered audio)</value>
+  </data>
+  <data name="MainWindowSa_22c182c8" xml:space="preserve">
+    <value>Playback buffer:</value>
+  </data>
+  <data name="MainWindowSa_fa2ced55" xml:space="preserve">
+    <value>4 blocks</value>
+  </data>
+  <data name="MainWindowSa_06185b25" xml:space="preserve">
+    <value>8 blocks (Default)</value>
+  </data>
+  <data name="MainWindowSa_19f8908e" xml:space="preserve">
+    <value>16 blocks</value>
+  </data>
+  <data name="MainWindowSa_8c85f609" xml:space="preserve">
+    <value>Language / Sprache:</value>
+  </data>
+  <data name="MainWindowSa_01aff719" xml:space="preserve">
+    <value>Scan VST3 Effects…</value>
+  </data>
+  <data name="MainWindowSa_83d34b5c" xml:space="preserve">
+    <value>Scan VST3 Instruments…</value>
+  </data>
+  <data name="MainWindowSa_070f2f92" xml:space="preserve">
+    <value>Settings saved.</value>
+  </data>
+  <data name="MainWindowSi_ca0d63e6" xml:space="preserve">
+    <value>Project closed. Independent open files remain available.</value>
+  </data>
+  <data name="MainWindowUs_0def8347" xml:space="preserve">
+    <value>Toggle mute all tracks ({0}/{1} muted)</value>
+  </data>
+  <data name="MainWindowUs_59d56ae1" xml:space="preserve">
+    <value>Toggle solo all tracks ({0}/{1} solo)</value>
+  </data>
+  <data name="MainWindowVs_2b39cf9e" xml:space="preserve">
+    <value>VST3 scan failed.
+
+{0}</value>
+  </data>
+  <data name="MainWindowVs_548d62f1" xml:space="preserve">
+    <value>VST3 instruments scan failed.
+
+{0}</value>
+  </data>
+  <data name="MainWindowVs_1f61f49f" xml:space="preserve">
+    <value>Please select an instrument from the list first.</value>
+  </data>
+  <data name="MainWindowVs_355bb9fa" xml:space="preserve">
+    <value>No VST3 instruments available. Please scan for instruments first.</value>
+  </data>
+  <data name="MainWindowVs_6997f38c" xml:space="preserve">
+    <value>Track "{0}" has no VST3 instrument assigned (or the saved instrument is no longer in the VSTi catalog).
+
+Please select a VSTi in the Instruments list and drag it onto the track or click the instrument button again.</value>
+  </data>
+  <data name="MainWindowVs_dddb868c" xml:space="preserve">
+    <value>Apply new instrument render?
+
+Yes: Create a new track version; keep the previous track with all edits muted.
+No: Discard previous audio edits and replace with the new render.
+Cancel: Keep the previous version unchanged.</value>
+  </data>
+  <data name="MainWindowVs_99653620" xml:space="preserve">
+    <value>Re-render Instrument – Protect Audio Edits</value>
+  </data>
+  <data name="MainWindowVs_dba2ecf5" xml:space="preserve">
+    <value>MIDI Off</value>
+  </data>
+  <data name="MainWindowVs_16f2361c" xml:space="preserve">
+    <value>Please finish the active recording first.</value>
+  </data>
+  <data name="MainWindowVs_c464955f" xml:space="preserve">
+    <value>Track '{0}' contains no MIDI notes to quantize.</value>
+  </data>
+  <data name="MainWindowVs_8fd5bf97" xml:space="preserve">
+    <value>Quantized MIDI notes of '{0}' to {1} (plugin missing, clips aligned to grid).</value>
+  </data>
+  <data name="MainWindowVs_29a753b4" xml:space="preserve">
+    <value>Quantizing '{0}' to {1} and rendering VSTi…</value>
+  </data>
+  <data name="MainWindowVs_a597af82" xml:space="preserve">
+    <value>{0} (Quantized).wav</value>
+  </data>
+  <data name="MainWindowVs_13e9164b" xml:space="preserve">
+    <value>Quantized '{0}' to {1} grid ({2} MIDI notes).</value>
+  </data>
+  <data name="MainWindowVs_5a4a9f45" xml:space="preserve">
+    <value>Track '{0}' contains no clips or MIDI notes to quantize.</value>
+  </data>
+  <data name="MainWindowVs_4a317a9c" xml:space="preserve">
+    <value>Quantized clips on '{0}' to {1} grid.</value>
+  </data>
+  <data name="MainWindowVs_ba9c5125" xml:space="preserve">
+    <value>Quantization failed.
+
+{0}</value>
+  </data>
+  <data name="MainWindowVs_f3c23104" xml:space="preserve">
+    <value>Quantize Track</value>
+  </data>
+  <data name="MainWindowVs_73926935" xml:space="preserve">
+    <value>Preview could not be started.
+
+{0}</value>
+  </data>
+  <data name="MainWindowVs_da678709" xml:space="preserve">
+    <value>Length: {0}</value>
+  </data>
+  <data name="ProjectDialo_cdafa4d0" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
+  <data name="ProjectDialo_b24bc6f3" xml:space="preserve">
+    <value>Recover Project</value>
+  </data>
+  <data name="ProjectDialo_8df2cb56" xml:space="preserve">
+    <value>Uncommitted project recovery snapshots. Recovering does not modify the original file.</value>
+  </data>
+  <data name="ProjectDialo_98f492b5" xml:space="preserve">
+    <value>Recover</value>
+  </data>
+  <data name="ProjectDialo_24cc57bc" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="ProjectDialo_a1ec84cf" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="ProjectDialo_8087d4d1" xml:space="preserve">
+    <value>Relink Project Sources</value>
+  </data>
+  <data name="ProjectDialo_56dfe3e2" xml:space="preserve">
+    <value>Sources are missing or modified. Select byte-identical original files. Cancel leaves the current project unchanged.</value>
+  </data>
+  <data name="ProjectDialo_aec6b2ab" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="ProjectDialo_bcfde706" xml:space="preserve">
+    <value>Locate Original Source</value>
+  </data>
+  <data name="ProjectDialo_2d4d243e" xml:space="preserve">
+    <value>Audio files|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.aac;*.m4a;*.wma|All files|*.*</value>
+  </data>
+  <data name="ProjectDialo_0a5379c0" xml:space="preserve">
+    <value>Verify &amp; Open</value>
+  </data>
+  <data name="ProjectDialo_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ProjectDialo_4bea786e" xml:space="preserve">
+    <value>Verifying original file identity…</value>
+  </data>
+  <data name="ProjectSaveA_57080fdf" xml:space="preserve">
+    <value>Folder:</value>
+  </data>
+  <data name="ProjectSaveA_aacdf7ef" xml:space="preserve">
+    <value>Parent folder</value>
+  </data>
+  <data name="ProjectSaveA_87c65f26" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ProjectSaveA_24a85c1b" xml:space="preserve">
+    <value>Existing projects and folders:</value>
+  </data>
+  <data name="ProjectSaveA_e27e4f00" xml:space="preserve">
+    <value>File name:</value>
+  </data>
+  <data name="ProjectSaveA_49702702" xml:space="preserve">
+    <value>Save as type: WaveBench Project (*.wbproj)</value>
+  </data>
+  <data name="ProjectSaveA_70b73bbc" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ProjectSaveA_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ProjectSaveA_f75248f6" xml:space="preserve">
+    <value>The target folder does not exist.</value>
+  </data>
+  <data name="ProjectSaveA_07a59a58" xml:space="preserve">
+    <value>Invalid folder path.</value>
+  </data>
+  <data name="ProjectSaveA_e9c5dafe" xml:space="preserve">
+    <value>Please specify a file name.</value>
+  </data>
+  <data name="ProjectSaveA_4ec48278" xml:space="preserve">
+    <value>Invalid file name.</value>
+  </data>
+  <data name="ProjectSaveA_9153c1b5" xml:space="preserve">
+    <value>Save As</value>
+  </data>
+  <data name="ProjectSaveA_6d647c75" xml:space="preserve">
+    <value>"{0}" already exists.
+Do you want to replace it?</value>
+  </data>
+  <data name="ProjectSaveA_283c735c" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="ProjectSaveA_70bb8137" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="SampleFactor_36d20844" xml:space="preserve">
+    <value>Sample Factory — Generate WAV Samples Automatically</value>
+  </data>
+  <data name="SampleFactor_80c6fb87" xml:space="preserve">
+    <value>Select instrument(s) on the left, choose sound types &amp; output folder on the right, click 'Generate Samples' — done.</value>
+  </data>
+  <data name="SampleFactor_08f4096a" xml:space="preserve">
+    <value>Generate Samples</value>
+  </data>
+  <data name="SampleFactor_d53ca3b2" xml:space="preserve">
+    <value>Cancelling…</value>
+  </data>
+  <data name="SampleFactor_44424b18" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="SampleFactor_ddf6d3a6" xml:space="preserve">
+    <value>1. Instrument(s):</value>
+  </data>
+  <data name="SampleFactor_4c7a986f" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="SampleFactor_3ce60e74" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SampleFactor_8d534937" xml:space="preserve">
+    <value>2. Sound Types &amp; Patterns to Generate?</value>
+  </data>
+  <data name="SampleFactor_578fc71d" xml:space="preserve">
+    <value>Pattern for this category (Default: Auto via preset hint/detection)</value>
+  </data>
+  <data name="SampleFactor_72b71df7" xml:space="preserve">
+    <value>Auto (Preset Hint)</value>
+  </data>
+  <data name="SampleFactor_c772462b" xml:space="preserve">
+    <value>Max presets/plugin:</value>
+  </data>
+  <data name="SampleFactor_cf172388" xml:space="preserve">
+    <value>Max/type:</value>
+  </data>
+  <data name="SampleFactor_67f03216" xml:space="preserve">
+    <value>Key:</value>
+  </data>
+  <data name="SampleFactor_f06c1c65" xml:space="preserve">
+    <value>Bars:</value>
+  </data>
+  <data name="SampleFactor_265e79b0" xml:space="preserve">
+    <value>3. Output Folder (finished WAV files go directly here):</value>
+  </data>
+  <data name="SampleFactor_fc718f82" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="SampleFactor_c03085ec" xml:space="preserve">
+    <value>Choose Folder…</value>
+  </data>
+  <data name="SampleFactor_f8900365" xml:space="preserve">
+    <value>Choose output folder for Sample Factory</value>
+  </data>
+  <data name="SampleFactor_f7ef8745" xml:space="preserve">
+    <value>Generated Files:</value>
+  </data>
+  <data name="SampleFactor_2387f99c" xml:space="preserve">
+    <value>Step 1: Please check at least one instrument on the left.</value>
+  </data>
+  <data name="SampleFactor_35ae16d4" xml:space="preserve">
+    <value>Step 2: Please check at least one sound type (Bass, Pad, …).</value>
+  </data>
+  <data name="SampleFactor_40a3226a" xml:space="preserve">
+    <value>Ready for {0} instrument(s) · Types: {1} → Click 'Generate Samples'.</value>
+  </data>
+  <data name="SampleFactor_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SampleFactor_b39eae22" xml:space="preserve">
+    <value>Analyzing instrument {0}/{1}: {2}…</value>
+  </data>
+  <data name="SampleFactor_7ff8169e" xml:space="preserve">
+    <value>No jobs to generate.</value>
+  </data>
+  <data name="SampleFactor_c47d37e8" xml:space="preserve">
+    <value>Generating ({0}/{1}): {2}</value>
+  </data>
+  <data name="SampleFactor_8d414ed3" xml:space="preserve">
+    <value>{0} WAV file(s) created ({1} existing, {2} rejected).
+Folder: {3}</value>
+  </data>
+  <data name="SampleFactor_570d40d5" xml:space="preserve">
+    <value>Open output folder in Explorer now?</value>
+  </data>
+  <data name="SampleFactor_169464f5" xml:space="preserve">
+    <value>Cancelled — completed files are in: {0}</value>
+  </data>
+  <data name="SampleFactor_829ff45f" xml:space="preserve">
+    <value>Single Note (One-Shot)</value>
+  </data>
+  <data name="SampleFactor_c3f08456" xml:space="preserve">
+    <value>Sequencer Octave Bass (80s/C-F-G-C, 2 bars)</value>
+  </data>
+  <data name="SampleFactor_d2fc9079" xml:space="preserve">
+    <value>C Major Chord</value>
+  </data>
+  <data name="SampleFactor_94ef91a2" xml:space="preserve">
+    <value>Pop Chord Progression</value>
+  </data>
+  <data name="SampleFactor_d7795a77" xml:space="preserve">
+    <value>Lead Hookline</value>
+  </data>
+  <data name="SampleFactor_e8d02e75" xml:space="preserve">
+    <value>Pluck Melody</value>
+  </data>
+  <data name="SampleFactor_a896ea8f" xml:space="preserve">
+    <value>Bass Drum 4/4 (1-2-3-4, 1 bar)</value>
+  </data>
+  <data name="SampleFactor_e5f55064" xml:space="preserve">
+    <value>Snare on 2 &amp; 4 (Backbeat, 1 bar)</value>
+  </data>
+  <data name="SampleFactor_2a438b04" xml:space="preserve">
+    <value>Hi-Hat 8ths (1 bar)</value>
+  </data>
+  <data name="SampleLibrar_d84799ae" xml:space="preserve">
+    <value>Sample Library</value>
+  </data>
+  <data name="SampleLibrar_19ed6e45" xml:space="preserve">
+    <value>Use Sample Library</value>
+  </data>
+  <data name="SampleLibrar_c03085ec" xml:space="preserve">
+    <value>Choose Folder…</value>
+  </data>
+  <data name="SampleLibrar_67775a3e" xml:space="preserve">
+    <value>Sample Folder</value>
+  </data>
+  <data name="SampleLibrar_f94486af" xml:space="preserve">
+    <value>Optional Cloud / Sync Folder (e.g. Google Drive, OneDrive)</value>
+  </data>
+  <data name="SampleLibrar_a5e9384d" xml:space="preserve">
+    <value>Local only</value>
+  </data>
+  <data name="SampleLibrar_b2f131b1" xml:space="preserve">
+    <value>Sync folder only</value>
+  </data>
+  <data name="SampleLibrar_f3cf4fdd" xml:space="preserve">
+    <value>Local &amp; Sync folder</value>
+  </data>
+  <data name="SampleLibrar_579b40d0" xml:space="preserve">
+    <value>Storage destination</value>
+  </data>
+  <data name="SampleLibrar_07dda3f3" xml:space="preserve">
+    <value>Transfer cache (empty = Windows default)</value>
+  </data>
+  <data name="SampleLibrar_066d7712" xml:space="preserve">
+    <value>Maximum cache size (MiB)</value>
+  </data>
+  <data name="SampleLibrar_003bbdc9" xml:space="preserve">
+    <value>Check Paths</value>
+  </data>
+  <data name="SampleLibrar_26f91580" xml:space="preserve">
+    <value>Clear Transfer Cache</value>
+  </data>
+  <data name="SampleLibrar_a7da9163" xml:space="preserve">
+    <value>Advanced (Cloud Sync &amp; Cache)</value>
+  </data>
+  <data name="SampleLibrar_eb8d2421" xml:space="preserve">
+    <value>Explicitly added WAVs (e.g. from Export or Sample Factory) are saved in this folder under Samples\Imported.</value>
+  </data>
+  <data name="SampleLibrar_60f91662" xml:space="preserve">
+    <value>Cache limit: 1–65536 MiB.</value>
+  </data>
+  <data name="SampleLibrar_13a0a9ab" xml:space="preserve">
+    <value>{0} cache file(s) removed.</value>
+  </data>
+  <data name="SampleLibrar_94398021" xml:space="preserve">
+    <value>Open Folder</value>
+  </data>
+  <data name="SampleLibrar_3e3f4f95" xml:space="preserve">
+    <value>Please choose an existing sample folder first.</value>
+  </data>
+  <data name="SampleLibrar_70b73bbc" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SampleLibrar_218a9e62" xml:space="preserve">
+    <value>Please select an existing sample folder.</value>
+  </data>
+  <data name="SampleLibrar_bd7b4f5b" xml:space="preserve">
+    <value>Sync path must be absolute.</value>
+  </data>
+  <data name="SampleLibrar_bddfeb02" xml:space="preserve">
+    <value>Cache path must be absolute.</value>
+  </data>
+  <data name="SampleLibrar_8644611c" xml:space="preserve">
+    <value>Please select a sync folder for this storage destination.</value>
+  </data>
+  <data name="SampleLibrar_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SelectionDia_ed7765a1" xml:space="preserve">
+    <value>Please enter a valid range; end must be after start.</value>
+  </data>
+  <data name="SequencerVie_6051add4" xml:space="preserve">
+    <value>TRACKS</value>
+  </data>
+  <data name="SequencerVie_3151f078" xml:space="preserve">
+    <value>ACTIVE: </value>
+  </data>
+  <data name="SequencerVie_9862dadb" xml:space="preserve">
+    <value>Insert Audio File…</value>
+  </data>
+  <data name="SequencerVie_d0c93b74" xml:space="preserve">
+    <value>Add VST Instrument…</value>
+  </data>
+  <data name="SequencerVie_e121bea1" xml:space="preserve">
+    <value>Arm Track for Recording</value>
+  </data>
+  <data name="SequencerVie_4b546fce" xml:space="preserve">
+    <value>Add Empty Track</value>
+  </data>
+  <data name="SequencerVie_0a393b9b" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="SequencerVie_98bda488" xml:space="preserve">
+    <value>Scroll tracks vertically</value>
+  </data>
+  <data name="SequencerVie_3e107f2f" xml:space="preserve">
+    <value>Increase track height</value>
+  </data>
+  <data name="SequencerVie_4231e182" xml:space="preserve">
+    <value>Decrease track height</value>
+  </data>
+  <data name="SequencerVie_e8a4305f" xml:space="preserve">
+    <value>Reset track height</value>
+  </data>
+  <data name="SequencerVie_66899d5e" xml:space="preserve">
+    <value>Expand/collapse track controls</value>
+  </data>
+  <data name="SequencerVie_964c23e0" xml:space="preserve">
+    <value>Remove this track</value>
+  </data>
+  <data name="SequencerVie_f5d7450c" xml:space="preserve">
+    <value>Mute track</value>
+  </data>
+  <data name="SequencerVie_7c3a11f2" xml:space="preserve">
+    <value>Solo track</value>
+  </data>
+  <data name="SequencerVie_3de4184c" xml:space="preserve">
+    <value>Start/stop recording on this track</value>
+  </data>
+  <data name="SequencerVie_70ac1ef7" xml:space="preserve">
+    <value>Quantize track (1/16 note · right-click for grid)</value>
+  </data>
+  <data name="SequencerVie_4b9c9527" xml:space="preserve">
+    <value>1/4 Note</value>
+  </data>
+  <data name="SequencerVie_5032b36b" xml:space="preserve">
+    <value>1/8 Note</value>
+  </data>
+  <data name="SequencerVie_ae6e6869" xml:space="preserve">
+    <value>1/16 Note (Default)</value>
+  </data>
+  <data name="SequencerVie_0c8549e8" xml:space="preserve">
+    <value>1/32 Note</value>
+  </data>
+  <data name="SequencerVie_4fd219cc" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="SequencerVie_646c71d9" xml:space="preserve">
+    <value>Edit track effects</value>
+  </data>
+  <data name="SequencerVie_5384012e" xml:space="preserve">
+    <value>Open and edit this track's VST instrument (double-clicking the track also opens it)</value>
+  </data>
+  <data name="SequencerVie_5b4eb274" xml:space="preserve">
+    <value>Select and insert audio samples into this track – set default folder in Settings</value>
+  </data>
+  <data name="SequencerVie_b9ddcd4b" xml:space="preserve">
+    <value>Choose / switch instrument</value>
+  </data>
+  <data name="SequencerVie_2feb9bb2" xml:space="preserve">
+    <value>Choose audio samples from configured sample folders</value>
+  </data>
+  <data name="SequencerVie_d97692cb" xml:space="preserve">
+    <value>Hear solo tracks only</value>
+  </data>
+  <data name="SequencerVie_702f4225" xml:space="preserve">
+    <value>🔁 Loop: 2 bars from bar {0}</value>
+  </data>
+  <data name="SequencerVie_86dcdc7b" xml:space="preserve">
+    <value>🔁 Loop: 4 bars from bar {0}</value>
+  </data>
+  <data name="SequencerVie_6b0b1271" xml:space="preserve">
+    <value>🔁 Loop: 8 bars from bar {0}</value>
+  </data>
+  <data name="SequencerVie_12b50db2" xml:space="preserve">
+    <value>🔁 Set loop to entire project</value>
+  </data>
+  <data name="SequencerVie_c2512cb8" xml:space="preserve">
+    <value>🔁 Bar {0}–{1} ({2} bars)</value>
+  </data>
+  <data name="SequencerVie_8fcb80aa" xml:space="preserve">
+    <value>Bar {0}</value>
+  </data>
+  <data name="TrackEffects_449db68e" xml:space="preserve">
+    <value>Track Effects – {0}</value>
+  </data>
+  <data name="TrackEffects_147c7a22" xml:space="preserve">
+    <value>Master Effects – {0}</value>
+  </data>
+  <data name="TrackEffects_590b757b" xml:space="preserve">
+    <value>▶ Preview</value>
+  </data>
+  <data name="TrackEffects_59430842" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="TrackEffects_cf031bda" xml:space="preserve">
+    <value>■ Stop</value>
+  </data>
+  <data name="TrackEffects_699b27a4" xml:space="preserve">
+    <value>Select effects on the left and drag them to the right. Apply saves the chain.</value>
+  </data>
+  <data name="TrackEffects_19a61a51" xml:space="preserve">
+    <value>Available Effects</value>
+  </data>
+  <data name="TrackEffects_8bde68ed" xml:space="preserve">
+    <value>Search effects</value>
+  </data>
+  <data name="TrackEffects_29ba480c" xml:space="preserve">
+    <value>Effect Chain · top to bottom</value>
+  </data>
+  <data name="TrackEffects_545548fa" xml:space="preserve">
+    <value>Bypass chain</value>
+  </data>
+  <data name="TrackEffects_55841fc2" xml:space="preserve">
+    <value>Effect chain applied.</value>
+  </data>
+  <data name="TrackEffects_504c8da8" xml:space="preserve">
+    <value>Effect chain could not be rendered: </value>
+  </data>
+  <data name="TrackEffects_ddc82d1e" xml:space="preserve">
+    <value>Apply Effect Chain</value>
+  </data>
+  <data name="TrackEffects_13501fb9" xml:space="preserve">
+    <value>Previewing assembled chain. Apply renders the entire chain as a single audio edit step.</value>
+  </data>
+  <data name="TrackEffects_7e6d3891" xml:space="preserve">
+    <value>Preview failed: </value>
+  </data>
+  <data name="TrackEffects_890df829" xml:space="preserve">
+    <value>Effect Preview</value>
+  </data>
+  <data name="TrackEffects_45f833fa" xml:space="preserve">
+    <value>Apply changes to the effect chain?</value>
+  </data>
+  <data name="TrackEffects_9e6627f0" xml:space="preserve">
+    <value>Effect Chain</value>
+  </data>
+  <data name="TrackEffects_736da1ae" xml:space="preserve">
+    <value>Edit…</value>
+  </data>
+  <data name="VstPluginDia_ac093f10" xml:space="preserve">
+    <value>Playback stopped: {0}</value>
+  </data>
+  <data name="VstPluginDia_290ed170" xml:space="preserve">
+    <value>Audio output could not be started.</value>
+  </data>
+  <data name="VstPluginDia_5a84152c" xml:space="preserve">
+    <value>Not ready to play: {0}</value>
+  </data>
+  <data name="VstPluginDia_5f6ed31a" xml:space="preserve">
+    <value>Play disabled</value>
+  </data>
+  <data name="VstPluginDia_1d5d3649" xml:space="preserve">
+    <value>Ready: MIDI keyboard and plugin keys</value>
+  </data>
+  <data name="VstPluginDia_84d5b5f5" xml:space="preserve">
+    <value>Ready: Plugin keys (no MIDI input)</value>
+  </data>
+  <data name="VstPluginDia_e2075d6d" xml:space="preserve">
+    <value>MIDI input unavailable: {0}. Plugin keys remain usable.</value>
+  </data>
+  <data name="VstPluginDia_3a0b73ba" xml:space="preserve">
+    <value>MIDI release: {0}</value>
+  </data>
+  <data name="VstPluginDia_e17c398d" xml:space="preserve">
+    <value>MIDI device list: {0}</value>
+  </data>
+  <data name="VstPluginDia_ab2f5464" xml:space="preserve">
+    <value>No MIDI keyboard</value>
+  </data>
+  <data name="VstPluginDia_e0106e60" xml:space="preserve">
+    <value>Note Patterns and Rendering</value>
+  </data>
+  <data name="VstPluginDia_66d8b7e4" xml:space="preserve">
+    <value>{0} · Instrument</value>
+  </data>
+  <data name="VstPluginDia_d16eb57c" xml:space="preserve">
+    <value>Apply {0} to selection (or entire clip if no selection).</value>
+  </data>
+  <data name="VstPluginDia_2e687700" xml:space="preserve">
+    <value>This plugin does not provide a native UI.
+Parameters can be adjusted using the knobs on the right.</value>
+  </data>
+  <data name="VstPluginDia_5ca40a4a" xml:space="preserve">
+    <value>Preview (MIDI)</value>
+  </data>
+  <data name="VstPluginDia_3e367467" xml:space="preserve">
+    <value>Live preview for auditioning sounds via MIDI keyboard or plugin keys.</value>
+  </data>
+  <data name="VstPluginDia_cbc25dbe" xml:space="preserve">
+    <value>All Notes Off</value>
+  </data>
+  <data name="VstPluginDia_e6564c22" xml:space="preserve">
+    <value>Preparing instrument…</value>
+  </data>
+  <data name="VstPluginDia_6444f913" xml:space="preserve">
+    <value>Pattern:</value>
+  </data>
+  <data name="VstPluginDia_e3b54ac1" xml:space="preserve">
+    <value>Drums: House / Disco (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_ce79c218" xml:space="preserve">
+    <value>Drums: Italo-Disco (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_e2871f34" xml:space="preserve">
+    <value>Drums: Techno / 16th Hi-Hat (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_ca685f48" xml:space="preserve">
+    <value>Drums: Hip-Hop / Boom-Bap (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_67ff8776" xml:space="preserve">
+    <value>Bassline Groove (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_5789f334" xml:space="preserve">
+    <value>House / EDM Bass (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_8c21cbe7" xml:space="preserve">
+    <value>Acid 303 Groove (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_23eec1f9" xml:space="preserve">
+    <value>Walking Bass Jazz (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_6e3736f2" xml:space="preserve">
+    <value>808 Sub-Bass (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_a4e6a4f6" xml:space="preserve">
+    <value>Pop Chords: Am - F - C - G (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_bdd5c6af" xml:space="preserve">
+    <value>Retro Synthwave: Dm - Bb - F - C (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_cb28a251" xml:space="preserve">
+    <value>Jazz Chords: Dm7 - G7 - Cmaj7 - A7 (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_beb25d40" xml:space="preserve">
+    <value>Neo-Soul: Fmaj7 - Em7 - Dm7 - Cmaj7 (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_eabba751" xml:space="preserve">
+    <value>EDM SuperSaw Stabs (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_a92e9266" xml:space="preserve">
+    <value>Chord C Major (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_f4664faf" xml:space="preserve">
+    <value>Chord A Minor (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_5a95e282" xml:space="preserve">
+    <value>Classic Arpeggio (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_5c1beb82" xml:space="preserve">
+    <value>Trance / Uplifting Arp (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_c44a7608" xml:space="preserve">
+    <value>Pluck Melody (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_c2667e6c" xml:space="preserve">
+    <value>Lead Hookline (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_050d8a75" xml:space="preserve">
+    <value>Pentatonic Riff (2 bars)</value>
+  </data>
+  <data name="VstPluginDia_337bc8e3" xml:space="preserve">
+    <value>Octave Test C1-C5 (4 bars)</value>
+  </data>
+  <data name="VstPluginDia_51cd145f" xml:space="preserve">
+    <value>Single Note: C1 (Sub)</value>
+  </data>
+  <data name="VstPluginDia_d8c85fab" xml:space="preserve">
+    <value>Single Note: C2 (Bass)</value>
+  </data>
+  <data name="VstPluginDia_628544bc" xml:space="preserve">
+    <value>Single Note: C3 (Mid)</value>
+  </data>
+  <data name="VstPluginDia_9086d652" xml:space="preserve">
+    <value>Single Note: C4 (High)</value>
+  </data>
+  <data name="VstPluginDia_56bfb2f4" xml:space="preserve">
+    <value>Single Note: C5 (Lead)</value>
+  </data>
+  <data name="VstPluginDia_367f64a8" xml:space="preserve">
+    <value>Custom Note Pattern... (enter text)</value>
+  </data>
+  <data name="VstPluginDia_872b59a5" xml:space="preserve">
+    <value>Enter note names (e.g. C3 E3 G3), chords (e.g. Am F C G), or MIDI numbers (e.g. 60 64 67).</value>
+  </data>
+  <data name="VstPluginDia_67b3dc57" xml:space="preserve">
+    <value>Decrease tempo by 1 BPM</value>
+  </data>
+  <data name="VstPluginDia_fdb43416" xml:space="preserve">
+    <value>Enter custom tempo in BPM (30–300 BPM)</value>
+  </data>
+  <data name="VstPluginDia_78cbb184" xml:space="preserve">
+    <value>Increase tempo by 1 BPM</value>
+  </data>
+  <data name="VstPluginDia_87e0904c" xml:space="preserve">
+    <value>⟳ Project ({0} BPM)</value>
+  </data>
+  <data name="VstPluginDia_6c712eb2" xml:space="preserve">
+    <value>Sync tempo to current multitrack project ({0} BPM)</value>
+  </data>
+  <data name="VstPluginDia_e0a002ee" xml:space="preserve">
+    <value>Pattern preview active. Stop preview to play freely.</value>
+  </data>
+  <data name="VstPluginDia_e8b71be4" xml:space="preserve">
+    <value>No audible output for the sent MIDI notes. Please check the loaded sound and its MIDI input: port 1, channel 1 (or channel 10 for drum kits).</value>
+  </data>
+  <data name="VstPluginDia_df968561" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="VstPluginDia_033959e0" xml:space="preserve">
+    <value>▶ Preview</value>
+  </data>
+  <data name="VstPluginDia_a6560dc8" xml:space="preserve">
+    <value>Plays the note pattern live. Controls and presets in the plugin take effect immediately.</value>
+  </data>
+  <data name="VstPluginDia_0131e71f" xml:space="preserve">
+    <value>Volume:</value>
+  </data>
+  <data name="VstPluginDia_8b444630" xml:space="preserve">
+    <value>Preview volume (20% to 250%, 100% = unity gain)</value>
+  </data>
+  <data name="VstPluginDia_cf031bda" xml:space="preserve">
+    <value>■ Stop</value>
+  </data>
+  <data name="VstPluginDia_80fd846d" xml:space="preserve">
+    <value>Apply Pattern as Clip</value>
+  </data>
+  <data name="VstPluginDia_45791fcf" xml:space="preserve">
+    <value>Insert Pattern into Multitrack</value>
+  </data>
+  <data name="VstPluginDia_9c4760a0" xml:space="preserve">
+    <value>Renders the updated sound and updates this track (no new track).</value>
+  </data>
+  <data name="VstPluginDia_87002201" xml:space="preserve">
+    <value>Renders the selected pattern and adds it as a new track in MultitrackView.</value>
+  </data>
+  <data name="VstPluginDia_0f4c5edb" xml:space="preserve">
+    <value>MIDI preview is silent. Please check the loaded sound as well as MIDI port and channel in the instrument.
+Insert as an empty clip anyway?</value>
+  </data>
+  <data name="VstPluginDia_7517de52" xml:space="preserve">
+    <value>Rendering failed: {0}</value>
+  </data>
+  <data name="VstPluginDia_6d15db31" xml:space="preserve">
+    <value>Open in EditView ♫</value>
+  </data>
+  <data name="VstPluginDia_82cf8a6e" xml:space="preserve">
+    <value>Renders the selected pattern and opens it as a waveform in EditView.</value>
+  </data>
+  <data name="VstPluginDia_74c88125" xml:space="preserve">
+    <value>Sound:</value>
+  </data>
+  <data name="VstPluginDia_206f6387" xml:space="preserve">
+    <value>Switch plugin preset directly (also takes effect live during preview).</value>
+  </data>
+  <data name="VstPluginDia_26b9520e" xml:space="preserve">
+    <value>Save .vstpreset…</value>
+  </data>
+  <data name="VstPluginDia_ac4f53ac" xml:space="preserve">
+    <value>Saves the current plugin sound as .vstpreset under Documents\VST3 Presets.</value>
+  </data>
+  <data name="VstPluginDia_75919c5b" xml:space="preserve">
+    <value>Save VST3 Preset</value>
+  </data>
+  <data name="VstPluginDia_c7e19adb" xml:space="preserve">
+    <value>Preset saved:
+{0}</value>
+  </data>
+  <data name="VstPluginDia_836baba7" xml:space="preserve">
+    <value>Sound and preset are saved in the track when closing.</value>
+  </data>
+  <data name="VstPluginDia_19e2e925" xml:space="preserve">
+    <value>Loops the selection through the plugin – plugin controls take effect immediately.</value>
+  </data>
+  <data name="VstPluginDia_b18093c4" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="VstPluginDia_44424b18" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="VstPluginDia_07af7cb3" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="VstScanDialo_25ed8bd5" xml:space="preserve">
+    <value>VST3 Instruments</value>
+  </data>
+  <data name="VstScanDialo_fe9e6e92" xml:space="preserve">
+    <value>VST3 Plugins</value>
+  </data>
+  <data name="VstScanDialo_95399112" xml:space="preserve">
+    <value>VST3 Effects</value>
+  </data>
+  <data name="VstScanDialo_3c5b25c8" xml:space="preserve">
+    <value>Scan VST3 Instruments – Select Folders</value>
+  </data>
+  <data name="VstScanDialo_cab09647" xml:space="preserve">
+    <value>Scan VST3 Plugins – Select Folders</value>
+  </data>
+  <data name="VstScanDialo_10afeba1" xml:space="preserve">
+    <value>Scan VST3 Effects – Select Folders</value>
+  </data>
+  <data name="VstScanDialo_14345c9d" xml:space="preserve">
+    <value>Expand and check folders to scan. After scanning, check the discovered {0} and click Apply.</value>
+  </data>
+  <data name="VstScanDialo_58981e84" xml:space="preserve">
+    <value>Scan Selected Folders</value>
+  </data>
+  <data name="VstScanDialo_35408d1c" xml:space="preserve">
+    <value>Apply Checked</value>
+  </data>
+  <data name="VstScanDialo_44424b18" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="VstScanDialo_adfefd71" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="VstScanDialo_7a8fdcb6" xml:space="preserve">
+    <value>Found {0}</value>
+  </data>
+  <data name="VstScanDialo_4c7a986f" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="VstScanDialo_3ce60e74" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="VstScanDialo_487daf9e" xml:space="preserve">
+    <value>Expand drives and folders, check them, and click Scan.</value>
+  </data>
+  <data name="VstScanDialo_ddcb84d6" xml:space="preserve">
+    <value>Please check at least one folder.</value>
+  </data>
+  <data name="VstScanDialo_b1626f7d" xml:space="preserve">
+    <value>Scanning {0} folder(s): {1} …</value>
+  </data>
+  <data name="VstScanDialo_5832a40a" xml:space="preserve">
+    <value>[{0}] {1}/{2} files checked ({3} %) | Found: {4} | {5}</value>
+  </data>
+  <data name="VstScanDialo_464af39d" xml:space="preserve">
+    <value>[{0}] Checked: {1} folder(s) | Found: {2} | {3}</value>
+  </data>
+  <data name="VstScanDialo_55c7d34d" xml:space="preserve">
+    <value>Done – no {0} found in {1} folder(s).</value>
+  </data>
+  <data name="VstScanDialo_be5ca49b" xml:space="preserve">
+    <value>Done: {0} found in {1} folder(s). Check items and click Apply.</value>
+  </data>
+  <data name="VstScanDialo_dcc29cf3" xml:space="preserve">
+    <value>Scan cancelled.</value>
+  </data>
+  <data name="VstScanDialo_b529b470" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="VstScanDialo_d7d99923" xml:space="preserve">
+    <value>Please check at least one plugin.</value>
+  </data>
+  <data name="WaveformView_bafd12f6" xml:space="preserve">
+    <value>Waveform will appear here</value>
+  </data>
+  <data name="WelcomeWindo_66d0c5ce" xml:space="preserve">
+    <value>Welcome to WaveBench Pro</value>
+  </data>
+  <data name="WelcomeWindo_b39c42bd" xml:space="preserve">
+    <value>Choose how to start. Audio hardware, VST3 plugins, and MIDI can be configured anytime under Tools.</value>
+  </data>
+  <data name="WelcomeWindo_c81d5fbe" xml:space="preserve">
+    <value>🎵  Edit Audio File — Open a single file in EditView</value>
+  </data>
+  <data name="WelcomeWindo_2244413e" xml:space="preserve">
+    <value>🎛  New Multitrack Project — Start with an empty timeline</value>
+  </data>
+  <data name="WelcomeWindo_cda3d049" xml:space="preserve">
+    <value>📂  Open Project — Load an existing .wbproj</value>
+  </data>
+  <data name="WelcomeWindo_2bc2f2bf" xml:space="preserve">
+    <value>▶  Open Demo Project — Audition &amp; explore a 2-track demo</value>
+  </data>
+  <data name="WelcomeWindo_8e284eb3" xml:space="preserve">
+    <value>Don't show this welcome screen on startup</value>
+  </data>
+  <data name="WelcomeWindo_66abc059" xml:space="preserve">
+    <value>Audio Hardware…</value>
+  </data>
+  <data name="WelcomeWindo_3af1d9e8" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="MainWindowxa_UndoTooltip" xml:space="preserve">
+    <value>Undo: {0}</value>
+  </data>
+  <data name="MainWindowxa_NothingToUndo" xml:space="preserve">
+    <value>nothing to undo</value>
+  </data>
+  <data name="MainWindowxa_RedoTooltip" xml:space="preserve">
+    <value>Redo: {0}</value>
+  </data>
+  <data name="MainWindowxa_NothingToRedo" xml:space="preserve">
+    <value>nothing to redo</value>
+  </data>
+  <data name="MainWindowMe_QuickGuide" xml:space="preserve">
+    <value>WaveBench Pro – Quick Guide
+
+1. Views: EditView edits individual audio files; MultitrackView arranges tracks, clips, and VST3 instruments.
+2. Saving: Ctrl+S saves the active file in EditView or the multitrack project (.wbproj) in MultitrackView.
+3. Transport: Space plays/pauses, Stop returns to start, Record Ctrl+R, Metronome ♩, Loop ↻, per-track Quantize Q.
+4. Lists &amp; Rename: F2 or right-click renames the selected project or file.
+5. Shortcuts: Ctrl+N New, Ctrl+O Open, Ctrl+E Export/Mixdown, Ctrl+Z/Y Undo/Redo, F2/Shift+F2 Markers.</value>
+  </data>
+  <data name="ProjectSaveAs_TitlePortable" xml:space="preserve">
+    <value>Save Portable Project As…</value>
+  </data>
+  <data name="ProjectSaveAs_Title" xml:space="preserve">
+    <value>Save Project As…</value>
+  </data>
+  <data name="SampleLibrary_FolderStatus" xml:space="preserve">
+    <value>Local: {0}; Sync folder: {1}.</value>
+  </data>
+  <data name="SampleLibrary_Reachable" xml:space="preserve">
+    <value>reachable</value>
+  </data>
+  <data name="SampleLibrary_Missing" xml:space="preserve">
+    <value>missing</value>
+  </data>
+  <data name="SampleLibrary_NotSetOrMissing" xml:space="preserve">
+    <value>not set/missing</value>
   </data>
 </root>

@@ -51,10 +51,8 @@ public partial class App : Application
                 return;
             }
             var answer = MessageBox.Show(
-                UiLocalization.T(
-                    $"Es ist ein unerwarteter Fehler aufgetreten:\n\n{args.Exception.Message}\n\nDiagnose-Log:\n{logPath}\n\nFehlermeldungen: {GitHubIssuesUrl}\n\nAnwendung weiter ausführen (Ja) oder sicher beenden (Nein)?",
-                    $"An unexpected error occurred:\n\n{args.Exception.Message}\n\nDiagnostics log:\n{logPath}\n\nReport issues: {GitHubIssuesUrl}\n\nContinue running (Yes) or exit safely (No)?"),
-                AppDialog.FormatTitle(UiLocalization.T("Unerwarteter Fehler", "Unexpected Error")),
+                UiLocalization.Format("Appxaml_d3329fdf", args.Exception.Message, logPath, GitHubIssuesUrl),
+                AppDialog.FormatTitle(UiLocalization.GetResource("Appxaml_47306e41")),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Error);
             args.Handled = answer == MessageBoxResult.Yes;

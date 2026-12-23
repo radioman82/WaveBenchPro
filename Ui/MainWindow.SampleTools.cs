@@ -45,13 +45,13 @@ public partial class MainWindow
             }
             else
             {
-                AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst eine Audiodatei oder ein Projekt öffnen.", "Please open an audio file or project first."), UiLocalization.T("Audioanalyse", "Audio Analysis"));
+                AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSa_707f59a7"), UiLocalization.GetResource("MainWindowSa_8e2fc9a5"));
                 return;
             }
         }
         catch (Exception ex)
         {
-            AppDialog.ShowError(this, UiLocalization.T($"Audioanalyse fehlgeschlagen: {ex.Message}", $"Audio analysis failed: {ex.Message}"), UiLocalization.T("Audioanalyse", "Audio Analysis"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowSa_5851eb07", ex.Message), UiLocalization.GetResource("MainWindowSa_8e2fc9a5"));
             return;
         }
 
@@ -102,7 +102,7 @@ public partial class MainWindow
     {
         if (document is null || document.FrameCount == 0)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst eine Audiodatei in der Wellenform-Ansicht öffnen.", "Please open an audio file in EditView first."), UiLocalization.T("Sample-Erkennung", "Sample Detection"));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSa_aa9aff31"), UiLocalization.GetResource("MainWindowSa_782f8e17"));
             return;
         }
         if (MultitrackPanel.Visibility == Visibility.Visible)
@@ -114,7 +114,7 @@ public partial class MainWindow
         var detectedDownbeatMs = analysis.DownbeatFrame * 1000.0 / document.SampleRate;
         var win = new Window
         {
-            Title = UiLocalization.T("Samples automatisch erkennen (1 / 2 / 4 / 8 / 16 Takte)", "Auto-Detect Samples (1 / 2 / 4 / 8 / 16 Bars)"),
+            Title = UiLocalization.GetResource("MainWindowSa_5d20ede0"),
             Width = 430,
             Height = 330,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -126,37 +126,35 @@ public partial class MainWindow
         var panel = new StackPanel { Margin = new Thickness(12) };
         panel.Children.Add(new TextBlock
         {
-            Text = UiLocalization.T(
-                $"Kategorie: {analysis.Category} · Validierung: {analysis.ValidationStatus}\nTempo-Conf: {analysis.TempoConfidence:P0} · Phase-Conf: {analysis.PhaseConfidence:P0}",
-                $"Category: {analysis.Category} · Validation: {analysis.ValidationStatus}\nTempo Conf: {analysis.TempoConfidence:P0} · Phase Conf: {analysis.PhaseConfidence:P0}"),
+            Text = UiLocalization.Format("MainWindowSa_383c5534", analysis.Category, analysis.ValidationStatus, analysis.TempoConfidence, analysis.PhaseConfidence),
             Foreground = new SolidColorBrush(Color.FromRgb(165, 214, 167)),
             Margin = new Thickness(0, 0, 0, 8)
         });
 
-        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Taktlänge pro Loop:", "Bar length per loop:"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_851a7341"), Margin = new Thickness(0, 0, 0, 4) });
         var barsBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
-        barsBox.Items.Add(UiLocalization.T("1 Takt", "1 Bar"));
-        barsBox.Items.Add(UiLocalization.T("2 Takte", "2 Bars"));
-        barsBox.Items.Add(UiLocalization.T("4 Takte", "4 Bars"));
-        barsBox.Items.Add(UiLocalization.T("8 Takte", "8 Bars"));
-        barsBox.Items.Add(UiLocalization.T("16 Takte", "16 Bars"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_df82d065"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_6883bdd9"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_a3993677"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_d91eaedd"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_c5f45155"));
         barsBox.SelectedIndex = 2;
         panel.Children.Add(barsBox);
 
-        panel.Children.Add(new TextBlock { Text = UiLocalization.T($"Tempo (BPM, erkannt: {detectedBpm:0.00}):", $"Tempo (BPM, detected: {detectedBpm:0.00}):"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.Format("MainWindowSa_283dc71d", detectedBpm), Margin = new Thickness(0, 0, 0, 4) });
         var bpmBox = new TextBox { Text = detectedBpm.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(bpmBox);
 
-        panel.Children.Add(new TextBlock { Text = UiLocalization.T($"Downbeat-Offset (ms, erkannt: {detectedDownbeatMs:0.0}):", $"Downbeat offset (ms, detected: {detectedDownbeatMs:0.0}):"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.Format("MainWindowSa_c7627375", detectedDownbeatMs), Margin = new Thickness(0, 0, 0, 4) });
         var downbeatBox = new TextBox { Text = detectedDownbeatMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(downbeatBox);
 
-        var exportCb = new CheckBox { Content = UiLocalization.T("Erkannte Loops zusätzlich als WAV-Dateien exportieren", "Also export detected loops as WAV files"), Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
+        var exportCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_bf79e9f1"), Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
         panel.Children.Add(exportCb);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = UiLocalization.T("Erkennen & Markieren", "Detect & Mark"), Width = 145, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSa_193b425e"), Width = 145, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSa_07af7cb3"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         panel.Children.Add(btns);
@@ -180,7 +178,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            AppDialog.ShowWarning(this, UiLocalization.T($"Loop-Extraktion fehlgeschlagen: {ex.Message}", $"Loop extraction failed: {ex.Message}"), UiLocalization.T("Sample-Erkennung", "Sample Detection"));
+            AppDialog.ShowWarning(this, UiLocalization.Format("MainWindowSa_1001e150", ex.Message), UiLocalization.GetResource("MainWindowSa_782f8e17"));
             return;
         }
 
@@ -192,23 +190,23 @@ public partial class MainWindow
             document.Markers.Add(new ProjectMarker(Guid.NewGuid(), $"L{i + 1} (T{barNum})", ext.DownbeatFrame));
         }
         var lastEndFrame = Math.Min(document.FrameCount, extractions[^1].DownbeatFrame + extractions[^1].ExpectedFrames);
-        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), UiLocalization.T("Ende", "End"), lastEndFrame));
+        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), UiLocalization.GetResource("MainWindowSa_920e9c46"), lastEndFrame));
         Waveform.SetMarkers(document.Markers);
         Waveform.SetSelection((int)extractions[0].DownbeatFrame, (int)Math.Min(document.FrameCount, extractions[0].DownbeatFrame + extractions[0].ExpectedFrames));
 
         var validatedCount = extractions.Count(x => x.Validation.Status == LoopValidationStatus.Validated);
         if (validatedCount < extractions.Count)
         {
-            var firstIssue = extractions.FirstOrDefault(x => x.Validation.Status != LoopValidationStatus.Validated)?.Validation.Issues.FirstOrDefault() ?? UiLocalization.T("Siehe Validierungsstatus", "See validation status");
+            var firstIssue = extractions.FirstOrDefault(x => x.Validation.Status != LoopValidationStatus.Validated)?.Validation.Issues.FirstOrDefault() ?? UiLocalization.GetResource("MainWindowSa_98e98f67");
             AppDialog.ShowWarning(this,
-                UiLocalization.T($"{validatedCount} von {extractions.Count} Loops validiert.\nHinweis: {firstIssue}", $"{validatedCount} of {extractions.Count} loops validated.\nNote: {firstIssue}"),
-                UiLocalization.T("Loop-Validierung", "Loop Validation"));
+                UiLocalization.Format("MainWindowSa_6b7da3c1", validatedCount, extractions.Count, firstIssue),
+                UiLocalization.GetResource("MainWindowSa_d6391c25"));
         }
 
         if (exportCb.IsChecked == true)
         {
             var preferredDir = !string.IsNullOrWhiteSpace(appSettings.WavesDirectory) ? appSettings.WavesDirectory : appSettings.SamplesDirectory;
-            var targetDir = ResolveOrPromptFolder(preferredDir, UiLocalization.T("Zielordner für geschnittene Loops wählen", "Choose destination folder for sliced loops"));
+            var targetDir = ResolveOrPromptFolder(preferredDir, UiLocalization.GetResource("MainWindowSa_624f2f73"));
             if (!string.IsNullOrWhiteSpace(targetDir))
             {
                 var baseName = Path.GetFileNameWithoutExtension(document.DisplayName);
@@ -221,16 +219,14 @@ public partial class MainWindow
                 }
             }
         }
-        HintText.Content = UiLocalization.T(
-            $"{extractions.Count} Loop-Abschnitt(e) ({bars} Takte @ {bpm:0.##} BPM · {validatedCount} Validated) markiert (F2 = nächster Marker).",
-            $"{extractions.Count} loop section(s) ({bars} bars @ {bpm:0.##} BPM · {validatedCount} validated) marked (F2 = next marker).");
+        HintText.Content = UiLocalization.Format("MainWindowSa_fb9e749e", extractions.Count, bars, bpm, validatedCount);
     }
 
     private void ProjectMetadata_Click(object sender, RoutedEventArgs e)
     {
         var win = new Window
         {
-            Title = UiLocalization.T("Projekt-Metadaten", "Project Metadata"),
+            Title = UiLocalization.GetResource("MainWindowSa_a0389aef"),
             Width = 420,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -257,15 +253,15 @@ public partial class MainWindow
         }
 
         var md = multitrack.Metadata;
-        var titleBox = AddField(0, UiLocalization.T("Titel:", "Title:"), md.Title);
-        var artistBox = AddField(1, UiLocalization.T("Künstler:", "Artist:"), md.Artist);
+        var titleBox = AddField(0, UiLocalization.GetResource("MainWindowSa_d60797e2"), md.Title);
+        var artistBox = AddField(1, UiLocalization.GetResource("MainWindowSa_8240cdca"), md.Artist);
         var albumBox = AddField(2, "Album:", md.Album);
         var genreBox = AddField(3, "Genre:", md.Genre);
-        var commentBox = AddField(4, UiLocalization.T("Kommentar:", "Comment:"), md.Comment);
+        var commentBox = AddField(4, UiLocalization.GetResource("MainWindowSa_481f5cdb"), md.Comment);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        var ok = new Button { Content = UiLocalization.T("Speichern", "Save"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 90, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSa_70b73bbc"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSa_07af7cb3"), Width = 90, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         Grid.SetRow(btns, 5); Grid.SetColumnSpan(btns, 2);
@@ -287,18 +283,18 @@ public partial class MainWindow
     {
         var openDlg = new OpenFileDialog
         {
-            Title = UiLocalization.T("Audiodateien für Stapelkonvertierung wählen", "Select Audio Files for Batch Conversion"),
+            Title = UiLocalization.GetResource("MainWindowSa_ff062f18"),
             Multiselect = true,
-            Filter = UiLocalization.T("Audiodateien|*.wav;*.flac;*.ogg;*.opus;*.mp3|Alle Dateien|*.*", "Audio files|*.wav;*.flac;*.ogg;*.opus;*.mp3|All files|*.*")
+            Filter = UiLocalization.GetResource("MainWindowSa_2f585435")
         };
         if (openDlg.ShowDialog(this) != true || openDlg.FileNames.Length == 0) return;
 
-        var targetDir = ResolveOrPromptFolder(appSettings.WavesDirectory, UiLocalization.T("Zielordner für konvertierte Dateien wählen", "Choose destination folder for converted files"));
+        var targetDir = ResolveOrPromptFolder(appSettings.WavesDirectory, UiLocalization.GetResource("MainWindowSa_8eff2f3b"));
         if (string.IsNullOrWhiteSpace(targetDir)) return;
 
         var cfgWin = new Window
         {
-            Title = UiLocalization.T($"Stapelkonvertierung ({openDlg.FileNames.Length} Dateien)", $"Batch Conversion ({openDlg.FileNames.Length} files)"),
+            Title = UiLocalization.Format("MainWindowSa_cbd8f3b2", openDlg.FileNames.Length),
             Width = 380,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -310,7 +306,7 @@ public partial class MainWindow
             FontSize = 13
         };
         var panel = new StackPanel { Margin = new Thickness(14) };
-        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Zielformat:", "Target format:"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_efbf8b92"), Margin = new Thickness(0, 0, 0, 4) });
         var fmtBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
         fmtBox.Items.Add(".wav");
 #if !BETA_PROFILE || COMPRESSED_AUDIO
@@ -322,22 +318,22 @@ public partial class MainWindow
         fmtBox.SelectedIndex = 0;
         panel.Children.Add(fmtBox);
 
-        panel.Children.Add(new TextBlock { Text = UiLocalization.T("Samplerate:", "Sample rate:"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_f1fa8710"), Margin = new Thickness(0, 0, 0, 4) });
         var srBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
-        srBox.Items.Add(UiLocalization.T("Original beibehalten", "Keep original"));
+        srBox.Items.Add(UiLocalization.GetResource("MainWindowSa_f07df99a"));
         srBox.Items.Add("44100");
         srBox.Items.Add("48000");
         srBox.SelectedIndex = 0;
         panel.Children.Add(srBox);
 
-        var normCb = new CheckBox { Content = UiLocalization.T("Normalisieren (0.98 Peak)", "Normalize (0.98 peak)"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 4) };
-        var dcCb = new CheckBox { Content = UiLocalization.T("DC-Offset entfernen", "Remove DC offset"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 10) };
+        var normCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_6c42a00d"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 4) };
+        var dcCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_eb63c83a"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 10) };
         panel.Children.Add(normCb);
         panel.Children.Add(dcCb);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var startBtn = new Button { Content = UiLocalization.T("Konvertieren", "Convert"), Width = 100, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancelBtn = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 90, IsCancel = true };
+        var startBtn = new Button { Content = UiLocalization.GetResource("MainWindowSa_a3262ed0"), Width = 100, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancelBtn = new Button { Content = UiLocalization.GetResource("MainWindowSa_07af7cb3"), Width = 90, IsCancel = true };
         startBtn.Click += (_, _) => { cfgWin.DialogResult = true; cfgWin.Close(); };
         btns.Children.Add(startBtn); btns.Children.Add(cancelBtn);
         panel.Children.Add(btns);
@@ -351,7 +347,7 @@ public partial class MainWindow
             new Progress<(int Done, int Total, string File)>(p => HintText.Content = $"Konvertiere ({p.Done}/{p.Total}): {p.File}"));
         HintText.Content = $"Stapelkonvertierung abgeschlossen: {res.Succeeded} ok, {res.Failed} Fehler.";
         if (res.Errors.Count > 0)
-            AppDialog.ShowWarning(this, string.Join("\n", res.Errors.Take(10)), UiLocalization.T("Stapelkonvertierung – Hinweise", "Batch Conversion – Notes"));
+            AppDialog.ShowWarning(this, string.Join("\n", res.Errors.Take(10)), UiLocalization.GetResource("MainWindowSa_30d09c72"));
     }
 
     private void SampleFactory_Click(object sender, RoutedEventArgs e)
@@ -359,7 +355,7 @@ public partial class MainWindow
         var instruments = Vst3InstrumentCatalog.LoadCache();
         if (instruments.Count == 0)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Keine VST3-Instrumente im Katalog gefunden. Bitte zuerst unter Werkzeuge → VST3-Instrumente scannen.", "No VST3 instruments found in catalog. Please scan VST3 instruments under Tools first."), "Sample Factory");
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSa_020ce034"), "Sample Factory");
             return;
         }
         var win = new SampleFactoryWindow(this, appSettings, instruments, multitrack.SampleRate, multitrack.Bpm);
@@ -383,14 +379,14 @@ public partial class MainWindow
     {
         var invalid = Path.GetInvalidFileNameChars();
         var clean = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
-        return string.IsNullOrWhiteSpace(clean) ? UiLocalization.T("Unbenannt", "Untitled") : clean;
+        return string.IsNullOrWhiteSpace(clean) ? UiLocalization.GetResource("MainWindowSa_b34d612b") : clean;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         var win = new Window
         {
-            Title = UiLocalization.T("Einstellungen (Standardordner)", "Settings"),
+            Title = UiLocalization.GetResource("MainWindowSa_991515bb"),
             Width = 640,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -409,7 +405,7 @@ public partial class MainWindow
         {
             var tb = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 6, 8, 6) };
             var box = new TextBox { Text = current, Margin = new Thickness(0, 6, 8, 6) };
-            var btn = new Button { Content = UiLocalization.T("Durchsuchen...", "Browse..."), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 6) };
+            var btn = new Button { Content = UiLocalization.GetResource("MainWindowSa_b0654cd1"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 6) };
             btn.Click += (_, _) =>
             {
                 var dlg = new OpenFolderDialog { Title = label.TrimEnd(':') };
@@ -423,24 +419,24 @@ public partial class MainWindow
             return box;
         }
 
-        var projBox = AddDirRow(0, UiLocalization.T("Ordner für Projekte:", "Projects folder:"), appSettings.ProjectsDirectory);
-        var sampBox = AddDirRow(1, UiLocalization.T("Ordner für Samplequellen:", "Samples folder:"), appSettings.SamplesDirectory);
-        var waveBox = AddDirRow(2, UiLocalization.T("Ordner für Wave-Dateien:", "Wave files folder:"), appSettings.WavesDirectory);
-        var cleanFiles = new CheckBox { Content = UiLocalization.T("Nicht verwendete Projektdateien automatisch aus der Dateiliste ausblenden", "Automatically hide unused project files from the file list"), IsChecked = appSettings.HideUnusedProjectFiles, Margin = new Thickness(0, 8, 0, 0) };
+        var projBox = AddDirRow(0, UiLocalization.GetResource("MainWindowSa_580c9ac5"), appSettings.ProjectsDirectory);
+        var sampBox = AddDirRow(1, UiLocalization.GetResource("MainWindowSa_98ab0ab0"), appSettings.SamplesDirectory);
+        var waveBox = AddDirRow(2, UiLocalization.GetResource("MainWindowSa_77eed608"), appSettings.WavesDirectory);
+        var cleanFiles = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_cedd725d"), IsChecked = appSettings.HideUnusedProjectFiles, Margin = new Thickness(0, 8, 0, 0) };
         Grid.SetRow(cleanFiles, 4); Grid.SetColumnSpan(cleanFiles, 3); grid.Children.Add(cleanFiles);
-        var blockCheck = new CheckBox { Content = UiLocalization.T("Mehrspur: Blockwiedergabe (experimentell, vorbereitetes Audio)", "Multitrack: Block playback (experimental, pre-rendered audio)"), IsChecked = useExperimentalBlockPlayback, Margin = new Thickness(0, 8, 0, 0) };
+        var blockCheck = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_b01f4dfa"), IsChecked = useExperimentalBlockPlayback, Margin = new Thickness(0, 8, 0, 0) };
         Grid.SetRow(blockCheck, 5); Grid.SetColumnSpan(blockCheck, 3); grid.Children.Add(blockCheck);
-        var bufferLabel = new TextBlock { Text = UiLocalization.T("Wiedergabepuffer:", "Playback buffer:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
+        var bufferLabel = new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_22c182c8"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
         var bufferCombo = new ComboBox { Margin = new Thickness(0, 8, 8, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
-        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T("4 Blöcke", "4 blocks"), Tag = 4 });
-        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T("8 Blöcke (Standard)", "8 blocks (Default)"), Tag = 8 });
-        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T("16 Blöcke", "16 blocks"), Tag = 16 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSa_fa2ced55"), Tag = 4 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSa_06185b25"), Tag = 8 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSa_19f8908e"), Tag = 16 });
         bufferCombo.SelectedItem = bufferCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag is int val && val == blockBufferBlocks) ?? bufferCombo.Items[1];
         Grid.SetRow(bufferLabel, 6); Grid.SetColumn(bufferLabel, 0);
         Grid.SetRow(bufferCombo, 6); Grid.SetColumn(bufferCombo, 1); Grid.SetColumnSpan(bufferCombo, 2);
         grid.Children.Add(bufferLabel); grid.Children.Add(bufferCombo);
 
-        var langLabel = new TextBlock { Text = UiLocalization.T("Sprache / Language:", "Language / Sprache:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
+        var langLabel = new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_8c85f609"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
         var langCombo = new ComboBox { Margin = new Thickness(0, 8, 8, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
         langCombo.Items.Add(new ComboBoxItem { Content = "Deutsch", Tag = "de" });
         langCombo.Items.Add(new ComboBoxItem { Content = "English", Tag = "en" });
@@ -451,16 +447,16 @@ public partial class MainWindow
 
         string? scanRequest = null;
         var scans = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-        var scanEffects = new Button { Content = UiLocalization.T("VST3-Effekte scannen…", "Scan VST3 Effects…"), Margin = new Thickness(0, 0, 8, 0) };
-        var scanInstruments = new Button { Content = UiLocalization.T("VST3-Instrumente scannen…", "Scan VST3 Instruments…") };
+        var scanEffects = new Button { Content = UiLocalization.GetResource("MainWindowSa_01aff719"), Margin = new Thickness(0, 0, 8, 0) };
+        var scanInstruments = new Button { Content = UiLocalization.GetResource("MainWindowSa_83d34b5c") };
         scanEffects.Click += (_, _) => { scanRequest = "effects"; win.DialogResult = true; };
         scanInstruments.Click += (_, _) => { scanRequest = "instruments"; win.DialogResult = true; };
         scans.Children.Add(scanEffects); scans.Children.Add(scanInstruments);
         Grid.SetRow(scans, 3); Grid.SetColumnSpan(scans, 3); grid.Children.Add(scans);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        var ok = new Button { Content = UiLocalization.T("Speichern", "Save"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSa_70b73bbc"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSa_07af7cb3"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         Grid.SetRow(btns, 8); Grid.SetColumnSpan(btns, 3);
@@ -483,7 +479,7 @@ public partial class MainWindow
         else
             appSettings.Save();
         RefreshFileList(); RefreshDocumentTabs(); RefreshProjectsList();
-        HintText.Content = UiLocalization.T("Einstellungen (Standardordner) gespeichert.", "Settings saved.");
+        HintText.Content = UiLocalization.GetResource("MainWindowSa_070f2f92");
         if (scanRequest == "effects") ScanVst_Click(this, new RoutedEventArgs());
         else if (scanRequest == "instruments") ScanVsti_Click(this, new RoutedEventArgs());
     }

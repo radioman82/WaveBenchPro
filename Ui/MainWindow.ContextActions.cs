@@ -33,7 +33,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Dateiauswahl öffnen", "Open File Dialog"));
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowCo_0865016f"));
         }
     }
 
@@ -94,7 +94,7 @@ public partial class MainWindow
             }
         }
         catch (OperationCanceledException) { HintText.Content = "Öffnen abgebrochen; Projekt unverändert."; }
-        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.T("Datei öffnen / einfügen", "Open / Insert File")); }
+        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowCo_e1ae3cc9")); }
     }
 
     private async Task<bool> EnsureImportProjectAsync() => multitrackProjectPath is not null || multitrack.Tracks.Count > 0 ||
@@ -109,9 +109,7 @@ public partial class MainWindow
         Sequencer.SelectTrack(selectedTrack, selectedTrack.Clips.Last());
         Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
         RefreshFileList(); RefreshDocumentTabs();
-        HintText.Content = UiLocalization.T(
-            $"{sources.Count} Audiodatei(en) direkt ins Mehrspurprojekt eingefügt. Rückgängig entfernt den gesamten Import.",
-            $"{sources.Count} audio file(s) inserted directly into the multitrack project. Undo removes the entire import.");
+        HintText.Content = UiLocalization.Format("MainWindowCo_69f16bdd", sources.Count);
     }
 
     private IReadOnlyList<Vst3InstrumentDescriptor> ChooseInstruments()
@@ -119,8 +117,8 @@ public partial class MainWindow
         if (vstInstruments.Count == 0)
         {
             AppDialog.ShowInfo(this,
-                UiLocalization.T("Keine VST3-Instrumente im Katalog. Bitte über VSTi scannen den vorhandenen Katalog aktualisieren.", "No VST3 instruments in catalog. Please refresh the catalog via Scan VST3 Instruments."),
-                UiLocalization.T("Instrument hinzufügen", "Add Instrument"));
+                UiLocalization.GetResource("MainWindowCo_8f9fddf9"),
+                UiLocalization.GetResource("MainWindowCo_87996134"));
             return Array.Empty<Vst3InstrumentDescriptor>();
         }
         var picker = new InstrumentPickerWindow(vstInstruments) { Owner = this, Background = Background, Foreground = Foreground };

@@ -19,7 +19,7 @@ internal sealed class ExportDialog : Window
     private readonly ComboBox rangeBox = new() { Width = 250 };
     private readonly ComboBox qualityBox = new() { Width = 150 };
     private readonly TextBlock hintBlock = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly CheckBox libraryBox = new() { Content = UiLocalization.T("WAV zusätzlich in Samplebibliothek übernehmen", "Also add WAV to sample library"), Margin = new Thickness(0, 0, 0, 8) };
+    private readonly CheckBox libraryBox = new() { Content = UiLocalization.GetResource("ExportDialog_8fdda852"), Margin = new Thickness(0, 0, 0, 8) };
 
     internal IReadOnlyList<string> AvailableFormats =>
         formatBox.Items.Cast<object>().Select(x => x?.ToString() ?? string.Empty).ToArray();
@@ -31,7 +31,7 @@ internal sealed class ExportDialog : Window
 
         if (owner is not null)
             Owner = owner;
-        Title = UiLocalization.T("WaveBench Pro – Exportieren", "WaveBench Pro – Export");
+        Title = UiLocalization.GetResource("ExportDialog_f067af40");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -51,28 +51,28 @@ internal sealed class ExportDialog : Window
 #endif
         formatBox.SelectedIndex = 0;
 
-        rangeBox.Items.Add(UiLocalization.T("Gesamte Datei", "Entire file"));
+        rangeBox.Items.Add(UiLocalization.GetResource("ExportDialog_96fb1f91"));
         if (selection.HasValue && selection.Value.Length > 0)
         {
             var start = selection.Value.StartSample / (double)document.SampleRate;
             var end = selection.Value.EndSample / (double)document.SampleRate;
-            rangeBox.Items.Add(UiLocalization.T($"Nur Auswahl ({TimeText(start)} – {TimeText(end)})", $"Selection only ({TimeText(start)} – {TimeText(end)})"));
+            rangeBox.Items.Add(UiLocalization.Format("ExportDialog_dd804281", TimeText(start), TimeText(end)));
         }
         rangeBox.SelectedIndex = 0;
 
         hintBlock.Foreground = UiTheme.Brush("Muted");
         hintBlock.Margin = new Thickness(0, 0, 0, 8);
-        hintBlock.Text = UiLocalization.T("Der Export erstellt eine Kopie. Das geöffnete Dokument bleibt unverändert.", "Export creates a copy. The open document remains unchanged.");
+        hintBlock.Text = UiLocalization.GetResource("ExportDialog_4c2df016");
 
         BuildQualityItems();
         pathBox.Text = ExportPathResolver.Resolve($"{DefaultStem}_export{Extension}", document.SourcePath);
 
-        var browseButton = new Button { Content = UiLocalization.T("Durchsuchen...", "Browse..."), Margin = new Thickness(8, 0, 0, 0), MinWidth = 110 };
+        var browseButton = new Button { Content = UiLocalization.GetResource("ExportDialog_b0654cd1"), Margin = new Thickness(8, 0, 0, 0), MinWidth = 110 };
         browseButton.Click += Browse_Click;
 
-        var exportButton = new Button { Content = UiLocalization.T("Exportieren", "Export"), IsDefault = true, MinWidth = 120 };
+        var exportButton = new Button { Content = UiLocalization.GetResource("ExportDialog_4e4a0d71"), IsDefault = true, MinWidth = 120 };
         exportButton.Click += Export_Click;
-        var cancelButton = new Button { Content = UiLocalization.T("Abbrechen", "Cancel"), IsCancel = true, MinWidth = 110 };
+        var cancelButton = new Button { Content = UiLocalization.GetResource("ExportDialog_07af7cb3"), IsCancel = true, MinWidth = 110 };
         cancelButton.Click += (_, _) => { DialogResult = false; Close(); };
 
         var grid = new Grid { Margin = new Thickness(18) };
@@ -87,10 +87,10 @@ internal sealed class ExportDialog : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        AddRow(grid, 0, UiLocalization.T("Zieldatei", "Target file"), pathBox, browseButton);
+        AddRow(grid, 0, UiLocalization.GetResource("ExportDialog_f34404f4"), pathBox, browseButton);
         AddRow(grid, 1, "Format", formatBox, null);
-        AddRow(grid, 2, UiLocalization.T("Bereich", "Range"), rangeBox, null);
-        AddRow(grid, 3, UiLocalization.T("Qualität", "Quality"), qualityBox, null);
+        AddRow(grid, 2, UiLocalization.GetResource("ExportDialog_7a3ac9a3"), rangeBox, null);
+        AddRow(grid, 3, UiLocalization.GetResource("ExportDialog_b17ad979"), qualityBox, null);
 
         Grid.SetRow(hintBlock, 4);
         Grid.SetColumn(hintBlock, 1);
@@ -215,7 +215,7 @@ internal sealed class ExportDialog : Window
         var raw = TargetPath;
         if (raw.Length == 0)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte einen Zieldateinamen angeben.", "Please specify a target file name."));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("ExportDialog_a9444bf0"));
             return;
         }
 
@@ -223,23 +223,23 @@ internal sealed class ExportDialog : Window
         try { fullPath = ExportPathResolver.Resolve(WithExtension(raw, Extension), document.SourcePath); }
         catch (Exception exception)
         {
-            AppDialog.ShowWarning(this, UiLocalization.T($"Ungültiger Zielpfad.\n\n{exception.Message}", $"Invalid target path.\n\n{exception.Message}"));
+            AppDialog.ShowWarning(this, UiLocalization.Format("ExportDialog_5f8ca74b", exception.Message));
             return;
         }
 
         var directory = Path.GetDirectoryName(fullPath);
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
         {
-            AppDialog.ShowWarning(this, UiLocalization.T("Das Zielverzeichnis existiert nicht.", "The target directory does not exist."));
+            AppDialog.ShowWarning(this, UiLocalization.GetResource("ExportDialog_c3f1244f"));
             return;
         }
         if (ExportSelection && (!selection.HasValue || selection.Value.Length <= 0))
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Es ist keine Auswahl markiert.", "No selection is active."));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("ExportDialog_6f0bbf67"));
             return;
         }
         if (File.Exists(fullPath) &&
-            AppDialog.ConfirmYesNo(this, UiLocalization.T($"„{Path.GetFileName(fullPath)}“ existiert bereits. Überschreiben?", $"\"{Path.GetFileName(fullPath)}\" already exists. Overwrite?")) != MessageBoxResult.Yes)
+            AppDialog.ConfirmYesNo(this, UiLocalization.Format("ExportDialog_b509e348", Path.GetFileName(fullPath))) != MessageBoxResult.Yes)
             return;
 
         pathBox.Text = fullPath;

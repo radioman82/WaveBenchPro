@@ -101,21 +101,19 @@ internal sealed class WelcomeWindow : Window
 
     private void ApplyTexts()
     {
-        Title = UiLocalization.T("Willkommen bei WaveBench Pro", "Welcome to WaveBench Pro");
-        titleText.Text = UiLocalization.T("Willkommen bei WaveBench Pro", "Welcome to WaveBench Pro");
-        subtitleText.Text = UiLocalization.T(
-            "Wähle deinen Einstieg. Audio-Hardware, VST3-Plugins und MIDI lassen sich jederzeit später unter Werkzeuge einrichten.",
-            "Choose how to start. Audio hardware, VST3 plugins, and MIDI can be configured anytime under Tools.");
+        Title = UiLocalization.GetResource("WelcomeWindo_66d0c5ce");
+        titleText.Text = UiLocalization.GetResource("WelcomeWindo_66d0c5ce");
+        subtitleText.Text = UiLocalization.GetResource("WelcomeWindo_b39c42bd");
 
-        openAudioBtn.Content = UiLocalization.T("🎵  Audiodatei bearbeiten — Einzeldatei in EditView öffnen", "🎵  Edit Audio File — Open a single file in EditView");
-        newProjectBtn.Content = UiLocalization.T("🎛  Mehrspurprojekt erstellen — Mit leerer Timeline starten", "🎛  New Multitrack Project — Start with an empty timeline");
-        openProjectBtn.Content = UiLocalization.T("📂  Projekt öffnen — Vorhandenes .wbproj laden", "📂  Open Project — Load an existing .wbproj");
-        demoProjectBtn.Content = UiLocalization.T("▶  Beispielprojekt öffnen — 2-Spur-Demo anhören & testen", "▶  Open Demo Project — Audition & explore a 2-track demo");
+        openAudioBtn.Content = UiLocalization.GetResource("WelcomeWindo_c81d5fbe");
+        newProjectBtn.Content = UiLocalization.GetResource("WelcomeWindo_2244413e");
+        openProjectBtn.Content = UiLocalization.GetResource("WelcomeWindo_cda3d049");
+        demoProjectBtn.Content = UiLocalization.GetResource("WelcomeWindo_2bc2f2bf");
 
-        dontShowBox.Content = UiLocalization.T("Diesen Einstieg beim Start nicht mehr anzeigen", "Don't show this welcome screen on startup");
+        dontShowBox.Content = UiLocalization.GetResource("WelcomeWindo_8e284eb3");
         languageBtn.Content = UiLocalization.IsEnglish ? "Sprache: Deutsch" : "Language: English";
-        hardwareBtn.Content = UiLocalization.T("Audio-Hardware…", "Audio Hardware…");
-        skipBtn.Content = UiLocalization.T("Überspringen", "Skip");
+        hardwareBtn.Content = UiLocalization.GetResource("WelcomeWindo_66abc059");
+        skipBtn.Content = UiLocalization.GetResource("WelcomeWindo_3af1d9e8");
 
         AutomationProperties.SetName(openAudioBtn, openAudioBtn.Content.ToString());
         AutomationProperties.SetName(newProjectBtn, newProjectBtn.Content.ToString());

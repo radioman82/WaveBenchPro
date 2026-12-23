@@ -59,7 +59,7 @@ internal sealed class SelectionDialog : Window
     {
         if (!TryParse(startBox.Text, out var start) || !TryParse(endBox.Text, out var end) || end <= start)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte einen gültigen Bereich eingeben; Ende muss nach Start liegen.", "Please enter a valid range; end must be after start."));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("SelectionDia_ed7765a1"));
             return;
         }
         Result = new Selection(start, end);

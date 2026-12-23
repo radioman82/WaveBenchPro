@@ -15,15 +15,13 @@ internal static class AppDialog
 
     internal static string AppendErrorHelp(string message)
     {
-        var hint = UiLocalization.T(
-            "Bei wiederholten Fehlern: Hilfe → Info zu WaveBench Pro (Diagnose & crash.log).",
-            "For recurring errors: Help → About WaveBench Pro (Diagnostics & crash.log).");
+        var hint = UiLocalization.GetResource("AppDialog_42e3f963");
         if (message.Contains("crash.log", StringComparison.OrdinalIgnoreCase)) return message;
         return $"{message}\n\n{hint}";
     }
 
     internal static void ShowError(Window? owner, string message, string? section = null) =>
-        Show(owner, AppendErrorHelp(message), FormatTitle(section ?? UiLocalization.T("Fehler", "Error")), MessageBoxButton.OK, MessageBoxImage.Error);
+        Show(owner, AppendErrorHelp(message), FormatTitle(section ?? UiLocalization.GetResource("AppDialog_b9eb6bf7")), MessageBoxButton.OK, MessageBoxImage.Error);
 
     internal static void ShowWarning(Window? owner, string message, string? section = null) =>
         Show(owner, message, FormatTitle(section), MessageBoxButton.OK, MessageBoxImage.Warning);

@@ -9,12 +9,12 @@ internal static class AudioSamplePicker
     {
         var dialog = new OpenFileDialog
         {
-            Title = UiLocalization.T("Audiosamples in die Spur einfügen", "Insert Audio Samples into Track"),
+            Title = UiLocalization.GetResource("AudioSampleP_630329e5"),
             Multiselect = true,
 #if BETA_PROFILE && !COMPRESSED_AUDIO
-            Filter = UiLocalization.T("WAV-Samples|*.wav", "WAV Samples|*.wav"),
+            Filter = UiLocalization.GetResource("AudioSampleP_2dd2eaac"),
 #else
-            Filter = UiLocalization.T("Audiosamples|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma", "Audio Samples|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma"),
+            Filter = UiLocalization.GetResource("AudioSampleP_645b37c2"),
 #endif
         };
         var directories = new[] { settings.SamplesDirectory, settings.WavesDirectory, settings.LastOpenedAudioDirectory }

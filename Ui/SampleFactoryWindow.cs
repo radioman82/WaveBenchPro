@@ -95,16 +95,14 @@ internal sealed class SampleFactoryWindow : Window
         DockPanel.SetDock(header, Dock.Top);
         header.Children.Add(new TextBlock
         {
-            Text = UiLocalization.T("Sample Factory — WAV-Samples automatisch erzeugen", "Sample Factory — Generate WAV Samples Automatically"),
+            Text = UiLocalization.GetResource("SampleFactor_36d20844"),
             FontSize = 17,
             FontWeight = FontWeights.SemiBold,
             Foreground = UiTheme.Brush("AccentLight")
         });
         header.Children.Add(new TextBlock
         {
-            Text = UiLocalization.T(
-                "Links Instrument(e) auswählen, rechts Sound-Typen & Zielordner festlegen, auf „Samples erzeugen“ klicken — fertig.",
-                "Select instrument(s) on the left, choose sound types & output folder on the right, click 'Generate Samples' — done."),
+            Text = UiLocalization.GetResource("SampleFactor_80c6fb87"),
             Foreground = UiTheme.Brush("Muted"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 2, 0, 0)
@@ -122,7 +120,7 @@ internal sealed class SampleFactoryWindow : Window
 
         actionBtn = new Button
         {
-            Content = UiLocalization.T("Samples erzeugen", "Generate Samples"),
+            Content = UiLocalization.GetResource("SampleFactor_08f4096a"),
             Padding = new Thickness(16, 6, 16, 6),
             Margin = new Thickness(0, 0, 8, 0),
             FontWeight = FontWeights.SemiBold,
@@ -133,7 +131,7 @@ internal sealed class SampleFactoryWindow : Window
             if (isBusy)
             {
                 actionBtn.IsEnabled = false;
-                statusText.Text = UiLocalization.T("Abbruch angefordert…", "Cancelling…");
+                statusText.Text = UiLocalization.GetResource("SampleFactor_d53ca3b2");
                 workCts?.Cancel();
             }
             else
@@ -144,7 +142,7 @@ internal sealed class SampleFactoryWindow : Window
 
         closeBtn = new Button
         {
-            Content = UiLocalization.T("Schließen", "Close"),
+            Content = UiLocalization.GetResource("SampleFactor_44424b18"),
             Width = 95,
             Padding = new Thickness(10, 6, 10, 6),
             IsCancel = true
@@ -167,13 +165,13 @@ internal sealed class SampleFactoryWindow : Window
         DockPanel.SetDock(leftHeader, Dock.Top);
         leftHeader.Children.Add(new TextBlock
         {
-            Text = UiLocalization.T("1. Instrument(e):", "1. Instrument(s):"),
+            Text = UiLocalization.GetResource("SampleFactor_ddf6d3a6"),
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center
         });
         var selBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var allBtn = new Button { Content = UiLocalization.T("Alle", "All"), Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(0, 0, 4, 0) };
-        var noneBtn = new Button { Content = UiLocalization.T("Keine", "None"), Padding = new Thickness(6, 2, 6, 2) };
+        var allBtn = new Button { Content = UiLocalization.GetResource("SampleFactor_4c7a986f"), Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(0, 0, 4, 0) };
+        var noneBtn = new Button { Content = UiLocalization.GetResource("SampleFactor_3ce60e74"), Padding = new Thickness(6, 2, 6, 2) };
         allBtn.Click += (_, _) => { foreach (var (_, cb) in instrumentChecks) cb.IsChecked = true; UpdateSelectionSummary(); };
         noneBtn.Click += (_, _) => { foreach (var (_, cb) in instrumentChecks) cb.IsChecked = false; UpdateSelectionSummary(); };
         selBtns.Children.Add(allBtn);
@@ -211,7 +209,7 @@ internal sealed class SampleFactoryWindow : Window
         // Right: Settings + Output Folder + Result List
         var rightPanel = new StackPanel();
 
-        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.T("2. Welche Sound-Typen & Spielweisen erzeugen?", "2. Sound Types & Patterns to Generate?"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_8d534937"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
         var catsGrid = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 8) };
         foreach (var cName in SampleBuckets.AllBuckets)
         {
@@ -234,11 +232,9 @@ internal sealed class SampleFactoryWindow : Window
             {
                 Margin = new Thickness(4, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = UiLocalization.T(
-                    "Spielweise für diese Kategorie (Standard: Automatisch per Preset-Hinweis/Erkennung)",
-                    "Pattern for this category (Default: Auto via preset hint/detection)")
+                ToolTip = UiLocalization.GetResource("SampleFactor_578fc71d")
             };
-            patBox.Items.Add(new PatternChoice(UiLocalization.T("Auto (Preset-Hinweis)", "Auto (Preset Hint)"), null));
+            patBox.Items.Add(new PatternChoice(UiLocalization.GetResource("SampleFactor_72b71df7"), null));
             foreach (var pat in SampleRoleMatrix.GetSpec(cName).AllowedPatterns)
             {
                 patBox.Items.Add(new PatternChoice(FormatPatternDisplayName(pat), pat));
@@ -252,29 +248,29 @@ internal sealed class SampleFactoryWindow : Window
         rightPanel.Children.Add(catsGrid);
 
         var paramsRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
-        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.T("Max. Presets/Plugin:", "Max presets/plugin:"), VerticalAlignment = VerticalAlignment.Center });
+        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_c772462b"), VerticalAlignment = VerticalAlignment.Center });
         paramsRow.Children.Add(maxPresetsBox);
-        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.T("Max./Typ:", "Max/type:"), VerticalAlignment = VerticalAlignment.Center });
+        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_cf172388"), VerticalAlignment = VerticalAlignment.Center });
         paramsRow.Children.Add(maxPerCategoryBox);
-        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.T("Tonart:", "Key:"), VerticalAlignment = VerticalAlignment.Center });
+        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_67f03216"), VerticalAlignment = VerticalAlignment.Center });
         paramsRow.Children.Add(keyBox);
         paramsRow.Children.Add(new TextBlock { Text = "BPM:", VerticalAlignment = VerticalAlignment.Center });
         paramsRow.Children.Add(bpmBox);
-        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.T("Takte:", "Bars:"), VerticalAlignment = VerticalAlignment.Center });
+        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_f06c1c65"), VerticalAlignment = VerticalAlignment.Center });
         paramsRow.Children.Add(barsBox);
         rightPanel.Children.Add(paramsRow);
 
-        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.T("3. Zielordner (hier landen die fertigen WAV-Dateien):", "3. Output Folder (finished WAV files go directly here):"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) });
+        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_265e79b0"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) });
         var dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-        var openBtn = new Button { Content = UiLocalization.T("Öffnen", "Open"), MinWidth = 72, Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(8, 4, 8, 4) };
+        var openBtn = new Button { Content = UiLocalization.GetResource("SampleFactor_fc718f82"), MinWidth = 72, Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(8, 4, 8, 4) };
         openBtn.Click += (_, _) => OpenOutputFolder();
         DockPanel.SetDock(openBtn, Dock.Right);
         dirRow.Children.Add(openBtn);
 
-        var browseBtn = new Button { Content = UiLocalization.T("Ordner wählen…", "Choose Folder…"), MinWidth = 115, Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(8, 4, 8, 4) };
+        var browseBtn = new Button { Content = UiLocalization.GetResource("SampleFactor_c03085ec"), MinWidth = 115, Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(8, 4, 8, 4) };
         browseBtn.Click += (_, _) =>
         {
-            var dlg = new OpenFolderDialog { Title = UiLocalization.T("Zielordner für Sample Factory wählen", "Choose output folder for Sample Factory") };
+            var dlg = new OpenFolderDialog { Title = UiLocalization.GetResource("SampleFactor_f8900365") };
             if (Directory.Exists(dirBox.Text.Trim())) dlg.InitialDirectory = dirBox.Text.Trim();
             if (dlg.ShowDialog(this) == true)
             {
@@ -293,7 +289,7 @@ internal sealed class SampleFactoryWindow : Window
         rightPanel.Children.Add(progressBar);
         rightPanel.Children.Add(statusText);
 
-        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.T("Erzeugte Dateien:", "Generated Files:"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 4) });
+        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_f7ef8745"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 4) });
         rightPanel.Children.Add(outputLogList);
 
         Grid.SetColumn(rightPanel, 2);
@@ -331,26 +327,20 @@ internal sealed class SampleFactoryWindow : Window
         if (selectedInsts.Count == 0)
         {
             previewText.Foreground = UiTheme.Brush("Muted");
-            previewText.Text = UiLocalization.T(
-                "Schritt 1: Bitte links mindestens ein Instrument anhaken.",
-                "Step 1: Please check at least one instrument on the left.");
+            previewText.Text = UiLocalization.GetResource("SampleFactor_2387f99c");
             actionBtn.IsEnabled = false;
             return;
         }
         if (selectedCats.Count == 0)
         {
             previewText.Foreground = UiTheme.Brush("Muted");
-            previewText.Text = UiLocalization.T(
-                "Schritt 2: Bitte mindestens einen Sound-Typ (Bass, Pad, …) anhaken.",
-                "Step 2: Please check at least one sound type (Bass, Pad, …).");
+            previewText.Text = UiLocalization.GetResource("SampleFactor_35ae16d4");
             actionBtn.IsEnabled = false;
             return;
         }
 
         previewText.Foreground = UiTheme.Brush("AccentLight");
-        previewText.Text = UiLocalization.T(
-            $"Bereit für {selectedInsts.Count} Instrument(e) · Typen: {string.Join(", ", selectedCats)} → Klicke auf „Samples erzeugen“.",
-            $"Ready for {selectedInsts.Count} instrument(s) · Types: {string.Join(", ", selectedCats)} → Click 'Generate Samples'.");
+        previewText.Text = UiLocalization.Format("SampleFactor_40a3226a", selectedInsts.Count, string.Join(", ", selectedCats));
         actionBtn.IsEnabled = true;
     }
 
@@ -359,8 +349,8 @@ internal sealed class SampleFactoryWindow : Window
         isBusy = busy;
         progressBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         actionBtn.Content = busy
-            ? UiLocalization.T("Abbrechen", "Cancel")
-            : UiLocalization.T("Samples erzeugen", "Generate Samples");
+            ? UiLocalization.GetResource("SampleFactor_07af7cb3")
+            : UiLocalization.GetResource("SampleFactor_08f4096a");
         actionBtn.IsEnabled = busy || instrumentChecks.Any(x => x.Check.IsChecked == true);
     }
 
@@ -398,9 +388,7 @@ internal sealed class SampleFactoryWindow : Window
                 activeInst = p.InstrumentName;
                 progressBar.Maximum = Math.Max(1, p.Total);
                 progressBar.Value = Math.Clamp(p.Completed, 0, p.Total);
-                statusText.Text = UiLocalization.T(
-                    $"Analysiere Instrument {p.Completed + 1}/{p.Total}: {p.InstrumentName}…",
-                    $"Analyzing instrument {p.Completed + 1}/{p.Total}: {p.InstrumentName}…");
+                statusText.Text = UiLocalization.Format("SampleFactor_b39eae22", p.Completed + 1, p.Total, p.InstrumentName);
             });
 
             var inventory = await PresetInventoryScanner.ScanAsync(
@@ -488,7 +476,7 @@ internal sealed class SampleFactoryWindow : Window
 
             if (jobs.Count == 0)
             {
-                statusText.Text = UiLocalization.T("Keine Jobs zum Erzeugen vorhanden.", "No jobs to generate.");
+                statusText.Text = UiLocalization.GetResource("SampleFactor_7ff8169e");
                 return;
             }
 
@@ -506,7 +494,7 @@ internal sealed class SampleFactoryWindow : Window
                 {
                     progressBar.Maximum = Math.Max(1, p.Total);
                     progressBar.Value = Math.Clamp(p.Completed, 0, p.Total);
-                    statusText.Text = UiLocalization.T($"Erzeuge ({p.Completed}/{p.Total}): {p.CurrentFile}", $"Generating ({p.Completed}/{p.Total}): {p.CurrentFile}");
+                    statusText.Text = UiLocalization.Format("SampleFactor_c47d37e8", p.Completed, p.Total, p.CurrentFile);
                 }),
                 cancellationToken: workCts.Token);
 
@@ -516,21 +504,19 @@ internal sealed class SampleFactoryWindow : Window
                 outputLogList.Items.Add($"✗ {rej.FileName}  ({rej.Reason})");
 
             LastOutputDirectory = targetDir;
-            LastSummaryMessage = UiLocalization.T(
-                $"{report.Accepted.Count} WAV-Datei(en) erzeugt ({report.SkippedExisting} vorhanden, {report.Rejected.Count} aussortiert).\nOrdner: {targetDir}",
-                $"{report.Accepted.Count} WAV file(s) created ({report.SkippedExisting} existing, {report.Rejected.Count} rejected).\nFolder: {targetDir}");
+            LastSummaryMessage = UiLocalization.Format("SampleFactor_8d414ed3", report.Accepted.Count, report.SkippedExisting, report.Rejected.Count, targetDir);
 
             statusText.Text = LastSummaryMessage.Replace("\n", " · ");
             var openNow = AppDialog.ConfirmYesNo(
                 this,
-                LastSummaryMessage + "\n\n" + UiLocalization.T("Zielordner jetzt im Explorer öffnen?", "Open output folder in Explorer now?"),
+                LastSummaryMessage + "\n\n" + UiLocalization.GetResource("SampleFactor_570d40d5"),
                 Title) == MessageBoxResult.Yes;
             if (openNow)
                 OpenFolder(targetDir);
         }
         catch (OperationCanceledException)
         {
-            statusText.Text = UiLocalization.T($"Abgebrochen — bisherige Dateien liegen in: {targetDir}", $"Cancelled — completed files are in: {targetDir}");
+            statusText.Text = UiLocalization.Format("SampleFactor_169464f5", targetDir);
         }
         catch (Exception ex)
         {
@@ -577,18 +563,18 @@ internal sealed class SampleFactoryWindow : Window
     private static string FormatPatternDisplayName(InstrumentPattern pattern) => pattern switch
     {
         InstrumentPattern.NoteC3Mid or InstrumentPattern.NoteC2Bass or InstrumentPattern.NoteC4High
-            => UiLocalization.T("Einzelton (One-Shot)", "Single Note (One-Shot)"),
+            => UiLocalization.GetResource("SampleFactor_829ff45f"),
         InstrumentPattern.Bassline120Bpm => "Bassline",
-        InstrumentPattern.BassSequencer1451 => UiLocalization.T("Sequencer Oktav-Bass (80s/C-F-G-C, 2 Takte)", "Sequencer Octave Bass (80s/C-F-G-C, 2 bars)"),
-        InstrumentPattern.ChordCMajor => UiLocalization.T("Akkord C-Dur", "C Major Chord"),
-        InstrumentPattern.ChordProgressionPop => UiLocalization.T("Akkordfolge Pop", "Pop Chord Progression"),
+        InstrumentPattern.BassSequencer1451 => UiLocalization.GetResource("SampleFactor_c3f08456"),
+        InstrumentPattern.ChordCMajor => UiLocalization.GetResource("SampleFactor_d2fc9079"),
+        InstrumentPattern.ChordProgressionPop => UiLocalization.GetResource("SampleFactor_94ef91a2"),
         InstrumentPattern.Arpeggio120Bpm => "Arpeggio",
-        InstrumentPattern.LeadHookline120Bpm => UiLocalization.T("Lead-Melodie", "Lead Hookline"),
-        InstrumentPattern.PluckMelody120Bpm => UiLocalization.T("Pluck-Melodie", "Pluck Melody"),
+        InstrumentPattern.LeadHookline120Bpm => UiLocalization.GetResource("SampleFactor_d7795a77"),
+        InstrumentPattern.PluckMelody120Bpm => UiLocalization.GetResource("SampleFactor_e8d02e75"),
         InstrumentPattern.DrumItalo120Bpm => "Italo Beat",
-        InstrumentPattern.DrumKick4x4 => UiLocalization.T("Bass Drum 4/4 (1-2-3-4, 1 Takt)", "Bass Drum 4/4 (1-2-3-4, 1 bar)"),
-        InstrumentPattern.DrumSnare8ths => UiLocalization.T("Snare auf 2 & 4 (Bum-Tscha, 1 Takt)", "Snare on 2 & 4 (Backbeat, 1 bar)"),
-        InstrumentPattern.DrumHiHat16ths => UiLocalization.T("Hi-Hat 8tel (1 Takt)", "Hi-Hat 8ths (1 bar)"),
+        InstrumentPattern.DrumKick4x4 => UiLocalization.GetResource("SampleFactor_a896ea8f"),
+        InstrumentPattern.DrumSnare8ths => UiLocalization.GetResource("SampleFactor_e5f55064"),
+        InstrumentPattern.DrumHiHat16ths => UiLocalization.GetResource("SampleFactor_2a438b04"),
         _ => pattern.ToString()
     };
 

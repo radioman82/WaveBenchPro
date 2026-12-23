@@ -48,7 +48,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, UiLocalization.T($"Der VST3-Scan ist fehlgeschlagen.\n\n{exception.Message}", $"VST3 scan failed.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowVs_2b39cf9e", exception.Message));
             HintText.Content = "VST3-Scan fehlgeschlagen.";
         }
         finally { isScanningVst = false; RefreshBrowserFilter(); }
@@ -89,7 +89,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, UiLocalization.T($"Der VST3-Instrumenten-Scan ist fehlgeschlagen.\n\n{exception.Message}", $"VST3 instruments scan failed.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowVs_548d62f1", exception.Message));
             HintText.Content = "VST3-Instrumenten-Scan fehlgeschlagen.";
         }
         finally { isScanningVsti = false; RefreshBrowserFilter(); }
@@ -102,14 +102,14 @@ public partial class MainWindow
             OpenVstInstrument(descriptor);
         }
         else
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst ein Instrument aus der Liste auswählen.", "Please select an instrument from the list first."));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowVs_1f61f49f"));
     }
 
     private void RemoveVsti_Click(object sender, RoutedEventArgs e)
     {
         if (VstInstrumentsList.SelectedItem is not Vst3InstrumentDescriptor descriptor)
         {
-            AppDialog.ShowInfo(this, UiLocalization.T("Bitte zuerst ein Instrument aus der Liste auswählen.", "Please select an instrument from the list first."));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowVs_1f61f49f"));
             return;
         }
         var removedIndex = VstInstrumentsList.SelectedIndex;
@@ -241,7 +241,7 @@ public partial class MainWindow
         {
             if (vstInstruments.Count == 0)
             {
-                AppDialog.ShowInfo(this, UiLocalization.T("Keine VST3-Instrumente verfügbar. Bitte zuerst über 'VSTi scannen' nach Instrumenten suchen.", "No VST3 instruments available. Please scan for instruments first."));
+                AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowVs_355bb9fa"));
                 return;
             }
             if (VstInstrumentsList.SelectedItem is Vst3InstrumentDescriptor selected)
@@ -251,9 +251,7 @@ public partial class MainWindow
             else
             {
                 AppDialog.ShowInfo(this,
-                    UiLocalization.T(
-                        $"Der Spur „{track.Name}“ ist kein VST3-Instrument zugeordnet (oder das gespeicherte Instrument ist nicht mehr im VSTi-Katalog).\n\nBitte wähle links im Tab „Instrumente“ das gewünschte VSTi aus und ziehe es auf die Spur oder klicke erneut auf „VSTi“.",
-                        $"Track \"{track.Name}\" has no VST3 instrument assigned (or the saved instrument is no longer in the VSTi catalog).\n\nPlease select a VSTi in the Instruments list and drag it onto the track or click the instrument button again."));
+                    UiLocalization.Format("MainWindowVs_6997f38c", track.Name));
                 return;
             }
         }
@@ -319,10 +317,8 @@ public partial class MainWindow
                 if (dialog.UpdateExistingTrack && track.Clips.Count > 0)
                 {
                     var choice = AppDialog.ConfirmYesNoCancel(this,
-                        UiLocalization.T(
-                            "Neue Instrumentenfassung übernehmen?\n\nJa: Neue Spurversion anlegen; bisherige Spur mit allen Schnitten stumm behalten.\nNein: Bisherige Audiobearbeitung ausdrücklich verwerfen und durch eine neue Fassung ersetzen.\nAbbrechen: Bisherige Fassung unverändert lassen.",
-                            "Apply new instrument render?\n\nYes: Create a new track version; keep the previous track with all edits muted.\nNo: Discard previous audio edits and replace with the new render.\nCancel: Keep the previous version unchanged."),
-                        UiLocalization.T("Instrument neu rendern – Audiobearbeitung schützen", "Re-render Instrument – Protect Audio Edits"));
+                        UiLocalization.GetResource("MainWindowVs_dddb868c"),
+                        UiLocalization.GetResource("MainWindowVs_99653620"));
                     if (choice == MessageBoxResult.Cancel) return;
                     track = InstrumentAudioVersions.Apply(multitrack, track, dialog.RenderedAudio, choice == MessageBoxResult.Yes);
                     selectedTrack = track;
@@ -423,7 +419,7 @@ public partial class MainWindow
             LiveMidiCombo.Items.Clear();
             for (var i = 0; i < NAudio.Midi.MidiIn.NumberOfDevices; i++)
                 LiveMidiCombo.Items.Add(new ComboBoxItem { Content = NAudio.Midi.MidiIn.DeviceInfo(i).ProductName, Tag = i });
-            LiveMidiCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T("MIDI Aus", "MIDI Off") });
+            LiveMidiCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowVs_dba2ecf5") });
             // Merely opening/editing a project must not open the first MIDI input
             // and start an arbitrary selected plugin without an operator choice.
             LiveMidiCombo.SelectedIndex = LiveMidiCombo.Items.Count - 1;
@@ -615,7 +611,7 @@ public partial class MainWindow
         {
             if (isMidiTrackRecording || midiFinalizing || recorder.IsRecording || preparingMultitrack)
             {
-                HintText.Content = UiLocalization.T("Bitte laufende Aufnahme zuerst abschließen.", "Please finish the active recording first.");
+                HintText.Content = UiLocalization.GetResource("MainWindowVs_16f2361c");
                 return;
             }
             StopPlayback();
@@ -627,7 +623,7 @@ public partial class MainWindow
                 var quantized = MidiQuantizer.QuantizeNotes(sourceNotes, multitrack.Bpm, gridBeats);
                 if (quantized.Count == 0)
                 {
-                    HintText.Content = UiLocalization.T($"Spur '{track.Name}' enthält keine MIDI-Noten zum Quantisieren.", $"Track '{track.Name}' contains no MIDI notes to quantize.");
+                    HintText.Content = UiLocalization.Format("MainWindowVs_c464955f", track.Name);
                     return;
                 }
                 var jsonNotes = System.Text.Json.JsonSerializer.Serialize(quantized);
@@ -638,9 +634,7 @@ public partial class MainWindow
                     projectWorkspace.ExecuteProject(new("quantize_track", track.Id, track.Name,
                         new ProjectWorkspace.QuantizeTrackPayload(jsonNotes, null, clipStarts)));
                     RefreshMultitrack();
-                    HintText.Content = UiLocalization.T(
-                        $"MIDI-Noten von '{track.Name}' auf {MidiQuantizer.GridLabel(gridBeats)} quantisiert (Plugin fehlt, Clips am Raster ausgerichtet).",
-                        $"Quantized MIDI notes of '{track.Name}' to {MidiQuantizer.GridLabel(gridBeats)} (plugin missing, clips aligned to grid).");
+                    HintText.Content = UiLocalization.Format("MainWindowVs_8fd5bf97", track.Name, MidiQuantizer.GridLabel(gridBeats));
                     return;
                 }
 
@@ -649,9 +643,7 @@ public partial class MainWindow
                 var sampleRate = multitrack.SampleRate;
                 var descriptor = track.Instrument;
                 var state = track.InstrumentState;
-                HintText.Content = UiLocalization.T(
-                    $"Quantisiere '{track.Name}' auf {MidiQuantizer.GridLabel(gridBeats)} und rendere VSTi…",
-                    $"Quantizing '{track.Name}' to {MidiQuantizer.GridLabel(gridBeats)} and rendering VSTi…");
+                HintText.Content = UiLocalization.Format("MainWindowVs_29a753b4", track.Name, MidiQuantizer.GridLabel(gridBeats));
                 var samples = await RunStaAsync(() =>
                 {
                     var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
@@ -662,7 +654,7 @@ public partial class MainWindow
                     Vst3OfflineRenderer.NormalizePeak(rendered);
                     return rendered;
                 });
-                var renderedDoc = AudioDocument.FromSamples(samples, 2, sampleRate, UiLocalization.T($"{track.Name} (Quantisiert).wav", $"{track.Name} (Quantized).wav"));
+                var renderedDoc = AudioDocument.FromSamples(samples, 2, sampleRate, UiLocalization.Format("MainWindowVs_a597af82", track.Name));
                 projectWorkspace.ExecuteProject(new("quantize_track", track.Id, track.Name,
                     new ProjectWorkspace.QuantizeTrackPayload(jsonNotes, renderedDoc, null)));
                 openDocuments.Add(renderedDoc);
@@ -670,17 +662,13 @@ public partial class MainWindow
                 RefreshFileList();
                 RefreshDocumentTabs();
                 Sequencer.SelectTrack(track, track.Clips.LastOrDefault());
-                HintText.Content = UiLocalization.T(
-                    $"'{track.Name}' auf {MidiQuantizer.GridLabel(gridBeats)}-Raster quantisiert ({quantized.Count} MIDI-Noten).",
-                    $"Quantized '{track.Name}' to {MidiQuantizer.GridLabel(gridBeats)} grid ({quantized.Count} MIDI notes).");
+                HintText.Content = UiLocalization.Format("MainWindowVs_13e9164b", track.Name, MidiQuantizer.GridLabel(gridBeats), quantized.Count);
                 return;
             }
 
             if (track.Clips.Count == 0)
             {
-                HintText.Content = UiLocalization.T(
-                    $"Spur '{track.Name}' enthält keine Clips oder MIDI-Noten zum Quantisieren.",
-                    $"Track '{track.Name}' contains no clips or MIDI notes to quantize.");
+                HintText.Content = UiLocalization.Format("MainWindowVs_5a4a9f45", track.Name);
                 return;
             }
 
@@ -688,15 +676,13 @@ public partial class MainWindow
             projectWorkspace.ExecuteProject(new("quantize_track", track.Id, track.Name,
                 new ProjectWorkspace.QuantizeTrackPayload(null, null, starts)));
             RefreshMultitrack();
-            HintText.Content = UiLocalization.T(
-                $"Clips auf '{track.Name}' auf {MidiQuantizer.GridLabel(gridBeats)}-Raster quantisiert.",
-                $"Quantized clips on '{track.Name}' to {MidiQuantizer.GridLabel(gridBeats)} grid.");
+            HintText.Content = UiLocalization.Format("MainWindowVs_4a317a9c", track.Name, MidiQuantizer.GridLabel(gridBeats));
         }
         catch (Exception exception)
         {
             AppDialog.ShowError(this,
-                UiLocalization.T($"Quantisierung fehlgeschlagen.\n\n{exception.Message}", $"Quantization failed.\n\n{exception.Message}"),
-                UiLocalization.T("Spur quantisieren", "Quantize Track"));
+                UiLocalization.Format("MainWindowVs_ba9c5125", exception.Message),
+                UiLocalization.GetResource("MainWindowVs_f3c23104"));
         }
     }
 
@@ -756,7 +742,7 @@ public partial class MainWindow
         catch (Exception exception)
         {
             StopPreview();
-            AppDialog.ShowError(this, UiLocalization.T($"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", $"Preview could not be started.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowVs_73926935", exception.Message));
         }
     }
 
@@ -777,7 +763,7 @@ public partial class MainWindow
         catch (Exception exception)
         {
             StopPreview();
-            AppDialog.ShowError(this, UiLocalization.T($"Die Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", $"Preview could not be started.\n\n{exception.Message}"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowVs_73926935", exception.Message));
         }
     }
 
@@ -899,7 +885,7 @@ public partial class MainWindow
     {
         if (document is null) return;
         Waveform.UpdateDocument(document); if (cursor.HasValue) Waveform.SetCursor(cursor.Value);
-        DurationText.Text = UiLocalization.T($"Länge: {FormatTime(document.Duration)}", $"Length: {FormatTime(document.Duration)}"); ViewRangeText.Text = $"0:00.000 – {FormatTime(document.Duration)}"; UpdateSelectionText();
+        DurationText.Text = UiLocalization.Format("MainWindowVs_da678709", FormatTime(document.Duration)); ViewRangeText.Text = $"0:00.000 – {FormatTime(document.Duration)}"; UpdateSelectionText();
         UpdateUndoRedoState();
         RefreshDocumentTabs();
         RefreshEditingContext();
