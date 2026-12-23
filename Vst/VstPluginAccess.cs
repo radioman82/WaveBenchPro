@@ -16,8 +16,8 @@ namespace WaveBenchPro;
 ///    mehreren renderGates und Zeit-Heuristiken.
 /// Das SyncGate ist Übergang: Inkrement 5 verlagert auch das Echtzeit-Read auf
 /// den Plugin-Thread (Render-Ahead-Ring) und das Gate entfällt.
-/// Parameter-Set/Get bleibt bewusst auf dem UI-Thread (NAudio-Intended-Controller-
-/// Kontext, siehe T3 in docs/Vst3ThreadVerification.md) — dokumentierte Deviation.
+/// Parameter-Set/Get läuft seit der Owner-Entscheidung 2026-12-23 ebenfalls
+/// strikt über den Plugin-Thread (Regel D1, docs/VstPluginThreadDesign.md).
 /// </summary>
 public sealed class VstPluginAccess : IDisposable
 {

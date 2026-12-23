@@ -10,7 +10,7 @@ Date: 2026-12-23 · Status: **decided design v3 — implementation starting** ·
 |---|---|---|---|
 | `Ui/VstPluginDialog.cs` interactive preview (RT audio callback) | dialog's `plugin` | **yes** — same instance as below | all access via the one per-instance plugin thread (Increment 2, done) |
 | `Ui/VstPluginDialog.cs:950` offline render button → `Vst3OfflineRenderer.RenderInstrumentNotes(plugin, …)` | dialog's `plugin` | **yes** — same instance as preview | offline render issues through the **same** plugin thread (Increment 2+4, done) |
-| dialog parameter/preset/state/program commands (UI thread) | dialog's `plugin` | **yes** | state/preset/program via queue (Increment 2, done); parameter set/get deliberately remains on UI thread (see Deviation D1 below) |
+| dialog parameter/preset/state/program commands (UI thread) | dialog's `plugin` | **yes** | all via queue (Increment 2 + strict param routing 2026-12-23, rule D1) |
 | `Ui/MainWindow.VstHosting.cs` pattern live preview (`StartLiveVstInstrumentPreview` → `Vst3PatternSequencerProvider(livePlugin, …)`, UI-thread DispatcherTimer pump) | dialog's `plugin` (passed via `LivePreviewRequested`) | **yes** — found in Increment 2, missing from earlier maps | provider takes the dialog's `SyncGate` (Increment 2, done) |
 | `Ui/MainWindow.VstHosting.cs:653` quantize-track bounce | **private** instance (`using var plugin = module.CreatePlugin(...)` inside `RunStaAsync`) | **no** — created, used, disposed within one worker call | exclusive use; may render inline on its worker (documented exception P5) |
 | Sequencer live tracks (`Vst3PatternSequencerProvider`, `BlockVstTrackRenderer`, MainWindow `liveTrackPlugin`) | one instance per track | **yes** — RT render + UI parameter/note changes | plugin thread per track instance (Increment 3, open) |
@@ -52,7 +52,7 @@ Source-verified against `naudio/NAudio` `src/NAudio.Vst3` @ tag `v3.4.0` (sha `0
 
 **Transitional rule P6 (Increment 2+4):** until Increment 5 moves the RT `Read` onto the plugin thread, **all** paths that touch a shared instance — plugin-thread commands, interactive-preview `Read`, pattern-preview pump — take the same per-instance `SyncGate`. This is one mutual-exclusion domain per instance instead of the previous patchwork.
 
-**Deviation D1 (owner-visible, Increment 2):** parameter **set/get** in the dialog deliberately remains on the UI thread. Rationale: NAudio's verified model (T3) explicitly supports parameter changes from the non-audio context thread while the audio thread processes — the VST3 controller is designed to be driven from the UI context; routing high-frequency knob events through the bounded queue would add display lag and queue-pressure risk without fixing a verified race (the verified T4 races are state/preset/program/lifecycle calls, which ARE routed). Revisit in Increment 6 if the owner wants strict-B purity for parameters too.
+**Rule D1 (resolved 2026-12-23, owner decision: strict):** parameter **set/get** in the dialog also runs on the plugin thread. Implementation: `PostParamChange` posts set + display read-back as ONE command (FIFO-ordered with the state capture); the UI updates controls only after completion via Dispatcher, with per-card sequence guards against out-of-order completions. Initial values are read as plugin-thread snapshots (`ParamSnapshot`/`ProgramSnapshot`) during `BuildUi`; the knob's display formatter uses a read-back-fed cache instead of a live native get. The UI thread no longer calls any native parameter/state API directly (except the P4 GUI/view calls and the unreachable defensive fallbacks). Dead code note: the `updaters` list in `VstPluginDialog` is never invoked anywhere; its closures still read parameters directly and would need routing if ever wired up.
 
 ## 5. Migration increments (each ships as a test EXE to the desktop test folder)
 
@@ -78,5 +78,5 @@ Source-verified against `naudio/NAudio` `src/NAudio.Vst3` @ tag `v3.4.0` (sha `0
 2. **P3 latency:** render-ahead ring adds buffering latency (~21 ms at 4×256 @ 48 kHz). User must confirm the preview still feels immediate (Increment 5).
 3. **Plugin-specific behavior:** some plugins may not tolerate state capture between blocks either; hardware tests decide (user test after Increment 2: preset changes / SavePreset / state capture while interactive preview and pattern preview run).
 4. ~~MCP/job runners instance usage~~ — **mapped in Increment 1:** all exclusive private instances (P5), no plugin thread needed.
-5. **Deviation D1 (parameter set/get on UI thread)** needs owner confirmation — see section 4. If strict-B purity is wanted for parameters too, schedule it as a follow-up increment.
+5. ~~Deviation D1 (parameter set/get on UI thread)~~ — **resolved by owner decision 2026-12-23: strict routing implemented** (rule D1, section 4).
 6. Each increment is a separate commit — rollback is `git revert`.

@@ -72,6 +72,12 @@ internal sealed class VstPluginDialog : Window
     private readonly string? initialCustomNotes;
     private readonly Vst3MultiOutRenderer.MultiOutSession? multiOutSession;
 
+    /// <summary>Momentaufnahme eines Parameters, auf dem Plugin-Thread gelesen (striktes B).</summary>
+    private sealed record ParamSnapshot(Vst3Parameter Param, string Title, int StepCount, bool IsHidden, double NormalizedValue, string DisplayValue);
+
+    /// <summary>Momentaufnahme der Programm-Liste, auf dem Plugin-Thread gelesen (striktes B).</summary>
+    private sealed record ProgramSnapshot(IReadOnlyList<string> Programs, int CurrentProgram);
+
     public VstPluginDialog(Window owner, Vst3PluginDescriptorBase descriptor, int sampleRate = 44100, double projectBpm = 120.0,
         byte[]? existingState = null, InstrumentPattern? initialPattern = null, string? initialCustomNotes = null, double? initialBpm = null, bool isEditingTrack = false,
         int? preferredMidiDevice = null)
@@ -119,10 +125,12 @@ internal sealed class VstPluginDialog : Window
                 plugin = module.CreatePlugin(classInfo, rate, 512);
                 pluginAccess = new VstPluginAccess($"VstPlugin-{descriptor.Name}");
                 view = plugin.CreateView();
-                initialState = plugin.SaveState();
+                // Striktes B: auch die Initial-State-Zugriffe laufen über den Plugin-Thread
+                // (Konstruktor-Phase: der Thread ist idle, der sync-wait ist sofort fertig).
+                initialState = pluginAccess.Post(() => plugin.SaveState()).GetAwaiter().GetResult();
                 if (existingState != null && existingState.Length > 0)
                 {
-                    try { plugin.LoadState(existingState); } catch { }
+                    try { pluginAccess.Post(() => plugin.LoadState(existingState)).GetAwaiter().GetResult(); } catch { }
                     currentState = existingState;
                 }
                 else
@@ -364,6 +372,21 @@ internal sealed class VstPluginDialog : Window
             return;
         }
 
+        // Striktes B: Momentaufnahmen aller nativen Lese-Zugriffe über den Plugin-Thread.
+        // Die UI baut ihre Kontrollen aus den Snapshots, statt live native APIs zu lesen.
+        // (Konstruktor-Phase: der Plugin-Thread ist idle, sync-wait ist sofort fertig.)
+        List<ParamSnapshot>? paramSnapshots = null;
+        ProgramSnapshot? programSnapshot = null;
+        if (pluginAccess is not null && plugin is not null)
+        {
+            paramSnapshots = pluginAccess.Post(() => plugin.Parameters
+                .Select(p => new ParamSnapshot(p, p.Title, p.StepCount, p.IsHidden, p.NormalizedValue, p.DisplayValue))
+                .ToList()).GetAwaiter().GetResult();
+            programSnapshot = pluginAccess.Post(() => new ProgramSnapshot(
+                plugin.ProgramLists.Count > 0 ? plugin.ProgramLists[0].Programs.ToList() : new List<string>(),
+                plugin.CurrentProgram)).GetAwaiter().GetResult();
+        }
+
         var scale = 1.0;
         if (PresentationSource.FromVisual(this) is HwndSource source)
             scale = source.CompositionTarget.TransformToDevice.M11;
@@ -537,12 +560,12 @@ internal sealed class VstPluginDialog : Window
             Grid.SetColumn(paramPanel, 2);
             mainGrid.Children.Add(paramPanel);
 
-            if (plugin?.Parameters != null)
+            if (paramSnapshots is not null)
             {
-                foreach (var param in plugin.Parameters)
+                foreach (var snapshot in paramSnapshots)
                 {
-                    if (param.IsHidden) continue;
-                    AddParameterCard(paramWrap, param);
+                    if (snapshot.IsHidden) continue;
+                    AddParameterCard(paramWrap, snapshot);
                 }
             }
         }
@@ -1054,7 +1077,7 @@ internal sealed class VstPluginDialog : Window
                 }
             };
 
-            if (plugin != null && plugin.ProgramLists.Count > 0 && plugin.ProgramLists[0].Programs.Count > 1)
+            if (programSnapshot is not null && programSnapshot.Programs.Count > 1)
             {
                 var presetLabel = new TextBlock
                 {
@@ -1073,14 +1096,14 @@ internal sealed class VstPluginDialog : Window
                     FontSize = 11,
                     ToolTip = UiLocalization.GetResource("VstPluginDia_206f6387")
                 };
-                var programs = plugin.ProgramLists[0].Programs;
+                var programs = programSnapshot.Programs;
                 for (var idx = 0; idx < programs.Count; idx++)
                 {
                     var pName = string.IsNullOrWhiteSpace(programs[idx]) ? $"Preset {idx + 1}" : programs[idx];
                     presetCombo.Items.Add(new ComboBoxItem { Content = pName, Tag = idx });
                 }
-                if (plugin.CurrentProgram >= 0 && plugin.CurrentProgram < presetCombo.Items.Count)
-                    presetCombo.SelectedIndex = plugin.CurrentProgram;
+                if (programSnapshot.CurrentProgram >= 0 && programSnapshot.CurrentProgram < presetCombo.Items.Count)
+                    presetCombo.SelectedIndex = programSnapshot.CurrentProgram;
                 presetCombo.SelectionChanged += (_, _) =>
                 {
                     if (presetCombo.SelectedItem is ComboBoxItem ci && ci.Tag is int progIdx)
@@ -1098,11 +1121,13 @@ internal sealed class VstPluginDialog : Window
                         }
                         else
                         {
+                            // Defensive Rückfallebene (faktisch unerreichbar: programSnapshot
+                            // existiert nur, wenn plugin und pluginAccess existieren).
                             try
                             {
-                                lock (plugin)
+                                lock (plugin!)
                                 {
-                                    try { plugin.AllNotesOff(); } catch { }
+                                    try { plugin!.AllNotesOff(); } catch { }
                                     plugin.SendProgramChange(progIdx, 0);
                                 }
                             }
@@ -1326,8 +1351,9 @@ internal sealed class VstPluginDialog : Window
         Content = root;
     }
 
-    private void AddParameterCard(WrapPanel panel, Vst3Parameter param)
+    private void AddParameterCard(WrapPanel panel, ParamSnapshot snapshot)
     {
+        var param = snapshot.Param;
         var card = new Border
         {
             Width = 84,
@@ -1340,41 +1366,46 @@ internal sealed class VstPluginDialog : Window
             CornerRadius = new CornerRadius(4)
         };
 
-        if (param.StepCount == 1)
+        if (snapshot.StepCount == 1)
         {
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var label = new TextBlock
             {
-                Text = param.Title,
+                Text = snapshot.Title,
                 FontSize = 9.5,
                 Foreground = new SolidColorBrush(Color.FromRgb(204, 214, 221)),
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                ToolTip = param.Title,
+                ToolTip = snapshot.Title,
                 Margin = new Thickness(2, 0, 2, 4)
             };
             var toggle = new CheckBox
             {
-                IsChecked = param.NormalizedValue >= 0.5,
-                Content = param.NormalizedValue >= 0.5 ? "Ein" : "Aus",
+                IsChecked = snapshot.NormalizedValue >= 0.5,
+                Content = snapshot.NormalizedValue >= 0.5 ? "Ein" : "Aus",
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 2, 0, 2)
             };
             var valText = new TextBlock
             {
-                Text = param.DisplayValue,
+                Text = snapshot.DisplayValue,
                 FontSize = 9.0,
                 Foreground = new SolidColorBrush(Color.FromRgb(86, 182, 232)),
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Margin = new Thickness(2, 4, 2, 0)
             };
+            var changeSeq = 0;
             toggle.Click += (_, _) =>
             {
                 if (updating) return;
-                param.NormalizedValue = toggle.IsChecked == true ? 1 : 0;
                 toggle.Content = toggle.IsChecked == true ? "Ein" : "Aus";
-                valText.Text = param.DisplayValue;
+                var seq = ++changeSeq;
+                PostParamChange(param, toggle.IsChecked == true ? 1 : 0, display =>
+                {
+                    if (seq != changeSeq) return; // eine neuere Änderung hat Vorrang
+                    valText.Text = display;
+                });
                 UpdateState();
             };
             updaters.Add(() =>
@@ -1392,22 +1423,32 @@ internal sealed class VstPluginDialog : Window
         }
         else
         {
+            // Display-Text wird aus dem Readback-Kommando gespeist (Cache),
+            // nicht mehr live vom UI-Thread aus der nativen API gelesen.
+            var displayCache = snapshot.DisplayValue;
+            var changeSeq = 0;
             RotaryKnob knob = null!;
             knob = new RotaryKnob(
-                param.Title,
+                snapshot.Title,
                 0, 1,
-                param.NormalizedValue,
+                snapshot.NormalizedValue,
                 0.5,
                 v =>
                 {
                     if (updating) return;
-                    param.NormalizedValue = v;
+                    var seq = ++changeSeq;
+                    PostParamChange(param, v, display =>
+                    {
+                        if (seq != changeSeq) return; // eine neuere Änderung hat Vorrang
+                        displayCache = display;
+                        knob.InvalidateVisual();
+                    });
                     UpdateState();
                 },
-                _ => param.DisplayValue)
+                _ => displayCache)
             {
-                IsStepped = param.StepCount > 1 && param.StepCount <= 12,
-                StepCount = param.StepCount
+                IsStepped = snapshot.StepCount > 1 && snapshot.StepCount <= 12,
+                StepCount = snapshot.StepCount
             };
             updaters.Add(() =>
             {
@@ -1419,6 +1460,32 @@ internal sealed class VstPluginDialog : Window
         }
 
         panel.Children.Add(card);
+    }
+
+    /// <summary>
+    /// Striktes B: Parameter-Set und Display-Readback als EIN Kommando auf dem
+    /// Plugin-Thread (FIFO-geordnet mit dem State-Capture aus UpdateState).
+    /// Die UI wird erst nach Abschluss über den Dispatcher aktualisiert und liest
+    /// nie live native Parameter-APIs.
+    /// </summary>
+    private void PostParamChange(Vst3Parameter param, double value, Action<string> updateDisplay)
+    {
+        if (pluginAccess is null)
+        {
+            // Defensive Rückfallebene (pluginAccess existiert faktisch immer, wenn plugin existiert).
+            param.NormalizedValue = value;
+            updateDisplay(param.DisplayValue);
+            return;
+        }
+        UiAsyncRunner.FireAndForget(async () =>
+        {
+            var (_, display) = await pluginAccess.Post(() =>
+            {
+                param.NormalizedValue = value;
+                return (param.NormalizedValue, param.DisplayValue);
+            });
+            _ = Dispatcher.InvokeAsync(() => updateDisplay(display));
+        }, "VstParamChange", this);
     }
 
     private byte[]? CaptureInstrumentState()
