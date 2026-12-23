@@ -36,15 +36,20 @@ internal sealed class InteractiveVstPreview : ISampleProvider, IWaveProvider, IH
     private Exception? lastError;
     private float currentVolume = 1;
     private float monitorLeft = 1, monitorRight = 1;
-    internal MultitrackTrack? MonitorTrack { get; set; }
-    internal MultitrackProject? MonitorProject { get; set; }
+    // Written by the UI thread, read on the RT audio thread in Read: volatile
+    // backing fields give cross-thread visibility without locking the RT path.
+    private volatile MultitrackTrack? monitorTrack;
+    private volatile MultitrackProject? monitorProject;
+    private volatile float volume = 1;
+    internal MultitrackTrack? MonitorTrack { get => monitorTrack; set => monitorTrack = value; }
+    internal MultitrackProject? MonitorProject { get => monitorProject; set => monitorProject = value; }
 
     public bool IsRecordingMidi => isRecordingMidi;
 
     public WaveFormat WaveFormat { get; }
     internal Exception? LastError => Volatile.Read(ref lastError);
     public bool HardwareReady => true;
-    public float Volume { get; set; } = 1;
+    public float Volume { get => volume; set => volume = value; }
     public event Action<Exception>? Failed;
 
     public InteractiveVstPreview(IMidiInstrument instrument, Dispatcher _)

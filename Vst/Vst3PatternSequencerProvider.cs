@@ -38,7 +38,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     public WaveFormat WaveFormat => midiInst.WaveFormat;
     public bool HardwareReady => true;
 
-    private float volume = 1.0f;
+    private volatile float volume = 1.0f;
     public float Volume
     {
         get => volume;

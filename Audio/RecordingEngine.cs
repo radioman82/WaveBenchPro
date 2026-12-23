@@ -83,7 +83,7 @@ public sealed class RecordingEngine : IDisposable
     private bool disposed;
     private string? recordingPath;
     private WaveFormat? format;
-    private bool isRecording;
+    private volatile bool isRecording;
     private Exception? recordingError;
     private int acceptingCaptureData;
     private readonly Func<string, WaveFormat, IRecordingSink> sinkFactory;

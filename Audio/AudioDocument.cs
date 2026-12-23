@@ -298,13 +298,16 @@ public sealed class AudioDocument : IDisposable
         var path = streamingWavPath;
         var segments = streamingSegments!.ToArray();
         CancellationTokenSource cancellation;
+        CancellationTokenSource? previous;
         long generation;
         lock (peakCacheGate)
         {
-            peakCacheCancellation?.Cancel();
+            previous = peakCacheCancellation;
             peakCacheCancellation = cancellation = new CancellationTokenSource();
             generation = ++peakCacheGeneration;
         }
+        // Cancel outside the gate: cancellation callbacks must not run under the monitor.
+        previous?.Cancel();
         var token = cancellation.Token;
         _ = Task.Run(() =>
         {
@@ -338,15 +341,17 @@ public sealed class AudioDocument : IDisposable
     {
         if (FrameCount == 0) return;
         CancellationTokenSource cancellation;
+        CancellationTokenSource? previous;
         long generation;
         lock (spectrogramGate)
         {
             if (Spectrogram is not null || spectrogramBuilding) return;
-            spectrogramCancellation?.Cancel();
+            previous = spectrogramCancellation;
             spectrogramCancellation = cancellation = new CancellationTokenSource();
             generation = ++spectrogramGeneration;
             spectrogramBuilding = true;
         }
+        previous?.Cancel();
         var token = cancellation.Token;
         var path = streamingWavPath;
         var segments = streamingSegments?.ToArray();
@@ -445,20 +450,24 @@ public sealed class AudioDocument : IDisposable
 
     public void Dispose()
     {
+        CancellationTokenSource? peakCancellation, spectrogramCancellationLocal;
         lock (peakCacheGate)
         {
             ++peakCacheGeneration;
-            peakCacheCancellation?.Cancel();
-            peakCacheCancellation?.Dispose();
+            peakCancellation = peakCacheCancellation;
             peakCacheCancellation = null;
         }
         lock (spectrogramGate)
         {
             ++spectrogramGeneration;
             spectrogramBuilding = false;
-            spectrogramCancellation?.Cancel();
-            spectrogramCancellation?.Dispose();
+            spectrogramCancellationLocal = spectrogramCancellation;
         }
+        // Cancel/Dispose outside the gates: cancellation callbacks must not run under a monitor.
+        peakCancellation?.Cancel();
+        peakCancellation?.Dispose();
+        spectrogramCancellationLocal?.Cancel();
+        spectrogramCancellationLocal?.Dispose();
         history.Dispose();
         Interlocked.Exchange(ref ownedMediaCleanup, null)?.Invoke();
     }
@@ -1249,23 +1258,27 @@ public sealed class AudioDocument : IDisposable
 
     private void InvalidateSpectrogram()
     {
+        CancellationTokenSource? previous;
         lock (spectrogramGate)
         {
             ++spectrogramGeneration;
             spectrogramBuilding = false;
-            spectrogramCancellation?.Cancel();
+            previous = spectrogramCancellation;
             Spectrogram = null;
         }
+        previous?.Cancel();
     }
 
     private void InvalidatePeakCache()
     {
+        CancellationTokenSource? previous;
         lock (peakCacheGate)
         {
             ++peakCacheGeneration;
-            peakCacheCancellation?.Cancel();
+            previous = peakCacheCancellation;
             PeakCache = null;
         }
+        previous?.Cancel();
     }
 }
 
