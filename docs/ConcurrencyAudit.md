@@ -4,7 +4,7 @@ Date: 2026-12-22 · Scope: all 68 `lock` statements in the app codebase (`Audio/
 
 Method: three independent read-only audits (audio core, VST/UI hosting, project/MCP/core) cross-checked against each other, followed by code-level verification of each HIGH finding before any fix was attempted. Locks are identified by file + method; line numbers refer to the state at audit time.
 
-> **Status 2026-12-22 (evening): findings 1, 3, 4, 5, 9 FIXED (commits `b1d2734`, `a791606`, `6fc4ae3`, `73864f3`, `c4a31db`); finding 2 RECLASSIFIED after code analysis (no deadlock shape — see below); findings 6–8 OPEN — they form one interconnected plugin-access design problem that requires a design decision and hardware-in-the-loop testing with real VST3 plugins (CI excludes the `Hardware` category). They were deliberately NOT blind-implemented.**
+> **Status 2026-12-23: findings 1, 3, 4, 5, 9 FIXED (`b1d2734`, `a791606`, `6fc4ae3`, `73864f3`, `c4a31db`); finding 2 RECLASSIFIED (no deadlock shape); findings 6–8 OPEN (design decision required, options below). MEDIUM increment `4b57ffe`: volatile visibility for UI-written/RT-read fields (sequencer volume, isRecording, preview Volume/MonitorTrack/MonitorProject) and Cancel/Dispose moved outside the AudioDocument cache gates. Three provider-Dispose MEDIUM items were analyzed and deliberately DEFERRED (reasons in the table) — their lock-held state is load-bearing for StopAsync/publish protocols and cannot be moved without re-verifying those protocols with hardware tests.**
 
 ## Summary
 
@@ -79,16 +79,16 @@ All three findings share one root cause: **plugin-instance access is governed by
 
 | Location | Issue | Recommended fix | Status |
 |---|---|---|---|
-| `Audio/AudioDocument.cs` ~:302/:342/:448/:455/:1252/:1263 | `CancellationTokenSource.Cancel()`/`Dispose()` executed **inside** `peakCacheGate`/`spectrogramGate` | Swap CTS under the gate, call `Cancel()`/`Dispose()` after releasing | open |
-| `Audio/BufferedBlockWaveProvider.cs` `Dispose` ~:202 | Holds `lifetimeGate` while invoking `CancelAsync()` and async cleanup methods | Set flags under lock, start cleanup after releasing | open |
-| `Audio/MultitrackWaveProvider.cs` `UpdateTrackEffects` ~:48 | Gate held across `PreparationCancellation.Cancel()` and `Task.Run` | Snapshot under gate, cancel/publish outside | open |
-| `Audio/PreparedPlaybackTransport.cs` `Dispose` ~:163 | Holds `publicationGate` while disposing queues and `stopping.CancelAsync()` | Detach under lock, dispose outside | open |
+| `Audio/AudioDocument.cs` ~:302/:342/:448/:455/:1252/:1263 | `CancellationTokenSource.Cancel()`/`Dispose()` executed **inside** `peakCacheGate`/`spectrogramGate` | Swap CTS under the gate, call `Cancel()`/`Dispose()` after releasing | **fixed** (`4b57ffe`) |
+| `Audio/BufferedBlockWaveProvider.cs` `Dispose` ~:202 | Holds `lifetimeGate` while invoking `CancelAsync()` and async cleanup methods | Set flags under lock, start cleanup after releasing | **deferred**: completion-task assignment under the lock is load-bearing for `StopAsync` (moving it out lets `ShutdownCompletion` read stale `CompletedTask` and report premature success); async prefixes yield immediately, so hold time is minimal |
+| `Audio/MultitrackWaveProvider.cs` `UpdateTrackEffects` ~:48 | Gate held across `PreparationCancellation.Cancel()` and `Task.Run` | Snapshot under gate, cancel/publish outside | **deferred**: `PreparationVersion`/`State` publish protocol with generation checks must be re-verified as a whole; do together with hardware playback tests |
+| `Audio/PreparedPlaybackTransport.cs` `Dispose` ~:163 | Holds `publicationGate` while disposing queues and `stopping.CancelAsync()` | Detach under lock, dispose outside | **deferred**: queue detach/dispose interacts with the in-flight `ConfigureAsync` publish protocol (generation counters); re-verify as a whole with hardware tests |
 | `Audio/RecordingEngine.cs` deferred continuation | Re-acquired `writerGate` around `queue?.Dispose()` | Retire queue outside the gate | **fixed with finding 3** (`a791606`) |
-| `Audio/StreamingWaveProvider.cs` `Read` ~:279 | RT audio thread takes `bucketLock` for the per-sample metering loop | Lock-free SPSC ring with volatile indices | open |
+| `Audio/StreamingWaveProvider.cs` `Read` ~:279 | RT audio thread takes `bucketLock` for the per-sample metering loop | Lock-free SPSC ring with volatile indices | open (RT ring redesign, do with hardware tests) |
 | `Vst/InteractiveVstPreview.cs` `StartAudioRecording` ~:171 | Nested `renderGate → recordGate` while UI waits on the audio-held gate | Set `audioTake` under gate, start MIDI recording after releasing | open (part of 6–8 design) |
-| `Vst/Vst3PatternSequencerProvider.cs` ~:140 | `volume` written by UI without any lock | Make `volume` volatile | open (small, safe) |
-| `Audio/RecordingEngine.cs` | `isRecording` (plain bool) cross-thread | `volatile`/`Volatile.Write` | open (small, safe) |
-| `Audio/AudioDocument.cs` + `MainWindow.xaml.cs` | `PeakCache`/`Spectrogram` read lock-free from UI; track `Gain`/`Pan`/`Mute`/`Solo` read on audio threads while UI writes | `Volatile.Write` publication or immutable snapshots | open |
+| `Vst/Vst3PatternSequencerProvider.cs` ~:140 | `volume` written by UI without any lock | Make `volume` volatile | **fixed** (`4b57ffe`) |
+| `Audio/RecordingEngine.cs` | `isRecording` (plain bool) cross-thread | `volatile`/`Volatile.Write` | **fixed** (`4b57ffe`) |
+| `Audio/AudioDocument.cs` + `MainWindow.xaml.cs` | `PeakCache`/`Spectrogram` read lock-free from UI; track `Gain`/`Pan`/`Mute`/`Solo` read on audio threads while UI writes | `Volatile.Write` publication or immutable snapshots | open (PeakCache/Spectrogram publication); track controls open |
 
 ## LOW / well-behaved areas
 
@@ -116,5 +116,5 @@ All three findings share one root cause: **plugin-instance access is governed by
 4. ~~Finding 5 (OpenRenderer gate across file opens)~~ — done (`73864f3`).
 5. ~~Finding 9 (ModuleLock)~~ — done (`c4a31db`).
 6. **Findings 6–8 (VST plugin access)** — open; decide between design options A/B/C above, then implement incrementally with the `Hardware` native probe tests and a manual stress test (preset changes / state save during live preview).
-7. **Small safe MEDIUM items** (volatile fields, Cancel-outside-gate swaps) — can be picked up opportunistically; each is a small local change with full-suite verification.
-8. **Hardware spot-checks before the next release:** recording under a stalling disk/device (finding 3), playback under load (finding 4), live VST preview stress (findings 6–8).
+7. **Small safe MEDIUM items** — partially done in `4b57ffe` (volatile fields, AudioDocument cache-gate cancels); the three provider-Dispose items are deferred with documented reasons (see table); `PeakCache`/`Spectrogram` publication and track-control snapshots remain open.
+8. **Hardware spot-checks before the next release:** recording under a stalling disk/device (finding 3), playback under load (finding 4), live VST preview stress (findings 6–8). A test EXE of the current `main` is published to the user's desktop test folder after each increment.
