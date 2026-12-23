@@ -99,11 +99,11 @@ internal sealed class AudioHardwareBackend : IAudioHardwareBackend
     }
     private static string DescribeAsio(AudioDeviceConfiguration configuration)
     {
-            using var driver = AsioDevice.Open(configuration.DeviceId ?? throw new InvalidOperationException("Bitte ASIO-Treiber wählen."));
-            var c = driver.Capabilities;
-            return $"{driver.DriverName}: {c.NbOutputChannels} Ausgänge, {c.NbInputChannels} Eingänge; Puffer {c.BufferMinSize}–{c.BufferMaxSize}, bevorzugt {c.BufferPreferredSize}, Schritt {c.BufferGranularity}; aktuell {driver.CurrentSampleRate} Hz.\n"
-                + string.Join("; ", c.OutputChannelInfos.Select((channel, i) => $"Out {i + 1}: {channel.name} ({channel.type})")) + "\n"
-                + string.Join("; ", c.InputChannelInfos.Select((channel, i) => $"In {i + 1}: {channel.name} ({channel.type})"));
+        using var driver = AsioDevice.Open(configuration.DeviceId ?? throw new InvalidOperationException("Bitte ASIO-Treiber wählen."));
+        var c = driver.Capabilities;
+        return $"{driver.DriverName}: {c.NbOutputChannels} Ausgänge, {c.NbInputChannels} Eingänge; Puffer {c.BufferMinSize}–{c.BufferMaxSize}, bevorzugt {c.BufferPreferredSize}, Schritt {c.BufferGranularity}; aktuell {driver.CurrentSampleRate} Hz.\n"
+            + string.Join("; ", c.OutputChannelInfos.Select((channel, i) => $"Out {i + 1}: {channel.name} ({channel.type})")) + "\n"
+            + string.Join("; ", c.InputChannelInfos.Select((channel, i) => $"In {i + 1}: {channel.name} ({channel.type})"));
     }
     public void ShowControlPanel(string driverName)
     { using var control = new AudioControlThread(); control.Invoke(() => { using var driver = AsioDevice.Open(driverName); driver.ShowControlPanel(); }); }
@@ -273,9 +273,13 @@ internal sealed class AsioPlayback : IAudioPlayback
             provider = readAhead;
         }
         source = new CountingProvider(AudioOutputConversion.Adapt(provider, configuration.Encoding));
-        control.Invoke(() => device.InitPlayback(new AsioPlaybackOptions { Source = source,
+        control.Invoke(() => device.InitPlayback(new AsioPlaybackOptions
+        {
+            Source = source,
             OutputChannels = configuration.Channels.Length == 0 ? null : configuration.Channels,
-            BufferSize = configuration.AsioBufferFrames, AutoStopOnEndOfStream = true }));
+            BufferSize = configuration.AsioBufferFrames,
+            AutoStopOnEndOfStream = true
+        }));
     }
     public void Play() { control.Invoke(device.Start); state = PlaybackState.Playing; }
     public void Stop() { control.Invoke(device.Stop); state = PlaybackState.Stopped; }

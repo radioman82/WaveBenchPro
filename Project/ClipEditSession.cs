@@ -91,8 +91,19 @@ internal sealed class ClipEditSession : IDisposable
 
     private static string ClipState(MultitrackClip clip) => JsonSerializer.Serialize(new
     {
-        clip.Id, clip.StartFrame, clip.DurationScale, clip.SourceOffsetFrames, clip.SourceLengthFrames, clip.GainDb, clip.FadeInMs, clip.FadeOutMs,
-        clip.Name, clip.ColorHex, clip.SourceBpm, clip.TargetBpm, clip.FollowProjectTempo
+        clip.Id,
+        clip.StartFrame,
+        clip.DurationScale,
+        clip.SourceOffsetFrames,
+        clip.SourceLengthFrames,
+        clip.GainDb,
+        clip.FadeInMs,
+        clip.FadeOutMs,
+        clip.Name,
+        clip.ColorHex,
+        clip.SourceBpm,
+        clip.TargetBpm,
+        clip.FollowProjectTempo
     });
     public void Dispose() { if (!adopted) WorkingDocument.Dispose(); }
 }

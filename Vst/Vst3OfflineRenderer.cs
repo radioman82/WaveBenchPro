@@ -292,108 +292,108 @@ public static class Vst3OfflineRenderer
         {
             case InstrumentPattern.DrumHouse124Bpm:
             case InstrumentPattern.DrumItalo120Bpm:
-            {
-                totalDurationSeconds = 4.0f; // 2 Takte @ 120 BPM (8 Beats = 4.0s)
-                var notes = new List<MidiNoteEvent>();
-                for (var bar = 0; bar < 2; bar++)
                 {
-                    var b = bar * 2.0;
-                    for (var beat = 0; beat < 4; beat++)
+                    totalDurationSeconds = 4.0f; // 2 Takte @ 120 BPM (8 Beats = 4.0s)
+                    var notes = new List<MidiNoteEvent>();
+                    for (var bar = 0; bar < 2; bar++)
                     {
-                        var t = b + beat * 0.5;
-                        notes.Add(new(36, 1.0f, t, 0.15));          // Kick on 1,2,3,4
-                        if (beat % 2 == 1)
+                        var b = bar * 2.0;
+                        for (var beat = 0; beat < 4; beat++)
                         {
-                            notes.Add(new(38, 0.90f, t, 0.15));     // Snare on 2 & 4
-                            notes.Add(new(39, 0.85f, t, 0.15));     // Clap on 2 & 4
+                            var t = b + beat * 0.5;
+                            notes.Add(new(36, 1.0f, t, 0.15));          // Kick on 1,2,3,4
+                            if (beat % 2 == 1)
+                            {
+                                notes.Add(new(38, 0.90f, t, 0.15));     // Snare on 2 & 4
+                                notes.Add(new(39, 0.85f, t, 0.15));     // Clap on 2 & 4
+                            }
+                            notes.Add(new(42, 0.65f, t, 0.08));         // Closed Hat on beat
+                            notes.Add(new(46, 0.80f, t + 0.25, 0.15));  // Open Hat on off-beat
                         }
-                        notes.Add(new(42, 0.65f, t, 0.08));         // Closed Hat on beat
-                        notes.Add(new(46, 0.80f, t + 0.25, 0.15));  // Open Hat on off-beat
                     }
+                    return notes;
                 }
-                return notes;
-            }
             case InstrumentPattern.DrumTechno130Bpm:
-            {
-                totalDurationSeconds = 4.0f; // 2 Takte driving Techno
-                var notes = new List<MidiNoteEvent>();
-                for (var bar = 0; bar < 2; bar++)
                 {
-                    var b = bar * 2.0;
-                    for (var beat = 0; beat < 4; beat++)
+                    totalDurationSeconds = 4.0f; // 2 Takte driving Techno
+                    var notes = new List<MidiNoteEvent>();
+                    for (var bar = 0; bar < 2; bar++)
                     {
-                        var t = b + beat * 0.5;
-                        notes.Add(new(36, 1.0f, t, 0.15));          // Punchy 4/4 Kick
-                        if (beat % 2 == 1) notes.Add(new(39, 0.88f, t, 0.12)); // Clap 2 & 4
-                        for (var sub = 0; sub < 4; sub++)
-                            notes.Add(new(sub == 2 ? 46 : 42, sub == 2 ? 0.78f : 0.55f, t + sub * 0.125, 0.08));
+                        var b = bar * 2.0;
+                        for (var beat = 0; beat < 4; beat++)
+                        {
+                            var t = b + beat * 0.5;
+                            notes.Add(new(36, 1.0f, t, 0.15));          // Punchy 4/4 Kick
+                            if (beat % 2 == 1) notes.Add(new(39, 0.88f, t, 0.12)); // Clap 2 & 4
+                            for (var sub = 0; sub < 4; sub++)
+                                notes.Add(new(sub == 2 ? 46 : 42, sub == 2 ? 0.78f : 0.55f, t + sub * 0.125, 0.08));
+                        }
                     }
+                    return notes;
                 }
-                return notes;
-            }
             case InstrumentPattern.DrumHipHop90Bpm:
-            {
-                totalDurationSeconds = 4.0f; // 2 Takte Boom-Bap
-                var notes = new List<MidiNoteEvent>();
-                for (var bar = 0; bar < 2; bar++)
                 {
-                    var b = bar * 2.0;
-                    notes.Add(new(36, 1.0f, b + 0.00, 0.18));
-                    notes.Add(new(36, 0.85f, b + 0.375, 0.15));
-                    notes.Add(new(38, 0.95f, b + 0.50, 0.18));
-                    notes.Add(new(36, 0.92f, b + 1.00, 0.18));
-                    notes.Add(new(36, 0.82f, b + 1.25, 0.15));
-                    notes.Add(new(38, 0.95f, b + 1.50, 0.18));
-                    for (var eighth = 0; eighth < 8; eighth++)
-                        notes.Add(new(eighth == 7 ? 46 : 42, 0.70f, b + eighth * 0.25, 0.10));
+                    totalDurationSeconds = 4.0f; // 2 Takte Boom-Bap
+                    var notes = new List<MidiNoteEvent>();
+                    for (var bar = 0; bar < 2; bar++)
+                    {
+                        var b = bar * 2.0;
+                        notes.Add(new(36, 1.0f, b + 0.00, 0.18));
+                        notes.Add(new(36, 0.85f, b + 0.375, 0.15));
+                        notes.Add(new(38, 0.95f, b + 0.50, 0.18));
+                        notes.Add(new(36, 0.92f, b + 1.00, 0.18));
+                        notes.Add(new(36, 0.82f, b + 1.25, 0.15));
+                        notes.Add(new(38, 0.95f, b + 1.50, 0.18));
+                        for (var eighth = 0; eighth < 8; eighth++)
+                            notes.Add(new(eighth == 7 ? 46 : 42, 0.70f, b + eighth * 0.25, 0.10));
+                    }
+                    return notes;
                 }
-                return notes;
-            }
             case InstrumentPattern.DrumKick4x4:
-            {
-                totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (4/4: Viertel auf 1, 2, 3, 4 auf MIDI 36 / Bass-Kick-Oktave)
-                var notes = new List<MidiNoteEvent>(4);
-                for (var beat = 0; beat < 4; beat++)
-                    notes.Add(new(36, 0.96f, beat * 0.5, 0.18));
-                return notes;
-            }
+                {
+                    totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (4/4: Viertel auf 1, 2, 3, 4 auf MIDI 36 / Bass-Kick-Oktave)
+                    var notes = new List<MidiNoteEvent>(4);
+                    for (var beat = 0; beat < 4; beat++)
+                        notes.Add(new(36, 0.96f, beat * 0.5, 0.18));
+                    return notes;
+                }
             case InstrumentPattern.DrumSnare8ths:
-            {
-                totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (klassischer Backbeat auf 2 und 4: Bum-Tscha-Bum-Tscha)
-                return new List<MidiNoteEvent>(2)
+                {
+                    totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (klassischer Backbeat auf 2 und 4: Bum-Tscha-Bum-Tscha)
+                    return new List<MidiNoteEvent>(2)
                 {
                     new(48, 0.96f, 0.50, 0.16), // Beat 2
                     new(48, 0.96f, 1.50, 0.16)  // Beat 4
                 };
-            }
+                }
             case InstrumentPattern.DrumHiHat16ths:
-            {
-                totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (8tel-Hi-Hat)
-                var notes = new List<MidiNoteEvent>(8);
-                for (var eighth = 0; eighth < 8; eighth++)
                 {
-                    var vel = (eighth % 2 == 0) ? 0.90f : 0.72f;
-                    notes.Add(new(48, vel, eighth * 0.25, 0.09));
+                    totalDurationSeconds = 2.0f; // 1 Takt @ 120 BPM (8tel-Hi-Hat)
+                    var notes = new List<MidiNoteEvent>(8);
+                    for (var eighth = 0; eighth < 8; eighth++)
+                    {
+                        var vel = (eighth % 2 == 0) ? 0.90f : 0.72f;
+                        notes.Add(new(48, vel, eighth * 0.25, 0.09));
+                    }
+                    return notes;
                 }
-                return notes;
-            }
             case InstrumentPattern.BassSequencer1451:
-            {
-                totalDurationSeconds = 4.0f; // 2 Takte @ 120 BPM (8tel Oktavsprünge: je 2x C-C1, F-F1, G-G1, C-C1)
-                var notes = new List<MidiNoteEvent>(16);
-                int[] roots = [36, 41, 43, 36]; // C2, F2, G2, C2
-                for (var halfBar = 0; halfBar < 4; halfBar++)
                 {
-                    var root = roots[halfBar];
-                    var oct = root + 12;
-                    var start = halfBar * 1.0;
-                    notes.Add(new(root, 0.96f, start + 0.00, 0.16));
-                    notes.Add(new(oct,  0.90f, start + 0.25, 0.16));
-                    notes.Add(new(root, 0.96f, start + 0.50, 0.16));
-                    notes.Add(new(oct,  0.90f, start + 0.75, 0.16));
+                    totalDurationSeconds = 4.0f; // 2 Takte @ 120 BPM (8tel Oktavsprünge: je 2x C-C1, F-F1, G-G1, C-C1)
+                    var notes = new List<MidiNoteEvent>(16);
+                    int[] roots = [36, 41, 43, 36]; // C2, F2, G2, C2
+                    for (var halfBar = 0; halfBar < 4; halfBar++)
+                    {
+                        var root = roots[halfBar];
+                        var oct = root + 12;
+                        var start = halfBar * 1.0;
+                        notes.Add(new(root, 0.96f, start + 0.00, 0.16));
+                        notes.Add(new(oct, 0.90f, start + 0.25, 0.16));
+                        notes.Add(new(root, 0.96f, start + 0.50, 0.16));
+                        notes.Add(new(oct, 0.90f, start + 0.75, 0.16));
+                    }
+                    return notes;
                 }
-                return notes;
-            }
             case InstrumentPattern.Bassline120Bpm:
                 totalDurationSeconds = 8.0f; // 4 Takte bei 120 BPM (16 Beats = 8.0s)
                 return new List<MidiNoteEvent>

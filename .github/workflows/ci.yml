@@ -21,6 +21,9 @@ jobs:
       - name: Restore app (locked mode)
         run: dotnet restore WellenEditor.csproj --locked-mode
 
+      - name: Check formatting
+        run: dotnet format whitespace WellenEditor.csproj --verify-no-changes --no-restore
+
       - name: Build app and MCP server
         run: |
           dotnet build WellenEditor.csproj --configuration Release --no-restore

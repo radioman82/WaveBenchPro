@@ -797,50 +797,51 @@ namespace WaveBench.Mcp
 
             return await SharedProjectMutationAsync(() =>
             {
-            var workspace = MutationWorkspace();
-            var track = workspace.Project.Tracks.FirstOrDefault(t => t.Id == trackGuid)
-                ?? throw new KeyNotFoundException($"Spur mit ID {trackIdStr} nicht gefunden.");
-            var fileName = Path.GetFileName(audioPath);
-            var bpmMatch = System.Text.RegularExpressions.Regex.Match(fileName, @"(\d{2,3})\s*bpm", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            double? sampleBpm = bpmMatch.Success && double.TryParse(bpmMatch.Groups[1].Value, out var sVal) ? sVal : null;
+                var workspace = MutationWorkspace();
+                var track = workspace.Project.Tracks.FirstOrDefault(t => t.Id == trackGuid)
+                    ?? throw new KeyNotFoundException($"Spur mit ID {trackIdStr} nicht gefunden.");
+                var fileName = Path.GetFileName(audioPath);
+                var bpmMatch = System.Text.RegularExpressions.Regex.Match(fileName, @"(\d{2,3})\s*bpm", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                double? sampleBpm = bpmMatch.Success && double.TryParse(bpmMatch.Groups[1].Value, out var sVal) ? sVal : null;
 
-            // Auto-stretch: Wenn autoBpmSync aktiv ist und duration_scale nicht manuell übergeben wurde:
-            if (autoBpmSync && !durationScaleProvided && sampleBpm.HasValue && _currentProject.Bpm > 0)
-            {
-                durationScale = sampleBpm.Value / _currentProject.Bpm;
-            }
+                // Auto-stretch: Wenn autoBpmSync aktiv ist und duration_scale nicht manuell übergeben wurde:
+                if (autoBpmSync && !durationScaleProvided && sampleBpm.HasValue && _currentProject.Bpm > 0)
+                {
+                    durationScale = sampleBpm.Value / _currentProject.Bpm;
+                }
 
-            // start_bar ist 1-basiert; WaveBench erwartet Beats (0-basiert). Annahme 4/4.
-            double beat = (startBar - 1.0) * 4.0;
-            _currentProject!.PutClipOnBeat(track, doc, beat);
+                // start_bar ist 1-basiert; WaveBench erwartet Beats (0-basiert). Annahme 4/4.
+                double beat = (startBar - 1.0) * 4.0;
+                _currentProject!.PutClipOnBeat(track, doc, beat);
 
-            var clip = track.Clips.Last();
-            clip.DurationScale = durationScale;
-            workspace.MarkDirty();
+                var clip = track.Clips.Last();
+                clip.DurationScale = durationScale;
+                workspace.MarkDirty();
 
-            if (ReferenceEquals(workspace, _mainWindow?.SharedProjectWorkspace))
-                _mainWindow!.McpAddDocument(doc);
+                if (ReferenceEquals(workspace, _mainWindow?.SharedProjectWorkspace))
+                    _mainWindow!.McpAddDocument(doc);
 
-            double effectiveSeconds = doc.Duration.TotalSeconds * durationScale;
-            double secondsPerBar = 240.0 / _currentProject.Bpm;
-            double clipBars = effectiveSeconds / secondsPerBar;
-            double endBar = Math.Round(startBar + clipBars, 2);
-            double nextSeamlessBar = Math.Round(startBar + Math.Round(clipBars), 2);
+                double effectiveSeconds = doc.Duration.TotalSeconds * durationScale;
+                double secondsPerBar = 240.0 / _currentProject.Bpm;
+                double clipBars = effectiveSeconds / secondsPerBar;
+                double endBar = Math.Round(startBar + clipBars, 2);
+                double nextSeamlessBar = Math.Round(startBar + Math.Round(clipBars), 2);
 
-            return McpContent(new {
-                clip_id = clip.Id.ToString(),
-                track_id = track.Id.ToString(),
-                file = fileName,
-                start_bar = startBar,
-                start_frame = clip.StartFrame,
-                duration_bars = Math.Round(clipBars, 2),
-                end_bar = endBar,
-                next_bar_for_loop = nextSeamlessBar,
-                duration_scale = Math.Round(durationScale, 4),
-                synced_from_bpm = sampleBpm,
-                target_bpm = _currentProject.Bpm,
-                note = $"Clip belegt Takt {startBar} bis {endBar}. Für nahtlose Wiederholung ohne Pause den nächsten Clip bei Takt {nextSeamlessBar} ansetzen."
-            });
+                return McpContent(new
+                {
+                    clip_id = clip.Id.ToString(),
+                    track_id = track.Id.ToString(),
+                    file = fileName,
+                    start_bar = startBar,
+                    start_frame = clip.StartFrame,
+                    duration_bars = Math.Round(clipBars, 2),
+                    end_bar = endBar,
+                    next_bar_for_loop = nextSeamlessBar,
+                    duration_scale = Math.Round(durationScale, 4),
+                    synced_from_bpm = sampleBpm,
+                    target_bpm = _currentProject.Bpm,
+                    note = $"Clip belegt Takt {startBar} bis {endBar}. Für nahtlose Wiederholung ohne Pause den nächsten Clip bei Takt {nextSeamlessBar} ansetzen."
+                });
             });
         }
 
@@ -974,7 +975,8 @@ namespace WaveBench.Mcp
             var renderSeconds = (DateTime.UtcNow - startTime).TotalSeconds;
             var fileSize = new FileInfo(outputPath).Length;
 
-            return McpContent(new {
+            return McpContent(new
+            {
                 file_path = Path.GetFullPath(outputPath),
                 duration_seconds = Math.Round(audioSeconds, 3),
                 render_seconds = Math.Round(renderSeconds, 3),

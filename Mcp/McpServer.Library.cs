@@ -91,9 +91,13 @@ public partial class McpServer
                     EnsureProject();
                     var index = args.GetProperty("track_index").GetInt32();
                     if (index < 0 || index >= _currentProject!.Tracks.Count) throw new ArgumentOutOfRangeException("track_index");
-                    var clipArgs = JsonSerializer.SerializeToElement(new { audio_path = local,
-                        track_id = _currentProject.Tracks[index].Id.ToString(), start_bar = Num("start_bar") ?? 1,
-                        auto_bpm_sync = false });
+                    var clipArgs = JsonSerializer.SerializeToElement(new
+                    {
+                        audio_path = local,
+                        track_id = _currentProject.Tracks[index].Id.ToString(),
+                        start_bar = Num("start_bar") ?? 1,
+                        auto_bpm_sync = false
+                    });
                     return await ToolAddClip(clipArgs);
                 }
                 return McpContent(new { id = Str("id"), local_path = local, availability = "verified_local_durable" });
@@ -116,8 +120,12 @@ public partial class McpServer
                 if (Str("category") is not null || args.TryGetProperty("tags", out _))
                     await library.UpdateTagsAsync(sampleId, Str("category"), args.TryGetProperty("tags", out var tags)
                         ? tags.EnumerateArray().Select(t => t.GetString() ?? "").ToArray() : null);
-                return McpContent(new { status = library.KnowledgeWrites.Any(w => w.Status is "failed" or "cancelled") ? "partial" : "saved_local",
-                    feedback_path = path, targets = library.KnowledgeWrites });
+                return McpContent(new
+                {
+                    status = library.KnowledgeWrites.Any(w => w.Status is "failed" or "cancelled") ? "partial" : "saved_local",
+                    feedback_path = path,
+                    targets = library.KnowledgeWrites
+                });
         }
     }
 }

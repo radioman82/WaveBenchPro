@@ -410,14 +410,30 @@ public sealed class MultitrackClip
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Source.DisplayName : Name;
     internal MultitrackClip CopyAt(long startFrame) => new(Source, startFrame)
     {
-        SourceOffsetFrames = SourceOffsetFrames, SourceLengthFrames = SourceLengthFrames,
-        DurationScale = DurationScale, GainDb = GainDb, FadeInMs = FadeInMs, FadeOutMs = FadeOutMs,
-        Name = Name, ColorHex = ColorHex, SourceBpm = SourceBpm, TargetBpm = TargetBpm, FollowProjectTempo = FollowProjectTempo
+        SourceOffsetFrames = SourceOffsetFrames,
+        SourceLengthFrames = SourceLengthFrames,
+        DurationScale = DurationScale,
+        GainDb = GainDb,
+        FadeInMs = FadeInMs,
+        FadeOutMs = FadeOutMs,
+        Name = Name,
+        ColorHex = ColorHex,
+        SourceBpm = SourceBpm,
+        TargetBpm = TargetBpm,
+        FollowProjectTempo = FollowProjectTempo
     };
     internal MultitrackClip CopyWithSource(AudioDocument source) => new(source, StartFrame)
     {
-        Id = Id, DurationScale = DurationScale, GainDb = GainDb, FadeInMs = FadeInMs, FadeOutMs = FadeOutMs,
-        Name = Name, ColorHex = ColorHex, SourceBpm = SourceBpm, TargetBpm = TargetBpm, FollowProjectTempo = FollowProjectTempo
+        Id = Id,
+        DurationScale = DurationScale,
+        GainDb = GainDb,
+        FadeInMs = FadeInMs,
+        FadeOutMs = FadeOutMs,
+        Name = Name,
+        ColorHex = ColorHex,
+        SourceBpm = SourceBpm,
+        TargetBpm = TargetBpm,
+        FollowProjectTempo = FollowProjectTempo
     };
     public double GainDb { get => gainDb; set => gainDb = double.IsFinite(value) ? Math.Clamp(value, -60, 24) : 0; }
     public double FadeInMs { get => fadeInMs; set => fadeInMs = double.IsFinite(value) ? Math.Clamp(value, 0, 600000) : 0; }

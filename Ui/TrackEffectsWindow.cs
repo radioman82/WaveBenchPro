@@ -31,19 +31,22 @@ internal sealed class TrackEffectsWindow : Window
     public TrackEffectsWindow(Window owner, MultitrackTrack track, Action publish, Action play, Action stop,
         IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null)
         : this(owner, UiLocalization.T($"Spur-Effekte – {track.Name}", $"Track Effects – {track.Name}"), track.Effects, track.SetEffects, track.EffectsBypassed,
-            value => track.EffectsBypassed = value, track.ProjectSampleRate, publish, play, stop, vstEffects, livePreview, previewPublish) { }
+            value => track.EffectsBypassed = value, track.ProjectSampleRate, publish, play, stop, vstEffects, livePreview, previewPublish)
+    { }
 
     public TrackEffectsWindow(Window owner, MultitrackProject project, Action publish, Action play, Action stop,
         IReadOnlyList<Vst3EffectDescriptor>? vstEffects = null, Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null)
         : this(owner, UiLocalization.T($"Master-Effekte – {project.Name}", $"Master Effects – {project.Name}"), project.MasterEffects, project.SetMasterEffects, project.MasterEffectsBypassed,
-            value => project.MasterEffectsBypassed = value, project.SampleRate, publish, play, stop, vstEffects, livePreview, previewPublish) { }
+            value => project.MasterEffectsBypassed = value, project.SampleRate, publish, play, stop, vstEffects, livePreview, previewPublish)
+    { }
 
     internal TrackEffectsWindow(Window owner, string title, IEnumerable<TrackEffectSlot> effects,
         Action<IEnumerable<TrackEffectSlot>> setEffects, bool bypass, Action<bool> setBypass, int rate,
         Action publish, Action play, Action stop, IReadOnlyList<Vst3EffectDescriptor>? vstEffects,
         Action<Vst3Plugin?>? livePreview = null, Action? previewPublish = null, bool closeAfterApply = true)
         : this(owner, title, effects.ToArray(), setEffects, bypass, setBypass, rate, publish, play, stop,
-            vstEffects, livePreview, previewPublish, closeAfterApply) { }
+            vstEffects, livePreview, previewPublish, closeAfterApply)
+    { }
 
     private TrackEffectsWindow(Window owner, string title, TrackEffectSlot[] effects, Action<IEnumerable<TrackEffectSlot>> setEffects,
         bool bypass, Action<bool> setBypass, int rate, Action publish, Action play, Action stop,

@@ -35,7 +35,8 @@ internal static class ClipEditing
                     var tempo = clip.SourceBpm / clip.DurationScale;
                     remaining.Add(new MultitrackClip(document, position)
                     {
-                        Name = document.DisplayName, ColorHex = clip.ColorHex,
+                        Name = document.DisplayName,
+                        ColorHex = clip.ColorHex,
                         SourceBpm = tempo is >= 30 and <= 300 ? tempo : null,
                         TargetBpm = tempo is >= 30 and <= 300 ? tempo : null,
                         FollowProjectTempo = clip.FollowProjectTempo && tempo is >= 30 and <= 300
@@ -76,7 +77,8 @@ internal static class ClipEditing
         var renderedTempo = clip.SourceBpm / clip.DurationScale;
         MultitrackClip Part(AudioDocument source, long position) => new(source, position)
         {
-            Name = source.DisplayName, ColorHex = clip.ColorHex,
+            Name = source.DisplayName,
+            ColorHex = clip.ColorHex,
             SourceBpm = renderedTempo is >= 30 and <= 300 ? renderedTempo : null,
             TargetBpm = renderedTempo is >= 30 and <= 300 ? renderedTempo : null,
             FollowProjectTempo = clip.FollowProjectTempo && renderedTempo is >= 30 and <= 300

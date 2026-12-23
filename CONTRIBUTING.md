@@ -6,15 +6,17 @@ Thank you for your interest in contributing to WaveBench Pro!
 - Use the [Bug Report](.github/ISSUE_TEMPLATE/bug_report.yml) or [Feature Request](.github/ISSUE_TEMPLATE/feature_request.yml) template.
 - Include the WaveBench Pro version, steps to reproduce, and (if applicable) `%LOCALAPPDATA%\WaveBenchPro\crash.log` without private file paths.
 
-## Pull Requests
-1. Keep WaveBench Pro focused as a lean audio editor and multitrack workstation—avoid bloated DAW complexity.
-2. Run the non-hardware test suites before opening a PR:
+## Pull Requests & Branch Hygiene
+1. Branch from `main` using short-lived branches (`feat/...`, `fix/...`, `refactor/...`) and merge via pull request; delete branches immediately after merge.
+2. Keep WaveBench Pro focused as a lean audio editor and multitrack workstation—avoid bloated DAW complexity.
+3. Run formatting and the non-hardware test suites before opening a PR:
    ```powershell
    dotnet restore WellenEditor.csproj --locked-mode
+   dotnet format WellenEditor.csproj --verify-no-changes
    dotnet test tests/WellenEditor.Tests/WellenEditor.Tests.csproj --configuration Release --filter "Category!=Hardware"
    dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release
    ```
-3. Update `README.md`, `README.de.md`, `docs/UserGuide.md`, `docs/Bedienungsanleitung.md`, and `CHANGELOG.md` if menus or user-facing behavior change.
+4. Update `README.md`, `README.de.md`, `docs/UserGuide.md`, `docs/Bedienungsanleitung.md`, and `CHANGELOG.md` if menus or user-facing behavior change.
 
 ## Neue native Abhängigkeit / New Native Dependency
 

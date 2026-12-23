@@ -37,7 +37,9 @@ internal static class BlockVstTrackRenderer
                     if (effect.VstState is { Length: > 0 }) plugin.LoadState(effect.VstState);
                     chain = new Vst3EffectSampleProvider(chain, plugin)
                     {
-                        RenderTail = true, MaxTailDuration = TimeSpan.FromSeconds(2), CompensateLatency = true
+                        RenderTail = true,
+                        MaxTailDuration = TimeSpan.FromSeconds(2),
+                        CompensateLatency = true
                     };
                 }
                 if (chain.WaveFormat.Channels != 2 || chain.WaveFormat.SampleRate != rate)

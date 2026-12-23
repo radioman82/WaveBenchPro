@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -339,9 +339,12 @@ internal sealed class VstPluginDialog : Window
         if (!isInstrument) return toolbar;
         return new Expander
         {
-            Header = UiLocalization.T("Notenmuster und Rendern", "Note Patterns and Rendering"), Content = toolbar,
-            IsExpanded = !isEditingTrack, Margin = new Thickness(0, 6, 0, 0),
-            Foreground = foreground, Tag = "instrument-patterns"
+            Header = UiLocalization.T("Notenmuster und Rendern", "Note Patterns and Rendering"),
+            Content = toolbar,
+            IsExpanded = !isEditingTrack,
+            Margin = new Thickness(0, 6, 0, 0),
+            Foreground = foreground,
+            Tag = "instrument-patterns"
         };
     }
 
@@ -419,7 +422,8 @@ internal sealed class VstPluginDialog : Window
         {
             Background = (Brush)Application.Current.FindResource("Panel"),
             BorderBrush = (Brush)Application.Current.FindResource("Line"),
-            BorderThickness = new Thickness(0, 1, 0, 0), Child = footer
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Child = footer
         };
 
         // Plugin UI-Bereich
@@ -1164,8 +1168,10 @@ internal sealed class VstPluginDialog : Window
             if (isEditingTrack) footerActions.Children.Add(new TextBlock
             {
                 Text = UiLocalization.T("Sound und Preset werden beim Schließen in der Spur gespeichert.", "Sound and preset are saved in the track when closing."),
-                VerticalAlignment = VerticalAlignment.Center, Foreground = Foreground,
-                TextWrapping = TextWrapping.Wrap, FontSize = 12
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = Foreground,
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 12
             });
         }
         else

@@ -95,11 +95,14 @@ internal sealed class AsioRecordingCapture : ISpanRecordingCapture, IFixedPacket
         this.configuration = configuration;
         // NAudio 3.3.0 InitRecording allocates AsioAudioCapturedEventArgs per packet.
         // Its public raw buffer callback works for both input-only and shared-clock monitoring.
-        try { device = control.Invoke(() =>
+        try
+        {
+            device = control.Invoke(() =>
         {
             var raw = AsioDriver.GetAsioDriverByName(configuration.DeviceId!);
             try { return new AsioDriverExt(raw); } catch { raw.ReleaseComAsioDriver(); throw; }
-        }); }
+        });
+        }
         catch { control.Dispose(); throw; }
         try
         {
@@ -314,7 +317,8 @@ internal static class NativeAsioCaptureConversion
 {
     internal static int BytesPerSample(AsioSampleType format) => format switch
     {
-        AsioSampleType.Int16LSB => 2, AsioSampleType.Int24LSB => 3,
+        AsioSampleType.Int16LSB => 2,
+        AsioSampleType.Int24LSB => 3,
         AsioSampleType.Int32LSB or AsioSampleType.Float32LSB => 4,
         _ => throw new NotSupportedException($"ASIO-Aufnahmeformat {format} wird nicht unterstützt.")
     };

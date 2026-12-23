@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -115,9 +115,12 @@ public sealed partial class SequencerView : UserControl
         clip ??= track.Clips.LastOrDefault(c => frame >= c.StartFrame && frame < c.StartFrame +
             (long)Math.Round(c.SourceFrameCount * c.DurationScale * track.ProjectSampleRate / c.Source.SampleRate));
         var target = clip;
-        var item = new MenuItem { Header = "In EditView bearbeiten",
+        var item = new MenuItem
+        {
+            Header = "In EditView bearbeiten",
             IsEnabled = project?.Tracks.Contains(track) == true && target is not null,
-            ToolTip = "Diesen Clip bearbeiten. Beim Wechsel zurück wird die Änderung direkt in diese Spur übernommen." };
+            ToolTip = "Diesen Clip bearbeiten. Beim Wechsel zurück wird die Änderung direkt in diese Spur übernommen."
+        };
         item.Click += (_, _) => { if (target is not null) { SelectTrack(track, target); ClipOpenRequested?.Invoke(track, target); } };
         return item;
     }
@@ -132,7 +135,8 @@ public sealed partial class SequencerView : UserControl
             clip is not null && track.Clips.Contains(clip) && ContainsCursor(clip);
         var command = new MenuItem
         {
-            Header = track.IsInstrumentTrack ? "Gerenderten Audioclip am Cursor trennen" : "Ausgewählten Clip am Cursor trennen", IsEnabled = enabled,
+            Header = track.IsInstrumentTrack ? "Gerenderten Audioclip am Cursor trennen" : "Ausgewählten Clip am Cursor trennen",
+            IsEnabled = enabled,
             ToolTip = enabled ? (track.IsInstrumentTrack ?
                 "Gerendertes Audio teilen. Instrument, Preset und MIDI-Noten bleiben unverändert. Erneutes Rendern ersetzt die Audiobearbeitung." :
                 "Nur diesen Clip an der sichtbaren Cursorlinie teilen.") :
@@ -1130,8 +1134,11 @@ public sealed partial class SequencerView : UserControl
                     var deleteItem = new MenuItem { Header = owner.SelectedClips.Count > 1 ? "Ausgewählte Clips entfernen (Originale behalten)" : "Clip entfernen (Originaldatei behalten)" };
                     deleteItem.Click += (_, _) => { if (owner.DeleteSelectedClip()) Changed(); };
                     menu.Items.Add(deleteItem);
-                    var trim = new MenuItem { Header = "Clipränder trimmen (nichtdestruktiv)…",
-                        ToolTip = "Quellanfang und -ende in Samples; ausgeblendetes Material bleibt wiederherstellbar. Kein Zeitdehnen." };
+                    var trim = new MenuItem
+                    {
+                        Header = "Clipränder trimmen (nichtdestruktiv)…",
+                        ToolTip = "Quellanfang und -ende in Samples; ausgeblendetes Material bleibt wiederherstellbar. Kein Zeitdehnen."
+                    };
                     trim.Click += (_, _) =>
                     {
                         var input = PromptClipValue("Clipränder trimmen", "Quellanfang; Quellende in Samples (z. B. 0;48000)",
@@ -1144,9 +1151,12 @@ public sealed partial class SequencerView : UserControl
                         catch (Exception error) { MessageBox.Show(Window.GetWindow(owner), error.Message, "Clipränder trimmen"); }
                     };
                     menu.Items.Add(trim);
-                    var crossfade = new MenuItem { Header = "Mit folgendem Clip überblenden…",
+                    var crossfade = new MenuItem
+                    {
+                        Header = "Mit folgendem Clip überblenden…",
                         IsEnabled = editTrack.Clips.Any(c => c.StartFrame > editClip.StartFrame),
-                        ToolTip = "Lineare Überblendung: Der folgende Clip wird ausdrücklich um die Überlappung an das Ende dieses Clips gesetzt. Beide Fades bleiben bearbeitbar." };
+                        ToolTip = "Lineare Überblendung: Der folgende Clip wird ausdrücklich um die Überlappung an das Ende dieses Clips gesetzt. Beide Fades bleiben bearbeitbar."
+                    };
                     crossfade.Click += (_, _) =>
                     {
                         var input = PromptClipValue("Clips überblenden", "Überlappung in ms; Folgeclip wird dafür positioniert", "100");
@@ -1166,8 +1176,14 @@ public sealed partial class SequencerView : UserControl
                         project.AdaptClipTempo(editTrack, editClip, sourceBpm, project.Bpm); Changed();
                     };
                     menu.Items.Add(tempoItem);
-                    var followTempo = new MenuItem { Header = "Mit Projekttempo dehnen", IsCheckable = true, IsChecked = editClip.FollowProjectTempo, IsEnabled = editClip.SourceBpm.HasValue && !editTrack.IsInstrumentTrack,
-                        ToolTip = "Zuerst über Tempo anpassen das Quelltempo bestätigen." };
+                    var followTempo = new MenuItem
+                    {
+                        Header = "Mit Projekttempo dehnen",
+                        IsCheckable = true,
+                        IsChecked = editClip.FollowProjectTempo,
+                        IsEnabled = editClip.SourceBpm.HasValue && !editTrack.IsInstrumentTrack,
+                        ToolTip = "Zuerst über Tempo anpassen das Quelltempo bestätigen."
+                    };
                     followTempo.Click += (_, _) =>
                     {
                         editClip.FollowProjectTempo = followTempo.IsChecked;

@@ -196,7 +196,8 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwar
         {
             Id = clip.Id,
             DurationScale = clip.DurationScale,
-            SourceOffsetFrames = clip.SourceOffsetFrames, SourceLengthFrames = clip.SourceLengthFrames,
+            SourceOffsetFrames = clip.SourceOffsetFrames,
+            SourceLengthFrames = clip.SourceLengthFrames,
             GainDb = clip.GainDb,
             FadeInMs = clip.FadeInMs,
             FadeOutMs = clip.FadeOutMs
@@ -425,15 +426,15 @@ internal sealed class MultitrackWaveProvider : IRewindableWaveProvider, IHardwar
             var right = gain * (pan < 0 ? 1 + pan : 1);
             foreach (var voice in state.Voices)
             {
-            var from = Math.Max(position, voice.Start);
-            var to = Math.Min(position + frames, voice.Start + voice.Samples.Length / 2);
-            for (var frame = from; frame < to; frame++)
-            {
-                var input = (int)((frame - voice.Start) * 2);
-                var target = (int)((frame - position) * 2);
-                trackBuffer[target] += voice.Samples[input];
-                trackBuffer[target + 1] += voice.Samples[input + 1];
-            }
+                var from = Math.Max(position, voice.Start);
+                var to = Math.Min(position + frames, voice.Start + voice.Samples.Length / 2);
+                for (var frame = from; frame < to; frame++)
+                {
+                    var input = (int)((frame - voice.Start) * 2);
+                    var target = (int)((frame - position) * 2);
+                    trackBuffer[target] += voice.Samples[input];
+                    trackBuffer[target + 1] += voice.Samples[input + 1];
+                }
             }
             state.Effects.Process(trackBuffer);
             for (var i = 0; i < trackBuffer.Length; i += 2)

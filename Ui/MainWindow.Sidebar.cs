@@ -1,7 +1,8 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace WellenEditor;
+
 public partial class MainWindow
 {
     private void StopEffectsPreview()
@@ -45,23 +46,23 @@ public partial class MainWindow
 
     private void ShowTrackEffects(MultitrackTrack track)
     {
-            if (!ProjectIoAvailable() || clipEditSession is not null) return;
-            var restoreLive = liveTrackPreview is not null;
-            var restartBlock = blockPlayback is not null;
-            var restartCursor = Sequencer.PositionSeconds;
-            if (restartBlock) StopPlayback();
-            var dialog = new TrackEffectsWindow(this, track,
-                () => { multitrackDirty = true; multitrackMixer?.UpdateTrackEffects(track); RestartBlockPlayback(); Sequencer.SetProject(multitrack); },
-                () => { if (!isPlaying) PlayMultitrack_Click(this, new RoutedEventArgs()); },
-                StopEffectsPreview, vstEffects,
-                livePlugin =>
-                {
-                    if (livePlugin is null) StopPreview();
-                    else StartLiveVstPreview(livePlugin, MultitrackWaveProvider.RenderTrackDry(track, track.ProjectSampleRate), track.ProjectSampleRate);
-                });
-            dialog.ShowDialog();
-            Sequencer.SetProject(multitrack);
-            if (restartBlock) _ = PlayBlockMultitrackAsync((long)(restartCursor * multitrack.SampleRate));
-            else if (restoreLive && !isPlaying) ArmLiveTrackInstrument();
+        if (!ProjectIoAvailable() || clipEditSession is not null) return;
+        var restoreLive = liveTrackPreview is not null;
+        var restartBlock = blockPlayback is not null;
+        var restartCursor = Sequencer.PositionSeconds;
+        if (restartBlock) StopPlayback();
+        var dialog = new TrackEffectsWindow(this, track,
+            () => { multitrackDirty = true; multitrackMixer?.UpdateTrackEffects(track); RestartBlockPlayback(); Sequencer.SetProject(multitrack); },
+            () => { if (!isPlaying) PlayMultitrack_Click(this, new RoutedEventArgs()); },
+            StopEffectsPreview, vstEffects,
+            livePlugin =>
+            {
+                if (livePlugin is null) StopPreview();
+                else StartLiveVstPreview(livePlugin, MultitrackWaveProvider.RenderTrackDry(track, track.ProjectSampleRate), track.ProjectSampleRate);
+            });
+        dialog.ShowDialog();
+        Sequencer.SetProject(multitrack);
+        if (restartBlock) _ = PlayBlockMultitrackAsync((long)(restartCursor * multitrack.SampleRate));
+        else if (restoreLive && !isPlaying) ArmLiveTrackInstrument();
     }
 }

@@ -143,9 +143,16 @@ public static unsafe partial class Vst3MultiOutRenderer
         internal static VstMidiEvent CreateNote(int bus, int channel, int pitch, float velocity,
             bool on, int noteId, int offset = 0, double ppq = 0, bool live = false)
         {
-            var result = new VstMidiEvent { busIndex = bus, sampleOffset = offset,
-                ppqPosition = ppq, flags = (ushort)(live ? 1 : 0), type = (ushort)(on ? 0 : 1),
-                channel = (short)Math.Clamp(channel, 0, 15), pitch = (short)Math.Clamp(pitch, 0, 127) };
+            var result = new VstMidiEvent
+            {
+                busIndex = bus,
+                sampleOffset = offset,
+                ppqPosition = ppq,
+                flags = (ushort)(live ? 1 : 0),
+                type = (ushort)(on ? 0 : 1),
+                channel = (short)Math.Clamp(channel, 0, 15),
+                pitch = (short)Math.Clamp(pitch, 0, 127)
+            };
             if (on) { result.velocity = Math.Clamp(velocity, 0, 1); result.noteId = noteId; }
             else { result.offVelocity = Math.Clamp(velocity, 0, 1); result.offNoteId = noteId; }
             return result;

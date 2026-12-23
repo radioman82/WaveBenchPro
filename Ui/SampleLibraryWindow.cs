@@ -41,8 +41,12 @@ internal sealed class SampleLibraryWindow : Window
 
         var advancedPanel = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
         var sync = Folder(advancedPanel, UiLocalization.T("Optionaler Cloud-/Sync-Ordner (z. B. Google Drive, OneDrive)", "Optional Cloud / Sync Folder (e.g. Google Drive, OneDrive)"), settings.SyncPath);
-        var destination = new ComboBox { ItemsSource = new[] { UiLocalization.T("Nur lokal", "Local only"), UiLocalization.T("Nur Sync-Ordner", "Sync folder only"), UiLocalization.T("Lokal & Sync-Ordner", "Local & Sync folder") },
-            SelectedIndex = (int)settings.Destination, Margin = new Thickness(0, 4, 0, 10) };
+        var destination = new ComboBox
+        {
+            ItemsSource = new[] { UiLocalization.T("Nur lokal", "Local only"), UiLocalization.T("Nur Sync-Ordner", "Sync folder only"), UiLocalization.T("Lokal & Sync-Ordner", "Local & Sync folder") },
+            SelectedIndex = (int)settings.Destination,
+            Margin = new Thickness(0, 4, 0, 10)
+        };
         advancedPanel.Children.Add(new TextBlock { Text = UiLocalization.T("Speicherziel beim Übernehmen", "Storage destination") }); advancedPanel.Children.Add(destination);
         var cache = Folder(advancedPanel, UiLocalization.T("Transfer-Cache (leer = Windows-Standard)", "Transfer cache (empty = Windows default)"), settings.CachePath);
         var limit = new TextBox { Text = settings.CacheLimitMb.ToString(), Margin = new Thickness(0, 4, 0, 10) };
@@ -64,25 +68,46 @@ internal sealed class SampleLibraryWindow : Window
         };
         panel.Children.Add(advancedExpander);
 
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 12),
+        var status = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 12),
             Foreground = (Brush)owner.FindResource("Muted"),
-            Text = UiLocalization.T("Ausdrücklich übernommene WAVs (z. B. beim Export oder in Sample Factory) werden in diesem Ordner unter Samples\\Imported gespeichert.", "Explicitly added WAVs (e.g. from Export or Sample Factory) are saved in this folder under Samples\\Imported.") };
+            Text = UiLocalization.T("Ausdrücklich übernommene WAVs (z. B. beim Export oder in Sample Factory) werden in diesem Ordner unter Samples\\Imported gespeichert.", "Explicitly added WAVs (e.g. from Export or Sample Factory) are saved in this folder under Samples\\Imported.")
+        };
         panel.Children.Add(status);
 
-        SampleLibrarySettings Values() => new() { Enabled = enabled.IsChecked == true,
-            LocalPath = local.Text.Trim(), SyncPath = sync.Text.Trim(), CachePath = cache.Text.Trim(),
+        SampleLibrarySettings Values() => new()
+        {
+            Enabled = enabled.IsChecked == true,
+            LocalPath = local.Text.Trim(),
+            SyncPath = sync.Text.Trim(),
+            CachePath = cache.Text.Trim(),
             Destination = (LibraryDestination)Math.Max(0, destination.SelectedIndex),
-            CacheLimitMb = int.TryParse(limit.Text, out var mb) && mb is > 0 and <= 65536 ? mb : throw new ArgumentException(UiLocalization.T("Cachegrenze: 1–65536 MiB.", "Cache limit: 1–65536 MiB.")) };
+            CacheLimitMb = int.TryParse(limit.Text, out var mb) && mb is > 0 and <= 65536 ? mb : throw new ArgumentException(UiLocalization.T("Cachegrenze: 1–65536 MiB.", "Cache limit: 1–65536 MiB."))
+        };
 
-        check.Click += async (_, _) => { try { var v = Values(); status.Text = await Task.Run(() =>
+        check.Click += async (_, _) =>
+        {
+            try
+            {
+                var v = Values(); status.Text = await Task.Run(() =>
             UiLocalization.T(
                 $"Lokal: {(Directory.Exists(v.LocalPath) ? "erreichbar" : "fehlt")}; Sync-Ordner: {(Directory.Exists(v.SyncPath) ? "erreichbar" : "nicht gewählt/fehlt")}.",
-                $"Local: {(Directory.Exists(v.LocalPath) ? "reachable" : "missing")}; Sync folder: {(Directory.Exists(v.SyncPath) ? "reachable" : "not set/missing")}.")); }
-            catch (Exception e) { status.Text = e.Message; } };
-        clear.Click += async (_, _) => { try { var library = new SampleLibrary(Values());
-            var cleared = await Task.Run(library.ClearTransferCache);
-            status.Text = UiLocalization.T($"{cleared} Cache-Datei(en) entfernt.", $"{cleared} cache file(s) removed."); }
-            catch (Exception e) { status.Text = e.Message; } };
+                $"Local: {(Directory.Exists(v.LocalPath) ? "reachable" : "missing")}; Sync folder: {(Directory.Exists(v.SyncPath) ? "reachable" : "not set/missing")}."));
+            }
+            catch (Exception e) { status.Text = e.Message; }
+        };
+        clear.Click += async (_, _) =>
+        {
+            try
+            {
+                var library = new SampleLibrary(Values());
+                var cleared = await Task.Run(library.ClearTransferCache);
+                status.Text = UiLocalization.T($"{cleared} Cache-Datei(en) entfernt.", $"{cleared} cache file(s) removed.");
+            }
+            catch (Exception e) { status.Text = e.Message; }
+        };
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var openFolder = new Button { Content = UiLocalization.T("Ordner öffnen", "Open Folder"), Margin = new Thickness(0, 0, 8, 0) };

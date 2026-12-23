@@ -9,7 +9,8 @@ internal static class AudioSamplePicker
     {
         var dialog = new OpenFileDialog
         {
-            Title = UiLocalization.T("Audiosamples in die Spur einfügen", "Insert Audio Samples into Track"), Multiselect = true,
+            Title = UiLocalization.T("Audiosamples in die Spur einfügen", "Insert Audio Samples into Track"),
+            Multiselect = true,
 #if BETA_PROFILE && !COMPRESSED_AUDIO
             Filter = UiLocalization.T("WAV-Samples|*.wav", "WAV Samples|*.wav"),
 #else

@@ -35,7 +35,8 @@ public sealed class SampleLibrary
 {
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
         NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
         Converters = { new JsonStringEnumConverter() }
     };
@@ -51,8 +52,12 @@ public sealed class SampleLibrary
     public string Root(string name)
     {
         if (!settings.Enabled) throw new InvalidOperationException("LIBRARY_DISABLED: Samplebibliothek ist ausgeschaltet.");
-        var path = name switch { "local" => settings.LocalPath, "sync" => settings.SyncPath,
-            _ => throw new ArgumentException("INVALID_ROOT: local oder sync erforderlich.") };
+        var path = name switch
+        {
+            "local" => settings.LocalPath,
+            "sync" => settings.SyncPath,
+            _ => throw new ArgumentException("INVALID_ROOT: local oder sync erforderlich.")
+        };
         if (string.IsNullOrWhiteSpace(path)) throw new InvalidOperationException($"ROOT_NOT_CONFIGURED: {name}");
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
     }
@@ -79,13 +84,18 @@ public sealed class SampleLibrary
 
     public object Status() => new
     {
-        enabled = settings.Enabled, destination = settings.Destination.ToString(),
+        enabled = settings.Enabled,
+        destination = settings.Destination.ToString(),
         roots = new[] { ("local", settings.LocalPath), ("sync", settings.SyncPath) }.Select(r => new
         {
-            name = r.Item1, path = r.Item2, reachable = !string.IsNullOrWhiteSpace(r.Item2) && Directory.Exists(r.Item2),
+            name = r.Item1,
+            path = r.Item2,
+            reachable = !string.IsNullOrWhiteSpace(r.Item2) && Directory.Exists(r.Item2),
             synchronization = "unknown", // Reachability is not a provider acknowledgement.
             error = string.IsNullOrWhiteSpace(r.Item2) ? "not_configured" : Directory.Exists(r.Item2) ? null : "unavailable"
-        }).ToArray(), cachePath = CacheRoot, cacheLimitMb = settings.CacheLimitMb
+        }).ToArray(),
+        cachePath = CacheRoot,
+        cacheLimitMb = settings.CacheLimitMb
     };
 
     public IReadOnlyList<LibraryMatch> Search(string? category = null, string? style = null,
@@ -137,7 +147,8 @@ public sealed class SampleLibrary
         var targets = new List<LibraryWrite>();
         var roots = settings.Destination switch
         {
-            LibraryDestination.Local => new[] { "local" }, LibraryDestination.SyncFolder => new[] { "sync" },
+            LibraryDestination.Local => new[] { "local" },
+            LibraryDestination.SyncFolder => new[] { "sync" },
             _ => new[] { "local", "sync" }
         };
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -310,8 +321,12 @@ public sealed class SampleLibrary
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException("ROOT_UNAVAILABLE");
         int count = 0;
         // Skip links during enumeration, keeping existing folder layout intact.
-        var opts = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint,
-            IgnoreInaccessible = true };
+        var opts = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            AttributesToSkip = FileAttributes.ReparsePoint,
+            IgnoreInaccessible = true
+        };
         foreach (var file in Directory.EnumerateFiles(root, "*.wav", opts).Take(10000))
         {
             token.ThrowIfCancellationRequested();

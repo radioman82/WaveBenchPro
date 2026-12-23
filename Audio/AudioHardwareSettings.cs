@@ -52,8 +52,11 @@ internal static class AsioMonitoringConfiguration
         if (input.SampleRate != 0 && output.SampleRate != 0 && input.SampleRate != output.SampleRate ||
             input.AsioBufferFrames is { } inputFrames && output.AsioBufferFrames is { } outputFrames && inputFrames != outputFrames)
             throw new NotSupportedException("ASIO-Monitoring benötigt eine gemeinsame Abtastrate und Puffergröße.");
-        return input with { SampleRate = input.SampleRate != 0 ? input.SampleRate : output.SampleRate,
-            AsioBufferFrames = input.AsioBufferFrames ?? output.AsioBufferFrames };
+        return input with
+        {
+            SampleRate = input.SampleRate != 0 ? input.SampleRate : output.SampleRate,
+            AsioBufferFrames = input.AsioBufferFrames ?? output.AsioBufferFrames
+        };
     }
 }
 

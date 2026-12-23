@@ -16,8 +16,12 @@ internal sealed class InstrumentPickerWindow : Window
         Width = 620; Height = 440; MinWidth = 580; MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new DockPanel { Margin = new Thickness(12) };
-        var hint = new TextBlock { Text = UiLocalization.T("Mehrere auswählen: Strg + Klick · Bereich: Umschalt + Klick · Alle: Strg + A", "Select multiple: Ctrl + Click · Range: Shift + Click · All: Ctrl + A"),
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        var hint = new TextBlock
+        {
+            Text = UiLocalization.T("Mehrere auswählen: Strg + Klick · Bereich: Umschalt + Klick · Alle: Strg + A", "Select multiple: Ctrl + Click · Range: Shift + Click · All: Ctrl + A"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
         DockPanel.SetDock(hint, Dock.Top); panel.Children.Add(hint);
         var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var all = new Button { Content = UiLocalization.T("Alle hinzufügen", "Add All"), IsEnabled = instruments.Count > 0 };
@@ -29,8 +33,13 @@ internal sealed class InstrumentPickerWindow : Window
             buttons.Children.Add(button);
         }
         DockPanel.SetDock(buttons, Dock.Bottom); panel.Children.Add(buttons);
-        Instruments = new ListBox { ItemsSource = instruments, DisplayMemberPath = "DisplayName",
-            SelectionMode = SelectionMode.Extended, SelectedIndex = instruments.Count > 0 ? 0 : -1 };
+        Instruments = new ListBox
+        {
+            ItemsSource = instruments,
+            DisplayMemberPath = "DisplayName",
+            SelectionMode = SelectionMode.Extended,
+            SelectedIndex = instruments.Count > 0 ? 0 : -1
+        };
         ok.IsEnabled = Instruments.SelectedItems.Count > 0;
         Instruments.SelectionChanged += (_, _) => ok.IsEnabled = Instruments.SelectedItems.Count > 0;
         all.Click += (_, _) => { Instruments.SelectAll(); DialogResult = true; };

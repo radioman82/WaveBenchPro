@@ -82,8 +82,14 @@ internal static class ProjectFileFormat
     internal static Settings From(EffectSettings s) => new(s.GainDb, s.Frequency, s.Q, s.ThresholdDb, s.Ratio, s.AttackMs, s.ReleaseMs, s.MakeupDb);
     internal static EffectSettings ToSettings(Settings s) => new()
     {
-        GainDb = s.GainDb, Frequency = s.Frequency, Q = s.Q, ThresholdDb = s.ThresholdDb,
-        Ratio = s.Ratio, AttackMs = s.AttackMs, ReleaseMs = s.ReleaseMs, MakeupDb = s.MakeupDb
+        GainDb = s.GainDb,
+        Frequency = s.Frequency,
+        Q = s.Q,
+        ThresholdDb = s.ThresholdDb,
+        Ratio = s.Ratio,
+        AttackMs = s.AttackMs,
+        ReleaseMs = s.ReleaseMs,
+        MakeupDb = s.MakeupDb
     };
 
     private static void Validate(Manifest value)

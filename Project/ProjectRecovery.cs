@@ -106,7 +106,9 @@ internal static class ProjectRecovery
             if (disposed) return; disposed = true;
             lock (Leased) { if (Leased[directory] > 1) Leased[directory]--; else Leased.Remove(directory); }
             if (!Gate.Wait(0)) return;
-            try { Prune(Path.GetDirectoryName(directory)!); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { Prune(Path.GetDirectoryName(directory)!); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
             finally { Gate.Release(); }
         }
     }

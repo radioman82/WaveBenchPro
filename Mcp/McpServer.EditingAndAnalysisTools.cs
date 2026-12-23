@@ -113,9 +113,26 @@ namespace WaveBench.Mcp
                 foreach (var key in _loadedDocuments.Where(pair => adopted.Contains(pair.Value)).Select(pair => pair.Key).ToArray()) _loadedDocuments.Remove(key);
                 _mainWindow.RefreshSharedEdit(adopted);
             }
-            return McpContent(new { status = "ok", action, track_index = trackIdx, clip_count = track.Clips.Count,
-                operation = new { result.OperationId, result.ProjectId, result.TrackId, result.ClipId, result.SourceVersion,
-                    result.ResultVersion, result.Scope, result.Status, frame = targetFrame, duration_scale = Number("duration_scale") } });
+            return McpContent(new
+            {
+                status = "ok",
+                action,
+                track_index = trackIdx,
+                clip_count = track.Clips.Count,
+                operation = new
+                {
+                    result.OperationId,
+                    result.ProjectId,
+                    result.TrackId,
+                    result.ClipId,
+                    result.SourceVersion,
+                    result.ResultVersion,
+                    result.Scope,
+                    result.Status,
+                    frame = targetFrame,
+                    duration_scale = Number("duration_scale")
+                }
+            });
         }
 
         private async Task<object> ToolCheckpointProjectAsync(JsonElement args)
@@ -140,35 +157,35 @@ namespace WaveBench.Mcp
             switch (action)
             {
                 case "save":
-                {
-                    var label = args.TryGetProperty("label", out var l) ? l.GetString() ?? "manual" : "manual";
-                    PushCheckpoint(label);
-                    return McpContent(new { status = "ok", saved = label, count = _checkpoints.Count });
-                }
-                case "undo":
-                {
-                    if (ReferenceEquals(workspace.Project, _currentProject) && workspace.CanUndo)
                     {
-                        workspace.Undo(); _currentProject = workspace.Project;
-                        if (_checkpoints.Count > 0 && _checkpoints[^1].Label.StartsWith("edit_clip[", StringComparison.Ordinal))
-                            _checkpoints.RemoveAt(_checkpoints.Count - 1);
-                        return McpContent(new { status = "ok", restored = "project_undo", remaining_checkpoints = _checkpoints.Count });
+                        var label = args.TryGetProperty("label", out var l) ? l.GetString() ?? "manual" : "manual";
+                        PushCheckpoint(label);
+                        return McpContent(new { status = "ok", saved = label, count = _checkpoints.Count });
                     }
-                    if (_checkpoints.Count == 0) throw new InvalidOperationException("Kein Checkpoint vorhanden.");
-                    var last = _checkpoints[^1];
-                    _checkpoints.RemoveAt(_checkpoints.Count - 1);
-                    if (last.Label.StartsWith("edit_clip[", StringComparison.Ordinal) && ReferenceEquals(workspace.Project, _currentProject) && workspace.CanUndo)
-                    { workspace.Undo(); _currentProject = workspace.Project; }
-                    else { _currentProject = last.Snapshot; workspace.SetProject(_currentProject); }
-                    return McpContent(new { status = "ok", restored = last.Label, remaining_checkpoints = _checkpoints.Count });
-                }
+                case "undo":
+                    {
+                        if (ReferenceEquals(workspace.Project, _currentProject) && workspace.CanUndo)
+                        {
+                            workspace.Undo(); _currentProject = workspace.Project;
+                            if (_checkpoints.Count > 0 && _checkpoints[^1].Label.StartsWith("edit_clip[", StringComparison.Ordinal))
+                                _checkpoints.RemoveAt(_checkpoints.Count - 1);
+                            return McpContent(new { status = "ok", restored = "project_undo", remaining_checkpoints = _checkpoints.Count });
+                        }
+                        if (_checkpoints.Count == 0) throw new InvalidOperationException("Kein Checkpoint vorhanden.");
+                        var last = _checkpoints[^1];
+                        _checkpoints.RemoveAt(_checkpoints.Count - 1);
+                        if (last.Label.StartsWith("edit_clip[", StringComparison.Ordinal) && ReferenceEquals(workspace.Project, _currentProject) && workspace.CanUndo)
+                        { workspace.Undo(); _currentProject = workspace.Project; }
+                        else { _currentProject = last.Snapshot; workspace.SetProject(_currentProject); }
+                        return McpContent(new { status = "ok", restored = last.Label, remaining_checkpoints = _checkpoints.Count });
+                    }
                 case "redo":
-                {
-                    if (!ReferenceEquals(workspace.Project, _currentProject) || !workspace.CanRedo)
-                        throw new InvalidOperationException("Kein Clip-Projektschritt zum Wiederholen.");
-                    workspace.Redo(); _currentProject = workspace.Project;
-                    return McpContent(new { status = "ok", restored = "redo" });
-                }
+                    {
+                        if (!ReferenceEquals(workspace.Project, _currentProject) || !workspace.CanRedo)
+                            throw new InvalidOperationException("Kein Clip-Projektschritt zum Wiederholen.");
+                        workspace.Redo(); _currentProject = workspace.Project;
+                        return McpContent(new { status = "ok", restored = "redo" });
+                    }
                 case "list":
                     return McpContent(new
                     {
@@ -300,176 +317,176 @@ namespace WaveBench.Mcp
             switch (op)
             {
                 case "detect_silence":
-                {
-                    var threshold = args.TryGetProperty("threshold_db", out var th) ? th.GetDouble() : -45.0;
-                    var regions = SmartAudioEditor.DetectSilenceRegions(samples, doc.Channels, doc.SampleRate, threshold);
-                    return McpContent(new { status = "ok", count = regions.Count, regions });
-                }
-                case "detect_transients":
-                {
-                    var sens = args.TryGetProperty("sensitivity", out var s) ? s.GetDouble() : 0.35;
-                    var transients = SmartAudioEditor.DetectTransients(samples, doc.Channels, doc.SampleRate, sens);
-                    return McpContent(new { status = "ok", count = transients.Count, frames = transients });
-                }
-                case "auto_slice":
-                {
-                    var sens = args.TryGetProperty("sensitivity", out var s) ? s.GetDouble() : 0.35;
-                    var outDir = args.TryGetProperty("output_path", out var opath) ? opath.GetString() : Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + "_slices");
-                    Directory.CreateDirectory(outDir!);
-                    var slices = SmartAudioEditor.SliceAtTransients(samples, doc.Channels, doc.SampleRate, sens);
-                    var written = new List<string>();
-                    foreach (var slice in slices)
                     {
-                        using var sdoc = AudioDocument.FromSamples(slice.Samples, doc.Channels, doc.SampleRate, $"slice_{slice.Index:D3}.wav");
-                        var target = Path.Combine(outDir!, $"slice_{slice.Index:D3}.wav");
-                        sdoc.SaveAsWave(target);
-                        written.Add(target);
+                        var threshold = args.TryGetProperty("threshold_db", out var th) ? th.GetDouble() : -45.0;
+                        var regions = SmartAudioEditor.DetectSilenceRegions(samples, doc.Channels, doc.SampleRate, threshold);
+                        return McpContent(new { status = "ok", count = regions.Count, regions });
                     }
-                    return McpContent(new { status = "ok", slice_count = slices.Count, files = written });
-                }
-                case "crossfade_loop":
-                {
-                    var cfMs = args.TryGetProperty("crossfade_ms", out var cf) ? cf.GetDouble() : 25.0;
-                    var outPath = args.TryGetProperty("output_path", out var opath) ? opath.GetString()! : Path.ChangeExtension(path, null) + "_loop.wav";
-                    var looped = SmartAudioEditor.CreateCrossfadeLoop(samples, doc.Channels, (int)(doc.SampleRate * cfMs / 1000.0));
-                    using var ldoc = AudioDocument.FromSamples(looped, doc.Channels, doc.SampleRate, Path.GetFileName(outPath));
-                    ldoc.SaveAsWave(outPath);
-                    return McpContent(new { status = "ok", output_path = outPath });
-                }
-                case "normalize":
-                {
-                    var targetDb = args.TryGetProperty("target_peak_db", out var tp) ? tp.GetDouble() : -1.0;
-                    var outPath = args.TryGetProperty("output_path", out var opath) ? opath.GetString()! : Path.ChangeExtension(path, null) + "_norm.wav";
-                    SmartAudioEditor.NormalizeToPeakDb(samples, targetDb);
-                    using var ndoc = AudioDocument.FromSamples(samples, doc.Channels, doc.SampleRate, Path.GetFileName(outPath));
-                    ndoc.SaveAsWave(outPath);
-                    return McpContent(new { status = "ok", output_path = outPath, target_peak_db = targetDb });
-                }
-                case "analyze_loop":
-                {
-                    double? manualBpm = args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null;
-                    long? manualDownbeat = args.TryGetProperty("downbeat_frame", out var db) ? db.GetInt64() : null;
-                    var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
-                    var result = LoopAnalyzer.Analyze(samples, doc.Channels, doc.SampleRate, manualBpm, manualDownbeat, beatsPerBar);
-                    return McpContent(new
+                case "detect_transients":
                     {
-                        status = "ok",
-                        category = result.Category.ToString(),
-                        bpm = result.Bpm,
-                        tempo_confidence = result.TempoConfidence,
-                        alternative_bpms = result.AlternativeBpms,
-                        beats_per_bar = result.BeatsPerBar,
-                        downbeat_frame = result.DownbeatFrame,
-                        downbeat_ms = result.DownbeatFrame * 1000.0 / doc.SampleRate,
-                        phase_confidence = result.PhaseConfidence,
-                        estimated_key = result.EstimatedKey,
-                        key_confidence = result.KeyConfidence,
-                        validation_status = result.ValidationStatus.ToString(),
-                        candidates = result.Candidates,
-                        notes = result.Notes
-                    });
-                }
-                case "extract_loops":
-                {
-                    var bars = args.TryGetProperty("bars", out var br) ? br.GetInt32() : 4;
-                    double? manualBpm = args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null;
-                    long? manualDownbeat = args.TryGetProperty("downbeat_frame", out var db) ? db.GetInt64() : null;
-                    double? targetBpm = args.TryGetProperty("target_bpm", out var tb) ? tb.GetDouble() : null;
-                    var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
-                    var fadeMs = args.TryGetProperty("crossfade_ms", out var cf) ? cf.GetDouble() : 4.0;
-                    var outDir = args.TryGetProperty("output_path", out var opath) ? opath.GetString() : null;
-
-                    var loops = LoopAnalyzer.ExtractAndValidateAllLoops(
-                        samples, doc.Channels, doc.SampleRate, bars, manualBpm, manualDownbeat, targetBpm, beatsPerBar, fadeMs);
-                    var first = loops[0];
-
-                    var savedPaths = new List<string>();
-                    if (!string.IsNullOrWhiteSpace(outDir))
+                        var sens = args.TryGetProperty("sensitivity", out var s) ? s.GetDouble() : 0.35;
+                        var transients = SmartAudioEditor.DetectTransients(samples, doc.Channels, doc.SampleRate, sens);
+                        return McpContent(new { status = "ok", count = transients.Count, frames = transients });
+                    }
+                case "auto_slice":
                     {
-                        if (outDir.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+                        var sens = args.TryGetProperty("sensitivity", out var s) ? s.GetDouble() : 0.35;
+                        var outDir = args.TryGetProperty("output_path", out var opath) ? opath.GetString() : Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + "_slices");
+                        Directory.CreateDirectory(outDir!);
+                        var slices = SmartAudioEditor.SliceAtTransients(samples, doc.Channels, doc.SampleRate, sens);
+                        var written = new List<string>();
+                        foreach (var slice in slices)
                         {
-                            using var outDoc = AudioDocument.FromSamples(first.StereoSamples, first.Channels, first.SampleRate, Path.GetFileName(outDir));
-                            outDoc.SaveAsWave(outDir, 24);
-                            savedPaths.Add(outDir);
+                            using var sdoc = AudioDocument.FromSamples(slice.Samples, doc.Channels, doc.SampleRate, $"slice_{slice.Index:D3}.wav");
+                            var target = Path.Combine(outDir!, $"slice_{slice.Index:D3}.wav");
+                            sdoc.SaveAsWave(target);
+                            written.Add(target);
                         }
-                        else
+                        return McpContent(new { status = "ok", slice_count = slices.Count, files = written });
+                    }
+                case "crossfade_loop":
+                    {
+                        var cfMs = args.TryGetProperty("crossfade_ms", out var cf) ? cf.GetDouble() : 25.0;
+                        var outPath = args.TryGetProperty("output_path", out var opath) ? opath.GetString()! : Path.ChangeExtension(path, null) + "_loop.wav";
+                        var looped = SmartAudioEditor.CreateCrossfadeLoop(samples, doc.Channels, (int)(doc.SampleRate * cfMs / 1000.0));
+                        using var ldoc = AudioDocument.FromSamples(looped, doc.Channels, doc.SampleRate, Path.GetFileName(outPath));
+                        ldoc.SaveAsWave(outPath);
+                        return McpContent(new { status = "ok", output_path = outPath });
+                    }
+                case "normalize":
+                    {
+                        var targetDb = args.TryGetProperty("target_peak_db", out var tp) ? tp.GetDouble() : -1.0;
+                        var outPath = args.TryGetProperty("output_path", out var opath) ? opath.GetString()! : Path.ChangeExtension(path, null) + "_norm.wav";
+                        SmartAudioEditor.NormalizeToPeakDb(samples, targetDb);
+                        using var ndoc = AudioDocument.FromSamples(samples, doc.Channels, doc.SampleRate, Path.GetFileName(outPath));
+                        ndoc.SaveAsWave(outPath);
+                        return McpContent(new { status = "ok", output_path = outPath, target_peak_db = targetDb });
+                    }
+                case "analyze_loop":
+                    {
+                        double? manualBpm = args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null;
+                        long? manualDownbeat = args.TryGetProperty("downbeat_frame", out var db) ? db.GetInt64() : null;
+                        var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
+                        var result = LoopAnalyzer.Analyze(samples, doc.Channels, doc.SampleRate, manualBpm, manualDownbeat, beatsPerBar);
+                        return McpContent(new
                         {
-                            Directory.CreateDirectory(outDir);
-                            var baseName = Path.GetFileNameWithoutExtension(path);
-                            for (var i = 0; i < loops.Count; i++)
+                            status = "ok",
+                            category = result.Category.ToString(),
+                            bpm = result.Bpm,
+                            tempo_confidence = result.TempoConfidence,
+                            alternative_bpms = result.AlternativeBpms,
+                            beats_per_bar = result.BeatsPerBar,
+                            downbeat_frame = result.DownbeatFrame,
+                            downbeat_ms = result.DownbeatFrame * 1000.0 / doc.SampleRate,
+                            phase_confidence = result.PhaseConfidence,
+                            estimated_key = result.EstimatedKey,
+                            key_confidence = result.KeyConfidence,
+                            validation_status = result.ValidationStatus.ToString(),
+                            candidates = result.Candidates,
+                            notes = result.Notes
+                        });
+                    }
+                case "extract_loops":
+                    {
+                        var bars = args.TryGetProperty("bars", out var br) ? br.GetInt32() : 4;
+                        double? manualBpm = args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null;
+                        long? manualDownbeat = args.TryGetProperty("downbeat_frame", out var db) ? db.GetInt64() : null;
+                        double? targetBpm = args.TryGetProperty("target_bpm", out var tb) ? tb.GetDouble() : null;
+                        var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
+                        var fadeMs = args.TryGetProperty("crossfade_ms", out var cf) ? cf.GetDouble() : 4.0;
+                        var outDir = args.TryGetProperty("output_path", out var opath) ? opath.GetString() : null;
+
+                        var loops = LoopAnalyzer.ExtractAndValidateAllLoops(
+                            samples, doc.Channels, doc.SampleRate, bars, manualBpm, manualDownbeat, targetBpm, beatsPerBar, fadeMs);
+                        var first = loops[0];
+
+                        var savedPaths = new List<string>();
+                        if (!string.IsNullOrWhiteSpace(outDir))
+                        {
+                            if (outDir.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
                             {
-                                var lp = loops[i];
-                                var p = Path.Combine(outDir, $"{baseName}_{lp.TargetBpm:0.##}bpm_{bars}bars_L{i + 1:00}.wav");
-                                using var outDoc = AudioDocument.FromSamples(lp.StereoSamples, lp.Channels, lp.SampleRate, Path.GetFileName(p));
-                                outDoc.SaveAsWave(p, 24);
-                                savedPaths.Add(p);
+                                using var outDoc = AudioDocument.FromSamples(first.StereoSamples, first.Channels, first.SampleRate, Path.GetFileName(outDir));
+                                outDoc.SaveAsWave(outDir, 24);
+                                savedPaths.Add(outDir);
+                            }
+                            else
+                            {
+                                Directory.CreateDirectory(outDir);
+                                var baseName = Path.GetFileNameWithoutExtension(path);
+                                for (var i = 0; i < loops.Count; i++)
+                                {
+                                    var lp = loops[i];
+                                    var p = Path.Combine(outDir, $"{baseName}_{lp.TargetBpm:0.##}bpm_{bars}bars_L{i + 1:00}.wav");
+                                    using var outDoc = AudioDocument.FromSamples(lp.StereoSamples, lp.Channels, lp.SampleRate, Path.GetFileName(p));
+                                    outDoc.SaveAsWave(p, 24);
+                                    savedPaths.Add(p);
+                                }
                             }
                         }
-                    }
 
-                    return McpContent(new
-                    {
-                        status = "ok",
-                        loop_count = loops.Count,
-                        validated_count = loops.Count(l => l.Validation.Status == LoopValidationStatus.Validated),
-                        output_path = savedPaths.FirstOrDefault(),
-                        output_paths = savedPaths,
-                        bars = first.BarCount,
-                        source_bpm = first.SourceBpm,
-                        target_bpm = first.TargetBpm,
-                        downbeat_frame = first.DownbeatFrame,
-                        expected_frames = first.ExpectedFrames,
-                        validation = new
+                        return McpContent(new
                         {
-                            status = first.Validation.Status.ToString(),
-                            actual_frames = first.Validation.ActualFrames,
-                            expected_frames = first.Validation.ExpectedFrames,
-                            drift_32_reps_frames = first.Validation.MaxDriftOver32RepsFrames,
-                            max_boundary_jump = first.Validation.MaxBoundaryJump,
-                            clipping_samples = first.Validation.ClippingSamples,
-                            tempo_confidence = first.Validation.TempoConfidence,
-                            phase_confidence = first.Validation.PhaseConfidence,
-                            issues = first.Validation.Issues
-                        },
-                        loops = loops.Select((l, idx) => new
-                        {
-                            index = idx + 1,
-                            downbeat_frame = l.DownbeatFrame,
-                            validation_status = l.Validation.Status.ToString(),
-                            drift_32_reps_frames = l.Validation.MaxDriftOver32RepsFrames,
-                            output_path = idx < savedPaths.Count ? savedPaths[idx] : null
-                        })
-                    });
-                }
+                            status = "ok",
+                            loop_count = loops.Count,
+                            validated_count = loops.Count(l => l.Validation.Status == LoopValidationStatus.Validated),
+                            output_path = savedPaths.FirstOrDefault(),
+                            output_paths = savedPaths,
+                            bars = first.BarCount,
+                            source_bpm = first.SourceBpm,
+                            target_bpm = first.TargetBpm,
+                            downbeat_frame = first.DownbeatFrame,
+                            expected_frames = first.ExpectedFrames,
+                            validation = new
+                            {
+                                status = first.Validation.Status.ToString(),
+                                actual_frames = first.Validation.ActualFrames,
+                                expected_frames = first.Validation.ExpectedFrames,
+                                drift_32_reps_frames = first.Validation.MaxDriftOver32RepsFrames,
+                                max_boundary_jump = first.Validation.MaxBoundaryJump,
+                                clipping_samples = first.Validation.ClippingSamples,
+                                tempo_confidence = first.Validation.TempoConfidence,
+                                phase_confidence = first.Validation.PhaseConfidence,
+                                issues = first.Validation.Issues
+                            },
+                            loops = loops.Select((l, idx) => new
+                            {
+                                index = idx + 1,
+                                downbeat_frame = l.DownbeatFrame,
+                                validation_status = l.Validation.Status.ToString(),
+                                drift_32_reps_frames = l.Validation.MaxDriftOver32RepsFrames,
+                                output_path = idx < savedPaths.Count ? savedPaths[idx] : null
+                            })
+                        });
+                    }
                 case "validate_loop":
-                {
-                    var bars = args.TryGetProperty("bars", out var br) ? br.GetInt32() : 4;
-                    var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
-                    var analysis = LoopAnalyzer.Analyze(samples, doc.Channels, doc.SampleRate,
-                        args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null,
-                        null, beatsPerBar);
-                    var bpm = analysis.Bpm ?? throw new ArgumentException("BPM konnte nicht bestimmt werden; bitte bpm angeben.");
-                    var report = LoopAnalyzer.ValidateLoopBuffer(samples, doc.Channels, doc.SampleRate, bpm, beatsPerBar, bars,
-                        analysis.TempoConfidence, analysis.PhaseConfidence);
-                    return McpContent(new
                     {
-                        status = "ok",
-                        bpm,
-                        bars,
-                        validation = new
+                        var bars = args.TryGetProperty("bars", out var br) ? br.GetInt32() : 4;
+                        var beatsPerBar = args.TryGetProperty("beats_per_bar", out var bpb) ? bpb.GetInt32() : 4;
+                        var analysis = LoopAnalyzer.Analyze(samples, doc.Channels, doc.SampleRate,
+                            args.TryGetProperty("bpm", out var bp) ? bp.GetDouble() : null,
+                            null, beatsPerBar);
+                        var bpm = analysis.Bpm ?? throw new ArgumentException("BPM konnte nicht bestimmt werden; bitte bpm angeben.");
+                        var report = LoopAnalyzer.ValidateLoopBuffer(samples, doc.Channels, doc.SampleRate, bpm, beatsPerBar, bars,
+                            analysis.TempoConfidence, analysis.PhaseConfidence);
+                        return McpContent(new
                         {
-                            status = report.Status.ToString(),
-                            actual_frames = report.ActualFrames,
-                            expected_frames = report.ExpectedFrames,
-                            drift_32_reps_frames = report.MaxDriftOver32RepsFrames,
-                            max_boundary_jump = report.MaxBoundaryJump,
-                            clipping_samples = report.ClippingSamples,
-                            tempo_confidence = report.TempoConfidence,
-                            phase_confidence = report.PhaseConfidence,
-                            issues = report.Issues
-                        }
-                    });
-                }
+                            status = "ok",
+                            bpm,
+                            bars,
+                            validation = new
+                            {
+                                status = report.Status.ToString(),
+                                actual_frames = report.ActualFrames,
+                                expected_frames = report.ExpectedFrames,
+                                drift_32_reps_frames = report.MaxDriftOver32RepsFrames,
+                                max_boundary_jump = report.MaxBoundaryJump,
+                                clipping_samples = report.ClippingSamples,
+                                tempo_confidence = report.TempoConfidence,
+                                phase_confidence = report.PhaseConfidence,
+                                issues = report.Issues
+                            }
+                        });
+                    }
                 default:
                     throw new ArgumentException($"Unbekannte Operation: {op}");
             }

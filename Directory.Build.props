@@ -5,5 +5,7 @@
     <FileVersion>0.7.16.0</FileVersion>
     <Company>WaveBench Pro Contributors</Company>
     <Copyright>Copyright (c) 2026 WaveBench Pro Contributors (MIT)</Copyright>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
   </PropertyGroup>
 </Project>

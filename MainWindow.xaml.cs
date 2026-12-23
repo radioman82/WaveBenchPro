@@ -1583,8 +1583,15 @@ public partial class MainWindow : Window
         var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = "Mehrspur-Audio und Effekte werden vorbereitet…", Margin = new Thickness(12) });
         panel.Children.Add(cancel);
-        var progress = new Window { Owner = this, Title = "Wiedergabe vorbereiten", Content = panel,
-            SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var progress = new Window
+        {
+            Owner = this,
+            Title = "Wiedergabe vorbereiten",
+            Content = panel,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
         var finished = false;
         Exception? preparationError = null;
         cancel.Click += (_, _) => { cancellation.Cancel(); cancel.IsEnabled = false; };

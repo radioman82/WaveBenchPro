@@ -33,8 +33,14 @@ public static unsafe partial class Vst3MultiOutRenderer
             {
                 this.session = session;
                 WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(rate, 2);
-                context = new ProcessContext { state = 0x1 | 0x2 | 0x200 | 0x400 | 0x800, sampleRate = rate,
-                    tempo = bpm, timeSigNumerator = 4, timeSigDenominator = 4 };
+                context = new ProcessContext
+                {
+                    state = 0x1 | 0x2 | 0x200 | 0x400 | 0x800,
+                    sampleRate = rate,
+                    tempo = bpm,
+                    timeSigNumerator = 4,
+                    timeSigDenominator = 4
+                };
                 try
                 {
                     Vst3Com.CompSetActive(session._compRaw, 0);
@@ -152,9 +158,19 @@ public static unsafe partial class Vst3MultiOutRenderer
                         for (int c = 0; c < outputs[b].numChannels; c++) new Span<float>(outputs[b].channelBuffers32[c], n).Clear();
                     fixed (ProcessContext* pc = &context)
                     {
-                        var data = new ProcessData { processMode = 0, symbolicSampleSize = 0, numSamples = n,
-                            numInputs = session.InBusCount, numOutputs = session.OutBusCount, inputs = inputs, outputs = outputs,
-                            inputEvents = eventPtr, inputParameterChanges = paramPtr, processContext = (IntPtr)pc };
+                        var data = new ProcessData
+                        {
+                            processMode = 0,
+                            symbolicSampleSize = 0,
+                            numSamples = n,
+                            numInputs = session.InBusCount,
+                            numOutputs = session.OutBusCount,
+                            inputs = inputs,
+                            outputs = outputs,
+                            inputEvents = eventPtr,
+                            inputParameterChanges = paramPtr,
+                            processContext = (IntPtr)pc
+                        };
                         Check(Vst3Com.ProcProcess(session._procRaw, ref data));
                     }
                     events.Events.Clear();

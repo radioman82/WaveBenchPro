@@ -327,7 +327,8 @@ public sealed class RecordingEngine : IDisposable
         SetRecordingError(new IOException(failure == 2
             ? "Das Audiogerät meldet eine Aufnahmelücke. Die Teilaufnahme wird gesichert; bitte Gerät erneut auswählen."
             : "Der Aufnahme-Puffer ist voll oder ein Paket ist zu groß; die Teilaufnahme wird gesichert."));
-        try { StopHardwareCapture(); } catch (Exception e)
+        try { StopHardwareCapture(); }
+        catch (Exception e)
         {
             SetRecordingError(e);
             RecordingFaulted?.Invoke(this, EventArgs.Empty);
