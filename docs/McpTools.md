@@ -1,6 +1,6 @@
-# WaveBench MCP Server – Tool Reference (33 Tools, development)
+# WaveBench MCP Server – Tool Reference (37 Tools, development)
 
-WaveBench Pro includes 33 MCP tools (27 core editing/project/VSTi tools plus the six filesystem-library tools below).
+WaveBench Pro includes 37 MCP tools (31 core editing/project/VSTi tools plus the six filesystem-library tools below).
 development build. See [Sample library](SampleLibrary.md) for schemas, errors and safety.
 
 ## Configured sample library
@@ -17,7 +17,7 @@ remains required for compatibility, but generation then stages locally and retur
 `library_results` for the configured storage targets. Without the flag existing behavior
 is retained. Library actions never configure Hermes/9Router or access Google OAuth.
 
-The current development build exposes **34** JSON-RPC 2.0 tools over `stdio`
+The current development build exposes **37** JSON-RPC 2.0 tools over `stdio`
 (`WaveBenchPro.exe --mcp`).
 
 ## Project & Track Management
@@ -41,6 +41,9 @@ The current development build exposes **34** JSON-RPC 2.0 tools over `stdio`
 - `render_instrument_clip` — Renders predefined patterns or custom MIDI notes through a VST3 instrument into WAV (with optional `program_index`, `program_name`, `preset_path`, `parameters`) and optionally inserts it as a track.
 - `import_midi` — Imports a Standard MIDI File (`.mid`) into structured note events.
 - `export_midi` — Exports note events to a Standard MIDI File (`.mid`).
+- `get_track_midi_notes` — Reads MIDI notes of a track bar-by-bar with quantization, syllable count, stress markers, pause detection, and Schlager chord candidates (`C`, `Dm`, `Em`, `F`, `G`, `Am`).
+- `list_curated_presets` — Lists curated Schlager presets from `preset_catalog.json` (optionally filtered by `category`, including `note_map` for drums).
+- `load_vst_preset` — Loads a curated preset from `preset_catalog.json` and its VST3 instrument onto a project track with warmup blocks.
 - `sample_factory_batch` — Runs batch sample generation (`plan`, `execute`, `filter`, `inventory` over `preset_inventory.json`), writes `sample_manifest.json`, `sample_index.json`, and `rejected.json` with SHA-256 deduplication and quality gates.
 - `search_samples` — Searches a Sample Factory library (`sample_manifest.json`) by `bucket` (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`), `key`, `register`, `bars`, `min_bpm`/`max_bpm`, `text`, `limit`, and deterministic `random_seed`.
 

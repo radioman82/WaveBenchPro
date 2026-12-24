@@ -24,6 +24,7 @@ internal sealed class VstJobRequest
     public bool SeamlessLoop { get; set; }
     public List<VstJobNote>? Notes { get; set; }
     public string? PresetPath { get; set; }
+    public byte[]? PresetState { get; set; }
     public int? ProgramIndex { get; set; }
     public string? ProgramName { get; set; }
     public List<VstJobParam>? Parameters { get; set; }
@@ -273,12 +274,14 @@ internal static class VstJobRunner
             {
                 var module = Vst3ModulePool.GetOrLoad(batch.PluginPath);
                 var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, batch.ClassId);
-                using var plugin = module.CreatePlugin(classInfo, batch.SampleRate, 512);
 
                 foreach (var job in batch.Jobs)
                 {
                     try
                     {
+                        var jobRate = job.SampleRate > 0 ? job.SampleRate : batch.SampleRate;
+                        using var plugin = module.CreatePlugin(classInfo, jobRate, 512);
+
                         if (!string.IsNullOrWhiteSpace(job.PresetPath))
                         {
                             if (!File.Exists(job.PresetPath))
@@ -290,10 +293,12 @@ internal static class VstJobRunner
                             plugin.SendProgramChange(job.ProgramIndex.Value, 0);
                         }
 
+                        Vst3OfflineRenderer.WarmupPlugin(plugin, jobRate, blocks: 3);
+                        Vst3OfflineRenderer.ResetPluginForRender(plugin, job.Bpm);
+
                         var pat = Enum.TryParse<InstrumentPattern>(job.Pattern, true, out var parsedPat)
                             ? parsedPat
                             : InstrumentPattern.NoteC3Mid;
-                        var jobRate = job.SampleRate > 0 ? job.SampleRate : batch.SampleRate;
                         float[] rendered;
                         if (job.Notes is { Count: > 0 })
                         {
@@ -350,6 +355,7 @@ internal static class VstJobRunner
                     "audition_effect" => ExecuteAuditionEffect(request),
                     "inspect_instrument" => ExecuteInspectInstrument(request),
                     "inventory_instrument" => ExecuteInventoryInstrument(request),
+                    "load_vst_preset" => ExecuteLoadVstPreset(request),
                     _ => new VstJobResult { Success = false, Error = $"Unbekannter VST-Job-Typ: {request.Kind}" }
                 };
                 tcs.SetResult(result);
@@ -403,10 +409,17 @@ internal static class VstJobRunner
         }
         using var ownedPlugin = plugin;
 
+        if (req.PresetState is { Length: > 0 })
+        {
+            plugin.LoadState(req.PresetState);
+            Vst3OfflineRenderer.WarmupPlugin(plugin, req.SampleRate, blocks: 3);
+        }
+
         if (!string.IsNullOrWhiteSpace(req.PresetPath))
         {
             if (!File.Exists(req.PresetPath)) throw new FileNotFoundException($"Preset-Datei nicht gefunden: {req.PresetPath}");
             plugin.LoadPreset(req.PresetPath);
+            Vst3OfflineRenderer.WarmupPlugin(plugin, req.SampleRate, blocks: 3);
         }
 
         string? programWarning = null;
@@ -499,6 +512,25 @@ internal static class VstJobRunner
             ProgramWarning = programWarning,
             FrameCount = outDoc.FrameCount
         };
+    }
+
+    private static VstJobResult ExecuteLoadVstPreset(VstJobRequest req)
+    {
+        if (string.IsNullOrWhiteSpace(req.PresetPath) || !File.Exists(req.PresetPath))
+            throw new FileNotFoundException($"Preset-Datei nicht gefunden: {req.PresetPath}");
+
+        var module = Vst3ModulePool.GetOrLoad(req.PluginPath);
+        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, req.ClassId);
+        using var plugin = module.CreatePlugin(classInfo, req.SampleRate > 0 ? req.SampleRate : 44100, 512);
+        plugin.LoadPreset(req.PresetPath);
+        Vst3OfflineRenderer.WarmupPlugin(plugin, req.SampleRate > 0 ? req.SampleRate : 44100, blocks: 3);
+        var state = plugin.SaveState();
+        var payload = new
+        {
+            state_base64 = state is { Length: > 0 } ? Convert.ToBase64String(state) : null,
+            state_bytes = state?.Length ?? 0
+        };
+        return new VstJobResult { Success = true, ResultJson = JsonSerializer.Serialize(payload) };
     }
 
     private static VstJobResult ExecuteAuditionInstrument(VstJobRequest req)

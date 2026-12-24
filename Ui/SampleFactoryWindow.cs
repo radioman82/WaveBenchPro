@@ -379,39 +379,18 @@ internal sealed class SampleFactoryWindow : Window
         progressBar.Maximum = selectedInsts.Count;
         progressBar.Value = 0;
 
-        string activeInst = string.Empty;
         try
         {
-            // Step A: Automatically scan/probe selected instruments (uses cache for unchanged plugins!)
-            var scanProgress = new Progress<(int Completed, int Total, string InstrumentName)>(p =>
-            {
-                activeInst = p.InstrumentName;
-                progressBar.Maximum = Math.Max(1, p.Total);
-                progressBar.Value = Math.Clamp(p.Completed, 0, p.Total);
-                statusText.Text = UiLocalization.Format("SampleFactor_b39eae22", p.Completed + 1, p.Total, p.InstrumentName);
-            });
+            // Step A: Load curated preset catalog (Preset-First workflow, no fragile ProgramList auto-categorization)
+            var catalogData = Directory.Exists(PresetCatalogStore.DefaultSchlagerDirectory)
+                ? PresetCatalogStore.SyncFromFolders()
+                : PresetCatalogStore.Load();
 
-            var inventory = await PresetInventoryScanner.ScanAsync(
-                catalog: selectedInsts,
-                forceReprobe: true,
-                sampleRate: sampleRate,
-                progress: scanProgress,
-                cancellationToken: workCts.Token,
-                maxProgramsPerInstrument: maxPresets,
-                onPresetProgress: (cur, tot, name) => Dispatcher.BeginInvoke(() =>
-                {
-                    if (workCts?.IsCancellationRequested == true) return;
-                    progressBar.Maximum = Math.Max(1, tot);
-                    progressBar.Value = Math.Clamp(cur, 0, tot);
-                    statusText.Text = $"{activeInst}: Preset {cur}/{tot} — {name}";
-                }));
-
-            // Step B: Build jobs from discovered presets; for any instrument with 0 matching presets
-            // (e.g. plugins without VST3 ProgramLists or without .vstpreset files), automatically
-            // render its active sound across the user's selected categories!
+            // Step B: Build category-bound jobs from curated presets; for any selected instrument
+            // without curated presets, render its active sound once in the first selected category.
             var selectedNames = selectedInsts.Select(d => d.Name).ToArray();
             var patternOverrides = SelectedPatternOverrides();
-            var jobs = SampleFactory.BuildJobs(inventory, new SampleFactoryBatchRequest(
+            var jobs = SampleFactory.BuildJobsFromCatalog(catalogData, new SampleFactoryBatchRequest(
                 Buckets: selectedCats,
                 InstrumentNames: selectedNames,
                 Key: keyVal,
@@ -420,15 +399,11 @@ internal sealed class SampleFactoryWindow : Window
                 Bars: barsVal,
                 PatternOverridesByBucket: patternOverrides)).ToList();
 
-            // If an instrument has NO matching presets at all (e.g. no .vstpreset and no matching ProgramList),
-            // render its active sound once in its first detected/selected category rather than faking 6 copies.
             var instrumentsWithJobs = new HashSet<string>(jobs.Select(j => j.InstrumentName), StringComparer.OrdinalIgnoreCase);
             foreach (var inst in selectedInsts)
             {
                 if (instrumentsWithJobs.Contains(inst.Name)) continue;
-                var invInst = inventory.Instruments.FirstOrDefault(i => string.Equals(i.InstrumentName, inst.Name, StringComparison.OrdinalIgnoreCase));
-                var detectedCat = invInst?.Entries.Select(e => e.Bucket).FirstOrDefault(b => !string.IsNullOrWhiteSpace(b) && selectedCats.Contains(b, StringComparer.OrdinalIgnoreCase))
-                                  ?? selectedCats[0];
+                var detectedCat = selectedCats[0];
                 var requestedPat = patternOverrides.TryGetValue(detectedCat, out var patOverride) ? patOverride : (InstrumentPattern?)null;
                 var isSeamlessLoopPattern = requestedPat is InstrumentPattern.BassSequencer1451
                     or InstrumentPattern.DrumKick4x4

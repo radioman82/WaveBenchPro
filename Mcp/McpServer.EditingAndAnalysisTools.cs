@@ -813,5 +813,175 @@ namespace WaveBench.Mcp
             var parsed = JsonSerializer.Deserialize<JsonElement>(jobResult.ResultJson ?? "{}");
             return McpContent(parsed);
         }
+
+        private object ToolGetTrackMidiNotes(JsonElement args)
+        {
+            EnsureProject();
+            var project = _currentProject!;
+            var trackQuery = args.GetProperty("track").GetString() ?? throw new ArgumentException("track fehlt");
+            int? startBar = args.TryGetProperty("start_bar", out var sb) && sb.ValueKind == JsonValueKind.Number ? sb.GetInt32() : null;
+            int? endBar = args.TryGetProperty("end_bar", out var eb) && eb.ValueKind == JsonValueKind.Number ? eb.GetInt32() : null;
+            double quantizeBeats = args.TryGetProperty("quantize_beats", out var qb) && qb.ValueKind == JsonValueKind.Number ? qb.GetDouble() : 0.25;
+
+            MultitrackTrack? track = null;
+            if (Guid.TryParse(trackQuery, out var trackGuid))
+                track = project.Tracks.FirstOrDefault(t => t.Id == trackGuid);
+
+            track ??= project.Tracks.FirstOrDefault(t => string.Equals(t.Name, trackQuery, StringComparison.OrdinalIgnoreCase))
+                   ?? project.Tracks.FirstOrDefault(t => t.Name.Contains(trackQuery, StringComparison.OrdinalIgnoreCase));
+
+            if (track is null)
+            {
+                var midiTrackNames = project.Tracks
+                    .Where(t => t.IsInstrumentTrack || !string.IsNullOrWhiteSpace(t.InstrumentCustomNotes))
+                    .Select(t => $"'{t.Name}'")
+                    .ToArray();
+                var available = midiTrackNames.Length > 0
+                    ? string.Join(", ", midiTrackNames)
+                    : "keine MIDI-Spuren vorhanden";
+                throw new KeyNotFoundException($"Spur '{trackQuery}' nicht gefunden. Verfügbare MIDI-Spuren: {available}");
+            }
+
+            var noteBpm = track.InstrumentBpm ?? project.Bpm;
+            var effectiveBpm = noteBpm > 0 ? noteBpm : 120.0;
+            IReadOnlyList<MidiBeatNote> notes;
+
+            if (!string.IsNullOrWhiteSpace(track.InstrumentCustomNotes))
+            {
+                notes = MidiTrackAnalyzer.ParseTrackNotes(track.InstrumentCustomNotes, effectiveBpm);
+            }
+            else if (track.InstrumentPattern is { } pat && pat != InstrumentPattern.CustomNotes)
+            {
+                var beatSec = 60.0 / effectiveBpm;
+                var patNotes = Vst3OfflineRenderer.GetPatternNotes(pat, effectiveBpm, out _);
+                notes = patNotes
+                    .Select(n => new MidiBeatNote(n.Pitch, n.StartSeconds / beatSec, n.DurationSeconds / beatSec))
+                    .ToList();
+            }
+            else
+            {
+                notes = Array.Empty<MidiBeatNote>();
+            }
+
+            var analysis = MidiTrackAnalyzer.Analyze(track.Name, project.Bpm, notes, startBar, endBar, quantizeBeats);
+            return McpContent(analysis);
+        }
+
+        private object ToolListCuratedPresets(JsonElement args)
+        {
+            var category = args.TryGetProperty("category", out var catEl) ? catEl.GetString() : null;
+            var catalogPath = args.TryGetProperty("catalog_path", out var cpEl) ? cpEl.GetString() : null;
+
+            var catalog = File.Exists(string.IsNullOrWhiteSpace(catalogPath) ? PresetCatalogStore.DefaultCatalogPath : catalogPath)
+                ? PresetCatalogStore.Load(catalogPath)
+                : (Directory.Exists(PresetCatalogStore.DefaultSchlagerDirectory)
+                    ? PresetCatalogStore.SyncFromFolders(catalogPath: catalogPath)
+                    : new CuratedPresetCatalog("1.0", Array.Empty<CuratedPresetEntry>()));
+
+            var filtered = PresetCatalogStore.FilterByCategory(catalog, category);
+            var compact = filtered.Select(p => new
+            {
+                id = p.Id,
+                name = p.Name,
+                category = p.Category,
+                plugin_name = p.PluginName,
+                character = p.Character,
+                note_map = p.NoteMap
+            }).ToArray();
+
+            return McpContent(new
+            {
+                version = catalog.Version,
+                total = compact.Length,
+                presets = compact
+            });
+        }
+
+        private async Task<object> ToolLoadVstPresetAsync(JsonElement args)
+        {
+            EnsureProject();
+            var project = _currentProject!;
+
+            var trackQuery = args.GetProperty("track_id").GetString() ?? throw new ArgumentException("track_id fehlt");
+            var presetId = args.GetProperty("preset_id").GetString() ?? throw new ArgumentException("preset_id fehlt");
+            var catalogPath = args.TryGetProperty("catalog_path", out var cpEl) ? cpEl.GetString() : null;
+            var presetsBaseDir = args.TryGetProperty("presets_base_dir", out var pbEl) ? pbEl.GetString() : null;
+
+            MultitrackTrack? track = null;
+            if (Guid.TryParse(trackQuery, out var tidGuid))
+                track = project.Tracks.FirstOrDefault(t => t.Id == tidGuid);
+            track ??= project.Tracks.FirstOrDefault(t => string.Equals(t.Name, trackQuery, StringComparison.OrdinalIgnoreCase))
+                   ?? throw new KeyNotFoundException($"Spur '{trackQuery}' nicht gefunden.");
+
+            var catalog = PresetCatalogStore.Load(catalogPath);
+            var entry = PresetCatalogStore.FindById(catalog, presetId)
+                ?? throw new KeyNotFoundException($"Preset '{presetId}' nicht in preset_catalog.json gefunden. Verfügbar: {(catalog.Presets.Count == 0 ? "keine" : string.Join(", ", catalog.Presets.Select(p => p.Id)))}");
+
+            var presetFilePath = PresetCatalogStore.ResolvePresetFilePath(entry, presetsBaseDir);
+            if (!File.Exists(presetFilePath))
+                throw new FileNotFoundException($"Preset-Datei nicht gefunden: {presetFilePath}", presetFilePath);
+
+            if (string.IsNullOrWhiteSpace(entry.PluginName))
+                throw new InvalidOperationException($"Preset '{entry.Id}' hat keinen gültigen plugin_name in preset_catalog.json.");
+
+            var instruments = LoadOrScanInstruments();
+            var descriptor = instruments.FirstOrDefault(i =>
+                string.Equals(i.Name, entry.PluginName, StringComparison.OrdinalIgnoreCase) ||
+                i.Name.Contains(entry.PluginName, StringComparison.OrdinalIgnoreCase) ||
+                i.DisplayName.Contains(entry.PluginName, StringComparison.OrdinalIgnoreCase));
+            if (descriptor is null)
+            {
+                throw new FileNotFoundException($"VST3-Instrument '{entry.PluginName}' für Preset '{entry.Id}' nicht gefunden. Installiert: {string.Join(", ", instruments.Select(i => i.Name))}");
+            }
+
+            var sampleRate = project.SampleRate > 0 ? project.SampleRate : 44100;
+            var jobResult = await VstJobRunner.RunAsync(new VstJobRequest
+            {
+                Kind = "load_vst_preset",
+                PluginPath = descriptor.Path,
+                ClassId = descriptor.ClassInfo.ClassId,
+                PluginName = descriptor.Name,
+                Vendor = descriptor.Vendor,
+                SampleRate = sampleRate,
+                PresetPath = presetFilePath
+            }, timeoutMs: 60000).ConfigureAwait(false);
+
+            if (!jobResult.Success)
+                throw new InvalidOperationException(jobResult.Error ?? $"Laden von Preset '{entry.Id}' fehlgeschlagen.");
+
+            byte[]? stateBytes = null;
+            if (!string.IsNullOrWhiteSpace(jobResult.ResultJson))
+            {
+                using var doc = JsonDocument.Parse(jobResult.ResultJson);
+                if (doc.RootElement.TryGetProperty("state_base64", out var b64El) && b64El.ValueKind == JsonValueKind.String)
+                {
+                    var b64 = b64El.GetString();
+                    if (!string.IsNullOrWhiteSpace(b64))
+                        stateBytes = Convert.FromBase64String(b64);
+                }
+            }
+
+            await SharedProjectMutationAsync(() =>
+            {
+                track.Instrument = descriptor;
+                track.InstrumentState = stateBytes;
+                track.InstrumentBpm ??= project.Bpm;
+                _mainWindow?.McpRefreshUi();
+                return true;
+            }).ConfigureAwait(false);
+
+            return McpContent(new
+            {
+                status = "ok",
+                track_id = track.Id.ToString(),
+                track_name = track.Name,
+                preset_id = entry.Id,
+                preset_name = entry.Name,
+                category = entry.Category,
+                plugin_name = descriptor.Name,
+                state_bytes = stateBytes?.Length ?? 0,
+                note_map = entry.NoteMap
+            });
+        }
     }
 }

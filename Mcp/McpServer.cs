@@ -287,7 +287,7 @@ namespace WaveBench.Mcp
                                     parameter_filter = new { type = "string", description = "Optionaler Filter für Parameternamen (z. B. 'Cutoff', 'Resonance', 'Drum')" },
                                     max_parameters = new { type = "integer", description = "Maximale Anzahl zurückgegebener Parameter (Standard: 64)", @default = 64 }
                                 },
-                                required = new[] { "instrument_name" }
+                                required = Array.Empty<string>()
                             }
                         },
                         new {
@@ -296,7 +296,8 @@ namespace WaveBench.Mcp
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    instrument_name = new { type = "string", description = "Name oder Teilname des VST3-Instruments (z. B. 'Mini V3', 'Prophet', 'Serum')" },
+                                    track_id = new { type = "string", description = "Optionale bestehende Ziel-Spur-ID (z. B. nach load_vst_preset); uebernimmt deren Instrument und Preset-Zustand" },
+                                    instrument_name = new { type = "string", description = "Name oder Teilname des VST3-Instruments (optional, falls track_id bereits ein Instrument hat)" },
                                     pattern = new {
                                         type = "string",
                                         @enum = new[] { "Bassline", "ChordCMajor", "ChordAMinor", "Arpeggio", "NoteC2", "NoteC3", "NoteC4" },
@@ -338,7 +339,7 @@ namespace WaveBench.Mcp
                                         }
                                     }
                                 },
-                                required = new[] { "instrument_name" }
+                                required = Array.Empty<string>()
                             }
                         },
                         new {
@@ -575,7 +576,7 @@ namespace WaveBench.Mcp
                                     max_programs = new { type = "integer", @default = 16 },
                                     include_vstpresets = new { type = "boolean", @default = true }
                                 },
-                                required = new[] { "instrument_name" }
+                                required = Array.Empty<string>()
                             }
                         },
                         new {
@@ -611,6 +612,42 @@ namespace WaveBench.Mcp
                                     effects = new { type = "array", description = "Liste der Effekt-Slots (kind/settings oder vst_effect, enabled)" },
                                     bypass_chain = new { type = "boolean", description = "Optionaler gemeinsamer Ketten-Bypass (individuelle enabled-Zustaende bleiben erhalten)" }
                                 }
+                            }
+                        },
+                        new {
+                            name = "get_track_midi_notes",
+                            description = "Liest MIDI-Noten einer Spur taktweise aus, inklusive Silbenzahl, Betonungen und passenden Schlager-Akkordkandidaten (C, Dm, Em, F, G, Am).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    track = new { type = "string", description = "Spurname (z. B. 'Lead' oder 'Refrain_Melodie') oder Track-ID" },
+                                    start_bar = new { type = "integer", description = "Optional: Start-Takt (1-basiert)" },
+                                    end_bar = new { type = "integer", description = "Optional: End-Takt (inklusive)" },
+                                    quantize_beats = new { type = "number", @default = 0.25, description = "Optionales Raster in Beats (0.25 = 16tel) gegen Einspiel-Ungenauigkeiten" }
+                                },
+                                required = new[] { "track" }
+                            }
+                        },
+                        new {
+                            name = "list_curated_presets",
+                            description = "Listet kuratierte Schlager-Presets aus preset_catalog.json (optional gefiltert nach Kategorie: drums, bass, pad, keys, lead, pluck).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    category = new { type = "string", description = "Optionale Kategorie: drums, bass, pad, keys, lead, pluck" }
+                                }
+                            }
+                        },
+                        new {
+                            name = "load_vst_preset",
+                            description = "Laedt ein kuratiertes Preset aus preset_catalog.json samt zugehoerigem VST3-Instrument auf eine Projektspur (inkl. Warmup-Bloecken).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    track_id = new { type = "string", description = "Ziel-Spur-ID (GUID) oder Spurname" },
+                                    preset_id = new { type = "string", description = "Preset-ID aus list_curated_presets" }
+                                },
+                                required = new[] { "track_id", "preset_id" }
                             }
                         }
                     }
@@ -657,6 +694,9 @@ namespace WaveBench.Mcp
                     "list_vst_effects" => ToolListVstEffects(call.Arguments),
                     "audition_effect" => await ToolAuditionEffect(call.Arguments),
                     "set_master_effects" => await SharedProjectMutationAsync(() => ToolSetMasterEffects(call.Arguments)),
+                    "get_track_midi_notes" => ToolGetTrackMidiNotes(call.Arguments),
+                    "list_curated_presets" => ToolListCuratedPresets(call.Arguments),
+                    "load_vst_preset" => await ToolLoadVstPresetAsync(call.Arguments),
                     _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
                 };
 
@@ -1202,13 +1242,35 @@ namespace WaveBench.Mcp
         {
             EnsureProject();
 
-            var instName = args.GetProperty("instrument_name").GetString() ?? throw new ArgumentException("instrument_name fehlt");
-            var cached = LoadOrScanInstruments();
-            var descriptor = cached.FirstOrDefault(i => i.Name.Contains(instName, StringComparison.OrdinalIgnoreCase) ||
-                                                        i.DisplayName.Contains(instName, StringComparison.OrdinalIgnoreCase));
-            if (descriptor == null)
+            var targetTrackIdStr = args.TryGetProperty("track_id", out var tidEl) ? tidEl.GetString() : null;
+            MultitrackTrack? targetTrack = null;
+            if (!string.IsNullOrWhiteSpace(targetTrackIdStr))
             {
-                throw new FileNotFoundException($"Kein VST3-Instrument gefunden, das zu '{instName}' passt. Im Cache vorhanden: {(cached.Count == 0 ? "Keine Instrumente gescannt" : string.Join(", ", cached.Select(i => i.Name)))}");
+                if (Guid.TryParse(targetTrackIdStr, out var tidGuid))
+                    targetTrack = _currentProject!.Tracks.FirstOrDefault(t => t.Id == tidGuid);
+                targetTrack ??= _currentProject!.Tracks.FirstOrDefault(t => string.Equals(t.Name, targetTrackIdStr, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new KeyNotFoundException($"Zielspur '{targetTrackIdStr}' nicht gefunden.");
+            }
+
+            var instName = args.TryGetProperty("instrument_name", out var inEl) ? inEl.GetString() : null;
+            Vst3InstrumentDescriptor? descriptor = null;
+            if (!string.IsNullOrWhiteSpace(instName))
+            {
+                var cached = LoadOrScanInstruments();
+                descriptor = cached.FirstOrDefault(i => i.Name.Contains(instName, StringComparison.OrdinalIgnoreCase) ||
+                                                        i.DisplayName.Contains(instName, StringComparison.OrdinalIgnoreCase));
+                if (descriptor == null)
+                {
+                    throw new FileNotFoundException($"Kein VST3-Instrument gefunden, das zu '{instName}' passt. Im Cache vorhanden: {(cached.Count == 0 ? "Keine Instrumente gescannt" : string.Join(", ", cached.Select(i => i.Name)))}");
+                }
+            }
+            else if (targetTrack?.Instrument is not null)
+            {
+                descriptor = targetTrack.Instrument;
+            }
+            else
+            {
+                throw new ArgumentException("instrument_name fehlt (oder track_id ohne geladenes Instrument).");
             }
 
             var patternStr = args.TryGetProperty("pattern", out var p) ? p.GetString() : null;
@@ -1276,6 +1338,7 @@ namespace WaveBench.Mcp
                     DurSec = n.DurationSeconds
                 }).ToList(),
                 PresetPath = presetPath,
+                PresetState = string.IsNullOrWhiteSpace(presetPath) ? targetTrack?.InstrumentState : null,
                 ProgramIndex = programIndex,
                 ProgramName = programName,
                 Parameters = paramSettings.Select(ps => new VstJobParam
@@ -1302,11 +1365,13 @@ namespace WaveBench.Mcp
 
             if (insert)
             {
-                var trackName = args.TryGetProperty("track_name", out var tn) && !string.IsNullOrWhiteSpace(tn.GetString())
-                    ? tn.GetString()!
-                    : $"{descriptor.Name} ({patternName})";
-                var track = _currentProject.AddEmptyTrack();
-                track.Name = trackName;
+                var track = targetTrack ?? _currentProject.AddEmptyTrack();
+                if (targetTrack is null)
+                {
+                    track.Name = args.TryGetProperty("track_name", out var tn) && !string.IsNullOrWhiteSpace(tn.GetString())
+                        ? tn.GetString()!
+                        : $"{descriptor.Name} ({patternName})";
+                }
                 track.Instrument = descriptor;
                 track.InstrumentBpm = bpm;
                 if (Enum.TryParse<InstrumentPattern>(patternName, out var parsedPat))

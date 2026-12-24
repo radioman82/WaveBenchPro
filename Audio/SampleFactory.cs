@@ -88,9 +88,21 @@ internal sealed class Vst3SampleRenderTarget : ISampleRenderTarget
         plugin = module.CreatePlugin(classInfo, sampleRate, 512);
     }
 
-    public void LoadState(byte[] state) => plugin.LoadState(state);
-    public void LoadPreset(string presetPath) => plugin.LoadPreset(presetPath);
-    public void SendProgramChange(int programIndex, int channel = 0) => plugin.SendProgramChange(programIndex, channel);
+    public void LoadState(byte[] state)
+    {
+        plugin.LoadState(state);
+        Vst3OfflineRenderer.WarmupPlugin(plugin, plugin.SampleRate, blocks: 3);
+    }
+    public void LoadPreset(string presetPath)
+    {
+        plugin.LoadPreset(presetPath);
+        Vst3OfflineRenderer.WarmupPlugin(plugin, plugin.SampleRate, blocks: 3);
+    }
+    public void SendProgramChange(int programIndex, int channel = 0)
+    {
+        plugin.SendProgramChange(programIndex, channel);
+        Vst3OfflineRenderer.WarmupPlugin(plugin, plugin.SampleRate, blocks: 3);
+    }
     public float[] RenderNotes(int sampleRate, IReadOnlyList<MidiNoteEvent> notes, float totalSeconds) =>
         Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalSeconds);
     public float[] RenderPattern(int sampleRate, InstrumentPattern pattern, double bpm) =>
@@ -175,6 +187,119 @@ public static class SampleFactory
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         WriteIndented = true
+    };
+
+    public static IReadOnlyList<SampleFactoryJob> BuildJobsFromCatalog(
+        CuratedPresetCatalog catalog,
+        SampleFactoryBatchRequest request,
+        string? presetsBaseDirectory = null)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var requestedBuckets = request.Buckets is { Count: > 0 }
+            ? new HashSet<string>(request.Buckets, StringComparer.OrdinalIgnoreCase)
+            : null;
+        var requestedInstruments = request.InstrumentNames is { Count: > 0 }
+            ? new HashSet<string>(request.InstrumentNames, StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        var bucketCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var jobs = new List<SampleFactoryJob>();
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var preset in catalog.Presets)
+        {
+            if (string.IsNullOrWhiteSpace(preset.PluginName))
+                continue;
+            if (requestedInstruments is not null && !requestedInstruments.Contains(preset.PluginName))
+                continue;
+
+            var bucket = NormalizeBucketName(preset.Category);
+            if (requestedBuckets is not null && !requestedBuckets.Contains(bucket))
+                continue;
+
+            if (request.MaxPerBucket is int maxPer && maxPer > 0)
+            {
+                bucketCounts.TryGetValue(bucket, out int curCount);
+                if (curCount >= maxPer) continue;
+                bucketCounts[bucket] = curCount + 1;
+            }
+
+            InstrumentPattern? chosenPattern = null;
+            string? patternSuffix = null;
+            if (request.PatternOverridesByBucket is not null &&
+                request.PatternOverridesByBucket.TryGetValue(bucket, out var userPattern))
+            {
+                chosenPattern = userPattern;
+                patternSuffix = userPattern.ToString();
+            }
+
+            var resolved = SampleRoleMatrix.Resolve(
+                bucket,
+                request.Bpm,
+                requestedPattern: chosenPattern,
+                requestedRegister: null,
+                requestedBars: request.Bars);
+
+            var presetPath = PresetCatalogStore.ResolvePresetFilePath(preset, presetsBaseDirectory);
+            var fileName = BuildSampleFileName(
+                preset.PluginName,
+                preset.Name,
+                null,
+                bucket,
+                request.Key,
+                request.Bpm,
+                patternSuffix);
+
+            if (!usedNames.Add(fileName))
+            {
+                var shortHash = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(preset.Id)))[..6];
+                fileName = BuildSampleFileName(
+                    preset.PluginName,
+                    preset.Name,
+                    null,
+                    bucket,
+                    request.Key,
+                    request.Bpm,
+                    string.IsNullOrWhiteSpace(patternSuffix) ? shortHash : $"{patternSuffix}_{shortHash}");
+            }
+
+            var tags = new List<string> { "curated", bucket.ToLowerInvariant() };
+            if (!string.IsNullOrWhiteSpace(preset.Character)) tags.Add(preset.Character);
+
+            jobs.Add(new SampleFactoryJob(
+                Id: $"sf_{SanitizeSlug(preset.Id, "preset")}",
+                InstrumentName: preset.PluginName,
+                OutputFileName: fileName,
+                Role: bucket,
+                Style: request.Style,
+                Bpm: request.Bpm,
+                Key: request.Key,
+                Pattern: resolved.Pattern,
+                Notes: null,
+                TailSeconds: bucket.Equals("Drums", StringComparison.OrdinalIgnoreCase) ? 0.5 : 0.5,
+                PresetIndex: null,
+                PresetPath: presetPath,
+                ProgramName: preset.Name,
+                Bucket: bucket,
+                Register: resolved.Register,
+                Bars: resolved.Bars,
+                Tags: tags.ToArray()));
+        }
+
+        return jobs;
+    }
+
+    private static string NormalizeBucketName(string? category) => category?.Trim().ToLowerInvariant() switch
+    {
+        "drums" => "Drums",
+        "bass" => "Bass",
+        "pad" => "Pad",
+        "keys" => "Keys",
+        "lead" => "Lead",
+        "pluck" => "Pluck",
+        _ => "Keys"
     };
 
     public static IReadOnlyList<SampleFactoryJob> BuildJobs(

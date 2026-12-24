@@ -158,6 +158,69 @@ public static class Vst3OfflineRenderer
     }
 
     /// <summary>
+    /// Wärmt ein VST3-Plugin nach dem Laden eines Presets/States mit stillen Audio-Blöcken auf,
+    /// damit interne DSP-Puffer und Preset-Parameter vollständig übernommen werden.
+    /// </summary>
+    public static void WarmupPlugin(Vst3Plugin plugin, int sampleRate, int blocks = 3)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        var midiInst = new Vst3MidiInstrument(plugin);
+        var block = new float[512];
+        int count = Math.Max(1, blocks);
+        for (int i = 0; i < count; i++)
+            midiInst.Read(block.AsSpan(0, block.Length));
+    }
+
+    /// <summary>
+    /// Setzt Transport (projectTimeSamples = 0) und MIDI-Event-Puffer vor einem neuen Render-Job zurück.
+    /// </summary>
+    public static void ResetPluginForRender(Vst3Plugin plugin, double bpm = 120.0)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        plugin.ResetEventSchedule();
+        var ctx = new Vst3MusicalContext
+        {
+            IsPlaying = true,
+            ProjectTimeSamples = 0,
+            ProjectTimeMusic = 0.0,
+            BarPositionMusic = 0.0,
+            Tempo = bpm > 0 && double.IsFinite(bpm) ? bpm : 120.0,
+            TimeSigNumerator = 4,
+            TimeSigDenominator = 4
+        };
+        plugin.SetMusicalContext(in ctx);
+    }
+
+    /// <summary>
+    /// Sendet All Notes Off (CC 123), All Sound Off (CC 120), Sustain Off (CC 64 = 0)
+    /// und spült Hall-/Release-Fahnen mit Stille aus, falls eine Instanz wiederverwendet wird.
+    /// </summary>
+    public static void FlushAndResetPlugin(Vst3Plugin plugin, int sampleRate, double silenceSeconds = 1.5, double bpm = 120.0)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        plugin.AllNotesOff();
+        if (plugin.SupportsMidiControllers)
+        {
+            plugin.SendControlChange(123, 0.0, 0); // All Notes Off
+            plugin.SendControlChange(120, 0.0, 0); // All Sound Off
+            plugin.SendControlChange(64, 0.0, 0);  // Sustain Off
+        }
+        var rate = sampleRate > 0 ? sampleRate : Math.Max(44100, plugin.SampleRate);
+        var midiInst = new Vst3MidiInstrument(plugin);
+        var block = new float[512];
+        int totalFrames = (int)Math.Round(rate * Math.Max(0.5, silenceSeconds));
+        int flushed = 0;
+        while (flushed < totalFrames)
+        {
+            int frames = Math.Min(block.Length / 2, totalFrames - flushed);
+            int read = midiInst.Read(block.AsSpan(0, frames * 2));
+            if (read <= 0) break;
+            flushed += read / 2;
+        }
+        ResetPluginForRender(plugin, bpm);
+    }
+
+    /// <summary>
     /// Rendert eine Sequenz von MIDI-Noten offline über das Instrument.
     /// Threading-Vertrag (Increment 6): Das frühere lock(plugin) ist entfernt —
     /// Aufrufer mit geteilter Instanz müssen selbst serialisieren (z. B. über
@@ -168,6 +231,7 @@ public static class Vst3OfflineRenderer
     {
         ArgumentNullException.ThrowIfNull(plugin);
         var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
+        ResetPluginForRender(plugin);
         var midiInst = new Vst3MidiInstrument(plugin);
         var totalFrames = (int)Math.Round(rate * Math.Max(0.5f, totalDurationSeconds));
         var buffer = new float[totalFrames * 2];
@@ -178,7 +242,8 @@ public static class Vst3OfflineRenderer
         int currentFrame = 0;
         var block = new float[512];
 
-        // Warm up plugin DSP for one block before frame 0 so the first note attacks cleanly.
+        // Warm up plugin DSP for 2 silent blocks before frame 0 so the first note attacks cleanly.
+        midiInst.Read(block.AsSpan(0, block.Length));
         midiInst.Read(block.AsSpan(0, block.Length));
 
         while (currentFrame < totalFrames)
