@@ -55,6 +55,7 @@ internal sealed class SampleFactoryWindow : Window
 
     private CancellationTokenSource? workCts;
     private bool isBusy;
+    private bool isRefreshingPresets;
     public string? LastOutputDirectory { get; private set; }
     public string? LastSummaryMessage { get; private set; }
 
@@ -198,8 +199,8 @@ internal sealed class SampleFactoryWindow : Window
                 Margin = new Thickness(0, 2, 0, 2),
                 Foreground = UiTheme.Brush("Text")
             };
-            cb.Checked += (_, _) => UpdateSelectionSummary();
-            cb.Unchecked += (_, _) => UpdateSelectionSummary();
+            cb.Checked += (_, _) => { RefreshPresetChoices(); UpdateSelectionSummary(); };
+            cb.Unchecked += (_, _) => { RefreshPresetChoices(); UpdateSelectionSummary(); };
             instrumentChecks.Add((inst, cb));
             listStack.Children.Add(cb);
         }
@@ -224,8 +225,8 @@ internal sealed class SampleFactoryWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = UiTheme.Brush("Text")
             };
-            cb.Checked += (_, _) => UpdateSelectionSummary();
-            cb.Unchecked += (_, _) => UpdateSelectionSummary();
+            cb.Checked += (_, _) => { RefreshPresetChoices(); UpdateSelectionSummary(); };
+            cb.Unchecked += (_, _) => { RefreshPresetChoices(); UpdateSelectionSummary(); };
             categoryChecks[cName] = cb;
             DockPanel.SetDock(cb, Dock.Left);
             row.Children.Add(cb);
@@ -273,7 +274,7 @@ internal sealed class SampleFactoryWindow : Window
         };
         DockPanel.SetDock(browsePresetBtn, Dock.Right);
         presetRow.Children.Add(browsePresetBtn);
-        presetBox.SelectionChanged += (_, _) => UpdateSelectionSummary();
+        presetBox.SelectionChanged += (_, _) => { if (!isRefreshingPresets) UpdateSelectionSummary(); };
         presetRow.Children.Add(presetBox);
         rightPanel.Children.Add(presetRow);
 
@@ -352,78 +353,86 @@ internal sealed class SampleFactoryWindow : Window
 
     private void RefreshPresetChoices()
     {
-        if (isBusy) return;
-        var selectedInsts = instrumentChecks.Where(x => x.Check.IsChecked == true).Select(x => x.Descriptor).ToList();
-        var prevSelected = presetBox.SelectedItem as PresetChoice;
-        presetBox.Items.Clear();
-
-        if (selectedInsts.Count == 0)
+        if (isBusy || isRefreshingPresets) return;
+        isRefreshingPresets = true;
+        try
         {
-            presetBox.Items.Add(new PresetChoice("(Erst Instrument links auswählen)", PresetSelectionKind.ActiveSound, null, null));
-            presetBox.SelectedIndex = 0;
-            return;
-        }
+            var selectedInsts = instrumentChecks.Where(x => x.Check.IsChecked == true).Select(x => x.Descriptor).ToList();
+            var prevSelected = presetBox.SelectedItem as PresetChoice;
+            presetBox.Items.Clear();
 
-        if (!string.IsNullOrWhiteSpace(customPresetFilePath) && File.Exists(customPresetFilePath))
-        {
-            presetBox.Items.Add(new PresetChoice($"[Datei] {Path.GetFileNameWithoutExtension(customPresetFilePath)}", PresetSelectionKind.SinglePreset, customPresetFilePath, Path.GetFileNameWithoutExtension(customPresetFilePath)));
-        }
-
-        var discovered = new List<(string Label, string Path, string Name)>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        var catalogData = Directory.Exists(PresetCatalogStore.DefaultSchlagerDirectory)
-            ? PresetCatalogStore.SyncFromFolders()
-            : PresetCatalogStore.Load();
-
-        foreach (var inst in selectedInsts)
-        {
-            foreach (var cp in catalogData.Presets)
+            if (selectedInsts.Count == 0)
             {
-                if (!string.IsNullOrWhiteSpace(cp.PluginName) &&
-                    !string.Equals(cp.PluginName, inst.Name, StringComparison.OrdinalIgnoreCase))
-                    continue;
-                var full = PresetCatalogStore.ResolvePresetFilePath(cp);
-                if (File.Exists(full) && seen.Add(full))
-                    discovered.Add(($"[Schlager/{cp.Category}] {cp.Name}", full, cp.Name));
+                presetBox.Items.Add(new PresetChoice("(Erst Instrument links auswählen)", PresetSelectionKind.ActiveSound, null, null));
+                presetBox.SelectedIndex = 0;
+                return;
             }
 
-            foreach (var vp in WaveBenchPro.Mcp.VstAudioProbe.DiscoverPresets(inst.Name, inst.Vendor, maxResults: 64))
+            if (!string.IsNullOrWhiteSpace(customPresetFilePath) && File.Exists(customPresetFilePath))
             {
-                if (File.Exists(vp.Path) && seen.Add(vp.Path))
-                    discovered.Add(($"[{vp.Category}] {vp.Name}", vp.Path, vp.Name));
+                presetBox.Items.Add(new PresetChoice($"[Datei] {Path.GetFileNameWithoutExtension(customPresetFilePath)}", PresetSelectionKind.SinglePreset, customPresetFilePath, Path.GetFileNameWithoutExtension(customPresetFilePath)));
             }
-        }
 
-        if (discovered.Count > 1)
-        {
-            presetBox.Items.Add(new PresetChoice($"Alle gefundenen Presets ({discovered.Count})", PresetSelectionKind.AllDiscovered, null, null));
-        }
-        foreach (var d in discovered)
-        {
-            presetBox.Items.Add(new PresetChoice(d.Label, PresetSelectionKind.SinglePreset, d.Path, d.Name));
-        }
-        presetBox.Items.Add(new PresetChoice("Aktiver Standardklang (ActiveSound)", PresetSelectionKind.ActiveSound, null, "ActiveSound"));
+            var discovered = new List<(string Label, string Path, string Name)>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        if (!string.IsNullOrWhiteSpace(customPresetFilePath))
-        {
-            presetBox.SelectedIndex = 0;
-        }
-        else if (prevSelected is not null)
-        {
-            for (int i = 0; i < presetBox.Items.Count; i++)
+            var catalogData = Directory.Exists(PresetCatalogStore.DefaultSchlagerDirectory)
+                ? PresetCatalogStore.SyncFromFolders()
+                : PresetCatalogStore.Load();
+
+            foreach (var inst in selectedInsts)
             {
-                if (presetBox.Items[i] is PresetChoice c && c.Label == prevSelected.Label)
+                foreach (var cp in catalogData.Presets)
                 {
-                    presetBox.SelectedIndex = i;
-                    return;
+                    if (!string.IsNullOrWhiteSpace(cp.PluginName) &&
+                        !string.Equals(cp.PluginName, inst.Name, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    var full = PresetCatalogStore.ResolvePresetFilePath(cp);
+                    if (File.Exists(full) && seen.Add(full))
+                        discovered.Add(($"[Schlager/{cp.Category}] {cp.Name}", full, cp.Name));
+                }
+
+                foreach (var vp in WaveBenchPro.Mcp.VstAudioProbe.DiscoverPresets(inst.Name, inst.Vendor, maxResults: 64))
+                {
+                    if (File.Exists(vp.Path) && seen.Add(vp.Path))
+                        discovered.Add(($"[{vp.Category}] {vp.Name}", vp.Path, vp.Name));
                 }
             }
-            presetBox.SelectedIndex = 0;
+
+            if (discovered.Count > 1)
+            {
+                presetBox.Items.Add(new PresetChoice($"Alle gefundenen Presets ({discovered.Count})", PresetSelectionKind.AllDiscovered, null, null));
+            }
+            foreach (var d in discovered)
+            {
+                presetBox.Items.Add(new PresetChoice(d.Label, PresetSelectionKind.SinglePreset, d.Path, d.Name));
+            }
+            presetBox.Items.Add(new PresetChoice("Aktiver Standardklang (ActiveSound)", PresetSelectionKind.ActiveSound, null, "ActiveSound"));
+
+            if (!string.IsNullOrWhiteSpace(customPresetFilePath))
+            {
+                presetBox.SelectedIndex = 0;
+            }
+            else if (prevSelected is not null)
+            {
+                for (int i = 0; i < presetBox.Items.Count; i++)
+                {
+                    if (presetBox.Items[i] is PresetChoice c && c.Label == prevSelected.Label)
+                    {
+                        presetBox.SelectedIndex = i;
+                        return;
+                    }
+                }
+                presetBox.SelectedIndex = 0;
+            }
+            else
+            {
+                presetBox.SelectedIndex = 0;
+            }
         }
-        else
+        finally
         {
-            presetBox.SelectedIndex = 0;
+            isRefreshingPresets = false;
         }
     }
 
@@ -432,11 +441,6 @@ internal sealed class SampleFactoryWindow : Window
         if (isBusy) return;
         var selectedInsts = instrumentChecks.Where(x => x.Check.IsChecked == true).Select(x => x.Descriptor).ToList();
         var selectedCats = categoryChecks.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key).ToList();
-
-        if (presetBox.Items.Count == 0 || (selectedInsts.Count > 0 && presetBox.Items[0] is PresetChoice { Label: "(Erst Instrument links auswählen)" }))
-            RefreshPresetChoices();
-        else if (selectedInsts.Count == 0 && (presetBox.Items.Count == 0 || (presetBox.Items[0] as PresetChoice)?.Label != "(Erst Instrument links auswählen)"))
-            RefreshPresetChoices();
 
         if (selectedInsts.Count == 0)
         {
