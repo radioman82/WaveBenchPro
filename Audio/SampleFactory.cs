@@ -302,6 +302,133 @@ public static class SampleFactory
         _ => "Keys"
     };
 
+    private static readonly (string Name, string FileSlug, int Semitone)[] ChromaticRoots =
+    [
+        ("C", "C", 0), ("C#", "Cs", 1), ("D", "D", 2), ("D#", "Ds", 3),
+        ("E", "E", 4), ("F", "F", 5), ("F#", "Fs", 6), ("G", "G", 7),
+        ("G#", "Gs", 8), ("A", "A", 9), ("A#", "As", 10), ("B", "B", 11)
+    ];
+
+    /// <summary>
+    /// Builds 24 jobs (12 major + 12 minor triads) across all chromatic keys for a single sound/preset.
+    /// </summary>
+    public static IReadOnlyList<SampleFactoryJob> BuildChordAllKeysJobs(
+        string instrumentName,
+        string? instrumentClassId,
+        string bucket,
+        double bpm,
+        int bars = 2,
+        string? presetPath = null,
+        string? programName = null,
+        string style = "Chords")
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(instrumentName);
+        var normBucket = NormalizeBucketName(bucket);
+        var clampedBpm = Math.Clamp(bpm > 0 ? bpm : 120.0, 30.0, 300.0);
+        var effectiveBars = Math.Clamp(bars, 1, 8);
+        var chordDurationSec = effectiveBars * 4.0 * (60.0 / clampedBpm);
+        int baseOctaveMidi = normBucket.Equals("Bass", StringComparison.OrdinalIgnoreCase) ? 36 : 60; // C2 for Bass, C4 otherwise
+        var presetLabel = string.IsNullOrWhiteSpace(programName) ? "ActiveSound" : programName;
+
+        var jobs = new List<SampleFactoryJob>(24);
+        foreach (var (rootName, rootSlug, semi) in ChromaticRoots)
+        {
+            foreach (var isMinor in new[] { false, true })
+            {
+                var chordName = isMinor ? $"{rootName}m" : rootName;
+                var chordSlug = isMinor ? $"{rootSlug}m" : rootSlug;
+                int rootMidi = baseOctaveMidi + semi;
+                int thirdMidi = rootMidi + (isMinor ? 3 : 4);
+                int fifthMidi = rootMidi + 7;
+
+                var notes = new List<MidiNoteEvent>
+                {
+                    new(rootMidi, 0.85f, 0.0, Math.Max(0.25, chordDurationSec - 0.05)),
+                    new(thirdMidi, 0.82f, 0.0, Math.Max(0.25, chordDurationSec - 0.05)),
+                    new(fifthMidi, 0.82f, 0.0, Math.Max(0.25, chordDurationSec - 0.05))
+                };
+
+                var fileName = BuildSampleFileName(instrumentName, presetLabel, null, normBucket, chordSlug, clampedBpm, "Chord");
+                var idSeed = $"{instrumentClassId ?? instrumentName}|{presetPath ?? presetLabel}|{normBucket}|chord|{chordName}|{Math.Round(clampedBpm):0}|{effectiveBars}";
+                var idHash = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(idSeed)))[..8];
+
+                jobs.Add(new SampleFactoryJob(
+                    Id: $"sf_chord_{SanitizeSlug(instrumentName, "inst")}_{chordSlug}_{idHash}",
+                    InstrumentName: instrumentName,
+                    OutputFileName: fileName,
+                    Role: normBucket,
+                    Style: style,
+                    Bpm: clampedBpm,
+                    Key: chordName,
+                    Pattern: InstrumentPattern.CustomNotes,
+                    Notes: notes,
+                    TailSeconds: 0.5,
+                    PresetPath: presetPath,
+                    ProgramName: presetLabel,
+                    Bucket: normBucket,
+                    Register: normBucket.Equals("Bass", StringComparison.OrdinalIgnoreCase) ? "C2" : "C4",
+                    Bars: effectiveBars,
+                    Tags: ["chord", chordName, normBucket.ToLowerInvariant()],
+                    InstrumentClassId: instrumentClassId));
+            }
+        }
+        return jobs;
+    }
+
+    /// <summary>
+    /// Builds chromatic one-shot jobs for every semitone in the target range for a single sound/preset.
+    /// </summary>
+    public static IReadOnlyList<SampleFactoryJob> BuildOneShotAllNotesJobs(
+        string instrumentName,
+        string? instrumentClassId,
+        string bucket,
+        double bpm,
+        string? presetPath = null,
+        string? programName = null,
+        int? startMidi = null,
+        int? endMidi = null,
+        string style = "OneShot")
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(instrumentName);
+        var normBucket = NormalizeBucketName(bucket);
+        var clampedBpm = Math.Clamp(bpm > 0 ? bpm : 120.0, 30.0, 300.0);
+        int minPitch = Math.Clamp(startMidi ?? (normBucket.Equals("Bass", StringComparison.OrdinalIgnoreCase) ? 36 : 48), 24, 96); // C2..B3 for Bass, C3..C5 otherwise
+        int maxPitch = Math.Clamp(endMidi ?? (normBucket.Equals("Bass", StringComparison.OrdinalIgnoreCase) ? 59 : 72), minPitch, 108);
+        double noteDurSec = Math.Clamp(60.0 / clampedBpm, 0.35, 1.0);
+        var presetLabel = string.IsNullOrWhiteSpace(programName) ? "ActiveSound" : programName;
+
+        var jobs = new List<SampleFactoryJob>(maxPitch - minPitch + 1);
+        for (int pitch = minPitch; pitch <= maxPitch; pitch++)
+        {
+            var noteName = MidiTrackAnalyzer.MidiToNoteName(pitch);
+            var noteSlug = noteName.Replace('#', 's');
+            var notes = new List<MidiNoteEvent> { new(pitch, 0.88f, 0.0, noteDurSec) };
+            var fileName = BuildSampleFileName(instrumentName, presetLabel, null, normBucket, noteSlug, clampedBpm, "OneShot");
+            var idSeed = $"{instrumentClassId ?? instrumentName}|{presetPath ?? presetLabel}|{normBucket}|oneshot|{pitch}|{Math.Round(clampedBpm):0}";
+            var idHash = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(idSeed)))[..8];
+
+            jobs.Add(new SampleFactoryJob(
+                Id: $"sf_shot_{SanitizeSlug(instrumentName, "inst")}_{noteSlug}_{idHash}",
+                InstrumentName: instrumentName,
+                OutputFileName: fileName,
+                Role: normBucket,
+                Style: style,
+                Bpm: clampedBpm,
+                Key: noteName,
+                Pattern: InstrumentPattern.CustomNotes,
+                Notes: notes,
+                TailSeconds: 0.5,
+                PresetPath: presetPath,
+                ProgramName: presetLabel,
+                Bucket: normBucket,
+                Register: noteName,
+                Bars: 1,
+                Tags: ["oneshot", noteName, normBucket.ToLowerInvariant()],
+                InstrumentClassId: instrumentClassId));
+        }
+        return jobs;
+    }
+
     public static IReadOnlyList<SampleFactoryJob> BuildJobs(
         PresetInventory inventory,
         SampleFactoryBatchRequest request)

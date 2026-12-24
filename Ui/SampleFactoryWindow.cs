@@ -31,6 +31,8 @@ internal sealed class SampleFactoryWindow : Window
 
     private readonly TextBox maxPresetsBox = new() { Text = "24", Width = 46, Margin = new Thickness(6, 0, 12, 0) };
     private readonly TextBox maxPerCategoryBox = new() { Text = "8", Width = 46, Margin = new Thickness(6, 0, 12, 0) };
+    private readonly ComboBox presetBox = new() { Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+    private string? customPresetFilePath;
     private readonly ComboBox keyBox = new() { Width = 64, Margin = new Thickness(6, 0, 12, 0) };
     private readonly TextBox bpmBox;
     private readonly ComboBox barsBox = new() { Width = 52, Margin = new Thickness(6, 0, 0, 0) };
@@ -234,18 +236,46 @@ internal sealed class SampleFactoryWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = UiLocalization.GetResource("SampleFactor_578fc71d")
             };
-            patBox.Items.Add(new PatternChoice(UiLocalization.GetResource("SampleFactor_72b71df7"), null));
+            patBox.Items.Add(new PatternChoice("Standard (Kategorie-Pattern)", PatternRenderMode.CategoryDefault, null));
+            patBox.Items.Add(new PatternChoice("Akkorde (alle 24 Tonlagen)", PatternRenderMode.ChordsAllKeys, null));
+            patBox.Items.Add(new PatternChoice("One-Shots (alle Töne)", PatternRenderMode.OneShotsAllNotes, null));
             foreach (var pat in SampleRoleMatrix.GetSpec(cName).AllowedPatterns)
             {
-                patBox.Items.Add(new PatternChoice(FormatPatternDisplayName(pat), pat));
+                patBox.Items.Add(new PatternChoice(FormatPatternDisplayName(pat), PatternRenderMode.SpecificPattern, pat));
             }
             patBox.SelectedIndex = 0;
+            patBox.SelectionChanged += (_, _) => UpdateSelectionSummary();
             categoryPatternBoxes[cName] = patBox;
             row.Children.Add(patBox);
 
             catsGrid.Children.Add(row);
         }
         rightPanel.Children.Add(catsGrid);
+
+        // Klang / Preset-Auswahl
+        rightPanel.Children.Add(new TextBlock { Text = "Klang / Preset (.vstpreset):", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 4) });
+        var presetRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var browsePresetBtn = new Button { Content = "Datei...", MinWidth = 72, Padding = new Thickness(8, 4, 8, 4) };
+        browsePresetBtn.Click += (_, _) =>
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = "VST3-Preset (.vstpreset) auswählen",
+                Filter = "VST3 Preset (*.vstpreset)|*.vstpreset|Alle Dateien (*.*)|*.*"
+            };
+            if (Directory.Exists(PresetCatalogStore.DefaultPresetsBaseDirectory))
+                dlg.InitialDirectory = PresetCatalogStore.DefaultPresetsBaseDirectory;
+            if (dlg.ShowDialog(this) == true)
+            {
+                customPresetFilePath = dlg.FileName;
+                RefreshPresetChoices();
+            }
+        };
+        DockPanel.SetDock(browsePresetBtn, Dock.Right);
+        presetRow.Children.Add(browsePresetBtn);
+        presetBox.SelectionChanged += (_, _) => UpdateSelectionSummary();
+        presetRow.Children.Add(presetBox);
+        rightPanel.Children.Add(presetRow);
 
         var paramsRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
         paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_c772462b"), VerticalAlignment = VerticalAlignment.Center });
@@ -277,7 +307,8 @@ internal sealed class SampleFactoryWindow : Window
                 dirBox.Text = dlg.FolderName;
                 this.appSettings.SamplesDirectory = dlg.FolderName;
                 this.appSettings.Save();
-                UpdateSelectionSummary();
+                RefreshPresetChoices();
+        UpdateSelectionSummary();
             }
         };
         DockPanel.SetDock(browseBtn, Dock.Right);
@@ -297,6 +328,7 @@ internal sealed class SampleFactoryWindow : Window
         root.Children.Add(body);
         Content = root;
 
+        RefreshPresetChoices();
         UpdateSelectionSummary();
     }
 
@@ -318,11 +350,93 @@ internal sealed class SampleFactoryWindow : Window
             ? Math.Clamp(b, 30, 300)
             : defaultBpm;
 
+    private void RefreshPresetChoices()
+    {
+        if (isBusy) return;
+        var selectedInsts = instrumentChecks.Where(x => x.Check.IsChecked == true).Select(x => x.Descriptor).ToList();
+        var prevSelected = presetBox.SelectedItem as PresetChoice;
+        presetBox.Items.Clear();
+
+        if (selectedInsts.Count == 0)
+        {
+            presetBox.Items.Add(new PresetChoice("(Erst Instrument links auswählen)", PresetSelectionKind.ActiveSound, null, null));
+            presetBox.SelectedIndex = 0;
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(customPresetFilePath) && File.Exists(customPresetFilePath))
+        {
+            presetBox.Items.Add(new PresetChoice($"[Datei] {Path.GetFileNameWithoutExtension(customPresetFilePath)}", PresetSelectionKind.SinglePreset, customPresetFilePath, Path.GetFileNameWithoutExtension(customPresetFilePath)));
+        }
+
+        var discovered = new List<(string Label, string Path, string Name)>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var catalogData = Directory.Exists(PresetCatalogStore.DefaultSchlagerDirectory)
+            ? PresetCatalogStore.SyncFromFolders()
+            : PresetCatalogStore.Load();
+
+        foreach (var inst in selectedInsts)
+        {
+            foreach (var cp in catalogData.Presets)
+            {
+                if (!string.IsNullOrWhiteSpace(cp.PluginName) &&
+                    !string.Equals(cp.PluginName, inst.Name, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var full = PresetCatalogStore.ResolvePresetFilePath(cp);
+                if (File.Exists(full) && seen.Add(full))
+                    discovered.Add(($"[Schlager/{cp.Category}] {cp.Name}", full, cp.Name));
+            }
+
+            foreach (var vp in WaveBenchPro.Mcp.VstAudioProbe.DiscoverPresets(inst.Name, inst.Vendor, maxResults: 64))
+            {
+                if (File.Exists(vp.Path) && seen.Add(vp.Path))
+                    discovered.Add(($"[{vp.Category}] {vp.Name}", vp.Path, vp.Name));
+            }
+        }
+
+        if (discovered.Count > 1)
+        {
+            presetBox.Items.Add(new PresetChoice($"Alle gefundenen Presets ({discovered.Count})", PresetSelectionKind.AllDiscovered, null, null));
+        }
+        foreach (var d in discovered)
+        {
+            presetBox.Items.Add(new PresetChoice(d.Label, PresetSelectionKind.SinglePreset, d.Path, d.Name));
+        }
+        presetBox.Items.Add(new PresetChoice("Aktiver Standardklang (ActiveSound)", PresetSelectionKind.ActiveSound, null, "ActiveSound"));
+
+        if (!string.IsNullOrWhiteSpace(customPresetFilePath))
+        {
+            presetBox.SelectedIndex = 0;
+        }
+        else if (prevSelected is not null)
+        {
+            for (int i = 0; i < presetBox.Items.Count; i++)
+            {
+                if (presetBox.Items[i] is PresetChoice c && c.Label == prevSelected.Label)
+                {
+                    presetBox.SelectedIndex = i;
+                    return;
+                }
+            }
+            presetBox.SelectedIndex = 0;
+        }
+        else
+        {
+            presetBox.SelectedIndex = 0;
+        }
+    }
+
     private void UpdateSelectionSummary()
     {
         if (isBusy) return;
         var selectedInsts = instrumentChecks.Where(x => x.Check.IsChecked == true).Select(x => x.Descriptor).ToList();
         var selectedCats = categoryChecks.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key).ToList();
+
+        if (presetBox.Items.Count == 0 || (selectedInsts.Count > 0 && presetBox.Items[0] is PresetChoice { Label: "(Erst Instrument links auswählen)" }))
+            RefreshPresetChoices();
+        else if (selectedInsts.Count == 0 && (presetBox.Items.Count == 0 || (presetBox.Items[0] as PresetChoice)?.Label != "(Erst Instrument links auswählen)"))
+            RefreshPresetChoices();
 
         if (selectedInsts.Count == 0)
         {
@@ -381,72 +495,113 @@ internal sealed class SampleFactoryWindow : Window
 
         try
         {
-            // Step A: Load curated preset catalog (Preset-First workflow, no fragile ProgramList auto-categorization)
-            var catalogData = Directory.Exists(PresetCatalogStore.DefaultSchlagerDirectory)
-                ? PresetCatalogStore.SyncFromFolders()
-                : PresetCatalogStore.Load();
+            // Step A: Resolve chosen preset(s)
+            var chosenPreset = presetBox.SelectedItem as PresetChoice
+                ?? new PresetChoice("Aktiver Standardklang (ActiveSound)", PresetSelectionKind.ActiveSound, null, "ActiveSound");
 
-            // Step B: Build category-bound jobs from curated presets; for any selected instrument
-            // without curated presets, render its active sound once in the first selected category.
-            var selectedNames = selectedInsts.Select(d => d.Name).ToArray();
-            var patternOverrides = SelectedPatternOverrides();
-            var jobs = SampleFactory.BuildJobsFromCatalog(catalogData, new SampleFactoryBatchRequest(
-                Buckets: selectedCats,
-                InstrumentNames: selectedNames,
-                Key: keyVal,
-                Bpm: bpmVal,
-                MaxPerBucket: maxPerCat,
-                Bars: barsVal,
-                PatternOverridesByBucket: patternOverrides)).ToList();
+            var presetTargets = new List<(string? PresetPath, string ProgramName)>();
+            if (chosenPreset.Kind == PresetSelectionKind.AllDiscovered)
+            {
+                foreach (var item in presetBox.Items)
+                {
+                    if (item is PresetChoice { Kind: PresetSelectionKind.SinglePreset } pc)
+                        presetTargets.Add((pc.PresetPath, pc.ProgramName ?? "Preset"));
+                }
+            }
+            else if (chosenPreset.Kind == PresetSelectionKind.SinglePreset && !string.IsNullOrWhiteSpace(chosenPreset.PresetPath))
+            {
+                presetTargets.Add((chosenPreset.PresetPath, chosenPreset.ProgramName ?? Path.GetFileNameWithoutExtension(chosenPreset.PresetPath)));
+            }
+            if (presetTargets.Count == 0)
+            {
+                presetTargets.Add((null, "ActiveSound"));
+            }
 
-            var instrumentsWithJobs = new HashSet<string>(jobs.Select(j => j.InstrumentName), StringComparer.OrdinalIgnoreCase);
+            // Step B: Build jobs per (instrument x preset x selected category x chosen mode)
+            var jobs = new List<SampleFactoryJob>();
             foreach (var inst in selectedInsts)
             {
-                if (instrumentsWithJobs.Contains(inst.Name)) continue;
-                var detectedCat = selectedCats[0];
-                var requestedPat = patternOverrides.TryGetValue(detectedCat, out var patOverride) ? patOverride : (InstrumentPattern?)null;
-                var isSeamlessLoopPattern = requestedPat is InstrumentPattern.BassSequencer1451
-                    or InstrumentPattern.DrumKick4x4
-                    or InstrumentPattern.DrumSnare8ths
-                    or InstrumentPattern.DrumHiHat16ths;
-                var resolved = SampleRoleMatrix.Resolve(
-                    detectedCat,
-                    bpmVal,
-                    requestedPattern: requestedPat,
-                    requestedRegister: null,
-                    requestedBars: requestedPat == InstrumentPattern.BassSequencer1451 ? 2 : isSeamlessLoopPattern ? 1 : barsVal);
-                IReadOnlyList<MidiNoteEvent>? customNotes = null;
-                if (isSeamlessLoopPattern)
+                foreach (var (presetPath, progName) in presetTargets)
                 {
-                    var baseNotes = Vst3OfflineRenderer.GetPatternNotes(resolved.Pattern, bpmVal, out _);
-                    customNotes = resolved.Pattern == InstrumentPattern.BassSequencer1451
-                        ? MidiKeyTranspose.Transpose(baseNotes, MidiKeyTranspose.GetBassSemitoneOffset(keyVal))
-                        : baseNotes;
+                    foreach (var cat in selectedCats)
+                    {
+                        var choice = categoryPatternBoxes.TryGetValue(cat, out var box) && box.SelectedItem is PatternChoice pc
+                            ? pc
+                            : new PatternChoice("Standard", PatternRenderMode.CategoryDefault, null);
+
+                        if (choice.Mode == PatternRenderMode.ChordsAllKeys)
+                        {
+                            jobs.AddRange(SampleFactory.BuildChordAllKeysJobs(
+                                inst.Name,
+                                inst.ClassInfo.ClassId,
+                                cat,
+                                bpmVal,
+                                barsVal,
+                                presetPath: presetPath,
+                                programName: progName));
+                        }
+                        else if (choice.Mode == PatternRenderMode.OneShotsAllNotes)
+                        {
+                            jobs.AddRange(SampleFactory.BuildOneShotAllNotesJobs(
+                                inst.Name,
+                                inst.ClassInfo.ClassId,
+                                cat,
+                                bpmVal,
+                                presetPath: presetPath,
+                                programName: progName));
+                        }
+                        else
+                        {
+                            var requestedPat = choice.Pattern;
+                            var isSeamlessLoopPattern = requestedPat is InstrumentPattern.BassSequencer1451
+                                or InstrumentPattern.DrumKick4x4
+                                or InstrumentPattern.DrumSnare8ths
+                                or InstrumentPattern.DrumHiHat16ths;
+                            var resolved = SampleRoleMatrix.Resolve(
+                                cat,
+                                bpmVal,
+                                requestedPattern: requestedPat,
+                                requestedRegister: null,
+                                requestedBars: requestedPat == InstrumentPattern.BassSequencer1451 ? 2 : isSeamlessLoopPattern ? 1 : barsVal);
+
+                            IReadOnlyList<MidiNoteEvent>? customNotes = null;
+                            if (isSeamlessLoopPattern)
+                            {
+                                var baseNotes = Vst3OfflineRenderer.GetPatternNotes(resolved.Pattern, bpmVal, out _);
+                                customNotes = resolved.Pattern == InstrumentPattern.BassSequencer1451
+                                    ? MidiKeyTranspose.Transpose(baseNotes, MidiKeyTranspose.GetBassSemitoneOffset(keyVal))
+                                    : baseNotes;
+                            }
+
+                            var fileName = SampleFactory.BuildSampleFileName(
+                                inst.Name,
+                                progName,
+                                null,
+                                cat,
+                                keyVal,
+                                bpmVal,
+                                requestedPat?.ToString());
+                            var jobId = $"sf_{SampleFactory.SanitizeSlug(inst.Name)}_{SampleFactory.SanitizeSlug(progName)}_{cat}_{resolved.Pattern}_{Math.Round(bpmVal):0}";
+                            jobs.Add(new SampleFactoryJob(
+                                jobId,
+                                inst.Name,
+                                fileName,
+                                cat,
+                                presetPath is null ? "ActiveSound" : "Preset",
+                                bpmVal,
+                                keyVal,
+                                resolved.Pattern,
+                                Notes: customNotes,
+                                TailSeconds: isSeamlessLoopPattern ? 0.0 : 0.5,
+                                PresetPath: presetPath,
+                                ProgramName: progName,
+                                Bucket: cat,
+                                Register: resolved.Register,
+                                Bars: resolved.Bars,
+                                InstrumentClassId: inst.ClassInfo.ClassId));
+                        }
+                    }
                 }
-                var fileName = SampleFactory.BuildSampleFileName(
-                    inst.Name,
-                    "ActiveSound",
-                    null,
-                    detectedCat,
-                    keyVal,
-                    bpmVal,
-                    requestedPat?.ToString());
-                var jobId = $"sf_active_{SampleFactory.SanitizeSlug(inst.Name)}_{detectedCat}_{resolved.Pattern}_{Math.Round(bpmVal):0}";
-                jobs.Add(new SampleFactoryJob(
-                    jobId,
-                    inst.Name,
-                    fileName,
-                    detectedCat,
-                    "ActiveSound",
-                    bpmVal,
-                    keyVal,
-                    resolved.Pattern,
-                    Notes: customNotes,
-                    TailSeconds: isSeamlessLoopPattern ? 0.0 : 0.5,
-                    Bucket: detectedCat,
-                    Register: resolved.Register,
-                    Bars: resolved.Bars,
-                    InstrumentClassId: inst.ClassInfo.ClassId));
             }
 
             if (jobs.Count == 0)
@@ -501,7 +656,8 @@ internal sealed class SampleFactoryWindow : Window
         finally
         {
             SetBusy(false);
-            UpdateSelectionSummary();
+            RefreshPresetChoices();
+        UpdateSelectionSummary();
         }
     }
 
@@ -553,7 +709,27 @@ internal sealed class SampleFactoryWindow : Window
         _ => pattern.ToString()
     };
 
-    private sealed record PatternChoice(string Label, InstrumentPattern? Pattern)
+    private enum PatternRenderMode
+    {
+        CategoryDefault,
+        ChordsAllKeys,
+        OneShotsAllNotes,
+        SpecificPattern
+    }
+
+    private enum PresetSelectionKind
+    {
+        AllDiscovered,
+        SinglePreset,
+        ActiveSound
+    }
+
+    private sealed record PresetChoice(string Label, PresetSelectionKind Kind, string? PresetPath, string? ProgramName)
+    {
+        public override string ToString() => Label;
+    }
+
+    private sealed record PatternChoice(string Label, PatternRenderMode Mode, InstrumentPattern? Pattern)
     {
         public override string ToString() => Label;
     }

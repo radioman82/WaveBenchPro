@@ -142,4 +142,27 @@ public sealed class PresetCatalogTests : IDisposable
         Assert.Equal(36, preset.GetProperty("note_map").GetProperty("kick").GetInt32());
         Assert.Equal(38, preset.GetProperty("note_map").GetProperty("snare").GetInt32());
     }
+
+    [Fact]
+    public void BuildChordAllKeysJobs_Produces24MajorAndMinorChords()
+    {
+        var jobs = SampleFactory.BuildChordAllKeysJobs("Jup-8 V4", "cls-1", "Pad", 120.0, bars: 1, programName: "WarmPad");
+
+        Assert.Equal(24, jobs.Count);
+        Assert.Contains(jobs, j => j.Key == "C" && j.Notes!.Count == 3 && j.Notes[1].Pitch - j.Notes[0].Pitch == 4);
+        Assert.Contains(jobs, j => j.Key == "Cm" && j.Notes!.Count == 3 && j.Notes[1].Pitch - j.Notes[0].Pitch == 3);
+        Assert.Equal(24, jobs.Select(j => j.OutputFileName).Distinct().Count());
+    }
+
+    [Fact]
+    public void BuildOneShotAllNotesJobs_ProducesChromaticOneShotsWithDistinctNames()
+    {
+        var jobs = SampleFactory.BuildOneShotAllNotesJobs("Jup-8 V4", "cls-1", "Bass", 120.0, programName: "SubBass", startMidi: 36, endMidi: 47);
+
+        Assert.Equal(12, jobs.Count);
+        Assert.Equal("C2", jobs[0].Key);
+        Assert.Equal("B2", jobs[11].Key);
+        Assert.All(jobs, j => Assert.Single(j.Notes!));
+        Assert.Equal(12, jobs.Select(j => j.OutputFileName).Distinct().Count());
+    }
 }
