@@ -485,6 +485,32 @@ internal static class VstJobRunner
                         }
 
                         float measuredPeak = 0f;
+                        for (int s = 0; s < rendered.Length; s++)
+                        {
+                            float abs = MathF.Abs(rendered[s]);
+                            if (abs > measuredPeak) measuredPeak = abs;
+                        }
+
+                        // Async-loading sampler plugins (e.g. CMI V, Emulator II V) may need extra settle time
+                        // right after LoadState before their waveform is ready; retry once if silent.
+                        if (presetChanged && measuredPeak < MathF.Max(1e-4f, job.SilencePeakThreshold) && job.Notes is { Count: > 0 } && !job.SeamlessLoop)
+                        {
+                            Thread.Sleep(180);
+                            Vst3OfflineRenderer.WarmupPlugin(plugin, jobRate, blocks: 10);
+                            Vst3OfflineRenderer.ResetPluginForRender(plugin, job.Bpm);
+                            var retryNotes = job.Notes.Select(n => new MidiNoteEvent(n.Pitch, n.Velocity, n.StartSec, n.DurSec)).ToList();
+                            var retryDur = job.TotalDurationSeconds is > 0
+                                ? (float)job.TotalDurationSeconds.Value
+                                : (float)(job.Notes.Max(n => n.StartSec + n.DurSec) + 0.5);
+                            rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, jobRate, retryNotes, retryDur, normalize: !job.ApplyPostProcess);
+                            measuredPeak = 0f;
+                            for (int s = 0; s < rendered.Length; s++)
+                            {
+                                float abs = MathF.Abs(rendered[s]);
+                                if (abs > measuredPeak) measuredPeak = abs;
+                            }
+                        }
+
                         if (job.ApplyPostProcess)
                         {
                             var (processed, peak) = VstPresetCatalog.PostProcessRenderedAudio(
@@ -497,14 +523,6 @@ internal static class VstJobRunner
                                 continue;
                             }
                             rendered = processed;
-                        }
-                        else
-                        {
-                            for (int s = 0; s < rendered.Length; s++)
-                            {
-                                float abs = MathF.Abs(rendered[s]);
-                                if (abs > measuredPeak) measuredPeak = abs;
-                            }
                         }
 
                         Directory.CreateDirectory(Path.GetDirectoryName(finalPath)!);
