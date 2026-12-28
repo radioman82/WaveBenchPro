@@ -122,6 +122,24 @@ public sealed record SampleFactoryPlan(
 
 public sealed record SampleFactoryProgress(int Completed, int Total, string CurrentFile);
 
+public sealed record CatalogBatchProgress(
+    int Completed,
+    int Total,
+    int Saved,
+    int Skipped,
+    int Silent,
+    int Failed,
+    string CurrentLabel);
+
+public sealed record CatalogBatchResult(
+    int TotalJobs,
+    int Saved,
+    int Skipped,
+    int Silent,
+    int Failed,
+    IReadOnlyList<string> Errors,
+    string OutputDirectory);
+
 public sealed record SampleFactoryBatchRequest(
     IReadOnlyList<string>? Buckets = null,
     IReadOnlyList<string>? InstrumentNames = null,
@@ -788,7 +806,7 @@ public static class SampleFactory
                 var workerRequests = new List<WaveBenchPro.Mcp.VstJobRequest>(groupJobs.Count);
                 foreach (var job in groupJobs)
                 {
-                    var tmpWav = Path.Combine(plan.OutputDirectory, job.OutputFileName + $".{Guid.NewGuid():N}.tmp.wav");
+                    var tmpWav = Path.Combine(Path.GetTempPath(), $"wb_sf_{Guid.NewGuid():N}.tmp.wav");
                     tempFiles[job.Id] = tmpWav;
                     workerRequests.Add(new WaveBenchPro.Mcp.VstJobRequest
                     {
@@ -806,6 +824,7 @@ public static class SampleFactory
                         SeamlessLoop = job.TailSeconds == 0.0 && job.Bars is > 0,
                         Notes = job.Notes?.Select(n => new WaveBenchPro.Mcp.VstJobNote { Pitch = n.Pitch, Velocity = n.Velocity, StartSec = n.StartSeconds, DurSec = n.DurationSeconds }).ToList(),
                         PresetPath = job.PresetPath,
+                        PresetState = job.PresetState,
                         ProgramIndex = job.PresetIndex,
                         ProgramName = job.ProgramName,
                         OutputWavPath = tmpWav
@@ -821,7 +840,13 @@ public static class SampleFactory
                     Jobs = workerRequests
                 };
 
-                var batchRes = await WaveBenchPro.Mcp.VstJobRunner.RunBatchAsync(batchReq).ConfigureAwait(false);
+                int baseCompleted = completedCount;
+                var batchRes = await WaveBenchPro.Mcp.VstJobRunner.RunBatchAsync(
+                    batchReq,
+                    idleTimeoutMs: 90_000,
+                    onProgress: (cur, _, label) =>
+                        progress?.Report(new SampleFactoryProgress(Math.Min(baseCompleted + cur, plan.JobsToRender.Count), plan.JobsToRender.Count, label)),
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
                 for (int i = 0; i < groupJobs.Count; i++)
                 {
                     if (cancellationToken.IsCancellationRequested) break;
@@ -847,7 +872,11 @@ public static class SampleFactory
                         ? job.Notes.Max(n => n.StartSeconds + n.DurationSeconds)
                         : (job.Bars ?? 2) * 4.0 * (60.0 / Math.Clamp(job.Bpm, 30, 300));
                     var audioHash = ComputeFloatBufferSha256(renderedSamples);
-                    var gate = SampleGate.Evaluate(renderedSamples, sampleRate, job.Bucket ?? job.Role, expectedDur, job.Bpm);
+                    var gateRole = string.Equals(job.Style, "OneShot", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(job.Style, "Chords", StringComparison.OrdinalIgnoreCase)
+                        ? "OneShot"
+                        : (job.Bucket ?? job.Role);
+                    var gate = SampleGate.Evaluate(renderedSamples, sampleRate, gateRole, expectedDur, job.Bpm);
                     if (!gate.Accepted)
                     {
                         rejections.Add(new SampleFactoryRejection(
@@ -1007,7 +1036,11 @@ public static class SampleFactory
 
                 if (applyQualityGates)
                 {
-                    var gate = SampleGate.Evaluate(renderedSamples, sampleRate, job.Bucket ?? job.Role, expectedDur, job.Bpm);
+                    var gateRole = string.Equals(job.Style, "OneShot", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(job.Style, "Chords", StringComparison.OrdinalIgnoreCase)
+                        ? "OneShot"
+                        : (job.Bucket ?? job.Role);
+                    var gate = SampleGate.Evaluate(renderedSamples, sampleRate, gateRole, expectedDur, job.Bpm);
                     if (!gate.Accepted)
                     {
                         rejections.Add(new SampleFactoryRejection(
@@ -1133,12 +1166,165 @@ public static class SampleFactory
             : programIndex.HasValue
                 ? $"Prog{programIndex.Value:D3}"
                 : "Current";
+        // Strip duplicate instrument prefix when the preset filename already starts with "<PluginName>_".
+        if (progBase.StartsWith(vstSlug + "_", StringComparison.OrdinalIgnoreCase) && progBase.Length > vstSlug.Length + 1)
+            progBase = progBase[(vstSlug.Length + 1)..];
         var progSlug = programIndex.HasValue ? $"P{programIndex.Value:D3}_{progBase}" : progBase;
         var roleSlug = SanitizeSlug(role, "Sample");
         var keySlug = SanitizeSlug(key, "NoKey");
         var bpmSlug = $"{Math.Round(bpm):0}bpm";
         var suffix = string.IsNullOrWhiteSpace(collisionSuffix) ? string.Empty : $"_{SanitizeSlug(collisionSuffix, "x")}";
         return $"{vstSlug}_{progSlug}_{roleSlug}_{keySlug}_{bpmSlug}{suffix}.wav";
+    }
+
+    public static async Task<CatalogBatchResult> ExecuteCatalogBatchAsync(
+        string outputDirectory,
+        IReadOnlyList<VstCatalogRenderItem> renderItems,
+        VstCatalogRenderOptions options,
+        IReadOnlyList<Vst3InstrumentDescriptor>? instrumentCatalog = null,
+        IProgress<CatalogBatchProgress>? progress = null,
+        Action<string>? logLine = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
+        ArgumentNullException.ThrowIfNull(renderItems);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var fullOutDir = Path.GetFullPath(outputDirectory);
+        Directory.CreateDirectory(fullOutDir);
+
+        var catalog = instrumentCatalog is { Count: > 0 } ? instrumentCatalog : Vst3InstrumentCatalog.LoadCache();
+        if (catalog.Count == 0) catalog = Vst3InstrumentCatalog.Scan();
+
+        int saved = 0, skipped = 0, silent = 0, failed = 0;
+        var errors = new List<string>();
+        int total = renderItems.Count;
+
+        var grouped = renderItems
+            .GroupBy(it => it.Preset.Vst3Path, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        int completedSoFar = 0;
+        foreach (var group in grouped)
+        {
+            if (cancellationToken.IsCancellationRequested) break;
+            var vstPath = group.Key;
+            var instName = group.First().Preset.Instrument;
+            var items = group.ToList();
+
+            var descriptor = catalog.FirstOrDefault(d => string.Equals(d.Path, vstPath, StringComparison.OrdinalIgnoreCase))
+                ?? catalog.FirstOrDefault(d => string.Equals(d.Name, instName, StringComparison.OrdinalIgnoreCase));
+
+            if (descriptor is null)
+            {
+                var err = $"VST3-Instrument nicht im WaveBench-Scan gefunden: {instName} ({vstPath})";
+                errors.Add(err);
+                failed += items.Count;
+                completedSoFar += items.Count;
+                logLine?.Invoke($"✗ {err}");
+                progress?.Report(new CatalogBatchProgress(completedSoFar, total, saved, skipped, silent, failed, instName));
+                continue;
+            }
+
+            double startPad = Math.Clamp(options.StartPadSeconds, 0.0, 0.5);
+            double holdSec = Math.Clamp(options.HoldSeconds, 0.1, 15.0);
+            double totalSec = Math.Max(holdSec + 0.1, Math.Clamp(options.TotalSeconds, 0.3, 20.0));
+            float vel = Math.Clamp(options.Velocity / 127.0f, 0.05f, 1.0f);
+
+            var workerJobs = new List<WaveBenchPro.Mcp.VstJobRequest>(items.Count);
+            foreach (var item in items)
+            {
+                var outPath = Path.Combine(fullOutDir, item.RelativeWavPath);
+                var notes = item.MidiNotes
+                    .Select(n => new WaveBenchPro.Mcp.VstJobNote { Pitch = n, Velocity = vel, StartSec = startPad, DurSec = holdSec })
+                    .ToList();
+
+                workerJobs.Add(new WaveBenchPro.Mcp.VstJobRequest
+                {
+                    Kind = "render_instrument_clip",
+                    PluginPath = descriptor.Path,
+                    ClassId = descriptor.ClassInfo.ClassId,
+                    PluginName = descriptor.Name,
+                    Vendor = descriptor.Vendor,
+                    SampleRate = options.SampleRate,
+                    Bpm = 120.0,
+                    TotalDurationSeconds = startPad + totalSec,
+                    Notes = notes,
+                    RawPresetPath = item.Preset.IsRawStatePreset ? item.Preset.LocalPresetPath : null,
+                    PresetPath = !item.Preset.IsRawStatePreset ? item.Preset.LocalPresetPath : null,
+                    ProgramIndex = item.Preset.ProgramIndex,
+                    ProgramName = item.Preset.PresetName,
+                    OutputWavPath = outPath,
+                    ApplyPostProcess = true,
+                    StartPadSeconds = startPad,
+                    NormalizeDb = options.NormalizeDb,
+                    FadeOutMs = options.FadeOutMs,
+                    SkipExisting = options.SkipExisting,
+                    SilencePeakThreshold = 1e-3f
+                });
+            }
+
+            var batchReq = new WaveBenchPro.Mcp.VstBatchJobRequest
+            {
+                PluginPath = descriptor.Path,
+                ClassId = descriptor.ClassInfo.ClassId,
+                PluginName = descriptor.Name,
+                SampleRate = options.SampleRate,
+                Jobs = workerJobs
+            };
+
+            int groupBase = completedSoFar;
+            progress?.Report(new CatalogBatchProgress(groupBase, total, saved, skipped, silent, failed, $"Lade {descriptor.Name}…"));
+            logLine?.Invoke($"▶ Starte {descriptor.Name}: {items.Count} Samples …");
+
+            var batchRes = await WaveBenchPro.Mcp.VstJobRunner.RunBatchAsync(
+                batchReq,
+                idleTimeoutMs: 90_000,
+                onProgress: (cur, _, label) =>
+                    progress?.Report(new CatalogBatchProgress(Math.Min(groupBase + cur, total), total, saved, skipped, silent, failed, label)),
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                var res = i < batchRes.Results.Count ? batchRes.Results[i] : null;
+                if (res is null)
+                {
+                    failed++;
+                    var err = $"{item.RelativeWavPath}: {batchRes.Error ?? "kein Ergebnis"}";
+                    errors.Add(err);
+                    logLine?.Invoke($"✗ {err}");
+                }
+                else if (!res.Success)
+                {
+                    failed++;
+                    var err = $"{item.RelativeWavPath}: {res.Error}";
+                    errors.Add(err);
+                    logLine?.Invoke($"✗ {err}");
+                }
+                else if (res.Skipped)
+                {
+                    skipped++;
+                    logLine?.Invoke($"↷ {item.RelativeWavPath} (vorhanden)");
+                }
+                else if (res.Silent)
+                {
+                    silent++;
+                    logLine?.Invoke($"○ {item.RelativeWavPath} (stille, peak={res.Peak:0.000})");
+                }
+                else
+                {
+                    saved++;
+                    logLine?.Invoke($"✓ {item.RelativeWavPath}  (peak={res.Peak:0.00})");
+                }
+            }
+
+            completedSoFar += items.Count;
+            progress?.Report(new CatalogBatchProgress(completedSoFar, total, saved, skipped, silent, failed, descriptor.Name));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return new CatalogBatchResult(total, saved, skipped, silent, failed, errors, fullOutDir);
     }
 
     private static string? ComputePresetHash(string? presetPath, byte[]? presetState)

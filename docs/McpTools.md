@@ -66,3 +66,18 @@ The current development build exposes **37** JSON-RPC 2.0 tools over `stdio`
 Results contain operation/target IDs, source/result media versions, scope and status. Clip undo/redo uses ProjectWorkspace. With an attached GUI it runs on its dispatcher and shared project history, preserving the visible view. The complete legacy project/track tool set is not yet migrated to this contract.
 
 `WaveBenchPro.exe --mcp` is headless by default. `--show-ui` explicitly requests an attached window; `--headless` takes precedence. Closing stdin ends the protocol process. No automatic training or paid-provider configuration is needed.
+
+## Style Libraries, Multi-Kit Drums & MIDI-Track Rendering
+
+See [SampleFactory.md](SampleFactory.md) for architecture, storage paths, and DSP details.
+
+| Tool | Description |
+| --- | --- |
+| `list_style_libraries` | Lists configured style blueprints (`eurodance`, `schlager_80er`, `italo_disco`, `techno`, custom styles), readiness status, and `sample_pool_dir`. |
+| `get_style_library` | Returns a style's manifest, `mix_profile`, roles (including `vst3_path`, `preset_path`, `supports_midi_track_render`, and rendered One-Shot maps), `drums` (active default kit), `default_drum_kit`, and `drum_kits` (all built multi-kit drum folders with `samples` and `shaping`). |
+| `place_sample_clips` | Places drum/FX One-Shot WAV clips at exact sub-beat positions (`start_beat`, optional `duration_beats`, `gain_db`, `fade_out_ms`). |
+| `render_midi_track` | Renders a musical role (`bass`, `pad`, `strings`, `brass`, `piano_organ`, `epiano_bell`, `lead`) on demand as a single-pass continuous MIDI track (`reset=False`, `buffer_size=512`, optional `cc_events`, exact `loop_exact` length) inside an isolated `--vst-midi-track` child process with `mix_profile` DSP. Supports `clear_existing` (default `true`). |
+
+When `render_midi_track` has been used for a style (or `target_lufs` / `limiter_ceiling_db` is passed explicitly), `render_mixdown` applies K-weighted LUFS mastering with a soft ceiling limiter and returns `lufs_before`, `lufs_after`, and `peak_dbfs_after`.
+
+All array parameters in `inputSchema` declare explicit `items` definitions for strict OpenAPI / Vertex AI compatibility.

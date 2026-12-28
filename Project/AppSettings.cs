@@ -11,6 +11,8 @@ public sealed class AppSettings
     public string ProjectsDirectory { get; set; } = "";
     public string SamplesDirectory { get; set; } = "";
     public string WavesDirectory { get; set; } = "";
+    public string PresetCatalogCsvPath { get; set; } = "";
+    public List<string> AdditionalSampleDirectories { get; set; } = new();
     public string LastOpenedAudioDirectory { get; set; } = "";
     public string LastOpenedProjectDirectory { get; set; } = "";
     public SampleLibrarySettings SampleLibrary { get; set; } = new();
@@ -34,6 +36,44 @@ public sealed class AppSettings
         if (!IsProjectHidden(full)) HiddenProjects.Add(full);
     }
     public void ShowProject(string path) => HiddenProjects?.RemoveAll(item => string.Equals(item, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Resolves the single primary SamplePool base folder from settings:
+    /// prefers Google Drive / SyncPath (e.g. H:\Meine Ablage\Samples), then LocalPath, then SamplesDirectory.
+    /// </summary>
+    public string ResolvePrimarySampleLibraryRoot()
+    {
+        if (!string.IsNullOrWhiteSpace(SampleLibrary?.SyncPath))
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(SampleLibrary.SyncPath));
+        if (!string.IsNullOrWhiteSpace(SampleLibrary?.LocalPath))
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(SampleLibrary.LocalPath));
+        if (!string.IsNullOrWhiteSpace(SamplesDirectory))
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(SamplesDirectory));
+        return string.Empty;
+    }
+
+    public IReadOnlyList<string> GetAllSampleSearchRoots()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<string>();
+        void Add(string? p)
+        {
+            if (string.IsNullOrWhiteSpace(p)) return;
+            try
+            {
+                var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(p.Trim()));
+                if (seen.Add(full)) list.Add(full);
+            }
+            catch { }
+        }
+        Add(SampleLibrary?.SyncPath);
+        if (AdditionalSampleDirectories is not null)
+        {
+            foreach (var extra in AdditionalSampleDirectories)
+                Add(extra);
+        }
+        return list;
+    }
 
     public static string DefaultFilePath =>
         Environment.GetEnvironmentVariable("WAVEBENCH_SETTINGS_PATH") is { Length: > 0 } custom
@@ -64,5 +104,6 @@ public sealed class AppSettings
         var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try { File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions)); File.Move(temp, target, true); }
         finally { if (File.Exists(temp)) File.Delete(temp); }
+        SampleFactoryWorkspace.InvalidatePoolCache();
     }
 }

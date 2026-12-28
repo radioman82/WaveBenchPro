@@ -420,8 +420,40 @@ public partial class MainWindow
         }
 
         var projBox = AddDirRow(0, UiLocalization.GetResource("MainWindowSa_580c9ac5"), appSettings.ProjectsDirectory);
-        var sampBox = AddDirRow(1, UiLocalization.GetResource("MainWindowSa_98ab0ab0"), appSettings.SamplesDirectory);
-        var waveBox = AddDirRow(2, UiLocalization.GetResource("MainWindowSa_77eed608"), appSettings.WavesDirectory);
+        var driveBox = AddDirRow(1, UiLocalization.IsEnglish ? "SamplePool (Google Drive):" : "SamplePool (Google Drive):", appSettings.SampleLibrary?.SyncPath ?? string.Empty);
+
+        var extraLbl = new TextBlock { Text = UiLocalization.IsEnglish ? "Additional sample folders:" : "Weitere Sample-Ordner:", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 8, 6) };
+        var extraList = new ListBox
+        {
+            Height = 68,
+            Margin = new Thickness(0, 6, 8, 6),
+            Background = UiTheme.Brush("WaveSurface"),
+            Foreground = UiTheme.Brush("Text"),
+            BorderBrush = UiTheme.Brush("Line")
+        };
+        foreach (var dir in appSettings.AdditionalSampleDirectories ?? new List<string>())
+            if (!string.IsNullOrWhiteSpace(dir)) extraList.Items.Add(dir);
+        var extraBtns = new StackPanel { Margin = new Thickness(0, 6, 0, 6) };
+        var addExtra = new Button { Content = UiLocalization.IsEnglish ? "+ Folder…" : "+ Ordner…", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 0, 4) };
+        var remExtra = new Button { Content = UiLocalization.IsEnglish ? "Remove" : "Entfernen", Padding = new Thickness(10, 3, 10, 3) };
+        addExtra.Click += (_, _) =>
+        {
+            var dlg = new OpenFolderDialog { Title = UiLocalization.IsEnglish ? "Add sample folder" : "Zusätzliches Sample-Verzeichnis hinzufügen" };
+            if (dlg.ShowDialog(win) == true &&
+                !extraList.Items.Cast<string>().Any(x => string.Equals(x, dlg.FolderName, StringComparison.OrdinalIgnoreCase)))
+                extraList.Items.Add(dlg.FolderName);
+        };
+        remExtra.Click += (_, _) =>
+        {
+            if (extraList.SelectedItem is not null)
+                extraList.Items.Remove(extraList.SelectedItem);
+        };
+        extraBtns.Children.Add(addExtra); extraBtns.Children.Add(remExtra);
+        Grid.SetRow(extraLbl, 2); Grid.SetColumn(extraLbl, 0);
+        Grid.SetRow(extraList, 2); Grid.SetColumn(extraList, 1);
+        Grid.SetRow(extraBtns, 2); Grid.SetColumn(extraBtns, 2);
+        grid.Children.Add(extraLbl); grid.Children.Add(extraList); grid.Children.Add(extraBtns);
+
         var cleanFiles = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_cedd725d"), IsChecked = appSettings.HideUnusedProjectFiles, Margin = new Thickness(0, 8, 0, 0) };
         Grid.SetRow(cleanFiles, 4); Grid.SetColumnSpan(cleanFiles, 3); grid.Children.Add(cleanFiles);
         var blockCheck = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_b01f4dfa"), IsChecked = useExperimentalBlockPlayback, Margin = new Thickness(0, 8, 0, 0) };
@@ -472,8 +504,13 @@ public partial class MainWindow
         blockBufferBlocks = newBuffer;
         appSettings.HideUnusedProjectFiles = cleanFiles.IsChecked == true;
         appSettings.ProjectsDirectory = projBox.Text.Trim();
-        appSettings.SamplesDirectory = sampBox.Text.Trim();
-        appSettings.WavesDirectory = waveBox.Text.Trim();
+        appSettings.SampleLibrary ??= new SampleLibrarySettings();
+        appSettings.SampleLibrary.SyncPath = driveBox.Text.Trim();
+        appSettings.AdditionalSampleDirectories = extraList.Items.Cast<string>()
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         if (!string.Equals(UiLocalization.CurrentLanguage, selectedLang, StringComparison.OrdinalIgnoreCase))
             SetUiLanguage(selectedLang);
         else

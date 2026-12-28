@@ -47,9 +47,16 @@ public static unsafe partial class Vst3MultiOutRenderer
                     fixed (ulong* pi = session._inArrs)
                     fixed (ulong* po = session._outArrs)
                     {
-                        Check(Vst3Com.ProcSetBusArrangements(session._procRaw, pi, session.InBusCount, po, session.OutBusCount));
+                        // Many plugins (e.g. Korg WAVESTATION) return kNotImplemented (0x80004001) or kResultFalse (1)
+                        // from setBusArrangements and keep their default stereo bus. Match offline renderer behavior.
+                        CheckOptional(Vst3Com.ProcSetBusArrangements(
+                            session._procRaw,
+                            session.InBusCount > 0 ? pi : null,
+                            session.InBusCount,
+                            po,
+                            session.OutBusCount), allowFalse: true);
                     }
-                    inputs = Allocate(session._inArrs);
+                    inputs = session.InBusCount > 0 ? Allocate(session._inArrs) : null;
                     outputs = Allocate(session._outArrs);
                     for (int i = 0; i < session.InBusCount; i++) Vst3Com.CompActivateBus(session._compRaw, 0, 0, i, 1);
                     for (int i = 0; i < session.OutBusCount; i++) Vst3Com.CompActivateBus(session._compRaw, 0, 1, i, 1);
@@ -63,14 +70,26 @@ public static unsafe partial class Vst3MultiOutRenderer
                     iid = new Guid("6F7A21A2-8410-4E7C-828C-24E25282F632");
                     Marshal.QueryInterface(paramUnk, in iid, out paramPtr);
                     Check(Vst3Com.CompSetActive(session._compRaw, 1));
-                    Check(Vst3Com.ProcSetProcessing(session._procRaw, 1));
+                    CheckOptional(Vst3Com.ProcSetProcessing(session._procRaw, 1), allowFalse: true);
                 }
                 catch { Dispose(); throw; }
             }
 
             private static void Check(int result)
             {
-                if (result != 0) throw new InvalidOperationException($"VST3-Live-Verarbeitung fehlgeschlagen: 0x{result:X8}");
+                if (result != 0)
+                    throw new InvalidOperationException(
+                        UiLocalization.IsEnglish
+                            ? $"VST3 live processing failed: 0x{result:X8}"
+                            : $"VST3-Live-Verarbeitung fehlgeschlagen: 0x{result:X8}");
+            }
+
+            private static void CheckOptional(int result, bool allowFalse = false)
+            {
+                if (result == 0) return;
+                if (result == unchecked((int)0x80004001)) return; // kNotImplemented (legal per VST3 SDK)
+                if (allowFalse && result == 1) return; // kResultFalse
+                Check(result);
             }
             private static AudioBusBuffers* Allocate(ulong[] arrangements)
             {

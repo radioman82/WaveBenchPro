@@ -24,13 +24,19 @@ public partial class App : Application
         bool isVstJob = vstJobIndex >= 0 && vstJobIndex + 1 < e.Args.Length;
         var vstBatchIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-batch", StringComparison.OrdinalIgnoreCase));
         bool isVstBatch = vstBatchIndex >= 0 && vstBatchIndex + 1 < e.Args.Length;
+        var vstCaptureIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-capture", StringComparison.OrdinalIgnoreCase));
+        bool isVstCapture = vstCaptureIndex >= 0 && vstCaptureIndex + 1 < e.Args.Length;
+        var vstKeyMapIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-keymap", StringComparison.OrdinalIgnoreCase));
+        bool isVstKeyMap = vstKeyMapIndex >= 0 && vstKeyMapIndex + 1 < e.Args.Length;
+        var vstMidiTrackIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-midi-track", StringComparison.OrdinalIgnoreCase));
+        bool isVstMidiTrack = vstMidiTrackIndex >= 0 && vstMidiTrackIndex + 1 < e.Args.Length;
         bool isMcp = e.Args.Any(a =>
             a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("mcp", StringComparison.OrdinalIgnoreCase));
         // MCP is headless unless the operator explicitly requests a visible host.
         bool isHeadless = !e.Args.Any(a => a.Equals("--show-ui", StringComparison.OrdinalIgnoreCase)) ||
             e.Args.Any(a => a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
-        bool suppressCrashDialog = isVstJob || isVstBatch || (isMcp && isHeadless);
+        bool suppressCrashDialog = isVstJob || isVstBatch || isVstCapture || isVstKeyMap || isVstMidiTrack || (isMcp && isHeadless);
 
         // Absturzursache protokollieren statt still zu sterben: in Datei + Debug-Ausgabe.
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -69,6 +75,27 @@ public partial class App : Application
         if (isVstBatch)
         {
             var exitCode = WaveBenchPro.Mcp.VstJobRunner.ExecuteBatchFile(e.Args[vstBatchIndex + 1]);
+            Shutdown(exitCode);
+            return;
+        }
+
+        if (isVstCapture)
+        {
+            var exitCode = WaveBenchPro.Mcp.VstKeyMapRunner.ExecuteCaptureFile(e.Args[vstCaptureIndex + 1]);
+            Shutdown(exitCode);
+            return;
+        }
+
+        if (isVstKeyMap)
+        {
+            var exitCode = WaveBenchPro.Mcp.VstKeyMapRunner.ExecuteExtractFile(e.Args[vstKeyMapIndex + 1]);
+            Shutdown(exitCode);
+            return;
+        }
+
+        if (isVstMidiTrack)
+        {
+            var exitCode = WaveBenchPro.Mcp.VstMidiTrackRunner.ExecuteMidiTrackFile(e.Args[vstMidiTrackIndex + 1]);
             Shutdown(exitCode);
             return;
         }

@@ -24,11 +24,18 @@ internal sealed class VstJobRequest
     public bool SeamlessLoop { get; set; }
     public List<VstJobNote>? Notes { get; set; }
     public string? PresetPath { get; set; }
+    public string? RawPresetPath { get; set; }
     public byte[]? PresetState { get; set; }
     public int? ProgramIndex { get; set; }
     public string? ProgramName { get; set; }
     public List<VstJobParam>? Parameters { get; set; }
     public string? OutputWavPath { get; set; }
+    public bool ApplyPostProcess { get; set; }
+    public double StartPadSeconds { get; set; }
+    public double? NormalizeDb { get; set; }
+    public double FadeOutMs { get; set; }
+    public bool SkipExisting { get; set; }
+    public float SilencePeakThreshold { get; set; } = 1e-3f;
     public int StartIndex { get; set; }
     public int MaxPrograms { get; set; } = 16;
     public bool IncludePresets { get; set; } = true;
@@ -78,6 +85,9 @@ internal sealed class VstJobResult
     public string? ProgramWarning { get; set; }
     public int FrameCount { get; set; }
     public string? ResultJson { get; set; }
+    public bool Skipped { get; set; }
+    public bool Silent { get; set; }
+    public float Peak { get; set; }
 }
 
 internal static class VstJobRunner
@@ -189,46 +199,121 @@ internal static class VstJobRunner
         return result.Success ? 0 : 1;
     }
 
-    public static async Task<VstBatchJobResult> RunBatchAsync(VstBatchJobRequest batch, int timeoutMs = 300_000)
+    public static async Task<VstBatchJobResult> RunBatchAsync(
+        VstBatchJobRequest batch,
+        int idleTimeoutMs = 90_000,
+        Action<int, int, string>? onProgress = null,
+        CancellationToken cancellationToken = default)
     {
-        var exePath = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+        var procPath = Environment.ProcessPath;
+        var isTestHost = string.IsNullOrWhiteSpace(procPath)
+            || procPath.EndsWith("testhost.exe", StringComparison.OrdinalIgnoreCase)
+            || procPath.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase);
+        if (isTestHost)
+            return await ExecuteBatchInProcessAsync(batch, onProgress, cancellationToken).ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(procPath) || !File.Exists(procPath))
             return new VstBatchJobResult { Success = false, Error = "WaveBenchPro.exe konnte für Worker-Batch nicht ermittelt werden." };
 
         var batchPath = Path.Combine(Path.GetTempPath(), $"wb_vst_batch_{Guid.NewGuid():N}.json");
         var resPath = batchPath + ".result.json";
         try
         {
-            await File.WriteAllTextAsync(batchPath, JsonSerializer.Serialize(batch)).ConfigureAwait(false);
+            await File.WriteAllTextAsync(batchPath, JsonSerializer.Serialize(batch), cancellationToken).ConfigureAwait(false);
             using var proc = new Process
             {
                 StartInfo = new ProcessStartInfo
                 {
-                    FileName = exePath,
+                    FileName = procPath,
                     Arguments = $"--vst-batch \"{batchPath}\"",
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
-                    RedirectStandardError = true
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = System.Text.Encoding.UTF8,
+                    StandardErrorEncoding = System.Text.Encoding.UTF8
                 }
             };
             if (!proc.Start())
                 return new VstBatchJobResult { Success = false, Error = "Worker-Batch-Prozess konnte nicht gestartet werden." };
 
-            using var cts = new CancellationTokenSource(timeoutMs);
+            long lastProgressTicks = Environment.TickCount64;
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+            // Stream live WB_PROGRESS updates from stdout and drain stderr to prevent pipe deadlocks.
+            var stdoutTask = Task.Run(async () =>
+            {
+                try
+                {
+                    while (await proc.StandardOutput.ReadLineAsync(linkedCts.Token).ConfigureAwait(false) is { } line)
+                    {
+                        Interlocked.Exchange(ref lastProgressTicks, Environment.TickCount64);
+                        if (line.StartsWith("WB_PROGRESS|", StringComparison.Ordinal))
+                        {
+                            var parts = line.Split('|', 4);
+                            if (parts.Length == 4 &&
+                                int.TryParse(parts[1], out var cur) &&
+                                int.TryParse(parts[2], out var tot))
+                            {
+                                onProgress?.Invoke(cur, tot, parts[3]);
+                            }
+                        }
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch { }
+            }, CancellationToken.None);
+
+            var stderrTask = Task.Run(async () =>
+            {
+                try { await proc.StandardError.ReadToEndAsync(linkedCts.Token).ConfigureAwait(false); }
+                catch { }
+            }, CancellationToken.None);
+
+            var watchdogTask = Task.Run(async () =>
+            {
+                while (!proc.HasExited)
+                {
+                    try { await Task.Delay(500, linkedCts.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { break; }
+
+                    var idleMs = Environment.TickCount64 - Interlocked.Read(ref lastProgressTicks);
+                    if (idleTimeoutMs > 0 && idleMs > idleTimeoutMs)
+                    {
+                        try { proc.Kill(entireProcessTree: true); } catch { }
+                        return true;
+                    }
+                }
+                return false;
+            }, CancellationToken.None);
+
             try
             {
-                await proc.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+                await proc.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
                 try { proc.Kill(entireProcessTree: true); } catch { }
-                return new VstBatchJobResult { Success = false, Error = $"VST3-Batch '{batch.PluginName}' hat das Zeitlimit ({timeoutMs / 1000}s) überschritten." };
+                linkedCts.Cancel();
+                throw;
+            }
+
+            linkedCts.Cancel();
+            bool timedOut = await watchdogTask.ConfigureAwait(false);
+            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch { }
+
+            if (timedOut)
+            {
+                return new VstBatchJobResult
+                {
+                    Success = false,
+                    Error = $"VST3-Batch '{batch.PluginName}' lieferte seit {idleTimeoutMs / 1000}s keinen Fortschritt (Idle-Timeout)."
+                };
             }
 
             if (File.Exists(resPath))
             {
-                var parsed = JsonSerializer.Deserialize<VstBatchJobResult>(await File.ReadAllTextAsync(resPath).ConfigureAwait(false));
+                var parsed = JsonSerializer.Deserialize<VstBatchJobResult>(await File.ReadAllTextAsync(resPath, CancellationToken.None).ConfigureAwait(false));
                 if (parsed is not null) return parsed;
             }
 
@@ -264,36 +349,120 @@ internal static class VstJobRunner
         return batchResult.Success ? 0 : 1;
     }
 
-    private static Task<VstBatchJobResult> ExecuteBatchInProcessAsync(VstBatchJobRequest batch)
+    private static void EmitProgress(Action<int, int, string>? onProgress, int current, int total, string label)
+    {
+        var cleanLabel = (label ?? string.Empty).Replace('\r', ' ').Replace('\n', ' ').Replace('|', '/');
+        onProgress?.Invoke(current, total, cleanLabel);
+        Console.Out.WriteLine($"WB_PROGRESS|{current}|{total}|{cleanLabel}");
+        Console.Out.Flush();
+    }
+
+    private static string BuildPresetCacheKey(VstJobRequest job)
+    {
+        if (!string.IsNullOrWhiteSpace(job.RawPresetPath))
+            return $"raw:{job.RawPresetPath}";
+        if (!string.IsNullOrWhiteSpace(job.PresetPath))
+            return $"vstpreset:{job.PresetPath}";
+        if (job.PresetState is { Length: > 0 })
+            return $"state:{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(job.PresetState))}";
+        if (job.ProgramIndex.HasValue)
+            return $"prog:{job.ProgramIndex.Value}";
+        return "default";
+    }
+
+    private static void ApplyJobPreset(Vst3Plugin plugin, VstJobRequest job, int jobRate)
+    {
+        if (!string.IsNullOrWhiteSpace(job.RawPresetPath))
+        {
+            if (!File.Exists(job.RawPresetPath))
+                throw new FileNotFoundException($"Preset-Datei nicht gefunden: {job.RawPresetPath}");
+            var rawBytes = File.ReadAllBytes(job.RawPresetPath);
+            var v3st = Vst3MultiOutRenderer.EncodeState(rawBytes, rawBytes);
+            plugin.LoadState(v3st);
+            Vst3OfflineRenderer.WarmupPlugin(plugin, jobRate, blocks: 3);
+        }
+        else if (job.PresetState is { Length: > 0 })
+        {
+            plugin.LoadState(job.PresetState);
+            Vst3OfflineRenderer.WarmupPlugin(plugin, jobRate, blocks: 3);
+        }
+        else if (!string.IsNullOrWhiteSpace(job.PresetPath))
+        {
+            if (!File.Exists(job.PresetPath))
+                throw new FileNotFoundException($"Preset-Datei nicht gefunden: {job.PresetPath}");
+            plugin.LoadPreset(job.PresetPath);
+            Vst3OfflineRenderer.WarmupPlugin(plugin, jobRate, blocks: 3);
+        }
+        else if (job.ProgramIndex.HasValue)
+        {
+            plugin.SendProgramChange(job.ProgramIndex.Value, 0);
+            Vst3OfflineRenderer.WarmupPlugin(plugin, jobRate, blocks: 3);
+        }
+    }
+
+    private static Task<VstBatchJobResult> ExecuteBatchInProcessAsync(
+        VstBatchJobRequest batch,
+        Action<int, int, string>? onProgress = null,
+        CancellationToken cancellationToken = default)
     {
         var tcs = new TaskCompletionSource<VstBatchJobResult>();
         var sta = new Thread(() =>
         {
             var results = new List<VstJobResult>(batch.Jobs.Count);
+            Vst3Plugin? plugin = null;
+            int loadedSampleRate = -1;
+            string? loadedPresetKey = null;
             try
             {
                 var module = Vst3ModulePool.GetOrLoad(batch.PluginPath);
                 var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, batch.ClassId);
+                int total = batch.Jobs.Count;
 
-                foreach (var job in batch.Jobs)
+                for (int i = 0; i < total; i++)
                 {
+                    if (cancellationToken.IsCancellationRequested) break;
+                    var job = batch.Jobs[i];
+                    var displayLabel = !string.IsNullOrWhiteSpace(job.OutputWavPath)
+                        ? Path.GetFileName(job.OutputWavPath)
+                        : $"{job.PluginName} #{i + 1}";
+
+                    EmitProgress(onProgress, i, total, displayLabel);
+
                     try
                     {
+                        if (string.IsNullOrWhiteSpace(job.OutputWavPath))
+                            throw new ArgumentException("OutputWavPath fehlt.");
+
+                        var finalPath = Path.GetFullPath(job.OutputWavPath);
+                        if (job.SkipExisting && File.Exists(finalPath))
+                        {
+                            results.Add(new VstJobResult { Success = true, Skipped = true, PatternName = "skipped" });
+                            EmitProgress(onProgress, i + 1, total, $"Übersprungen: {displayLabel}");
+                            continue;
+                        }
+
                         var jobRate = job.SampleRate > 0 ? job.SampleRate : batch.SampleRate;
-                        using var plugin = module.CreatePlugin(classInfo, jobRate, 512);
-
-                        if (!string.IsNullOrWhiteSpace(job.PresetPath))
+                        // Reuse ONE plugin instance per instrument (buffer size 512 is critical for Arturia VST3s!).
+                        if (plugin is null || loadedSampleRate != jobRate)
                         {
-                            if (!File.Exists(job.PresetPath))
-                                throw new FileNotFoundException($"Preset-Datei nicht gefunden: {job.PresetPath}");
-                            plugin.LoadPreset(job.PresetPath);
-                        }
-                        else if (job.ProgramIndex.HasValue)
-                        {
-                            plugin.SendProgramChange(job.ProgramIndex.Value, 0);
+                            plugin?.Dispose();
+                            plugin = module.CreatePlugin(classInfo, jobRate, 512);
+                            loadedSampleRate = jobRate;
+                            loadedPresetKey = null;
                         }
 
-                        Vst3OfflineRenderer.WarmupPlugin(plugin, jobRate, blocks: 3);
+                        var presetKey = BuildPresetCacheKey(job);
+                        bool presetChanged = !string.Equals(loadedPresetKey, presetKey, StringComparison.Ordinal);
+                        if (presetChanged)
+                        {
+                            ApplyJobPreset(plugin, job, jobRate);
+                            loadedPresetKey = presetKey;
+                        }
+                        else
+                        {
+                            Vst3OfflineRenderer.FlushAndResetPlugin(plugin, jobRate, silenceSeconds: 0.25, bpm: job.Bpm);
+                        }
+
                         Vst3OfflineRenderer.ResetPluginForRender(plugin, job.Bpm);
 
                         var pat = Enum.TryParse<InstrumentPattern>(job.Pattern, true, out var parsedPat)
@@ -308,24 +477,62 @@ internal static class VstJobRunner
                                 : (float)(job.Notes.Max(n => n.StartSec + n.DurSec) + 0.5);
                             rendered = job.SeamlessLoop
                                 ? Vst3OfflineRenderer.RenderSeamlessLoopNotes(plugin, jobRate, jobNotes, dur)
-                                : Vst3OfflineRenderer.RenderInstrumentNotes(plugin, jobRate, jobNotes, dur);
+                                : Vst3OfflineRenderer.RenderInstrumentNotes(plugin, jobRate, jobNotes, dur, normalize: !job.ApplyPostProcess);
                         }
                         else
                         {
                             rendered = Vst3OfflineRenderer.RenderInstrumentPattern(plugin, jobRate, pat, job.Bpm);
                         }
 
-                        if (string.IsNullOrWhiteSpace(job.OutputWavPath))
-                            throw new ArgumentException("OutputWavPath fehlt.");
+                        float measuredPeak = 0f;
+                        if (job.ApplyPostProcess)
+                        {
+                            var (processed, peak) = VstPresetCatalog.PostProcessRenderedAudio(
+                                rendered, jobRate, job.StartPadSeconds, job.NormalizeDb, job.FadeOutMs, job.SilencePeakThreshold);
+                            measuredPeak = peak;
+                            if (processed is null)
+                            {
+                                results.Add(new VstJobResult { Success = true, Silent = true, Peak = peak, PatternName = "silent" });
+                                EmitProgress(onProgress, i + 1, total, $"Stille: {displayLabel}");
+                                continue;
+                            }
+                            rendered = processed;
+                        }
+                        else
+                        {
+                            for (int s = 0; s < rendered.Length; s++)
+                            {
+                                float abs = MathF.Abs(rendered[s]);
+                                if (abs > measuredPeak) measuredPeak = abs;
+                            }
+                        }
 
-                        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(job.OutputWavPath))!);
-                        using var outDoc = AudioDocument.FromSamples(rendered, 2, job.SampleRate > 0 ? job.SampleRate : batch.SampleRate);
-                        outDoc.SaveAsWave(job.OutputWavPath);
-                        results.Add(new VstJobResult { Success = true, PatternName = pat.ToString(), FrameCount = outDoc.FrameCount });
+                        Directory.CreateDirectory(Path.GetDirectoryName(finalPath)!);
+                        var tempWav = Path.Combine(Path.GetTempPath(), $"wb_sf_{Guid.NewGuid():N}.tmp.wav");
+                        int frameCount;
+                        try
+                        {
+                            using var outDoc = AudioDocument.FromSamples(rendered, 2, jobRate);
+                            frameCount = outDoc.FrameCount;
+                            outDoc.SaveAsWave(tempWav);
+                            File.Move(tempWav, finalPath, overwrite: true);
+                        }
+                        finally
+                        {
+                            if (File.Exists(tempWav)) try { File.Delete(tempWav); } catch { }
+                        }
+
+                        results.Add(new VstJobResult { Success = true, PatternName = pat.ToString(), FrameCount = frameCount, Peak = measuredPeak });
+                        EmitProgress(onProgress, i + 1, total, displayLabel);
                     }
                     catch (Exception ex)
                     {
+                        // Reset plugin instance on error so a bad preset never corrupts subsequent jobs.
+                        try { plugin?.Dispose(); } catch { }
+                        plugin = null;
+                        loadedPresetKey = null;
                         results.Add(new VstJobResult { Success = false, Error = ex.Message });
+                        EmitProgress(onProgress, i + 1, total, $"Fehler: {displayLabel}");
                     }
                 }
 
@@ -334,6 +541,10 @@ internal static class VstJobRunner
             catch (Exception ex)
             {
                 tcs.SetResult(new VstBatchJobResult { Success = false, Error = ex.Message, Results = results });
+            }
+            finally
+            {
+                try { plugin?.Dispose(); } catch { }
             }
         });
         sta.SetApartmentState(ApartmentState.STA);

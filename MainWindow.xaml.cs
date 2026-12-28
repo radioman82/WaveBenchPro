@@ -373,6 +373,16 @@ public partial class MainWindow : Window
             // wiederhergestelltes Projekt muss nach der Initialisierung sichtbar bleiben.
             RefreshProjectsList();
             RefreshFileList();
+            // SampleFactory Zero-Config: Ordner/Blueprints anlegen & leisen Delta-Scan im Hintergrund starten.
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    SampleFactoryWorkspace.EnsureInitialized();
+                    await SampleFactoryWorkspace.RunDeltaScanAsync(force: false).ConfigureAwait(false);
+                }
+                catch { }
+            });
             RefreshLiveMidiDevices();
             RefreshBrowserFilter();
             ApplyUiLanguage();

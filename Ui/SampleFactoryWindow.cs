@@ -1,61 +1,84 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
-using Microsoft.Win32;
 
 namespace WaveBenchPro;
 
 /// <summary>
-/// Self-explanatory 1-click Sample Factory:
-/// 1) Select instrument(s) on the left (nothing pre-selected),
-/// 2) Choose sound categories, key, BPM, length, and ONE output folder,
-/// 3) Click "Generate Samples" — WaveBench automatically probes presets (with fallback to active sound) and renders WAVs.
+/// Zero-Config SampleFactory UI (Section 7 of specification):
+/// - Left column: Style blueprints (Schlager (80er), Italo-Disco, Eurodance (90er), Techno, ...) with status badges
+/// - Right column: Compact 4-6 row slot assignment table (Rolle | Synth | Preset | Modus | Status)
+/// - Context menu: Vorhören, Alternative wählen (Top-10), Slot neu rendern, Slot deaktivieren
+/// - Bottom bar: "Fehlende Samples bauen", "Neuen Stil anlegen", subtle progress + delta-scan status.
 /// </summary>
-internal sealed class SampleFactoryWindow : Window
+internal sealed partial class SampleFactoryWindow : Window
 {
-    private readonly AppSettings appSettings;
-    private readonly int sampleRate;
-    private readonly double defaultBpm;
-    private readonly List<Vst3InstrumentDescriptor> catalog;
-    private readonly List<(Vst3InstrumentDescriptor Descriptor, CheckBox Check)> instrumentChecks = new();
-    private readonly Dictionary<string, CheckBox> categoryChecks = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, ComboBox> categoryPatternBoxes = new(StringComparer.OrdinalIgnoreCase);
+    private static string T(string de, string en) => UiLocalization.IsEnglish ? en : de;
 
-    private readonly TextBox maxPresetsBox = new() { Text = "24", Width = 46, Margin = new Thickness(6, 0, 12, 0) };
-    private readonly TextBox maxPerCategoryBox = new() { Text = "8", Width = 46, Margin = new Thickness(6, 0, 12, 0) };
-    private readonly ComboBox presetBox = new() { Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
-    private string? customPresetFilePath;
-    private readonly ComboBox keyBox = new() { Width = 64, Margin = new Thickness(6, 0, 12, 0) };
-    private readonly TextBox bpmBox;
-    private readonly ComboBox barsBox = new() { Width = 52, Margin = new Thickness(6, 0, 0, 0) };
-    private readonly TextBox dirBox = new();
-
-    private readonly ListBox outputLogList = new()
+    private readonly ListBox styleListBox = new()
     {
         Background = UiTheme.Brush("WaveSurface"),
         Foreground = UiTheme.Brush("Text"),
         BorderBrush = UiTheme.Brush("Line"),
-        Height = 165
+        HorizontalContentAlignment = HorizontalAlignment.Stretch
     };
 
-    private readonly TextBlock previewText = new() { Margin = new Thickness(0, 8, 0, 4), Foreground = UiTheme.Brush("AccentLight"), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock statusText = new() { Margin = new Thickness(0, 4, 0, 4), Foreground = UiTheme.Brush("Muted"), TextWrapping = TextWrapping.Wrap };
-    private readonly ProgressBar progressBar = new() { Height = 16, Minimum = 0, Maximum = 100, Value = 0, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly TextBlock styleTitleText = new()
+    {
+        FontSize = 15,
+        FontWeight = FontWeights.SemiBold,
+        Foreground = UiTheme.Brush("AccentLight")
+    };
 
-    private readonly Button actionBtn;
+    private readonly TextBlock styleHintText = new()
+    {
+        Foreground = UiTheme.Brush("Muted"),
+        TextWrapping = TextWrapping.Wrap,
+        Margin = new Thickness(0, 2, 0, 8)
+    };
+
+    private readonly ListView slotListView = new()
+    {
+        Background = UiTheme.Brush("WaveSurface"),
+        Foreground = UiTheme.Brush("Text"),
+        BorderBrush = UiTheme.Brush("Line")
+    };
+
+    private readonly ProgressBar progressBar = new()
+    {
+        Height = 14,
+        Minimum = 0,
+        Maximum = 100,
+        Value = 0,
+        Visibility = Visibility.Collapsed,
+        Margin = new Thickness(0, 0, 0, 4)
+    };
+
+    private readonly TextBlock statusText = new()
+    {
+        Foreground = UiTheme.Brush("Muted"),
+        TextWrapping = TextWrapping.Wrap,
+        VerticalAlignment = VerticalAlignment.Center
+    };
+
+    private readonly Button buildBtn;
+    private readonly Button newStyleBtn;
+    private readonly Button scanBtn;
     private readonly Button closeBtn;
+
+    private List<StyleBlueprint> styles = new();
+    private List<CatalogPresetRecord> catalogPresets = new();
+    private readonly Dictionary<string, StyleManifest> manifests = new(StringComparer.OrdinalIgnoreCase);
 
     private CancellationTokenSource? workCts;
     private bool isBusy;
-    private bool isRefreshingPresets;
+
     public string? LastOutputDirectory { get; private set; }
     public string? LastSummaryMessage { get; private set; }
 
@@ -66,591 +89,479 @@ internal sealed class SampleFactoryWindow : Window
         int sampleRate,
         double defaultBpm)
     {
-        Owner = owner;
-        this.appSettings = appSettings;
-        this.sampleRate = sampleRate;
-        this.defaultBpm = Math.Clamp(defaultBpm, 30, 300);
-        this.catalog = catalog.OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        _ = appSettings;
+        _ = catalog;
+        _ = sampleRate;
+        _ = defaultBpm;
 
-        Title = AppDialog.FormatTitle("Sample Factory");
-        Width = 900;
-        Height = 600;
-        MinWidth = 740;
-        MinHeight = 520;
+        Owner = owner;
+        Title = AppDialog.FormatTitle("SampleFactory");
+        Width = 980;
+        Height = 580;
+        MinWidth = 760;
+        MinHeight = 460;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = UiTheme.Brush("Surface");
         Foreground = UiTheme.Brush("Text");
         FontFamily = new FontFamily("Segoe UI");
         FontSize = 12;
 
-        bpmBox = new TextBox { Text = this.defaultBpm.ToString("0", System.Globalization.CultureInfo.InvariantCulture), Width = 56, Margin = new Thickness(6, 0, 12, 0) };
-        foreach (var k in new[] { "C", "Am", "F", "G", "Dm", "Em" }) keyBox.Items.Add(k);
-        keyBox.SelectedIndex = 0;
-        barsBox.Items.Add("1");
-        barsBox.Items.Add("2");
-        barsBox.SelectedIndex = 1;
-        dirBox.Text = ResolveDefaultOutputDirectory(appSettings);
-
         var root = new DockPanel { Margin = new Thickness(16) };
 
-        // Top Header
+        // Header
         var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         DockPanel.SetDock(header, Dock.Top);
         header.Children.Add(new TextBlock
         {
-            Text = UiLocalization.GetResource("SampleFactor_36d20844"),
-            FontSize = 17,
+            Text = "SampleFactory",
+            FontSize = 18,
             FontWeight = FontWeights.SemiBold,
             Foreground = UiTheme.Brush("AccentLight")
         });
         header.Children.Add(new TextBlock
         {
-            Text = UiLocalization.GetResource("SampleFactor_80c6fb87"),
+            Text = T("Stil wählen, Besetzung prüfen (Rechtsklick für Vorhören oder Alternativen) und fehlende Samples automatisch im SamplePool bauen.",
+                     "Pick a style, review assigned sounds (preview or swap alternatives), and build missing samples directly into your SamplePool."),
             Foreground = UiTheme.Brush("Muted"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 2, 0, 0)
         });
         root.Children.Add(header);
 
-        // Footer (only 2 clear buttons)
-        var footer = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 12, 0, 0)
-        };
-        DockPanel.SetDock(footer, Dock.Bottom);
+        var styleTabPanel = new DockPanel { Margin = new Thickness(10) };
 
-        actionBtn = new Button
+        // Bottom bar for Style Libraries tab (actions + progress)
+        var bottom = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        bottom.Children.Add(progressBar);
+
+        var actionDock = new DockPanel();
+        var rightBtns = new StackPanel { Orientation = Orientation.Horizontal };
+
+        buildBtn = new Button
         {
-            Content = UiLocalization.GetResource("SampleFactor_08f4096a"),
+            Content = T("Fehlende Samples bauen", "Build Missing Samples"),
             Padding = new Thickness(16, 6, 16, 6),
             Margin = new Thickness(0, 0, 8, 0),
             FontWeight = FontWeights.SemiBold,
             IsDefault = true
         };
-        actionBtn.Click += async (_, _) =>
+        buildBtn.Click += async (_, _) =>
         {
             if (isBusy)
             {
-                actionBtn.IsEnabled = false;
-                statusText.Text = UiLocalization.GetResource("SampleFactor_d53ca3b2");
+                buildBtn.IsEnabled = false;
+                statusText.Text = T("Abbruch angefordert — beende aktiven Render-Worker…", "Cancel requested — stopping active render worker…");
                 workCts?.Cancel();
             }
             else
             {
-                await RunOneClickGenerateAsync();
+                await BuildMissingForSelectedStyleAsync();
             }
         };
+
+        newStyleBtn = new Button
+        {
+            Content = T("Neuen Stil anlegen", "New Style"),
+            Padding = new Thickness(12, 6, 12, 6),
+            Margin = new Thickness(0, 0, 8, 0)
+        };
+        newStyleBtn.Click += (_, _) => CreateNewStyleDialog();
+
+        scanBtn = new Button
+        {
+            Content = T("Katalog prüfen", "Scan Catalog"),
+            Padding = new Thickness(10, 6, 10, 6),
+            Margin = new Thickness(0, 0, 8, 0),
+            ToolTip = T("Delta-Scan nach neu installierten VST3-Plugins", "Delta-scan for newly installed VST3 plugins")
+        };
+        scanBtn.Click += async (_, _) => await RunCatalogScanAsync(force: false);
 
         closeBtn = new Button
         {
-            Content = UiLocalization.GetResource("SampleFactor_44424b18"),
-            Width = 95,
+            Content = T("Schließen", "Close"),
+            Width = 90,
             Padding = new Thickness(10, 6, 10, 6),
             IsCancel = true
         };
-        closeBtn.Click += (_, _) => { workCts?.Cancel(); Close(); };
+        closeBtn.Click += (_, _) =>
+        {
+            workCts?.Cancel();
+            Close();
+        };
 
-        footer.Children.Add(actionBtn);
-        footer.Children.Add(closeBtn);
-        root.Children.Add(footer);
+        rightBtns.Children.Add(buildBtn);
+        rightBtns.Children.Add(newStyleBtn);
+        rightBtns.Children.Add(scanBtn);
+        DockPanel.SetDock(rightBtns, Dock.Right);
+        actionDock.Children.Add(rightBtns);
+        actionDock.Children.Add(statusText);
+        bottom.Children.Add(actionDock);
+        styleTabPanel.Children.Add(bottom);
 
-        // 2-Column Body
+        var sharedFooter = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+        DockPanel.SetDock(sharedFooter, Dock.Bottom);
+        sharedFooter.Children.Add(closeBtn);
+        root.Children.Add(sharedFooter);
+
+        // Main 2-column layout
         var body = new Grid();
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) });
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        // Left: Instrument list (nothing pre-checked)
+        // Left: Styles list
         var leftPanel = new DockPanel();
-        var leftHeader = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-        DockPanel.SetDock(leftHeader, Dock.Top);
-        leftHeader.Children.Add(new TextBlock
+        var leftHeader = new TextBlock
         {
-            Text = UiLocalization.GetResource("SampleFactor_ddf6d3a6"),
+            Text = T("Stilrichtungen", "Styles"),
             FontWeight = FontWeights.SemiBold,
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        var selBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var allBtn = new Button { Content = UiLocalization.GetResource("SampleFactor_4c7a986f"), Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(0, 0, 4, 0) };
-        var noneBtn = new Button { Content = UiLocalization.GetResource("SampleFactor_3ce60e74"), Padding = new Thickness(6, 2, 6, 2) };
-        allBtn.Click += (_, _) => { foreach (var (_, cb) in instrumentChecks) cb.IsChecked = true; UpdateSelectionSummary(); };
-        noneBtn.Click += (_, _) => { foreach (var (_, cb) in instrumentChecks) cb.IsChecked = false; UpdateSelectionSummary(); };
-        selBtns.Children.Add(allBtn);
-        selBtns.Children.Add(noneBtn);
-        leftHeader.Children.Add(selBtns);
-        leftPanel.Children.Add(leftHeader);
-
-        var listScroll = new ScrollViewer
-        {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Background = UiTheme.Brush("WaveSurface"),
-            BorderBrush = UiTheme.Brush("Line"),
-            BorderThickness = new Thickness(1)
+            Margin = new Thickness(0, 0, 0, 6)
         };
-        var listStack = new StackPanel { Margin = new Thickness(6) };
-        foreach (var inst in this.catalog)
-        {
-            var cb = new CheckBox
-            {
-                Content = inst.Name,
-                IsChecked = false,
-                Margin = new Thickness(0, 2, 0, 2),
-                Foreground = UiTheme.Brush("Text")
-            };
-            cb.Checked += (_, _) => { RefreshPresetChoices(); UpdateSelectionSummary(); };
-            cb.Unchecked += (_, _) => { RefreshPresetChoices(); UpdateSelectionSummary(); };
-            instrumentChecks.Add((inst, cb));
-            listStack.Children.Add(cb);
-        }
-        listScroll.Content = listStack;
-        leftPanel.Children.Add(listScroll);
+        DockPanel.SetDock(leftHeader, Dock.Top);
+        leftPanel.Children.Add(leftHeader);
+        styleListBox.SelectionChanged += (_, _) => RefreshSlotTable();
+        leftPanel.Children.Add(styleListBox);
         Grid.SetColumn(leftPanel, 0);
         body.Children.Add(leftPanel);
 
-        // Right: Settings + Output Folder + Result List
-        var rightPanel = new StackPanel();
+        // Right: Slot assignment table
+        var rightPanel = new DockPanel();
+        var rightTop = new StackPanel();
+        DockPanel.SetDock(rightTop, Dock.Top);
+        rightTop.Children.Add(styleTitleText);
+        rightTop.Children.Add(styleHintText);
+        rightPanel.Children.Add(rightTop);
 
-        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_8d534937"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
-        var catsGrid = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 8) };
-        foreach (var cName in SampleBuckets.AllBuckets)
+        var rightActions = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var slotBtns = new StackPanel { Orientation = Orientation.Horizontal };
+        var previewBtn = new Button { Content = T("Vorhören", "Preview"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
+        previewBtn.Click += async (_, _) => await PreviewSelectedSlotAsync();
+        var altBtn = new Button { Content = T("Alternative wählen…", "Choose Alternative…"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
+        altBtn.Click += (_, _) => ShowAlternativePickerDialog();
+        var openPoolBtn = new Button { Content = T("SamplePool öffnen", "Open SamplePool"), Padding = new Thickness(10, 4, 10, 4) };
+        openPoolBtn.Click += (_, _) =>
         {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 10, 4), LastChildFill = true };
-            var cb = new CheckBox
-            {
-                Content = cName,
-                IsChecked = true,
-                Width = 68,
-                VerticalAlignment = VerticalAlignment.Center,
-                Foreground = UiTheme.Brush("Text")
-            };
-            cb.Checked += (_, _) => { RefreshPresetChoices(); UpdateSelectionSummary(); };
-            cb.Unchecked += (_, _) => { RefreshPresetChoices(); UpdateSelectionSummary(); };
-            categoryChecks[cName] = cb;
-            DockPanel.SetDock(cb, Dock.Left);
-            row.Children.Add(cb);
-
-            var patBox = new ComboBox
-            {
-                Margin = new Thickness(4, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = UiLocalization.GetResource("SampleFactor_578fc71d")
-            };
-            patBox.Items.Add(new PatternChoice("Standard (Kategorie-Pattern)", PatternRenderMode.CategoryDefault, null));
-            patBox.Items.Add(new PatternChoice("Akkorde (alle 24 Tonlagen)", PatternRenderMode.ChordsAllKeys, null));
-            patBox.Items.Add(new PatternChoice("One-Shots (alle Töne)", PatternRenderMode.OneShotsAllNotes, null));
-            foreach (var pat in SampleRoleMatrix.GetSpec(cName).AllowedPatterns)
-            {
-                patBox.Items.Add(new PatternChoice(FormatPatternDisplayName(pat), PatternRenderMode.SpecificPattern, pat));
-            }
-            patBox.SelectedIndex = 0;
-            patBox.SelectionChanged += (_, _) => UpdateSelectionSummary();
-            categoryPatternBoxes[cName] = patBox;
-            row.Children.Add(patBox);
-
-            catsGrid.Children.Add(row);
-        }
-        rightPanel.Children.Add(catsGrid);
-
-        // Klang / Preset-Auswahl
-        rightPanel.Children.Add(new TextBlock { Text = "Klang / Preset (.vstpreset):", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 4) });
-        var presetRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-        var browsePresetBtn = new Button { Content = "Datei...", MinWidth = 72, Padding = new Thickness(8, 4, 8, 4) };
-        browsePresetBtn.Click += (_, _) =>
-        {
-            var dlg = new OpenFileDialog
-            {
-                Title = "VST3-Preset (.vstpreset) auswählen",
-                Filter = "VST3 Preset (*.vstpreset)|*.vstpreset|Alle Dateien (*.*)|*.*"
-            };
-            if (Directory.Exists(PresetCatalogStore.DefaultPresetsBaseDirectory))
-                dlg.InitialDirectory = PresetCatalogStore.DefaultPresetsBaseDirectory;
-            if (dlg.ShowDialog(this) == true)
-            {
-                customPresetFilePath = dlg.FileName;
-                RefreshPresetChoices();
-            }
+            var dir = SampleFactoryWorkspace.SamplePoolDir;
+            System.IO.Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
         };
-        DockPanel.SetDock(browsePresetBtn, Dock.Right);
-        presetRow.Children.Add(browsePresetBtn);
-        presetBox.SelectionChanged += (_, _) => { if (!isRefreshingPresets) UpdateSelectionSummary(); };
-        presetRow.Children.Add(presetBox);
-        rightPanel.Children.Add(presetRow);
-
-        var paramsRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
-        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_c772462b"), VerticalAlignment = VerticalAlignment.Center });
-        paramsRow.Children.Add(maxPresetsBox);
-        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_cf172388"), VerticalAlignment = VerticalAlignment.Center });
-        paramsRow.Children.Add(maxPerCategoryBox);
-        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_67f03216"), VerticalAlignment = VerticalAlignment.Center });
-        paramsRow.Children.Add(keyBox);
-        paramsRow.Children.Add(new TextBlock { Text = "BPM:", VerticalAlignment = VerticalAlignment.Center });
-        paramsRow.Children.Add(bpmBox);
-        paramsRow.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_f06c1c65"), VerticalAlignment = VerticalAlignment.Center });
-        paramsRow.Children.Add(barsBox);
-        rightPanel.Children.Add(paramsRow);
-
-        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_265e79b0"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) });
-        var dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-        var openBtn = new Button { Content = UiLocalization.GetResource("SampleFactor_fc718f82"), MinWidth = 72, Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(8, 4, 8, 4) };
-        openBtn.Click += (_, _) => OpenOutputFolder();
-        DockPanel.SetDock(openBtn, Dock.Right);
-        dirRow.Children.Add(openBtn);
-
-        var browseBtn = new Button { Content = UiLocalization.GetResource("SampleFactor_c03085ec"), MinWidth = 115, Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(8, 4, 8, 4) };
-        browseBtn.Click += (_, _) =>
+        slotBtns.Children.Add(previewBtn);
+        slotBtns.Children.Add(altBtn);
+        slotBtns.Children.Add(openPoolBtn);
+        DockPanel.SetDock(slotBtns, Dock.Left);
+        rightActions.Children.Add(slotBtns);
+        rightActions.Children.Add(new TextBlock
         {
-            var dlg = new OpenFolderDialog { Title = UiLocalization.GetResource("SampleFactor_f8900365") };
-            if (Directory.Exists(dirBox.Text.Trim())) dlg.InitialDirectory = dirBox.Text.Trim();
-            if (dlg.ShowDialog(this) == true)
-            {
-                dirBox.Text = dlg.FolderName;
-                this.appSettings.SamplesDirectory = dlg.FolderName;
-                this.appSettings.Save();
-                RefreshPresetChoices();
-        UpdateSelectionSummary();
-            }
-        };
-        DockPanel.SetDock(browseBtn, Dock.Right);
-        dirRow.Children.Add(browseBtn);
-        dirRow.Children.Add(dirBox);
-        rightPanel.Children.Add(dirRow);
+            Text = $"Pool: {SampleFactoryWorkspace.SamplePoolDir}",
+            Foreground = UiTheme.Brush("Muted"),
+            FontSize = 11,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = SampleFactoryWorkspace.SamplePoolDir
+        });
+        DockPanel.SetDock(rightActions, Dock.Bottom);
+        rightPanel.Children.Add(rightActions);
 
-        rightPanel.Children.Add(previewText);
-        rightPanel.Children.Add(progressBar);
-        rightPanel.Children.Add(statusText);
-
-        rightPanel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactor_f7ef8745"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 4) });
-        rightPanel.Children.Add(outputLogList);
+        var gv = new GridView();
+        gv.Columns.Add(new GridViewColumn { Header = T("Rolle", "Role"), Width = 175, DisplayMemberBinding = new Binding(nameof(SlotRowView.RoleLabel)) });
+        gv.Columns.Add(new GridViewColumn { Header = "Synth", Width = 110, DisplayMemberBinding = new Binding(nameof(SlotRowView.Synth)) });
+        gv.Columns.Add(new GridViewColumn { Header = "Preset", Width = 170, DisplayMemberBinding = new Binding(nameof(SlotRowView.Preset)) });
+        gv.Columns.Add(new GridViewColumn { Header = T("Modus", "Mode"), Width = 92, DisplayMemberBinding = new Binding(nameof(SlotRowView.ModeLabel)) });
+        gv.Columns.Add(new GridViewColumn { Header = "Status", Width = 128, DisplayMemberBinding = new Binding(nameof(SlotRowView.StatusLabel)) });
+        slotListView.View = gv;
+        slotListView.ContextMenu = BuildSlotContextMenu();
+        slotListView.MouseDoubleClick += async (_, _) => await PreviewSelectedSlotAsync();
+        rightPanel.Children.Add(slotListView);
 
         Grid.SetColumn(rightPanel, 2);
         body.Children.Add(rightPanel);
-        root.Children.Add(body);
+
+        styleTabPanel.Children.Add(body);
+        var tabs = new TabControl
+        {
+            Background = UiTheme.Brush("Surface"),
+            BorderBrush = UiTheme.Brush("Line")
+        };
+        tabs.Items.Add(new TabItem
+        {
+            Header = T("Stil-Bibliotheken", "Style Libraries"),
+            Content = styleTabPanel
+        });
+        tabs.Items.Add(new TabItem
+        {
+            Header = T("Key-Map-Kits (Experimentell)", "Key-Map Kits (Experimental)"),
+            Content = BuildKeyMapExperimentalTab(catalog)
+        });
+        root.Children.Add(tabs);
         Content = root;
 
-        RefreshPresetChoices();
-        UpdateSelectionSummary();
+        Closing += (_, _) =>
+        {
+            workCts?.Cancel();
+            kmCts?.Cancel();
+            _ = Task.Run(SampleFactoryPoolRenderer.StopPreview);
+        };
+        Loaded += async (_, _) => await InitializeAsync();
     }
 
-    private static string ResolveDefaultOutputDirectory(AppSettings settings)
+    private ContextMenu BuildSlotContextMenu()
     {
-        if (!string.IsNullOrWhiteSpace(settings.SamplesDirectory))
-            return settings.SamplesDirectory;
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WaveBench Pro", "Samples");
+        var menu = new ContextMenu();
+
+        var previewItem = new MenuItem { Header = T("Vorhören (1 Akkord / Note)", "Preview (1 Chord / Note)") };
+        previewItem.Click += async (_, _) => await PreviewSelectedSlotAsync();
+
+        var altItem = new MenuItem { Header = T("Alternative wählen…", "Choose Alternative…") };
+        altItem.Click += (_, _) => ShowAlternativePickerDialog();
+
+        var rerenderItem = new MenuItem { Header = T("Slot neu rendern", "Re-render Slot") };
+        rerenderItem.Click += async (_, _) => await RerenderSelectedSlotAsync();
+
+        var toggleItem = new MenuItem { Header = T("Slot deaktivieren / aktivieren", "Disable / Enable Slot") };
+        toggleItem.Click += (_, _) => ToggleSelectedSlotDisabled();
+
+        menu.Items.Add(previewItem);
+        menu.Items.Add(altItem);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(rerenderItem);
+        menu.Items.Add(toggleItem);
+        return menu;
     }
 
-    private string ComputeEffectiveOutputFolder()
+    private async Task InitializeAsync()
     {
-        var baseDir = dirBox.Text.Trim();
-        return string.IsNullOrWhiteSpace(baseDir) ? ResolveDefaultOutputDirectory(appSettings) : baseDir;
+        SampleFactoryWorkspace.EnsureInitialized();
+        catalogPresets = SampleFactoryWorkspace.LoadCatalogSnapshot().ToList();
+        if (catalogPresets.Count == 0)
+        {
+            await RunCatalogScanAsync(force: false);
+        }
+        else
+        {
+            ReloadStylesAndManifests(preserveSelectionId: null);
+            statusText.Text = T($"{catalogPresets.Count:N0} Presets im Katalog bereit.", $"{catalogPresets.Count:N0} presets ready in catalog.");
+            // Non-blocking delta scan in the background (<2s when unchanged).
+            _ = Task.Run(async () =>
+            {
+                var scan = await SampleFactoryWorkspace.RunDeltaScanAsync(force: false).ConfigureAwait(false);
+                if (scan.Changed)
+                {
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        catalogPresets = SampleFactoryWorkspace.LoadCatalogSnapshot().ToList();
+                        ReloadStylesAndManifests(preserveSelectionId: SelectedStyle?.StyleId);
+                        statusText.Text = scan.Message;
+                    });
+                }
+            });
+        }
     }
 
-    private double ParseBpm() =>
-        double.TryParse(bpmBox.Text.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
-            ? Math.Clamp(b, 30, 300)
-            : defaultBpm;
-
-    private void RefreshPresetChoices()
+    private async Task RunCatalogScanAsync(bool force)
     {
-        if (isBusy || isRefreshingPresets) return;
-        isRefreshingPresets = true;
+        if (isBusy) return;
+        SetBusy(true, indeterminate: true);
+        statusText.Text = T("Prüfe installierte VST3-Plugins & Presets (Delta-Scan)…", "Scanning installed VST3 plugins & presets (delta scan)…");
         try
         {
-            var selectedInsts = instrumentChecks.Where(x => x.Check.IsChecked == true).Select(x => x.Descriptor).ToList();
-            var prevSelected = presetBox.SelectedItem as PresetChoice;
-            presetBox.Items.Clear();
-
-            if (selectedInsts.Count == 0)
-            {
-                presetBox.Items.Add(new PresetChoice("(Erst Instrument links auswählen)", PresetSelectionKind.ActiveSound, null, null));
-                presetBox.SelectedIndex = 0;
-                return;
-            }
-
-            if (!string.IsNullOrWhiteSpace(customPresetFilePath) && File.Exists(customPresetFilePath))
-            {
-                presetBox.Items.Add(new PresetChoice($"[Datei] {Path.GetFileNameWithoutExtension(customPresetFilePath)}", PresetSelectionKind.SinglePreset, customPresetFilePath, Path.GetFileNameWithoutExtension(customPresetFilePath)));
-            }
-
-            var discovered = new List<(string Label, string Path, string Name)>();
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            var catalogData = Directory.Exists(PresetCatalogStore.DefaultSchlagerDirectory)
-                ? PresetCatalogStore.SyncFromFolders()
-                : PresetCatalogStore.Load();
-
-            foreach (var inst in selectedInsts)
-            {
-                foreach (var cp in catalogData.Presets)
-                {
-                    if (!string.IsNullOrWhiteSpace(cp.PluginName) &&
-                        !string.Equals(cp.PluginName, inst.Name, StringComparison.OrdinalIgnoreCase))
-                        continue;
-                    var full = PresetCatalogStore.ResolvePresetFilePath(cp);
-                    if (File.Exists(full) && seen.Add(full))
-                        discovered.Add(($"[Schlager/{cp.Category}] {cp.Name}", full, cp.Name));
-                }
-
-                foreach (var vp in WaveBenchPro.Mcp.VstAudioProbe.DiscoverPresets(inst.Name, inst.Vendor, maxResults: 64))
-                {
-                    if (File.Exists(vp.Path) && seen.Add(vp.Path))
-                        discovered.Add(($"[{vp.Category}] {vp.Name}", vp.Path, vp.Name));
-                }
-            }
-
-            if (discovered.Count > 1)
-            {
-                presetBox.Items.Add(new PresetChoice($"Alle gefundenen Presets ({discovered.Count})", PresetSelectionKind.AllDiscovered, null, null));
-            }
-            foreach (var d in discovered)
-            {
-                presetBox.Items.Add(new PresetChoice(d.Label, PresetSelectionKind.SinglePreset, d.Path, d.Name));
-            }
-            presetBox.Items.Add(new PresetChoice("Aktiver Standardklang (ActiveSound)", PresetSelectionKind.ActiveSound, null, "ActiveSound"));
-
-            if (!string.IsNullOrWhiteSpace(customPresetFilePath))
-            {
-                presetBox.SelectedIndex = 0;
-            }
-            else if (prevSelected is not null)
-            {
-                for (int i = 0; i < presetBox.Items.Count; i++)
-                {
-                    if (presetBox.Items[i] is PresetChoice c && c.Label == prevSelected.Label)
-                    {
-                        presetBox.SelectedIndex = i;
-                        return;
-                    }
-                }
-                presetBox.SelectedIndex = 0;
-            }
-            else
-            {
-                presetBox.SelectedIndex = 0;
-            }
+            var result = await SampleFactoryWorkspace.RunDeltaScanAsync(force: force);
+            catalogPresets = SampleFactoryWorkspace.LoadCatalogSnapshot().ToList();
+            ReloadStylesAndManifests(preserveSelectionId: SelectedStyle?.StyleId);
+            statusText.Text = $"{result.Message} ({result.ElapsedSeconds:0.0}s)";
+        }
+        catch (Exception ex)
+        {
+            statusText.Text = T($"Katalog-Scan fehlgeschlagen: {ex.Message}", $"Catalog scan failed: {ex.Message}");
         }
         finally
         {
-            isRefreshingPresets = false;
+            SetBusy(false);
         }
     }
 
-    private void UpdateSelectionSummary()
+    private void ReloadStylesAndManifests(string? preserveSelectionId)
     {
-        if (isBusy) return;
-        var selectedInsts = instrumentChecks.Where(x => x.Check.IsChecked == true).Select(x => x.Descriptor).ToList();
-        var selectedCats = categoryChecks.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key).ToList();
+        styles = SampleFactoryWorkspace.LoadStyles().ToList();
+        manifests.Clear();
 
-        if (selectedInsts.Count == 0)
+        foreach (var bp in styles)
         {
-            previewText.Foreground = UiTheme.Brush("Muted");
-            previewText.Text = UiLocalization.GetResource("SampleFactor_2387f99c");
-            actionBtn.IsEnabled = false;
+            var existing = SampleFactoryWorkspace.LoadManifest(bp.StyleId);
+            var updated = catalogPresets.Count > 0
+                ? SampleFactoryMatcher.BuildOrUpdateManifest(bp, catalogPresets, existing)
+                : (existing ?? new StyleManifest
+                {
+                    StyleId = bp.StyleId,
+                    DisplayName = bp.DisplayName,
+                    DefaultBpm = bp.DefaultBpm,
+                    Slots = bp.Slots.Select(s => new StyleManifestSlot { Role = s.Role, Label = s.Label, Mode = s.RenderProfile.Mode }).ToList()
+                });
+            manifests[bp.StyleId] = updated;
+            SampleFactoryWorkspace.SaveManifest(updated);
+        }
+
+        RefreshStyleList(preserveSelectionId);
+    }
+
+    private void RefreshStyleList(string? preserveSelectionId)
+    {
+        var listItems = styles.Select(bp =>
+        {
+            var manifest = manifests[bp.StyleId];
+            var (ready, missing, hasSuggestions) = SampleFactoryMatcher.ComputeStyleStatus(bp, manifest);
+            var total = ready + missing;
+            string badge = missing == 0 && total > 0
+                ? (hasSuggestions ? T("Bereit · Neue Vorschläge", "Ready · New Suggestions") : T("Bereit", "Ready"))
+                : hasSuggestions
+                    ? T($"{missing}/{total} fehlen · Neue Vorschläge", $"{missing}/{total} missing · New Suggestions")
+                    : T($"{missing}/{total} Slots fehlen", $"{missing}/{total} slots missing");
+            return new StyleListItem(bp, badge, missing == 0 && total > 0, hasSuggestions);
+        }).ToList();
+
+        styleListBox.Items.Clear();
+        int selIdx = 0;
+        for (int i = 0; i < listItems.Count; i++)
+        {
+            var item = listItems[i];
+            if (preserveSelectionId is not null && string.Equals(item.Blueprint.StyleId, preserveSelectionId, StringComparison.OrdinalIgnoreCase))
+                selIdx = i;
+
+            var card = new StackPanel { Margin = new Thickness(4, 4, 4, 4) };
+            card.Children.Add(new TextBlock
+            {
+                Text = LocalizeStyleName(item.Blueprint),
+                FontWeight = FontWeights.SemiBold,
+                Foreground = UiTheme.Brush("Text")
+            });
+            card.Children.Add(new TextBlock
+            {
+                Text = $"{item.Blueprint.DefaultBpm:0} BPM · {item.Badge}",
+                FontSize = 11,
+                Foreground = item.IsReady
+                    ? (Brush)new SolidColorBrush(Color.FromRgb(46, 139, 87))
+                    : item.HasSuggestions
+                        ? Brushes.DarkOrange
+                        : UiTheme.Brush("Muted")
+            });
+            styleListBox.Items.Add(new ListBoxItem { Content = card, Tag = item.Blueprint });
+        }
+
+        if (styleListBox.Items.Count > 0)
+            styleListBox.SelectedIndex = selIdx;
+    }
+
+    private StyleBlueprint? SelectedStyle =>
+        (styleListBox.SelectedItem as ListBoxItem)?.Tag as StyleBlueprint;
+
+    private SlotRowView? SelectedSlotRow =>
+        slotListView.SelectedItem as SlotRowView;
+
+    private void RefreshSlotTable()
+    {
+        var bp = SelectedStyle;
+        if (bp is null || !manifests.TryGetValue(bp.StyleId, out var manifest))
+        {
+            styleTitleText.Text = string.Empty;
+            styleHintText.Text = string.Empty;
+            slotListView.ItemsSource = null;
+            buildBtn.IsEnabled = false;
             return;
         }
-        if (selectedCats.Count == 0)
+
+        styleTitleText.Text = $"{LocalizeStyleName(bp)}  ({bp.DefaultBpm:0} BPM)";
+        styleHintText.Text = LocalizeStyleHint(bp);
+
+        var bpMap = bp.Slots.ToDictionary(s => s.Role, StringComparer.OrdinalIgnoreCase);
+        var rows = new List<SlotRowView>();
+        int missing = 0;
+
+        foreach (var slot in manifest.Slots)
         {
-            previewText.Foreground = UiTheme.Brush("Muted");
-            previewText.Text = UiLocalization.GetResource("SampleFactor_35ae16d4");
-            actionBtn.IsEnabled = false;
-            return;
+            bpMap.TryGetValue(slot.Role, out var slotBp);
+            bool ready = slotBp is not null && !slot.Disabled && SampleFactoryWorkspace.IsPoolSlotReady(slot.PoolRelativeDir, slotBp.RenderProfile);
+            if (!slot.Disabled && !ready && slot.Selected is not null) missing++;
+
+            string status = slot.Disabled
+                ? T("Deaktiviert", "Disabled")
+                : slot.Selected is null
+                    ? T("Kein Treffer", "No Match")
+                    : ready
+                        ? (slot.HasBetterSuggestion ? T("Bereit (★ Tipp)", "Ready (★ Tip)") : T("Bereit", "Ready"))
+                        : T("Fehlt", "Missing");
+
+            rows.Add(new SlotRowView(
+                slot,
+                slotBp,
+                LocalizeRoleLabel(bp.StyleId, slot.Role, slot.Label),
+                slot.Selected?.Instrument ?? "—",
+                slot.Selected?.PresetName ?? "—",
+                slot.Mode == "single_notes" ? T("Einzelnoten", "Single Notes") : T("Akkorde", "Chords"),
+                status));
         }
 
-        previewText.Foreground = UiTheme.Brush("AccentLight");
-        previewText.Text = UiLocalization.Format("SampleFactor_40a3226a", selectedInsts.Count, string.Join(", ", selectedCats));
-        actionBtn.IsEnabled = true;
+        slotListView.ItemsSource = rows;
+        if (!isBusy)
+        {
+            buildBtn.Content = missing > 0
+                ? T($"Fehlende Samples bauen ({missing})", $"Build Missing Samples ({missing})")
+                : T("Fehlende Samples bauen", "Build Missing Samples");
+            buildBtn.IsEnabled = missing > 0;
+        }
     }
 
-    private void SetBusy(bool busy)
+    private async Task BuildMissingForSelectedStyleAsync(IReadOnlyCollection<string>? forceRoles = null)
     {
-        isBusy = busy;
-        progressBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        actionBtn.Content = busy
-            ? UiLocalization.GetResource("SampleFactor_07af7cb3")
-            : UiLocalization.GetResource("SampleFactor_08f4096a");
-        actionBtn.IsEnabled = busy || instrumentChecks.Any(x => x.Check.IsChecked == true);
-    }
-
-    private async Task RunOneClickGenerateAsync()
-    {
-        var selectedInsts = instrumentChecks.Where(x => x.Check.IsChecked == true).Select(x => x.Descriptor).ToList();
-        var selectedCats = categoryChecks.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key).ToList();
-        if (selectedInsts.Count == 0 || selectedCats.Count == 0) return;
-
-        var targetDir = ComputeEffectiveOutputFolder();
-        Directory.CreateDirectory(targetDir);
-        appSettings.SamplesDirectory = targetDir;
-        appSettings.Save();
-
-        int maxPresets = int.TryParse(maxPresetsBox.Text.Trim(), out var mp) && mp >= 0 ? mp : 24;
-        int maxPerCat = int.TryParse(maxPerCategoryBox.Text.Trim(), out var mc) && mc > 0 ? mc : 8;
-        int barsVal = barsBox.SelectedItem?.ToString() == "1" ? 1 : 2;
-        var keyVal = keyBox.SelectedItem?.ToString() ?? "C";
-        var bpmVal = ParseBpm();
+        var bp = SelectedStyle;
+        if (bp is null || !manifests.TryGetValue(bp.StyleId, out var manifest)) return;
 
         workCts?.Cancel();
         workCts = new CancellationTokenSource();
-        SetBusy(true);
-        outputLogList.Items.Clear();
-        progressBar.Minimum = 0;
-        progressBar.Maximum = selectedInsts.Count;
+        SetBusy(true, indeterminate: false);
         progressBar.Value = 0;
 
         try
         {
-            // Step A: Resolve chosen preset(s)
-            var chosenPreset = presetBox.SelectedItem as PresetChoice
-                ?? new PresetChoice("Aktiver Standardklang (ActiveSound)", PresetSelectionKind.ActiveSound, null, "ActiveSound");
-
-            var presetTargets = new List<(string? PresetPath, string ProgramName)>();
-            if (chosenPreset.Kind == PresetSelectionKind.AllDiscovered)
+            var progress = new Progress<StyleRenderProgress>(p =>
             {
-                foreach (var item in presetBox.Items)
+                if (p.Total > 0)
                 {
-                    if (item is PresetChoice { Kind: PresetSelectionKind.SinglePreset } pc)
-                        presetTargets.Add((pc.PresetPath, pc.ProgramName ?? "Preset"));
-                }
-            }
-            else if (chosenPreset.Kind == PresetSelectionKind.SinglePreset && !string.IsNullOrWhiteSpace(chosenPreset.PresetPath))
-            {
-                presetTargets.Add((chosenPreset.PresetPath, chosenPreset.ProgramName ?? Path.GetFileNameWithoutExtension(chosenPreset.PresetPath)));
-            }
-            if (presetTargets.Count == 0)
-            {
-                presetTargets.Add((null, "ActiveSound"));
-            }
-
-            // Step B: Build jobs per (instrument x preset x selected category x chosen mode)
-            var jobs = new List<SampleFactoryJob>();
-            foreach (var inst in selectedInsts)
-            {
-                foreach (var (presetPath, progName) in presetTargets)
-                {
-                    foreach (var cat in selectedCats)
-                    {
-                        var choice = categoryPatternBoxes.TryGetValue(cat, out var box) && box.SelectedItem is PatternChoice pc
-                            ? pc
-                            : new PatternChoice("Standard", PatternRenderMode.CategoryDefault, null);
-
-                        if (choice.Mode == PatternRenderMode.ChordsAllKeys)
-                        {
-                            jobs.AddRange(SampleFactory.BuildChordAllKeysJobs(
-                                inst.Name,
-                                inst.ClassInfo.ClassId,
-                                cat,
-                                bpmVal,
-                                barsVal,
-                                presetPath: presetPath,
-                                programName: progName));
-                        }
-                        else if (choice.Mode == PatternRenderMode.OneShotsAllNotes)
-                        {
-                            jobs.AddRange(SampleFactory.BuildOneShotAllNotesJobs(
-                                inst.Name,
-                                inst.ClassInfo.ClassId,
-                                cat,
-                                bpmVal,
-                                presetPath: presetPath,
-                                programName: progName));
-                        }
-                        else
-                        {
-                            var requestedPat = choice.Pattern;
-                            var isSeamlessLoopPattern = requestedPat is InstrumentPattern.BassSequencer1451
-                                or InstrumentPattern.DrumKick4x4
-                                or InstrumentPattern.DrumSnare8ths
-                                or InstrumentPattern.DrumHiHat16ths;
-                            var resolved = SampleRoleMatrix.Resolve(
-                                cat,
-                                bpmVal,
-                                requestedPattern: requestedPat,
-                                requestedRegister: null,
-                                requestedBars: requestedPat == InstrumentPattern.BassSequencer1451 ? 2 : isSeamlessLoopPattern ? 1 : barsVal);
-
-                            IReadOnlyList<MidiNoteEvent>? customNotes = null;
-                            if (isSeamlessLoopPattern)
-                            {
-                                var baseNotes = Vst3OfflineRenderer.GetPatternNotes(resolved.Pattern, bpmVal, out _);
-                                customNotes = resolved.Pattern == InstrumentPattern.BassSequencer1451
-                                    ? MidiKeyTranspose.Transpose(baseNotes, MidiKeyTranspose.GetBassSemitoneOffset(keyVal))
-                                    : baseNotes;
-                            }
-
-                            var fileName = SampleFactory.BuildSampleFileName(
-                                inst.Name,
-                                progName,
-                                null,
-                                cat,
-                                keyVal,
-                                bpmVal,
-                                requestedPat?.ToString());
-                            var jobId = $"sf_{SampleFactory.SanitizeSlug(inst.Name)}_{SampleFactory.SanitizeSlug(progName)}_{cat}_{resolved.Pattern}_{Math.Round(bpmVal):0}";
-                            jobs.Add(new SampleFactoryJob(
-                                jobId,
-                                inst.Name,
-                                fileName,
-                                cat,
-                                presetPath is null ? "ActiveSound" : "Preset",
-                                bpmVal,
-                                keyVal,
-                                resolved.Pattern,
-                                Notes: customNotes,
-                                TailSeconds: isSeamlessLoopPattern ? 0.0 : 0.5,
-                                PresetPath: presetPath,
-                                ProgramName: progName,
-                                Bucket: cat,
-                                Register: resolved.Register,
-                                Bars: resolved.Bars,
-                                InstrumentClassId: inst.ClassInfo.ClassId));
-                        }
-                    }
-                }
-            }
-
-            if (jobs.Count == 0)
-            {
-                statusText.Text = UiLocalization.GetResource("SampleFactor_7ff8169e");
-                return;
-            }
-
-            // Step C: Render WAVs directly into targetDir
-            progressBar.Minimum = 0;
-            progressBar.Maximum = jobs.Count;
-            progressBar.Value = 0;
-
-            var report = await SampleFactory.ExecuteBatchWithReportAsync(
-                targetDir,
-                jobs,
-                overwrite: false,
-                sampleRate: sampleRate,
-                progress: new Progress<SampleFactoryProgress>(p =>
-                {
-                    progressBar.Maximum = Math.Max(1, p.Total);
+                    progressBar.IsIndeterminate = false;
+                    progressBar.Maximum = p.Total;
                     progressBar.Value = Math.Clamp(p.Completed, 0, p.Total);
-                    statusText.Text = UiLocalization.Format("SampleFactor_c47d37e8", p.Completed, p.Total, p.CurrentFile);
-                }),
-                cancellationToken: workCts.Token);
+                }
+                statusText.Text = p.Total > 0
+                    ? $"({p.Completed}/{p.Total}) {p.Message}"
+                    : p.Message;
+            });
 
-            foreach (var item in report.Accepted)
-                outputLogList.Items.Add($"✓ {item.FileName}  [{item.Bucket ?? item.Role}]");
-            foreach (var rej in report.Rejected)
-                outputLogList.Items.Add($"✗ {rej.FileName}  ({rej.Reason})");
+            var (rendered, reused, failed, errors) = await SampleFactoryPoolRenderer.BuildMissingSlotsAsync(
+                bp, manifest, forceRoles: forceRoles, progress: progress, cancellationToken: workCts.Token);
 
-            LastOutputDirectory = targetDir;
-            LastSummaryMessage = UiLocalization.Format("SampleFactor_8d414ed3", report.Accepted.Count, report.SkippedExisting, report.Rejected.Count, targetDir);
+            LastOutputDirectory = SampleFactoryWorkspace.SamplePoolDir;
+            LastSummaryMessage = T(
+                $"{bp.DisplayName}: {rendered} gerendert, {reused} wiederverwendet, {failed} fehlgeschlagen.",
+                $"{bp.DisplayName}: {rendered} rendered, {reused} reused, {failed} failed.");
+            statusText.Text = errors.Count > 0 ? $"{LastSummaryMessage} — {errors[0]}" : LastSummaryMessage;
 
-            statusText.Text = LastSummaryMessage.Replace("\n", " · ");
-            var openNow = AppDialog.ConfirmYesNo(
-                this,
-                LastSummaryMessage + "\n\n" + UiLocalization.GetResource("SampleFactor_570d40d5"),
-                Title) == MessageBoxResult.Yes;
-            if (openNow)
-                OpenFolder(targetDir);
+            RefreshStyleList(bp.StyleId);
+            RefreshSlotTable();
+
+            if (failed > 0 && errors.Count > 0)
+                AppDialog.ShowWarning(this, string.Join("\n", errors.Take(6)), Title);
         }
         catch (OperationCanceledException)
         {
-            statusText.Text = UiLocalization.Format("SampleFactor_169464f5", targetDir);
+            statusText.Text = T("Abgebrochen — bereits erzeugte Samples bleiben im SamplePool erhalten.",
+                                "Canceled — already rendered samples remain in SamplePool.");
+            RefreshStyleList(bp.StyleId);
+            RefreshSlotTable();
         }
         catch (Exception ex)
         {
@@ -660,81 +571,269 @@ internal sealed class SampleFactoryWindow : Window
         finally
         {
             SetBusy(false);
-            RefreshPresetChoices();
-        UpdateSelectionSummary();
         }
     }
 
-    private void OpenOutputFolder()
+    private async Task PreviewSelectedSlotAsync()
     {
-        var dir = ComputeEffectiveOutputFolder();
-        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-        OpenFolder(dir);
-    }
-
-    private static void OpenFolder(string path)
-    {
+        var row = SelectedSlotRow;
+        if (row?.Slot.Selected is null || row.Blueprint is null || isBusy) return;
+        statusText.Text = T($"Vorhören: {row.Synth} – {row.Preset}…", $"Previewing: {row.Synth} – {row.Preset}…");
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+            var wav = await SampleFactoryPoolRenderer.RenderPreviewAsync(row.Slot.Selected, row.Blueprint.RenderProfile);
+            statusText.Text = wav is null
+                ? T($"Vorhören: {row.Preset} ist still (kein hörbares Signal).", $"Preview: {row.Preset} is silent (no audible signal).")
+                : T($"Spiele Vorschau: {row.Synth} – {row.Preset}", $"Playing preview: {row.Synth} – {row.Preset}");
         }
         catch (Exception ex)
         {
-            AppDialog.TraceCatch(ex, "OpenOutputFolder");
+            statusText.Text = T($"Vorhören fehlgeschlagen: {ex.Message}", $"Preview failed: {ex.Message}");
         }
     }
 
-    private IReadOnlyDictionary<string, InstrumentPattern> SelectedPatternOverrides()
+    private void ShowAlternativePickerDialog()
     {
-        var result = new Dictionary<string, InstrumentPattern>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (bucket, box) in categoryPatternBoxes)
+        var bp = SelectedStyle;
+        var row = SelectedSlotRow;
+        if (bp is null || row is null || !manifests.TryGetValue(bp.StyleId, out var manifest)) return;
+        if (row.Slot.Alternatives.Count == 0)
         {
-            if (box.SelectedItem is PatternChoice { Pattern: InstrumentPattern pat })
-                result[bucket] = pat;
+            AppDialog.ShowInfo(this, T("Für diesen Slot sind keine weiteren Alternativen im Katalog vorhanden.", "No alternative presets available in catalog for this slot."), Title);
+            return;
         }
-        return result;
+
+        var dlg = new Window
+        {
+            Owner = this,
+            Title = T($"Alternative wählen — {row.RoleLabel}", $"Choose Alternative — {row.RoleLabel}"),
+            Width = 680,
+            Height = 420,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = UiTheme.Brush("Surface"),
+            Foreground = UiTheme.Brush("Text")
+        };
+
+        var dock = new DockPanel { Margin = new Thickness(14) };
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+        DockPanel.SetDock(btns, Dock.Bottom);
+        var okBtn = new Button { Content = T("Übernehmen", "Apply"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancelBtn = new Button { Content = T("Abbrechen", "Cancel"), Padding = new Thickness(12, 5, 12, 5), IsCancel = true };
+        btns.Children.Add(okBtn);
+        btns.Children.Add(cancelBtn);
+        dock.Children.Add(btns);
+
+        var list = new ListView
+        {
+            Background = UiTheme.Brush("WaveSurface"),
+            Foreground = UiTheme.Brush("Text"),
+            BorderBrush = UiTheme.Brush("Line")
+        };
+        var gv = new GridView();
+        gv.Columns.Add(new GridViewColumn { Header = "Score", Width = 54, DisplayMemberBinding = new Binding(nameof(SlotCandidate.Score)) });
+        gv.Columns.Add(new GridViewColumn { Header = "Synth", Width = 115, DisplayMemberBinding = new Binding(nameof(SlotCandidate.Instrument)) });
+        gv.Columns.Add(new GridViewColumn { Header = "Preset", Width = 165, DisplayMemberBinding = new Binding(nameof(SlotCandidate.PresetName)) });
+        gv.Columns.Add(new GridViewColumn { Header = T("Kommentar", "Comment"), Width = 290, DisplayMemberBinding = new Binding(nameof(SlotCandidate.Comment)) });
+        list.View = gv;
+        list.ItemsSource = row.Slot.Alternatives;
+        list.SelectedIndex = 0;
+        dock.Children.Add(list);
+        dlg.Content = dock;
+
+        okBtn.Click += (_, _) =>
+        {
+            if (list.SelectedItem is SlotCandidate chosen)
+            {
+                SampleFactoryMatcher.ApplySlotAlternative(bp, manifest, row.Slot.Role, chosen);
+                SampleFactoryWorkspace.SaveManifest(manifest);
+                RefreshStyleList(bp.StyleId);
+                RefreshSlotTable();
+                statusText.Text = T($"{row.RoleLabel} gewechselt zu: {chosen.Instrument} – {chosen.PresetName}", $"{row.RoleLabel} switched to: {chosen.Instrument} – {chosen.PresetName}");
+            }
+            dlg.DialogResult = true;
+        };
+        dlg.ShowDialog();
     }
 
-    private static string FormatPatternDisplayName(InstrumentPattern pattern) => pattern switch
+    private async Task RerenderSelectedSlotAsync()
     {
-        InstrumentPattern.NoteC3Mid or InstrumentPattern.NoteC2Bass or InstrumentPattern.NoteC4High
-            => UiLocalization.GetResource("SampleFactor_829ff45f"),
-        InstrumentPattern.Bassline120Bpm => "Bassline",
-        InstrumentPattern.BassSequencer1451 => UiLocalization.GetResource("SampleFactor_c3f08456"),
-        InstrumentPattern.ChordCMajor => UiLocalization.GetResource("SampleFactor_d2fc9079"),
-        InstrumentPattern.ChordProgressionPop => UiLocalization.GetResource("SampleFactor_94ef91a2"),
-        InstrumentPattern.Arpeggio120Bpm => "Arpeggio",
-        InstrumentPattern.LeadHookline120Bpm => UiLocalization.GetResource("SampleFactor_d7795a77"),
-        InstrumentPattern.PluckMelody120Bpm => UiLocalization.GetResource("SampleFactor_e8d02e75"),
-        InstrumentPattern.DrumItalo120Bpm => "Italo Beat",
-        InstrumentPattern.DrumKick4x4 => UiLocalization.GetResource("SampleFactor_a896ea8f"),
-        InstrumentPattern.DrumSnare8ths => UiLocalization.GetResource("SampleFactor_e5f55064"),
-        InstrumentPattern.DrumHiHat16ths => UiLocalization.GetResource("SampleFactor_2a438b04"),
-        _ => pattern.ToString()
-    };
-
-    private enum PatternRenderMode
-    {
-        CategoryDefault,
-        ChordsAllKeys,
-        OneShotsAllNotes,
-        SpecificPattern
+        var row = SelectedSlotRow;
+        if (row?.Slot.Selected is null || isBusy) return;
+        await BuildMissingForSelectedStyleAsync(forceRoles: [row.Slot.Role]);
     }
 
-    private enum PresetSelectionKind
+    private void ToggleSelectedSlotDisabled()
     {
-        AllDiscovered,
-        SinglePreset,
-        ActiveSound
+        var bp = SelectedStyle;
+        var row = SelectedSlotRow;
+        if (bp is null || row is null || !manifests.TryGetValue(bp.StyleId, out var manifest)) return;
+        row.Slot.Disabled = !row.Slot.Disabled;
+        SampleFactoryWorkspace.SaveManifest(manifest);
+        RefreshStyleList(bp.StyleId);
+        RefreshSlotTable();
     }
 
-    private sealed record PresetChoice(string Label, PresetSelectionKind Kind, string? PresetPath, string? ProgramName)
+    private void CreateNewStyleDialog()
     {
-        public override string ToString() => Label;
+        var dlg = new Window
+        {
+            Owner = this,
+            Title = T("Neuen Stil anlegen", "New Style"),
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Background = UiTheme.Brush("Surface"),
+            Foreground = UiTheme.Brush("Text")
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new TextBlock { Text = T("Name des neuen Stils (z. B. Synthpop 80er):", "Style name (e.g. Synthpop 80s):"), Margin = new Thickness(0, 0, 0, 4) });
+        var nameBox = new TextBox { Margin = new Thickness(0, 0, 0, 10) };
+        panel.Children.Add(nameBox);
+
+        panel.Children.Add(new TextBlock { Text = T("Standard-BPM:", "Default BPM:"), Margin = new Thickness(0, 0, 0, 4) });
+        var bpmBox = new TextBox { Text = "120", Width = 80, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10) };
+        panel.Children.Add(bpmBox);
+
+        panel.Children.Add(new TextBlock { Text = T("Beschreibung / Arrangement-Hinweis:", "Description / arrangement hint:"), Margin = new Thickness(0, 0, 0, 4) });
+        var hintBox = new TextBox { Text = T("Warme Pads, knackiger Bass und prägnante Leads.", "Warm pads, punchy bass, and bright leads."), AcceptsReturn = false, Margin = new Thickness(0, 0, 0, 12) };
+        panel.Children.Add(hintBox);
+
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var saveBtn = new Button { Content = T("Anlegen", "Create"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancelBtn = new Button { Content = T("Abbrechen", "Cancel"), Padding = new Thickness(12, 5, 12, 5), IsCancel = true };
+        btns.Children.Add(saveBtn);
+        btns.Children.Add(cancelBtn);
+        panel.Children.Add(btns);
+        dlg.Content = panel;
+
+        saveBtn.Click += (_, _) =>
+        {
+            var name = nameBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var id = SampleFactoryWorkspace.SafeSegment(name.ToLowerInvariant().Replace(' ', '_'));
+            double bpm = double.TryParse(bpmBox.Text.Trim(), out var b) ? Math.Clamp(b, 60, 200) : 120;
+
+            var newBp = new StyleBlueprint
+            {
+                StyleId = id,
+                DisplayName = name,
+                DefaultBpm = bpm,
+                TimeSignature = "4/4",
+                ArrangementHint = hintBox.Text.Trim(),
+                Slots =
+                [
+                    new StyleSlotBlueprint
+                    {
+                        Role = "pad",
+                        Label = "Fläche / Pad",
+                        RenderProfile = new StyleRenderProfile { Mode = "unique_chords", BaseMidi = 48, HoldSec = 2.2, TotalSec = 3.8, ChordTypes = ["maj", "min", "dim"] },
+                        MatchRules = new StyleMatchRules { Types = ["Pad", "Strings"], PreferredSynths = ["Jun-6 V", "Jup-8 V4", "OP-Xa V"], BoostKeywords = ["warm", "classic", "80s", "pop"], BlockKeywords = ["glitch", "chord mode", "acid"] }
+                    },
+                    new StyleSlotBlueprint
+                    {
+                        Role = "bass",
+                        Label = "Bass",
+                        RenderProfile = new StyleRenderProfile { Mode = "single_notes", BaseMidi = 36, Octaves = 2, HoldSec = 0.6, TotalSec = 1.2 },
+                        MatchRules = new StyleMatchRules { Types = ["Bass"], PreferredSynths = ["DX7 V", "Mini V4", "Jun-6 V"], BoostKeywords = ["punchy", "classic", "analog", "pop"], BlockKeywords = ["riser", "sfx", "bizarre"] }
+                    },
+                    new StyleSlotBlueprint
+                    {
+                        Role = "lead",
+                        Label = "Hook-Lead",
+                        RenderProfile = new StyleRenderProfile { Mode = "single_notes", BaseMidi = 60, Octaves = 2, HoldSec = 1.0, TotalSec = 2.0 },
+                        MatchRules = new StyleMatchRules { Types = ["Synth Lead", "Lead", "Keys"], PreferredSynths = ["Prophet-5 V", "Jup-8 V4", "OP-Xa V"], BoostKeywords = ["melodic", "bright", "classic"], BlockKeywords = ["chord mode", "glitch", "noise"] }
+                    }
+                ]
+            };
+
+            SampleFactoryWorkspace.SaveStyle(newBp);
+            ReloadStylesAndManifests(preserveSelectionId: newBp.StyleId);
+            statusText.Text = T($"Neuer Stil '{name}' angelegt ({id}.json).", $"Created new style '{name}' ({id}.json).");
+            dlg.DialogResult = true;
+        };
+
+        dlg.ShowDialog();
     }
 
-    private sealed record PatternChoice(string Label, PatternRenderMode Mode, InstrumentPattern? Pattern)
+    private static string LocalizeStyleName(StyleBlueprint bp)
     {
-        public override string ToString() => Label;
+        if (!UiLocalization.IsEnglish) return bp.DisplayName;
+        return bp.StyleId.ToLowerInvariant() switch
+        {
+            "schlager_80er" => "Schlager (80s)",
+            "eurodance" => "Eurodance (90s)",
+            "italo_disco" => "Italo-Disco",
+            "techno" => "Techno",
+            _ => bp.DisplayName
+        };
     }
+
+    private static string LocalizeStyleHint(StyleBlueprint bp)
+    {
+        if (!UiLocalization.IsEnglish) return bp.ArrangementHint;
+        return bp.StyleId.ToLowerInvariant() switch
+        {
+            "schlager_80er" => "Catchy major or parallel minor harmonies, clear 4-on-the-floor structure, warm background pads, and bright synth-brass accents in the chorus.",
+            "italo_disco" => "Driving octave synth bass, sparkling arpeggio/pluck keys, dramatic 80s strings, and crisp synth-brass hooks.",
+            "eurodance" => "High tempo, punchy piano/organ stabs, tight offbeat bass, 4-on-the-floor kick (every beat!), and wide unison/rave leads.",
+            "techno" => "Hypnotic and stripped back: minor chord stabs, deep sub/acid basses, and dark atmospheric pads.",
+            _ => bp.ArrangementHint
+        };
+    }
+
+    private static string LocalizeRoleLabel(string styleId, string role, string fallback)
+    {
+        if (!UiLocalization.IsEnglish) return fallback;
+        return (styleId.ToLowerInvariant(), role.ToLowerInvariant()) switch
+        {
+            ("schlager_80er", "pad") => "Warm Pad",
+            ("schlager_80er", "strings") => "80s Strings",
+            ("schlager_80er", "brass") => "Synth-Brass Stabs",
+            ("schlager_80er", "epiano_bell") => "E-Piano / Bells",
+            ("schlager_80er", "bass") => "Schlager Bass",
+            ("schlager_80er", "lead") => "Hook Melody Lead",
+            ("italo_disco", "pad") => "Synthwave / Italo Pad",
+            ("italo_disco", "brass") => "Italo Brass / Stab",
+            ("italo_disco", "pluck") => "Sparkling Pluck / Keys",
+            ("italo_disco", "bass") => "Octave Bass",
+            ("italo_disco", "lead") => "Italo Hook Lead",
+            ("eurodance", "piano_organ") => "90s Dance Piano / Organ",
+            ("eurodance", "pad") => "Wide Dance Pad",
+            ("eurodance", "bass") => "Offbeat Dance Bass",
+            ("eurodance", "lead") => "90s Hook Lead",
+            ("techno", "stab") => "Techno Chord Stab",
+            ("techno", "acid_bass") => "Acid / Techno Bass",
+            ("techno", "dark_pad") => "Dark Atmosphere",
+            ("techno", "lead_arp") => "Hypnotic Lead",
+            (_, "pad") when fallback == "Fläche / Pad" => "Pad",
+            _ => fallback
+        };
+    }
+
+    private void SetBusy(bool busy, bool indeterminate = false)
+    {
+        isBusy = busy;
+        styleListBox.IsEnabled = !busy;
+        slotListView.IsEnabled = !busy;
+        newStyleBtn.IsEnabled = !busy;
+        scanBtn.IsEnabled = !busy;
+        progressBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        progressBar.IsIndeterminate = busy && indeterminate;
+        buildBtn.Content = busy ? T("Abbrechen", "Cancel") : T("Fehlende Samples bauen", "Build Missing Samples");
+        buildBtn.IsEnabled = true;
+        if (!busy) RefreshSlotTable();
+    }
+
+    private sealed record StyleListItem(StyleBlueprint Blueprint, string Badge, bool IsReady, bool HasSuggestions);
+
+    private sealed record SlotRowView(
+        StyleManifestSlot Slot,
+        StyleSlotBlueprint? Blueprint,
+        string RoleLabel,
+        string Synth,
+        string Preset,
+        string ModeLabel,
+        string StatusLabel);
 }

@@ -609,7 +609,11 @@ namespace WaveBench.Mcp
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    effects = new { type = "array", description = "Liste der Effekt-Slots (kind/settings oder vst_effect, enabled)" },
+                                    effects = new {
+                                        type = "array",
+                                        description = "Liste der Effekt-Slots (kind/settings oder vst_effect, enabled)",
+                                        items = new { type = "object" }
+                                    },
                                     bypass_chain = new { type = "boolean", description = "Optionaler gemeinsamer Ketten-Bypass (individuelle enabled-Zustaende bleiben erhalten)" }
                                 }
                             }
@@ -648,6 +652,93 @@ namespace WaveBench.Mcp
                                     preset_id = new { type = "string", description = "Preset-ID aus list_curated_presets" }
                                 },
                                 required = new[] { "track_id", "preset_id" }
+                            }
+                        },
+                        new {
+                            name = "list_style_libraries",
+                            description = "Listet alle SampleFactory-Stilrichtungen (z. B. schlager_80er, italo_disco, eurodance, techno) inkl. ready-Status und fertigen/fehlenden Slots.",
+                            inputSchema = new { type = "object", properties = new { } }
+                        },
+                        new {
+                            name = "get_style_library",
+                            description = "Liest das Stil-Manifest, alle verknuepften preset_index.json-Dateien aus dem SamplePool, mix_profile, sowie drums (Standard-Kit) und drum_kits (alle gebauten Multi-Kits inkl. Shaping-Infos).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    style_id = new { type = "string", description = "Stil-ID (z. B. 'schlager_80er')" }
+                                },
+                                required = new[] { "style_id" }
+                            }
+                        },
+                        new {
+                            name = "place_sample_clips",
+                            description = "Legt eine Audio-Spur mit track_name an (oder nutzt die bestehende) und platziert Sample-Clips beatgenau inkl. Dauer, Gain (dB) und Fade-Out.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    track_name = new { type = "string", description = "Spurname (z. B. 'Pad', 'Strings', 'Brass', 'Bass')" },
+                                    clips = new {
+                                        type = "array",
+                                        description = "Liste der Clips: [{ wav_path, start_beat, duration_beats?, gain_db?, fade_out_ms? }]",
+                                        items = new {
+                                            type = "object",
+                                            properties = new {
+                                                wav_path = new { type = "string", description = "Absoluter Pfad zur WAV-Datei" },
+                                                start_beat = new { type = "number", description = "Startposition in Beats (0-basiert)" },
+                                                duration_beats = new { type = "number", description = "Optionale Clip-Laenge in Beats" },
+                                                gain_db = new { type = "number", description = "Optionaler Gain in dB (-60 bis 24)" },
+                                                fade_out_ms = new { type = "number", description = "Optionaler Fade-Out in ms" }
+                                            },
+                                            required = new[] { "wav_path", "start_beat" }
+                                        }
+                                    }
+                                },
+                                required = new[] { "track_name", "clips" }
+                            }
+                        },
+                        new {
+                            name = "render_midi_track",
+                            description = "Rendert eine musikalische Rolle (bass, pad, strings, brass, piano_organ, epiano_bell, lead) on-demand als komplette kontinuierliche MIDI-Spur im isolierten Kindprozess (reset=False, buffer=512) inkl. Stil-Mix-DSP (HPF, Sidechain, Delay, Reverb).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    style_id = new { type = "string", description = "Stil-ID (z. B. 'eurodance', 'schlager_80er')" },
+                                    role = new { type = "string", description = "Rolle aus get_style_library (z. B. 'bass', 'pad', 'piano_organ', 'lead')" },
+                                    track_name = new { type = "string", description = "Ziel-Spurname (z. B. 'Bass')" },
+                                    total_beats = new { type = "number", description = "Gesamtlaenge in Beats (z. B. 128.0 fuer 32 Takte)" },
+                                    loop_exact = new { type = "boolean", description = "Exakt auf total_beats schneiden (Default true)" },
+                                    tail_sec = new { type = "number", description = "Optionaler Ausklang in Sekunden wenn loop_exact=false" },
+                                    gain_db = new { type = "number", description = "Optionaler Gain in dB (ueberschreibt mix_profile)" },
+                                    clear_existing = new { type = "boolean", description = "Vorhandene Clips auf der Spur ersetzen (Default true)" },
+                                    notes = new {
+                                        type = "array",
+                                        description = "Liste der MIDI-Noten",
+                                        items = new {
+                                            type = "object",
+                                            properties = new {
+                                                pitch = new { type = "integer" },
+                                                start_beat = new { type = "number" },
+                                                duration_beats = new { type = "number" },
+                                                velocity = new { type = "integer" }
+                                            },
+                                            required = new[] { "pitch", "start_beat", "duration_beats" }
+                                        }
+                                    },
+                                    cc_events = new {
+                                        type = "array",
+                                        description = "Optionale MIDI-CC-Automation (z. B. CC 74 Filter Cutoff)",
+                                        items = new {
+                                            type = "object",
+                                            properties = new {
+                                                cc = new { type = "integer" },
+                                                beat = new { type = "number" },
+                                                value = new { type = "integer" }
+                                            },
+                                            required = new[] { "cc", "beat", "value" }
+                                        }
+                                    }
+                                },
+                                required = new[] { "style_id", "role", "track_name", "total_beats", "notes" }
                             }
                         }
                     }
@@ -697,6 +788,10 @@ namespace WaveBench.Mcp
                     "get_track_midi_notes" => ToolGetTrackMidiNotes(call.Arguments),
                     "list_curated_presets" => ToolListCuratedPresets(call.Arguments),
                     "load_vst_preset" => await ToolLoadVstPresetAsync(call.Arguments),
+                    "list_style_libraries" => ToolListStyleLibraries(),
+                    "get_style_library" => ToolGetStyleLibrary(call.Arguments),
+                    "place_sample_clips" => await ToolPlaceSampleClipsAsync(call.Arguments),
+                    "render_midi_track" => await ToolRenderMidiTrackAsync(call.Arguments),
                     _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
                 };
 
@@ -1013,6 +1108,40 @@ namespace WaveBench.Mcp
                 : snapshot.Tracks.Max(t => t.Clips.Count == 0 ? 0.0 : t.Clips.Max(c => (c.StartFrame + c.SourceFrameCount * c.DurationScale * sampleRate / c.Source.SampleRate) / (double)sampleRate));
 
             await Task.Run(() => BlockMixdownRenderer.WriteWave(snapshot, outputPath, CancellationToken.None));
+
+            // Optional invisible style mastering pass (LUFS target + -1.0 dBFS ceiling limiter).
+            double? targetLufs = args.TryGetProperty("target_lufs", out var tl) && tl.ValueKind == JsonValueKind.Number
+                ? tl.GetDouble()
+                : _activeStyleMixProfile?.TargetLufs;
+            double ceilingDb = args.TryGetProperty("limiter_ceiling_db", out var lc) && lc.ValueKind == JsonValueKind.Number
+                ? lc.GetDouble()
+                : _activeStyleMixProfile?.LimiterCeilingDb ?? -1.0;
+
+            double? lufsBefore = null, lufsAfter = null, peakAfterDb = null;
+            if (targetLufs.HasValue)
+            {
+                await Task.Run(() =>
+                {
+                    using var mixDoc = AudioDocument.Load(outputPath);
+                    var samples = (float[])mixDoc.Samples.Clone();
+                    var (b, a, p) = StyleMixDsp.MasterToLufs(samples, mixDoc.SampleRate, targetLufs.Value, ceilingDb);
+                    lufsBefore = b;
+                    lufsAfter = a;
+                    peakAfterDb = p;
+                    var tmp = Path.Combine(Path.GetTempPath(), $"wb_master_{Guid.NewGuid():N}.tmp.wav");
+                    try
+                    {
+                        using var outDoc = AudioDocument.FromSamples(samples, mixDoc.Channels, mixDoc.SampleRate, Path.GetFileName(outputPath));
+                        outDoc.SaveAsWave(tmp);
+                        File.Move(tmp, outputPath, overwrite: true);
+                    }
+                    finally
+                    {
+                        if (File.Exists(tmp)) try { File.Delete(tmp); } catch { }
+                    }
+                });
+            }
+
             var renderSeconds = (DateTime.UtcNow - startTime).TotalSeconds;
             var fileSize = new FileInfo(outputPath).Length;
 
@@ -1023,7 +1152,10 @@ namespace WaveBench.Mcp
                 render_seconds = Math.Round(renderSeconds, 3),
                 file_size_bytes = fileSize,
                 sample_rate = sampleRate,
-                format = "WAV 32-bit float stereo"
+                format = "WAV 32-bit float stereo",
+                lufs_before = lufsBefore,
+                lufs_after = lufsAfter,
+                peak_dbfs_after = peakAfterDb
             });
         }
 
