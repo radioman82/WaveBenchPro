@@ -68,7 +68,7 @@ Nutze die **EditView**, um einzelne Audiodateien zu prüfen, zu schneiden, zu be
 
 ## 3. MultitrackView — Arrangieren, Aufnehmen & Mischen
 
-![WaveBench Pro Sample Factory](images/samplefactory1.png)
+![WaveBench Pro Sample Factory](images/samplefactory12.png)
 
 Nutze die **MultitrackView**, um Audioclips zu arrangieren, VST3-Instrumente zu spielen und aufzunehmen sowie Spuren abzumischen.
 

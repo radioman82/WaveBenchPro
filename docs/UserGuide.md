@@ -68,7 +68,7 @@ Use **EditView** to inspect, cut, repair, and process individual audio files.
 
 ## 3. MultitrackView — Arranging, Recording & Mixing
 
-![WaveBench Pro Sample Factory](images/samplefactory1.png)
+![WaveBench Pro Sample Factory](images/samplefactory12.png)
 
 Use **MultitrackView** to arrange audio clips, play and record VST3 instruments, and mix tracks.
 

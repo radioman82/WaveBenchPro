@@ -65,9 +65,9 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
   - **Full Guide:** See [docs/SampleFactory.md](docs/SampleFactory.md) for Style Libraries, the Multi-Kit Drum Pool (`Key-Map Kits`), on-demand MIDI-Track Rendering (`render_midi_track`), and Style Mix DSP (`mix_profile`).
   - **Experimental Status & Honest Limits:** Preset handling varies significantly across VST3 plugins (some plugins expose `ProgramLists`, others rely on `.vstpreset` files saved via `Save .vstpreset…` under `Documents\VST3 Presets`, and internal cartridge browsers may not report patch names to the host; drum preset octaves can also differ by synth). Beta builds are unsigned.
 
-![WaveBench Pro Sample Factory](docs/images/samplefactory1.png)
+![WaveBench Pro Sample Factory](docs/images/samplefactory12.png)
 
-![WaveBench Pro Sample Factory Results](docs/images/result_samplefactory.png)
+![WaveBench Pro Sample Factory Key-Map Kits](docs/images/result_samplefactory2.png)
 
 ### 4. Optional AI / MCP Integration
 - WaveBench Pro runs completely standalone without AI.

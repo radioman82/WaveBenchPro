@@ -64,9 +64,9 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 - **Sample Factory *(Experimentell)*:** Ein 1-Klick-Batch-Generator für VST3-Instrumente. Links Instrumente anhaken, rechts aus den 6 Kategorien (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`) samt passender Spielweise wählen (inkl. auf die Tonart transponiertem 80s-Oktav-Sequencer-Bass sowie 1-Takt-Drum-Loops für `Bass Drum 4/4`, `Snare auf 2 & 4` und `Hi-Hat 8tel` mit nahtlosem 2-Pass-Pre-Roll), Tonart/BPM/Zielordner festlegen und fertige WAV-Loops samt Manifest (`sample_manifest.json`), Index (`sample_index.json`), Aussortier-Log (`rejected.json`) und MCP-Suche (`search_samples`) erzeugen.
   - **Experimenteller Status & ehrliche Grenzen:** Da VST3-Plugins Presets sehr unterschiedlich handhaben (manche bieten VST3-`ProgramLists`, andere benötigen zuvor über `Preset speichern…` gesicherte `.vstpreset`-Dateien unter `Documents\VST3 Presets`, und interne Cartridge-Browser melden Patch-Namen oft nicht an den Host; auch Oktavlagen von Synth-Drums unterscheiden sich je nach Plugin), ist die Sample Factory aktuell noch **experimentell**. Beta-Builds sind unsigniert.
 
-![WaveBench Pro Sample Factory](docs/images/samplefactory1.png)
+![WaveBench Pro Sample Factory](docs/images/samplefactory12.png)
 
-![WaveBench Pro Sample Factory Ergebnisse](docs/images/result_samplefactory.png)
+![WaveBench Pro Sample Factory Key-Map Kits](docs/images/result_samplefactory2.png)
 
 ### 4. Optionale KI- / MCP-Anbindung
 - WaveBench Pro arbeitet vollständig eigenständig ohne KI.

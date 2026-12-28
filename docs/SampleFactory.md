@@ -22,6 +22,8 @@ No `SamplePool` folder is created in `%LOCALAPPDATA%`. Additional sample directo
 
 ## Tab 1: Style Libraries
 
+![SampleFactory Style Libraries](images/samplefactory12.png)
+
 1. **Silent Delta Scan:** On startup (and via **Scan Catalog**), `sf_catalog.py` checks VST3 directories and Arturia's preset database with UTF-8 output (`PYTHONUTF8=1`). Unchanged catalogs skip re-indexing.
 2. **Non-Destructive Matching:** Each style blueprint defines roles (e.g. `piano_organ`, `pad`, `bass`, `lead`), render profiles (`unique_chords` / `single_notes`), and match rules. Existing rendered or user-locked slots are preserved; higher-scoring matches appear as `Ready (★ Tip)`.
 3. **Preview & Alternatives:** Right-click or use **Preview** (isolated 1-chord/note render) and **Choose Alternative…** (top-10 matches).
@@ -30,6 +32,8 @@ No `SamplePool` folder is created in `%LOCALAPPDATA%`. Additional sample directo
 Built-in style names, hints, and role labels automatically follow the active UI language (`en` / `de`).
 
 ## Tab 2: Key-Map Kits (Experimental)
+
+![SampleFactory Key-Map Kits](images/result_samplefactory2.png)
 
 Designed for drum and multi-sound VST3 instruments (such as Korg `WAVESTATION`):
 
