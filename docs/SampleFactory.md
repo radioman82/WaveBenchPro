@@ -72,3 +72,16 @@ For expressive musical roles (`bass`, `pad`, `strings`, `brass`, `piano_organ`, 
 5. `render_mixdown` — exports final WAV and automatically applies the active style's LUFS mastering target.
 
 ![Example Result — Eurodance Drums in MultitrackView](images/result_samplefactory12_result.png)
+
+## Vendor-Neutral Drum Extraction Pipeline (`--drum-extract`)
+
+To extract large manufacturer drum collections (such as Arturia's 588 `Drums` / `Type=8` presets) without coupling the renderer to any vendor:
+
+- **Scanner Adapter (`ArturiaDrumAdapter`):** Converts vendor-specific catalog entries into neutral JSONL jobs (`plans/arturia_drums_plan.jsonl`, schema v1) with stable `plugin_id`, `strategy` (`single_one_shot`, `key_scan_kit`, `loop_tempo_sync`, `manual_review`, `skip`), custom root keys, key-range limits, and `config_hash`.
+- **Vendor-Blind Orchestrator (`DrumExtractionOrchestrator`):**
+  - Preflight check soft-deletes missing VST3s/presets (`available: false`) without aborting the batch or deleting existing WAVs.
+  - Per-plugin isolated child-process batching (`--vst-batch` for `single_one_shot`, `--vst-keymap` for `key_scan_kit`).
+  - Watchdog timeouts and crashes are logged in `quarantine.json` so subsequent runs skip broken plugins automatically.
+  - Atomic `.tmp` writes with silence/peak/NaN/Inf validation, trimming, `6 s` max duration cap, `-1.0 dBFS` normalization, `15 ms` fade-out, and SHA-256 `config_hash` idempotency.
+  - Outputs to `<SamplePool>/DrumLibrary/<category>/` (plus `drum_extraction_manifest.json` and run logs under `logs/`).
+- **CLI usage:** `WaveBenchPro.exe --drum-extract plan|batch1|batch2|batch3|all`.

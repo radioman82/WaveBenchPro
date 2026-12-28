@@ -339,7 +339,15 @@ internal static class VstKeyMapRunner
             else if (string.Equals(job.SourceType, "preset_file", StringComparison.OrdinalIgnoreCase) &&
                      !string.IsNullOrWhiteSpace(job.StatePath) && File.Exists(job.StatePath))
             {
-                plugin.LoadPreset(job.StatePath);
+                if (job.StatePath.EndsWith(".vstpreset", StringComparison.OrdinalIgnoreCase))
+                {
+                    plugin.LoadPreset(job.StatePath);
+                }
+                else
+                {
+                    var rawBytes = File.ReadAllBytes(job.StatePath);
+                    plugin.LoadState(Vst3MultiOutRenderer.EncodeState(rawBytes, rawBytes));
+                }
                 Vst3OfflineRenderer.WarmupPlugin(plugin, sr, blocks: 3);
             }
 

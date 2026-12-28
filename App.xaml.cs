@@ -30,13 +30,15 @@ public partial class App : Application
         bool isVstKeyMap = vstKeyMapIndex >= 0 && vstKeyMapIndex + 1 < e.Args.Length;
         var vstMidiTrackIndex = Array.FindIndex(e.Args, a => a.Equals("--vst-midi-track", StringComparison.OrdinalIgnoreCase));
         bool isVstMidiTrack = vstMidiTrackIndex >= 0 && vstMidiTrackIndex + 1 < e.Args.Length;
+        var drumExtractIndex = Array.FindIndex(e.Args, a => a.Equals("--drum-extract", StringComparison.OrdinalIgnoreCase));
+        bool isDrumExtract = drumExtractIndex >= 0 && drumExtractIndex + 1 < e.Args.Length;
         bool isMcp = e.Args.Any(a =>
             a.Equals("--mcp", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("mcp", StringComparison.OrdinalIgnoreCase));
         // MCP is headless unless the operator explicitly requests a visible host.
         bool isHeadless = !e.Args.Any(a => a.Equals("--show-ui", StringComparison.OrdinalIgnoreCase)) ||
             e.Args.Any(a => a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
-        bool suppressCrashDialog = isVstJob || isVstBatch || isVstCapture || isVstKeyMap || isVstMidiTrack || (isMcp && isHeadless);
+        bool suppressCrashDialog = isVstJob || isVstBatch || isVstCapture || isVstKeyMap || isVstMidiTrack || isDrumExtract || (isMcp && isHeadless);
 
         // Absturzursache protokollieren statt still zu sterben: in Datei + Debug-Ausgabe.
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -97,6 +99,56 @@ public partial class App : Application
         {
             var exitCode = WaveBenchPro.Mcp.VstMidiTrackRunner.ExecuteMidiTrackFile(e.Args[vstMidiTrackIndex + 1]);
             Shutdown(exitCode);
+            return;
+        }
+
+        if (isDrumExtract)
+        {
+            var mode = e.Args[drumExtractIndex + 1].Trim().ToLowerInvariant();
+            _ = System.Threading.Tasks.Task.Run(async () =>
+            {
+                int code = 0;
+                try
+                {
+                    SampleFactoryWorkspace.EnsureInitialized();
+                    var cat = SampleFactoryWorkspace.LoadCatalogSnapshot();
+                    var vsts = Vst3InstrumentCatalog.LoadCache();
+                    if (vsts.Count == 0) vsts = Vst3InstrumentCatalog.Scan();
+                    var plan = ArturiaDrumAdapter.BuildPlan(cat, vsts);
+                    ArturiaDrumAdapter.SavePlanJsonl(plan);
+                    Console.WriteLine($"PLAN_SAVED: {ArturiaDrumAdapter.PlanFilePath} ({plan.Count} jobs)");
+
+                    if (mode == "plan")
+                    {
+                        foreach (var g in plan.GroupBy(j => (j.BatchGroup, j.Strategy)).OrderBy(g => g.Key.BatchGroup).ThenBy(g => g.Key.Strategy))
+                            Console.WriteLine($"  {g.Key.BatchGroup,-25} {g.Key.Strategy,-18} {g.Count(),4}");
+                    }
+                    else
+                    {
+                        var selected = mode switch
+                        {
+                            "batch1" => plan.Where(j => j.BatchGroup == "batch1_cmi_v").ToList(),
+                            "batch2" => plan.Where(j => j.BatchGroup == "batch2_emulator_ii_v").ToList(),
+                            "batch3" => plan.Where(j => j.BatchGroup == "batch3_explicit_oneshots").ToList(),
+                            "all" => plan,
+                            _ => throw new ArgumentException($"Unknown --drum-extract mode: {mode} (use plan|batch1|batch2|batch3|all)")
+                        };
+                        var summary = await DrumExtractionOrchestrator.ExecuteAsync(selected, onProgress: msg => Console.WriteLine(msg));
+                        Console.WriteLine($"DONE: total={summary.TotalJobs} ok={summary.Ok} skipped_idemp={summary.SkippedIdempotent} skipped_strat={summary.SkippedStrategy} missing={summary.Missing} failed={summary.Failed} quarantined={summary.Quarantined}");
+                        Console.WriteLine($"MANIFEST: {summary.ManifestPath}");
+                        Console.WriteLine($"LOG: {summary.LogPath}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"DRUM_EXTRACT_ERROR: {ex.Message}");
+                    code = 1;
+                }
+                finally
+                {
+                    Dispatcher.Invoke(() => Shutdown(code));
+                }
+            });
             return;
         }
 

@@ -153,4 +153,34 @@ public sealed class SampleFactoryKeyMapTests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void BuildAutoRoleAssignmentsPrefersGmPositionsAndBlocksLatinStealing()
+    {
+        var entries = new[]
+        {
+            new KeyMapSampleEntry { MidiNote = 24, File = "024_C1.wav", Analysis = new KeyMapSampleAnalysis { Guess = "kick", LowRatio = 0.7, CentroidHz = 120 } },
+            new KeyMapSampleEntry { MidiNote = 36, File = "036_C2.wav", Analysis = new KeyMapSampleAnalysis { Guess = "kick", LowRatio = 0.8, CentroidHz = 110 } },
+            new KeyMapSampleEntry { MidiNote = 37, File = "037_Cs2.wav", Analysis = new KeyMapSampleAnalysis { Guess = "snare_clap", CentroidHz = 1800 } },
+            new KeyMapSampleEntry { MidiNote = 38, File = "038_D2.wav", Analysis = new KeyMapSampleAnalysis { Guess = "snare_clap", CentroidHz = 1600 } },
+            new KeyMapSampleEntry { MidiNote = 39, File = "039_Ds2.wav", Analysis = new KeyMapSampleAnalysis { Guess = "snare_clap", CentroidHz = 2200 } },
+            new KeyMapSampleEntry { MidiNote = 42, File = "042_Fs2.wav", Analysis = new KeyMapSampleAnalysis { Guess = "hihat_closed", HighRatio = 0.65, CentroidHz = 7000 } },
+            new KeyMapSampleEntry { MidiNote = 46, File = "046_As2.wav", Analysis = new KeyMapSampleAnalysis { Guess = "hihat_open", HighRatio = 0.6, CentroidHz = 6500 } },
+            new KeyMapSampleEntry { MidiNote = 49, File = "049_Cs3.wav", Analysis = new KeyMapSampleAnalysis { Guess = "crash", HighRatio = 0.55, CentroidHz = 5500 } },
+            new KeyMapSampleEntry { MidiNote = 58, File = "058_As3.wav", Analysis = new KeyMapSampleAnalysis { Guess = "hihat_closed", HighRatio = 0.7, CentroidHz = 6000 } },
+            new KeyMapSampleEntry { MidiNote = 60, File = "060_C4.wav", Analysis = new KeyMapSampleAnalysis { Guess = "crash", HighRatio = 0.5, CentroidHz = 4200 } }
+        };
+
+        var map = SampleFactoryKeyMap.BuildAutoRoleAssignments(entries);
+        Assert.Equal("kick", map["036_C2.wav"]);
+        Assert.Equal("snare", map["038_D2.wav"]);
+        Assert.Equal("clap", map["039_Ds2.wav"]);
+        Assert.Equal("hihat_closed", map["042_Fs2.wav"]);
+        Assert.Equal("hihat_open", map["046_As2.wav"]);
+        Assert.Equal("crash", map["049_Cs3.wav"]);
+        Assert.False(map.ContainsKey("024_C1.wav"));
+        Assert.False(map.ContainsKey("037_Cs2.wav"));
+        Assert.False(map.ContainsKey("058_As3.wav"));
+        Assert.False(map.ContainsKey("060_C4.wav"));
+    }
 }

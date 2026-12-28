@@ -406,6 +406,97 @@ public static class SampleFactoryKeyMap
     };
 
     /// <summary>
+    /// Standard General MIDI (GM) drum note mapping used by many drum/workstation VST3s.
+    /// Returns null for unmapped notes.
+    /// </summary>
+    public static string? GetGmDrumRoleHint(int midiNote) => midiNote switch
+    {
+        35 or 36 => "kick",
+        37 => "sidestick", // Never auto-steal snare
+        38 or 40 => "snare",
+        39 => "clap",
+        41 or 43 => "tom_low",
+        42 or 44 => "hihat_closed",
+        45 or 47 => "tom_mid",
+        46 => "hihat_open",
+        48 or 50 => "tom_high",
+        49 or 57 => "crash",
+        51 or 59 => "ride",
+        58 or (>= 60 and <= 79) => "latin_perc", // Vibraslap, bongos, congas, cowbell, claves, etc.
+        _ => null
+    };
+
+    private static bool IsSpectrallyPlausibleForGm(string gmRole, KeyMapSampleAnalysis a) => gmRole switch
+    {
+        "kick" => a.LowRatio >= 0.18 || a.CentroidHz < 950.0,
+        "hihat_closed" or "hihat_open" => a.HighRatio >= 0.10 || a.CentroidHz >= 1600.0,
+        "crash" or "ride" => a.HighRatio >= 0.10 || a.CentroidHz >= 1400.0,
+        "snare" or "clap" => a.CentroidHz >= 180.0 && a.CentroidHz <= 8500.0,
+        "tom_low" or "tom_mid" or "tom_high" => a.CentroidHz < 1800.0,
+        _ => false
+    };
+
+    /// <summary>
+    /// GM-aware 2-pass auto-assignment for extracted key-map samples:
+    /// Pass 1 prefers standard GM drum note positions (36=kick, 38=snare, 39=clap, 42=hihat_closed, 46=hihat_open, 49=crash, ...)
+    /// when spectrally plausible, preventing rimshots (37), vibraslap (58), or bongos (60+) from stealing core roles.
+    /// Pass 2 fills any remaining unclaimed roles using spectral guesses, preferring the core drum zone (MIDI 35..59) and skipping Latin perc notes.
+    /// </summary>
+    public static Dictionary<string, string> BuildAutoRoleAssignments(IEnumerable<KeyMapSampleEntry> entries)
+    {
+        var list = entries.OrderBy(e => e.MidiNote).ThenBy(e => e.Velocity).ToList();
+        var assignedByFile = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var claimedRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Preferred GM note priority per role.
+        (int Midi, string Role)[] gmOrder =
+        [
+            (36, "kick"), (35, "kick"),
+            (38, "snare"), (40, "snare"),
+            (39, "clap"),
+            (42, "hihat_closed"), (44, "hihat_closed"),
+            (46, "hihat_open"),
+            (49, "crash"), (57, "crash"),
+            (51, "ride"), (59, "ride"),
+            (45, "tom_mid"), (47, "tom_mid"),
+            (41, "tom_low"), (43, "tom_low"),
+            (48, "tom_high"), (50, "tom_high")
+        ];
+
+        var byMidi = list.GroupBy(e => e.MidiNote).ToDictionary(g => g.Key, g => g.First());
+        foreach (var (midi, role) in gmOrder)
+        {
+            if (claimedRoles.Contains(role)) continue;
+            if (!byMidi.TryGetValue(midi, out var entry)) continue;
+            if (assignedByFile.ContainsKey(entry.File)) continue;
+            if (!IsSpectrallyPlausibleForGm(role, entry.Analysis)) continue;
+
+            assignedByFile[entry.File] = role;
+            claimedRoles.Add(role);
+        }
+
+        // Pass 2: Spectral fallback for roles not yet claimed (core drum zone 35..59 first, avoid sidestick/latin_perc stealing core roles).
+        var orderedFallback = list
+            .OrderBy(e => e.MidiNote is >= 35 and <= 59 ? 0 : 1)
+            .ThenBy(e => e.MidiNote)
+            .ToList();
+
+        foreach (var entry in orderedFallback)
+        {
+            if (assignedByFile.ContainsKey(entry.File)) continue;
+            var gmHint = GetGmDrumRoleHint(entry.MidiNote);
+            if (gmHint is "sidestick" or "latin_perc") continue;
+
+            var role = MapGuessToDefaultRole(entry.Analysis.Guess);
+            if (string.IsNullOrWhiteSpace(role) || role == "perc") continue;
+            if (claimedRoles.Add(role))
+                assignedByFile[entry.File] = role;
+        }
+
+        return assignedByFile;
+    }
+
+    /// <summary>
     /// Phase 3 (legacy single-kit path): Shapes Drum Kit directly under SamplePool/Drums/&lt;style_id&gt;/.
     /// </summary>
     public static DrumKitIndex ShapeDrumKitForStyle(

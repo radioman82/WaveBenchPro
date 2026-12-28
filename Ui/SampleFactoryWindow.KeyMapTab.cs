@@ -520,7 +520,9 @@ internal sealed partial class SampleFactoryWindow
                 catch { }
             }
 
-            var autoClaimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var autoRoles = savedRoles is null
+                ? SampleFactoryKeyMap.BuildAutoRoleAssignments(idx.Samples.Values)
+                : null;
             foreach (var entry in idx.Samples.Values.OrderBy(e => e.MidiNote).ThenBy(e => e.Velocity))
             {
                 string assigned = "";
@@ -529,19 +531,24 @@ internal sealed partial class SampleFactoryWindow
                     savedRoles.TryGetValue(entry.File, out assigned!);
                     assigned ??= "";
                 }
-                else
+                else if (autoRoles is not null && autoRoles.TryGetValue(entry.File, out var autoRole))
                 {
-                    var suggested = SampleFactoryKeyMap.MapGuessToDefaultRole(entry.Analysis.Guess);
-                    if (!string.IsNullOrWhiteSpace(suggested) && autoClaimed.Add(suggested))
-                        assigned = suggested;
+                    assigned = autoRole;
                 }
+
+                var gmHint = SampleFactoryKeyMap.GetGmDrumRoleHint(entry.MidiNote);
+                var guessDisplay = gmHint is "sidestick" or "latin_perc"
+                    ? $"{entry.Analysis.Guess} (GM: {gmHint})"
+                    : gmHint is not null
+                        ? $"{gmHint}"
+                        : entry.Analysis.Guess;
 
                 var row = new KeyMapReviewRow
                 {
                     File = entry.File,
                     FullPath = Path.Combine(rawDir, entry.File),
                     DurationDisplay = $"{entry.DurationMs} ms",
-                    Guess = entry.Analysis.Guess,
+                    Guess = guessDisplay,
                     AssignedRole = assigned
                 };
                 row.PropertyChanged += (_, e) =>
