@@ -59,19 +59,19 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 ### 3. File Management, Samples & Workspace
 - **Formats:** Import and export WAV, MP3, FLAC, OGG Vorbis, and Opus; batch-convert multiple files (`File → Batch Conversion…`).
 - **Two Project Save Modes:** Save `.wbproj` with file references for daily work (`Save Project`), or save **portably** (`Save Portable Project…`) to copy all required audio files into one self-contained folder.
-- **Sample Tools:** Auto-detect sample slices by tempo grid, manage sample folders in the Sample Library, and generate basic test/drum samples in Sample Factory.
+- **Sample Tools:** Auto-detect sample slices by tempo grid and manage sample folders in the Sample Library.
 - **Customizable Layout:** Switch between light and dark themes (`☀` / `☾`) and collapse or expand the Projects, Files, and VST-Browser panes independently. In MultitrackView, independent EditView files stay separated under `Other open files (not in project)`.
-- **SampleFactory:** Zero-config VST3 sample & track factory built around **style blueprints** (`Schlager (80s)`, `Italo-Disco`, `Eurodance (90s)`, `Techno`, and custom styles) with full process isolation (`--vst-batch`, `--vst-capture`, `--vst-keymap`, `--vst-midi-track`):
-  - **Tab 1 — Style Libraries:** Silently delta-scans your installed VST3 presets (`sf_catalog.py`, Arturia Boost archives + standard `.vstpreset`), matches roles (`piano_organ`, `pad`, `strings`, `brass`, `bass`, `lead`, …) non-destructively (showing `Ready (★ Tip)` for better matches without overwriting locked selections), lets you **Preview** or **Choose Alternative…**, and builds only missing chord/single-note pools directly into your configured `SamplePool`.
-  - **Tab 2 — Key-Map Kits *(Experimental)*:** Extracts chromatic 73-key snapshots (`C1`–`C7`, MIDI `24`–`96`, including all `#`/`b` semitones) from drum/multi-sound VST3s (e.g. Korg `WAVESTATION`). Each extraction saves into a unique `kit_YYYYMMDD_HHmmss` folder so nothing is overwritten. After reviewing/assigning roles (`kick`, `snare`, `clap`, `hihat_closed`, `hihat_open`, `crash`, `tom_mid`, `perc`), **Build Drum Kits for Styles** stores each kit separately in a **Multi-Kit Drum Pool** with style-specific DSP shaping (gated reverb, pitch/trim/saturation, `-1.0 dBFS` normalize, `15 ms` fade-out, automatic `reverse_crash.wav`).
-  - **On-Demand MIDI-Track Rendering & Style Mix DSP:** Musical roles can be rendered on demand via MCP (`render_midi_track`) as continuous single-pass MIDI tracks (`reset=False`, `buffer_size=512`, velocity + `cc_events`, exact `loop_exact` duration) in isolated child processes. Each style blueprint can include an invisible `mix_profile` (HPF, beat-synced sidechain ducking, tempo-synced stereo delay, reverb, and K-weighted LUFS mastering with `-1.0 dBFS` ceiling limiter on `render_mixdown`).
-  - **Clean Storage Layout:** Audio lives in your single configured **SamplePool** (`<SamplePool>/<Synth>/<Preset>/…`, `<SamplePool>/Drums/<style_id>/<kit_id>/`, `<SamplePool>/KeyMap/<VST3>/<kit>/raw/`, `<SamplePool>/_RenderedTracks/`), while catalogs, style JSONs, manifests, captured `.state` files, and worker scripts stay under `%LOCALAPPDATA%\WaveBenchPro\SampleFactory\`.
-  - **MCP Workflow:** `list_style_libraries` → `get_style_library(style_id)` (returns roles, `mix_profile`, `drums`, `default_drum_kit`, and all `drum_kits`) → `place_sample_clips` (exact sub-beat drums/FX) + `render_midi_track` (continuous synth tracks) → `render_mixdown`.
-  - **Full Guide:** [docs/SampleFactory.md](docs/SampleFactory.md) · **Note:** Beta builds are unsigned and preset exposure varies across third-party VST3 plugins.
+- **SampleFactory:** Turn your installed VST3 plugins into ready-to-play sounds and complete tracks in just a few clicks — no manual preset sorting required.
+  - **Style Libraries:** Pick a musical style (e.g. *Schlager (80s)*, *Italo-Disco*, *Eurodance (90s)*, or *Techno*). WaveBench Pro automatically finds matching presets from your plugins, lets you preview or swap any sound, and builds only what is still missing into your sample pool.
+  - **Drum & Key-Map Kits *(Experimental)*:** Extract drum kits from multi-sound plugins (like *WAVESTATION*), assign sounds (`Kick`, `Snare`, `Hi-Hat`, `Crash`, …), and save them as style-ready kits. Multiple kits sit neatly side by side without overwriting each other.
+  - **Ready for AI Assistants:** Connected assistants can pick directly from your built drum kits and render expressive bass, pad, piano, or lead tracks on demand — complete with balanced, club-ready mixing.
+  - **Technical Details:** [docs/SampleFactory.md](docs/SampleFactory.md)
 
-![WaveBench Pro Sample Factory](docs/images/samplefactory12.png)
+![SampleFactory — Style Libraries](docs/images/samplefactory12.png)
 
-![WaveBench Pro Sample Factory Key-Map Kits](docs/images/result_samplefactory2.png)
+![SampleFactory — Key-Map Kits](docs/images/result_samplefactory2.png)
+
+![Result in MultitrackView — Eurodance Drums](docs/images/result_samplefactory12_result.png)
 
 ### 4. Optional AI / MCP Integration
 - WaveBench Pro runs completely standalone without AI.

@@ -70,3 +70,5 @@ For expressive musical roles (`bass`, `pad`, `strings`, `brass`, `piano_organ`, 
 3. `place_sample_clips` — place drum/FX One-Shots with exact sub-beat positioning (no integer beat rounding).
 4. `render_midi_track` — render complete musical tracks on demand (`clear_existing=true` supported for iterative fixes).
 5. `render_mixdown` — exports final WAV and automatically applies the active style's LUFS mastering target.
+
+![Example Result — Eurodance Drums in MultitrackView](images/result_samplefactory12_result.png)

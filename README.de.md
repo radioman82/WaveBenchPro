@@ -59,19 +59,19 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 ### 3. Dateiverwaltung, Samples & Oberfläche
 - **Formate:** Import und Export von WAV, MP3, FLAC, OGG Vorbis und Opus; Stapelkonvertierung mehrerer Dateien (`Datei → Stapelkonvertierung…`).
 - **Zwei Projektspeicher-Modi:** `.wbproj` mit Dateiverweisen für die tägliche Arbeit speichern (`Projekt speichern`) oder **portabel speichern** (`Projekt portabel speichern…`), um alle verwendeten Audiodateien in einen eigenständigen Projektordner zu kopieren.
-- **Sample-Werkzeuge:** Samples automatisch anhand des Taktrasters erkennen, Sampleordner in der Samplebibliothek verwalten und einfache Test-/Drum-Samples in der Sample Factory erzeugen.
+- **Sample-Werkzeuge:** Samples automatisch anhand des Taktrasters erkennen und Sampleordner in der Samplebibliothek verwalten.
 - **Anpassbare Oberfläche:** Helles und dunkles Farbschema umschalten (`☀` / `☾`) sowie die Seitenleisten für Projekte, Dateien und VST-Browser unabhängig ein- und ausblenden. In der MultitrackView bleiben unabhängige EditView-Dateien unter `Weitere geöffnete Dateien (nicht im Projekt)` getrennt.
-- **SampleFactory:** Zero-Config-Fabrik für VST3-Samples und komplette MIDI-Spuren rund um **Stil-Blueprints** (`Schlager (80s)`, `Italo-Disco`, `Eurodance (90s)`, `Techno` sowie eigene Stile) mit vollständiger Prozess-Isolation (`--vst-batch`, `--vst-capture`, `--vst-keymap`, `--vst-midi-track`):
-  - **Reiter 1 — Style Libraries:** Scannt installierte VST3-Presets per lautlosem Delta-Scan (`sf_catalog.py`, Arturia-Boost-Archive + Standard-`.vstpreset`), ordnet Rollen (`piano_organ`, `pad`, `strings`, `brass`, `bass`, `lead`, …) nicht-destruktiv zu (bessere Treffer erscheinen als `Ready (★ Tip)`, ohne gesperrte Auswahlen zu überschreiben), bietet **Preview** und **Choose Alternative…** und rendert nur fehlende Akkord-/Einzelnoten-Pools direkt in den konfigurierten `SamplePool`.
-  - **Reiter 2 — Key-Map Kits *(Experimentell)*:** Liest chromatisch alle 73 Tasten (`C1`–`C7`, MIDI `24`–`96`, inkl. aller `#`/`b`-Halbtöne) aus Drum- und Multi-Sound-VST3s (z. B. Korg `WAVESTATION`) aus. Jeder Durchlauf erzeugt automatisch einen eigenen Ordner `kit_YYYYMMDD_HHmmss`, damit nichts überschrieben wird. Nach der Rollenzuweisung (`kick`, `snare`, `clap`, `hihat_closed`, `hihat_open`, `crash`, `tom_mid`, `perc`) speichert **Build Drum Kits for Styles** jedes Set getrennt im **Multi-Kit-Drum-Pool** — mit stilabhängigem DSP-Shaping (Gated Reverb, Pitch/Trim/Sättigung, `-1,0 dBFS` Normalisierung, `15 ms` Fade-Out, automatische `reverse_crash.wav`).
-  - **On-Demand MIDI-Track-Rendering & Stil-Mix-DSP:** Musikalische Rollen lassen sich per MCP (`render_midi_track`) im Stück als kontinuierliche Single-Pass-MIDI-Spur (`reset=False`, `buffer_size=512`, Velocity + `cc_events`, exakte `loop_exact`-Länge) im isolierten Kindprozess rendern. Jeder Stil kann ein unsichtbares `mix_profile` mitbringen (HPF, beat-synchrones Sidechain-Ducking, tempo-sync Stereo-Delay, Reverb und K-gewichtetes LUFS-Mastering mit `-1,0 dBFS`-Limiter beim `render_mixdown`).
-  - **Klare Ordnerstruktur:** Alle Audiodaten liegen zentral im konfigurierten **SamplePool** (`<SamplePool>/<Synth>/<Preset>/…`, `<SamplePool>/Drums/<style_id>/<kit_id>/`, `<SamplePool>/KeyMap/<VST3>/<kit>/raw/`, `<SamplePool>/_RenderedTracks/`); Katalog, Stil-JSONs, Manifeste, gespeicherte `.state`-Dateien und Worker-Skripte liegen unter `%LOCALAPPDATA%\WaveBenchPro\SampleFactory\`.
-  - **MCP-Workflow:** `list_style_libraries` → `get_style_library(style_id)` (liefert Rollen, `mix_profile`, `drums`, `default_drum_kit` und alle `drum_kits`) → `place_sample_clips` (Sub-Beat-genaue Drums/FX) + `render_midi_track` (komplette Synth-Spuren) → `render_mixdown`.
-  - **Ausführliche Doku:** [docs/SampleFactory.md](docs/SampleFactory.md) · **Hinweis:** Beta-Builds sind unsigniert und das Preset-Verhalten unterscheidet sich je nach VST3-Plugin.
+- **SampleFactory:** Macht aus deinen installierten VST3-Plugins mit wenigen Klicks spielfertige Sounds und komplette Spuren — ganz ohne mühsames Vorsortieren.
+  - **Stil-Bibliotheken:** Wähle einfach einen Stil (z. B. *Schlager (80er)*, *Italo-Disco*, *Eurodance (90er)* oder *Techno*). WaveBench Pro schlägt automatisch passende Presets vor, lässt dich jeden Klang vorhören oder tauschen und erzeugt nur das, was noch fehlt.
+  - **Drum- & Key-Map-Kits *(Experimentell)*:** Lies Drum-Kits aus Multi-Sound-Plugins (wie *WAVESTATION*) aus, weise die Rollen (`Kick`, `Snare`, `Hi-Hat`, `Crash`, …) zu und speichere sie passend zum Stil. Mehrere Kits bleiben dabei sauber nebeneinander erhalten, ohne sich zu überschreiben.
+  - **Direkt nutzbar für KI-Assistenten:** Verbundene Assistenten greifen direkt auf deine Drum-Kits zu und rendern Bass, Pad, Piano oder Lead bei Bedarf als durchgehende, fertig abgemischte Spuren.
+  - **Technische Details:** [docs/SampleFactory.md](docs/SampleFactory.md)
 
-![WaveBench Pro Sample Factory](docs/images/samplefactory12.png)
+![SampleFactory — Style Libraries](docs/images/samplefactory12.png)
 
-![WaveBench Pro Sample Factory Key-Map Kits](docs/images/result_samplefactory2.png)
+![SampleFactory — Key-Map Kits](docs/images/result_samplefactory2.png)
+
+![Ergebnis in der MultitrackView — Eurodance Drums](docs/images/result_samplefactory12_result.png)
 
 ### 4. Optionale KI- / MCP-Anbindung
 - WaveBench Pro arbeitet vollständig eigenständig ohne KI.
