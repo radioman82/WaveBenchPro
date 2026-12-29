@@ -4182,4 +4182,10 @@ Insert as an empty clip anyway?</value>
   <data name="Vst3Live_ProcessingFailed" xml:space="preserve">
     <value>VST3 live processing failed: {0}</value>
   </data>
+  <data name="Recording_NoMidiInputFound" xml:space="preserve">
+    <value>No MIDI input found. Connect a keyboard and choose Tools → Refresh MIDI Inputs.</value>
+  </data>
+  <data name="Recording_SelectMidiInputFirst" xml:space="preserve">
+    <value>Please select a MIDI input at the top before recording and press R again.</value>
+  </data>
 </root>

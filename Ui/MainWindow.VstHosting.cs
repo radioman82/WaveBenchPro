@@ -30,16 +30,12 @@ public partial class MainWindow
             if (dialog.Result is { Count: > 0 } plugins)
             {
                 var effects = plugins.OfType<Vst3EffectDescriptor>().ToList();
-                vstEffects = effects;
-                ReplaceItemsSource(VstEffectsList, effects);
-                // Übernommene Plugins in die Liste aufnehmen (Cache wurde bereits im Dialog aktualisiert).
                 var merged = Vst3EffectCatalog.LoadCache();
-                if (merged.Count > effects.Count)
-                {
-                    vstEffects = merged;
-                    ReplaceItemsSource(VstEffectsList, merged);
-                }
-                HintText.Content = UiLocalization.Format("MainWindow_Vst_EffectsAvailable", vstEffects.Count);
+                var chosen = vstBrowserViewModel.ApplyScannedEffects(
+                    effects,
+                    merged,
+                    count => UiLocalization.Format("MainWindow_Vst_EffectsAvailable", count));
+                ReplaceItemsSource(VstEffectsList, chosen);
             }
             else
             {
@@ -68,19 +64,16 @@ public partial class MainWindow
             if (dialog.Result is { Count: > 0 } plugins)
             {
                 var instruments = plugins.OfType<Vst3InstrumentDescriptor>().ToList();
-                vstInstruments = instruments;
-                ReplaceItemsSource(VstInstrumentsList, instruments);
                 var merged = Vst3InstrumentCatalog.LoadCache();
-                if (merged.Count > 0)
-                {
-                    vstInstruments = merged;
-                    ReplaceItemsSource(VstInstrumentsList, merged);
-                }
+                var chosen = vstBrowserViewModel.ApplyScannedInstruments(
+                    instruments,
+                    merged,
+                    count => UiLocalization.Format("MainWindow_Vst_InstrumentsAvailable", count));
+                ReplaceItemsSource(VstInstrumentsList, chosen);
                 InstrumentCategory.IsExpanded = true;
                 SetBrowserVisible(true);
-                if (vstInstruments.Count > 0)
+                if (chosen.Count > 0)
                     VstInstrumentsList.SelectedIndex = 0;
-                HintText.Content = UiLocalization.Format("MainWindow_Vst_InstrumentsAvailable", vstInstruments.Count);
             }
             else
             {
@@ -113,9 +106,10 @@ public partial class MainWindow
             return;
         }
         var removedIndex = VstInstrumentsList.SelectedIndex;
-        var updated = vstInstruments.Where(item => !ReferenceEquals(item, descriptor)).ToList();
-        vstInstruments = updated;
-        Vst3InstrumentCatalog.SaveCache(updated);
+        var updated = vstBrowserViewModel.RemoveInstrument(
+            descriptor,
+            list => Vst3InstrumentCatalog.SaveCache(list.ToList()),
+            name => UiLocalization.Format("MainWindow_Vst_RemovedFromList", name));
         if (updated.Count > 0)
         {
             ReplaceItemsSource(VstInstrumentsList, updated);
@@ -125,7 +119,6 @@ public partial class MainWindow
         {
             ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowLayout_NotScannedYet"), Foreground = (Brush)FindResource("Muted") } });
         }
-        HintText.Content = UiLocalization.Format("MainWindow_Vst_RemovedFromList", descriptor.DisplayName);
     }
 
     private void VstInstrumentsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

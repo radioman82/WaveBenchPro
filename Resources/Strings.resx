@@ -4182,4 +4182,10 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="Vst3Live_ProcessingFailed" xml:space="preserve">
     <value>VST3-Live-Verarbeitung fehlgeschlagen: {0}</value>
   </data>
+  <data name="Recording_NoMidiInputFound" xml:space="preserve">
+    <value>Kein MIDI-Eingang gefunden. Keyboard anschließen und Werkzeuge → MIDI-Eingänge aktualisieren wählen.</value>
+  </data>
+  <data name="Recording_SelectMidiInputFirst" xml:space="preserve">
+    <value>Zum Aufnehmen bitte den MIDI-Eingang oben auswählen und R erneut drücken.</value>
+  </data>
 </root>

@@ -8,13 +8,17 @@ internal sealed class MainWindowViewModel : ObservableObject
         IStatusReporter statusReporter,
         IDialogService dialogService,
         DocumentSessionController? documentSession = null,
-        PlaybackSessionController? playbackSession = null)
+        PlaybackSessionController? playbackSession = null,
+        RecordingSessionController? recordingSession = null,
+        VstCatalogController? vstCatalog = null)
     {
         Status = statusReporter ?? throw new ArgumentNullException(nameof(statusReporter));
         Projects = new ProjectWorkspaceViewModel(projectsService, statusReporter, dialogService);
         Documents = new DocumentSessionViewModel(documentSession);
         Playback = new PlaybackViewModel(statusReporter, dialogService, playbackSession);
         Tracks = new TrackListViewModel(statusReporter);
+        Recording = new RecordingViewModel(statusReporter, recordingSession);
+        VstBrowser = new VstBrowserViewModel(statusReporter, vstCatalog);
     }
 
     public IStatusReporter Status { get; }
@@ -22,4 +26,6 @@ internal sealed class MainWindowViewModel : ObservableObject
     public DocumentSessionViewModel Documents { get; }
     public PlaybackViewModel Playback { get; }
     public TrackListViewModel Tracks { get; }
+    public RecordingViewModel Recording { get; }
+    public VstBrowserViewModel VstBrowser { get; }
 }

@@ -55,20 +55,17 @@ public partial class MainWindow
     internal void RefreshBrowserFilter()
     {
         if (VstEffectsList is null || VstInstrumentsList is null || BrowserSearch is null) return;
-        var query = BrowserSearch.Text.Trim();
-        bool Match(string name) => query.Length == 0 || name.Contains(query, StringComparison.OrdinalIgnoreCase);
+        vstBrowserViewModel.FilterText = BrowserSearch.Text;
         var mutedBrush = TryFindResource("Muted") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Gray;
-        var filteredInstruments = vstInstruments.Where(item => Match(item.DisplayName)).ToList();
-        if (filteredInstruments.Count == 0 && query.Length == 0 && vstInstruments.Count == 0)
+        if (vstBrowserViewModel.ShouldShowInstrumentsPlaceholder)
             ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowLayout_NotScannedYet"), Foreground = mutedBrush } });
         else
-            ReplaceItemsSource(VstInstrumentsList, filteredInstruments);
+            ReplaceItemsSource(VstInstrumentsList, vstBrowserViewModel.GetFilteredInstruments());
 
-        var filteredEffects = vstEffects.Where(item => Match(item.DisplayName)).ToList();
-        if (filteredEffects.Count == 0 && query.Length == 0 && vstEffects.Count == 0)
+        if (vstBrowserViewModel.ShouldShowEffectsPlaceholder)
             ReplaceItemsSource(VstEffectsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowLayout_NotScannedYet"), Foreground = mutedBrush } });
         else
-            ReplaceItemsSource(VstEffectsList, filteredEffects);
+            ReplaceItemsSource(VstEffectsList, vstBrowserViewModel.GetFilteredEffects());
     }
     internal void RefreshSidebar()
     {

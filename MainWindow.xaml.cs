@@ -16,11 +16,6 @@ namespace WaveBenchPro;
 
 public partial class MainWindow : Window
 {
-    private readonly DocumentSessionController documentSession = new();
-    private readonly PlaybackSessionController playbackSession = new();
-    private readonly RecordingSessionController recordingSession = new();
-    private readonly VstCatalogController vstCatalog = new();
-
     private AudioDocument? document { get => documentsViewModel.ActiveDocument; set => documentsViewModel.ActiveDocument = value; }
     private List<AudioDocument> openDocuments => documentsViewModel.OpenDocuments;
     private int nextUntitledNumber { get => documentsViewModel.NextUntitledNumber; set => documentsViewModel.NextUntitledNumber = value; }
@@ -57,19 +52,19 @@ public partial class MainWindow : Window
     private bool loopPlaybackEnabled { get => playbackViewModel.LoopPlaybackEnabled; set => playbackViewModel.LoopPlaybackEnabled = value; }
     private long loopStartFrame { get => playbackViewModel.LoopStartFrame; set => playbackViewModel.LoopStartFrame = value; }
     private long loopFrameCount { get => playbackViewModel.LoopFrameCount; set => playbackViewModel.LoopFrameCount = value; }
-    private RecordingEngine recorder => recordingSession.Recorder;
-    private AudioDeviceMonitor? hardwareMonitor { get => recordingSession.HardwareMonitor; set => recordingSession.HardwareMonitor = value; }
-    private bool recordingStopPending { get => recordingSession.RecordingStopPending; set => recordingSession.RecordingStopPending = value; }
-    private bool closeAfterRecording { get => recordingSession.CloseAfterRecording; set => recordingSession.CloseAfterRecording = value; }
-    private AudioDocument? recordingTargetDocument { get => recordingSession.TargetDocument; set => recordingSession.TargetDocument = value; }
-    private int recordingTargetFrame { get => recordingSession.TargetFrame; set => recordingSession.TargetFrame = value; }
-    private Guid? recordingProjectId { get => recordingSession.ProjectId; set => recordingSession.ProjectId = value; }
-    private Guid? recordingTrackId { get => recordingSession.TrackId; set => recordingSession.TrackId = value; }
-    private long recordingProjectFrame { get => recordingSession.ProjectFrame; set => recordingSession.ProjectFrame = value; }
-    private IReadOnlyList<Vst3EffectDescriptor> vstEffects { get => vstCatalog.Effects; set => vstCatalog.Effects = value; }
-    private bool isScanningVst { get => vstCatalog.IsScanningEffects; set => vstCatalog.IsScanningEffects = value; }
-    private IReadOnlyList<Vst3InstrumentDescriptor> vstInstruments { get => vstCatalog.Instruments; set => vstCatalog.Instruments = value; }
-    private bool isScanningVsti { get => vstCatalog.IsScanningInstruments; set => vstCatalog.IsScanningInstruments = value; }
+    private RecordingEngine recorder => recordingViewModel.Recorder;
+    private AudioDeviceMonitor? hardwareMonitor { get => recordingViewModel.HardwareMonitor; set => recordingViewModel.HardwareMonitor = value; }
+    private bool recordingStopPending { get => recordingViewModel.RecordingStopPending; set => recordingViewModel.RecordingStopPending = value; }
+    private bool closeAfterRecording { get => recordingViewModel.CloseAfterRecording; set => recordingViewModel.CloseAfterRecording = value; }
+    private AudioDocument? recordingTargetDocument { get => recordingViewModel.TargetDocument; set => recordingViewModel.TargetDocument = value; }
+    private int recordingTargetFrame { get => recordingViewModel.TargetFrame; set => recordingViewModel.TargetFrame = value; }
+    private Guid? recordingProjectId { get => recordingViewModel.ProjectId; set => recordingViewModel.ProjectId = value; }
+    private Guid? recordingTrackId { get => recordingViewModel.TrackId; set => recordingViewModel.TrackId = value; }
+    private long recordingProjectFrame { get => recordingViewModel.ProjectFrame; set => recordingViewModel.ProjectFrame = value; }
+    private IReadOnlyList<Vst3EffectDescriptor> vstEffects { get => vstBrowserViewModel.Effects; set => vstBrowserViewModel.Effects = value; }
+    private bool isScanningVst { get => vstBrowserViewModel.IsScanningEffects; set => vstBrowserViewModel.IsScanningEffects = value; }
+    private IReadOnlyList<Vst3InstrumentDescriptor> vstInstruments { get => vstBrowserViewModel.Instruments; set => vstBrowserViewModel.Instruments = value; }
+    private bool isScanningVsti { get => vstBrowserViewModel.IsScanningInstruments; set => vstBrowserViewModel.IsScanningInstruments = value; }
     private readonly ProjectWorkspace projectWorkspace = new();
     private AppSettings appSettings = AppSettings.Load();
     private MultitrackProject multitrack => projectWorkspace.Project;
@@ -113,11 +108,13 @@ public partial class MainWindow : Window
     private DocumentSessionViewModel documentsViewModel => viewModel.Documents;
     private PlaybackViewModel playbackViewModel => viewModel.Playback;
     private TrackListViewModel tracksViewModel => viewModel.Tracks;
+    private RecordingViewModel recordingViewModel => viewModel.Recording;
+    private VstBrowserViewModel vstBrowserViewModel => viewModel.VstBrowser;
 
     public MainWindow()
     {
         dialogService = new WpfDialogService(() => this);
-        viewModel = new MainWindowViewModel(projectsService, statusReporter, dialogService, documentSession, playbackSession);
+        viewModel = new MainWindowViewModel(projectsService, statusReporter, dialogService);
         statusReporter.PropertyChanged += (_, args) =>
         {
             void Apply()
