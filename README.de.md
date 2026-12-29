@@ -61,11 +61,13 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 - **Zwei Projektspeicher-Modi:** `.wbproj` mit Dateiverweisen für die tägliche Arbeit speichern (`Projekt speichern`) oder **portabel speichern** (`Projekt portabel speichern…`), um alle verwendeten Audiodateien in einen eigenständigen Projektordner zu kopieren.
 - **Sample-Werkzeuge:** Samples automatisch anhand des Taktrasters erkennen und Sampleordner in der Samplebibliothek verwalten.
 - **Anpassbare Oberfläche:** Helles und dunkles Farbschema umschalten (`☀` / `☾`) sowie die Seitenleisten für Projekte, Dateien und VST-Browser unabhängig ein- und ausblenden. In der MultitrackView bleiben unabhängige EditView-Dateien unter `Weitere geöffnete Dateien (nicht im Projekt)` getrennt.
-- **SampleFactory:** Macht aus deinen installierten VST3-Plugins mit wenigen Klicks spielfertige Sounds und komplette Spuren — ganz ohne mühsames Vorsortieren.
-  - **Stil-Bibliotheken:** Wähle einfach einen Stil (z. B. *Schlager (80er)*, *Italo-Disco*, *Eurodance (90er)* oder *Techno*). WaveBench Pro schlägt automatisch passende Presets vor, lässt dich jeden Klang vorhören oder tauschen und erzeugt nur das, was noch fehlt.
-  - **Drum- & Key-Map-Kits *(Experimentell)*:** Lies Drum-Kits aus Multi-Sound-Plugins (wie *WAVESTATION*) aus, weise die Rollen (`Kick`, `Snare`, `Hi-Hat`, `Crash`, …) zu und speichere sie passend zum Stil. Mehrere Kits bleiben dabei sauber nebeneinander erhalten, ohne sich zu überschreiben.
-  - **Direkt nutzbar für KI-Assistenten:** Verbundene Assistenten greifen direkt auf deine Drum-Kits zu und rendern Bass, Pad, Piano oder Lead bei Bedarf als durchgehende, fertig abgemischte Spuren.
+- **SampleFactory *(Experimentell)*:** Erprobt einen heuristischen Ansatz, um installierte VST3-Presets in spielbare Sample-Pools und On-Demand-MIDI-Spuren zu überführen; Ergebnisse hängen vom Plugin-Verhalten ab und sind experimentell.
+  - **Stil-Bibliotheken:** Wähle eine Stilvorlage (z. B. *Schlager (80er)*, *Italo-Disco*, *Eurodance (90er)* oder *Techno*). WaveBench Pro schlägt heuristisch passende Presets aus deinem Katalog vor, lässt dich Auswahlen vorhören oder tauschen und rendert fehlende Slots in deinen Sample-Pool.
+  - **Drum- & Key-Map-Kits *(Experimentell)*:** Extrahiert chromatische Snapshots aus Multi-Sound-Plugins (wie *WAVESTATION*), lässt dich die vorgeschlagenen Rollen (`Kick`, `Snare`, `Hi-Hat`, `Crash`, …) prüfen und anpassen und speichert sie pro Stil ohne vorherige Kits zu überschreiben.
+  - **MCP-Integration:** Verbundene Assistenten können auf deine erzeugten Drum-Kits zugreifen und heuristische MIDI-Track-Renders mit Stil-Mix-Voreinstellungen anstoßen; die Klangqualität variiert je nach Plugin und Preset.
   - **Technische Details:** [docs/SampleFactory.md](docs/SampleFactory.md)
+
+> **Experimentelle Funktion (SampleFactory):** SampleFactory ist experimentell; Preset-Erkennung, Rollen-Klassifikation und Mix-Profile basieren auf Heuristiken, und die Ausgabequalität variiert deutlich je nach Drittanbieter-VST3-Plugin.
 
 ![SampleFactory — Style Libraries](docs/images/samplefactory12.png)
 

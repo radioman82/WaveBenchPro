@@ -61,11 +61,13 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 - **Two Project Save Modes:** Save `.wbproj` with file references for daily work (`Save Project`), or save **portably** (`Save Portable Project…`) to copy all required audio files into one self-contained folder.
 - **Sample Tools:** Auto-detect sample slices by tempo grid and manage sample folders in the Sample Library.
 - **Customizable Layout:** Switch between light and dark themes (`☀` / `☾`) and collapse or expand the Projects, Files, and VST-Browser panes independently. In MultitrackView, independent EditView files stay separated under `Other open files (not in project)`.
-- **SampleFactory:** Turn your installed VST3 plugins into ready-to-play sounds and complete tracks in just a few clicks — no manual preset sorting required.
-  - **Style Libraries:** Pick a musical style (e.g. *Schlager (80s)*, *Italo-Disco*, *Eurodance (90s)*, or *Techno*). WaveBench Pro automatically finds matching presets from your plugins, lets you preview or swap any sound, and builds only what is still missing into your sample pool.
-  - **Drum & Key-Map Kits *(Experimental)*:** Extract drum kits from multi-sound plugins (like *WAVESTATION*), assign sounds (`Kick`, `Snare`, `Hi-Hat`, `Crash`, …), and save them as style-ready kits. Multiple kits sit neatly side by side without overwriting each other.
-  - **Ready for AI Assistants:** Connected assistants can pick directly from your built drum kits and render expressive bass, pad, piano, or lead tracks on demand — complete with balanced, club-ready mixing.
+- **SampleFactory *(Experimental)*:** Explores a heuristic approach to turn installed VST3 presets into playable sample pools and on-demand MIDI tracks; results depend on plugin behavior and are experimental.
+  - **Style Libraries:** Pick a style blueprint (e.g. *Schlager (80s)*, *Italo-Disco*, *Eurodance (90s)*, or *Techno*). WaveBench Pro heuristically suggests matching presets from your catalog, lets you preview or swap selections, and renders missing slots into your sample pool.
+  - **Drum & Key-Map Kits *(Experimental)*:** Extracts chromatic snapshots from multi-sound plugins (like *WAVESTATION*), lets you review and adjust role guesses (`Kick`, `Snare`, `Hi-Hat`, `Crash`, …), and saves them as style-specific kits without overwriting prior captures.
+  - **MCP Integration:** Connected assistants can read your built drum kits and trigger heuristic MIDI-track renders with style-profile DSP defaults; output quality varies by plugin and preset.
   - **Technical Details:** [docs/SampleFactory.md](docs/SampleFactory.md)
+
+> **Experimental Feature (SampleFactory):** SampleFactory is experimental; preset discovery, role classification, and mix profiles are heuristic and output quality varies significantly by third-party VST3 plugin.
 
 ![SampleFactory — Style Libraries](docs/images/samplefactory12.png)
 
