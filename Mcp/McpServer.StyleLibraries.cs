@@ -256,22 +256,18 @@ namespace WaveBench.Mcp
             {
                 var workspace = MutationWorkspace();
                 var project = workspace.Project;
-                var track = project.Tracks.FirstOrDefault(t => string.Equals(t.Name, trackName, StringComparison.OrdinalIgnoreCase));
-                if (track is null)
-                {
-                    workspace.ExecuteProject(new("add_track", Payload: new ProjectWorkspace.AddTrackPayload(trackName, 1.0, 0.0)));
-                    track = workspace.Project.Tracks[^1];
-                }
-                else if (clearExisting)
-                {
-                    track.Clips.Clear();
-                }
-
-                track.SetClip(doc, 0);
-                var clip = track.Clips.Last();
-                clip.GainDb = appliedGainDb;
-                clip.FadeOutMs = 15.0;
-                workspace.MarkDirty();
+                var existing = project.Tracks.FirstOrDefault(t => string.Equals(t.Name, trackName, StringComparison.OrdinalIgnoreCase));
+                workspace.ExecuteProject(new("place_clip", existing?.Id,
+                    Payload: new ProjectWorkspace.PlaceClipPayload(
+                        doc,
+                        StartFrame: 0,
+                        GainDb: appliedGainDb,
+                        FadeOutMs: 15.0,
+                        ClearExisting: existing is not null && clearExisting,
+                        TrackName: trackName)));
+                var track = existing is not null
+                    ? workspace.Project.Tracks.First(t => t.Id == existing.Id)
+                    : workspace.Project.Tracks[^1];
 
                 if (ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
                     _projectSession!.AddDocument(doc);
@@ -328,34 +324,39 @@ namespace WaveBench.Mcp
             {
                 var workspace = MutationWorkspace();
                 var project = workspace.Project;
-                var track = project.Tracks.FirstOrDefault(t => string.Equals(t.Name, trackName, StringComparison.OrdinalIgnoreCase));
-                if (track is null)
-                {
-                    workspace.ExecuteProject(new("add_track", Payload: new ProjectWorkspace.AddTrackPayload(trackName, 1.0, 0.0)));
-                    track = workspace.Project.Tracks[^1];
-                }
-
+                var existing = project.Tracks.FirstOrDefault(t => string.Equals(t.Name, trackName, StringComparison.OrdinalIgnoreCase));
                 double bpm = project.Bpm > 0 ? project.Bpm : 120.0;
                 double secPerBeat = 60.0 / bpm;
-                var placed = new List<object>();
-
+                var batchPayloads = new List<ProjectWorkspace.PlaceClipPayload>(parsedClips.Count);
                 foreach (var (wavPath, startBeat, durBeats, gainDb, fadeOutMs) in parsedClips)
                 {
                     var doc = docs[wavPath];
-                    // Exact sub-beat positioning (PutClipOnBeat rounds beat to integers and ruins offbeats/8ths!).
                     long startFrame = (long)Math.Round(Math.Max(0.0, startBeat) * project.FramesPerBeat);
-                    track.SetClip(doc, startFrame);
-                    var clip = track.Clips.Last();
-                    clip.GainDb = gainDb;
-                    clip.FadeOutMs = fadeOutMs;
-                    if (durBeats.HasValue && durBeats.Value > 0 && doc.FrameCount > 0)
-                    {
-                        long targetSourceFrames = (long)Math.Round(durBeats.Value * secPerBeat * doc.SampleRate);
-                        clip.SourceLengthFrames = Math.Clamp(targetSourceFrames, 1, doc.FrameCount);
-                    }
+                    long? srcLen = durBeats.HasValue && durBeats.Value > 0 && doc.FrameCount > 0
+                        ? Math.Clamp((long)Math.Round(durBeats.Value * secPerBeat * doc.SampleRate), 1, doc.FrameCount)
+                        : null;
+                    batchPayloads.Add(new ProjectWorkspace.PlaceClipPayload(
+                        doc,
+                        startFrame,
+                        GainDb: gainDb,
+                        FadeOutMs: fadeOutMs,
+                        SourceLengthFrames: srcLen));
+                }
+
+                workspace.ExecuteProject(new("place_clips_batch", existing?.Id,
+                    Payload: new ProjectWorkspace.PlaceClipsBatchPayload(batchPayloads, TrackName: trackName)));
+                var track = existing is not null
+                    ? workspace.Project.Tracks.First(t => t.Id == existing.Id)
+                    : workspace.Project.Tracks[^1];
+
+                var placed = new List<object>(parsedClips.Count);
+                var newClips = track.Clips.TakeLast(parsedClips.Count).ToList();
+                for (var i = 0; i < parsedClips.Count; i++)
+                {
+                    var (wavPath, startBeat, durBeats, gainDb, fadeOutMs) = parsedClips[i];
                     placed.Add(new
                     {
-                        clip_id = clip.Id.ToString(),
+                        clip_id = newClips[i].Id.ToString(),
                         file = Path.GetFileName(wavPath),
                         start_beat = startBeat,
                         duration_beats = durBeats,
@@ -363,8 +364,6 @@ namespace WaveBench.Mcp
                         fade_out_ms = fadeOutMs
                     });
                 }
-
-                workspace.MarkDirty();
                 if (ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
                 {
                     foreach (var d in docs.Values)

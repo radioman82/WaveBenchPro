@@ -272,14 +272,27 @@ namespace WaveBench.Mcp
             var loaded = AudioDocument.Load(outPath);
             _loadedDocuments[outPath] = loaded;
 
-            var track = _currentProject!.AddEmptyTrack();
-            track.Name = trackName ?? descriptor.DisplayName;
-            track.Instrument = descriptor;
-            track.InstrumentBpm = bpm;
-            track.InstrumentCustomNotes = JsonSerializer.Serialize(notes, _jsonOptions);
-            track.SetClip(loaded, Math.Max(0, (long)Math.Round(Math.Max(0, startBar - 1.0) * _currentProject.FramesPerBeat * 4.0)));
+            string? createdTrackId = null;
+            await SharedProjectMutationAsync(() =>
+            {
+                var workspace = MutationWorkspace();
+                var startFrame = Math.Max(0, (long)Math.Round(Math.Max(0, startBar - 1.0) * workspace.Project.FramesPerBeat * 4.0));
+                workspace.ExecuteProject(new("place_clip", null,
+                    Payload: new ProjectWorkspace.PlaceClipPayload(
+                        loaded,
+                        startFrame,
+                        Instrument: descriptor,
+                        InstrumentBpm: bpm,
+                        InstrumentCustomNotes: JsonSerializer.Serialize(notes, _jsonOptions),
+                        TrackName: trackName ?? descriptor.DisplayName)));
+                var created = workspace.Project.Tracks[^1];
+                createdTrackId = created.Id.ToString();
+                if (ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
+                    _projectSession!.AddDocument(loaded);
+                return true;
+            }).ConfigureAwait(false);
 
-            return McpContent(new { status = "ok", track_id = track.Id, audio_path = outPath, bpm = Math.Round(bpm, 2), note_count = notes.Count });
+            return McpContent(new { status = "ok", track_id = createdTrackId, audio_path = outPath, bpm = Math.Round(bpm, 2), note_count = notes.Count });
         }
 
         private object ToolExportMidi(JsonElement args)
@@ -963,10 +976,9 @@ namespace WaveBench.Mcp
 
             await SharedProjectMutationAsync(() =>
             {
-                track.Instrument = descriptor;
-                track.InstrumentState = stateBytes;
-                track.InstrumentBpm ??= project.Bpm;
-                _projectSession?.RefreshUi();
+                var workspace = MutationWorkspace();
+                workspace.ExecuteProject(new("apply_instrument_preset", track.Id,
+                    Payload: new ProjectWorkspace.ApplyInstrumentPresetPayload(descriptor, stateBytes, project.Bpm)));
                 return true;
             }).ConfigureAwait(false);
 

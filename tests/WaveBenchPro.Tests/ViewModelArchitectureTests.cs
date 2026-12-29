@@ -61,4 +61,21 @@ public sealed class ViewModelArchitectureTests
         violations.Should().BeEmpty(
             "MCP tools must communicate with the UI through IProjectSession instead of referencing MainWindow or Dispatcher directly");
     }
+
+    [Fact]
+    public void McpCodebase_HasNoDirectProjectClipOrTrackMutations()
+    {
+        var mcpDir = Path.Combine(RepoRoot, "Mcp");
+        var files = Directory.GetFiles(mcpDir, "*.cs", SearchOption.AllDirectories);
+        var forbidden = new Regex(@"\.(PutClipOnBeat|SetClip|AddEmptyTrack)\s*\(", RegexOptions.Compiled);
+        var violations = files
+            .SelectMany(f => File.ReadAllLines(f)
+                .Select((line, idx) => new { File = Path.GetRelativePath(RepoRoot, f), Line = idx + 1, Text = line })
+                .Where(x => !x.Text.TrimStart().StartsWith("//", StringComparison.Ordinal)
+                         && forbidden.IsMatch(x.Text)))
+            .ToList();
+
+        violations.Should().BeEmpty(
+            "all MCP project/track/clip mutations must go through ProjectWorkspace.ExecuteProject for validation, rollback, and undo/redo");
+    }
 }

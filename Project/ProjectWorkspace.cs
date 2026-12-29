@@ -65,93 +65,111 @@ internal sealed class ProjectWorkspace : IDisposable
     {
         if (IsBusy) throw new InvalidOperationException("Projekt-I/O läuft noch.");
         ValidateProjectOperation(request);
+        var rollback = Project.Snapshot();
 
-        switch (request.OperationName)
+        try
         {
-            case "record_instrument_take":
-                var take = (InstrumentTakePayload)request.Payload!;
-                var recordingTrack = Project.Tracks.First(t => t.Id == request.TargetId);
-                recordingTrack.SetClip(take.Source, take.StartFrame);
-                recordingTrack.InstrumentCustomNotes = take.Notes;
-                recordingTrack.InstrumentPattern = InstrumentPattern.CustomNotes;
-                recordingTrack.InstrumentState = take.State ?? recordingTrack.InstrumentState;
-                recordingTrack.InstrumentBpm = Project.Bpm;
-                break;
-            case "import_audio":
-                ImportAudio((ImportAudioPayload)request.Payload!);
-                break;
-            case "remove_source":
-                Project.RemoveSource(((RemoveSourcePayload)request.Payload!).Source);
-                break;
-            case "replace_instrument":
-                var replacement = (AssignInstrumentPayload)request.Payload!;
-                var replacementTrack = Project.Tracks.First(t => t.Id == request.TargetId);
-                replacementTrack.Instrument = replacement.Descriptor;
-                replacementTrack.InstrumentState = null;
-                replacementTrack.MissingInstrument = null;
-                break;
-            case "assign_instrument":
-                var instrument = (AssignInstrumentPayload)request.Payload!;
-                var instrumentTrack = request.TargetId is { } id
-                    ? Project.Tracks.First(t => t.Id == id) : Project.AddEmptyTrack();
-                instrumentTrack.Instrument = instrument.Descriptor;
-                instrumentTrack.MissingInstrument = null;
-                instrumentTrack.InstrumentState = null;
-                instrumentTrack.InstrumentCustomNotes = null;
-                instrumentTrack.InstrumentBpm = Project.Bpm;
-                if (request.TargetId is null) instrumentTrack.Name = instrument.Descriptor.Name;
-                break;
-            case "assign_instruments":
-                var instruments = (AssignInstrumentsPayload)request.Payload!;
-                for (var index = 0; index < instruments.Descriptors.Count; index++)
-                {
-                    var reuse = index == 0 && request.TargetId is not null;
-                    var track = reuse ? Project.Tracks.First(t => t.Id == request.TargetId) : Project.AddEmptyTrack();
-                    track.Instrument = instruments.Descriptors[index];
-                    track.MissingInstrument = null;
-                    track.InstrumentState = null;
-                    track.InstrumentCustomNotes = null;
-                    track.InstrumentBpm = Project.Bpm;
-                    if (!reuse) track.Name = instruments.Descriptors[index].Name;
-                }
-                break;
-            case "add_track":
-                AddTrack(request.Payload as AddTrackPayload);
-                break;
-            case "remove_track":
-                RemoveTrack(request.TargetId!.Value);
-                break;
-            case "set_all_track_state":
-                var states = (SetAllTrackStatePayload)request.Payload!;
-                foreach (var member in Project.Tracks)
-                    if (states.Solo) member.Solo = states.Value; else member.Muted = states.Value;
-                break;
-            case "set_track_effects":
-                SetTrackEffects(request.TargetId!.Value, request.Payload as SetTrackEffectsPayload);
-                break;
-            case "set_master_effects":
-                SetMasterEffects(request.Payload as SetMasterEffectsPayload);
-                break;
-            case "set_bpm":
-                SetBpm(request.Payload as SetBpmPayload);
-                break;
-            case "add_marker":
-                AddMarker((string)request.TargetName!, (long)request.Payload!);
-                break;
-            case "remove_marker":
-                RemoveMarker(request.TargetId!.Value);
-                break;
-            case "set_track_props":
-                SetTrackProps(request.TargetId!.Value, request.Payload as SetTrackPropsPayload);
-                break;
-            case "reorder_tracks":
-                ReorderTracks(request.Payload as ReorderTracksPayload);
-                break;
-            case "quantize_track":
-                QuantizeTrack(request.TargetId!.Value, (QuantizeTrackPayload)request.Payload!);
-                break;
-            default:
-                throw new InvalidOperationException($"Unbekannte Projekt-Operation: {request.OperationName}");
+            switch (request.OperationName)
+            {
+                case "record_instrument_take":
+                    var take = (InstrumentTakePayload)request.Payload!;
+                    var recordingTrack = Project.Tracks.First(t => t.Id == request.TargetId);
+                    recordingTrack.SetClip(take.Source, take.StartFrame);
+                    recordingTrack.InstrumentCustomNotes = take.Notes;
+                    recordingTrack.InstrumentPattern = InstrumentPattern.CustomNotes;
+                    recordingTrack.InstrumentState = take.State ?? recordingTrack.InstrumentState;
+                    recordingTrack.InstrumentBpm = Project.Bpm;
+                    break;
+                case "import_audio":
+                    ImportAudio((ImportAudioPayload)request.Payload!);
+                    break;
+                case "place_clip":
+                    PlaceClip(request.TargetId, (PlaceClipPayload)request.Payload!);
+                    break;
+                case "place_clips_batch":
+                    PlaceClipsBatch(request.TargetId, (PlaceClipsBatchPayload)request.Payload!);
+                    break;
+                case "apply_instrument_preset":
+                    ApplyInstrumentPreset(request.TargetId!.Value, (ApplyInstrumentPresetPayload)request.Payload!);
+                    break;
+                case "remove_source":
+                    Project.RemoveSource(((RemoveSourcePayload)request.Payload!).Source);
+                    break;
+                case "replace_instrument":
+                    var replacement = (AssignInstrumentPayload)request.Payload!;
+                    var replacementTrack = Project.Tracks.First(t => t.Id == request.TargetId);
+                    replacementTrack.Instrument = replacement.Descriptor;
+                    replacementTrack.InstrumentState = null;
+                    replacementTrack.MissingInstrument = null;
+                    break;
+                case "assign_instrument":
+                    var instrument = (AssignInstrumentPayload)request.Payload!;
+                    var instrumentTrack = request.TargetId is { } id
+                        ? Project.Tracks.First(t => t.Id == id) : Project.AddEmptyTrack();
+                    instrumentTrack.Instrument = instrument.Descriptor;
+                    instrumentTrack.MissingInstrument = null;
+                    instrumentTrack.InstrumentState = null;
+                    instrumentTrack.InstrumentCustomNotes = null;
+                    instrumentTrack.InstrumentBpm = Project.Bpm;
+                    if (request.TargetId is null) instrumentTrack.Name = instrument.Descriptor.Name;
+                    break;
+                case "assign_instruments":
+                    var instruments = (AssignInstrumentsPayload)request.Payload!;
+                    for (var index = 0; index < instruments.Descriptors.Count; index++)
+                    {
+                        var reuse = index == 0 && request.TargetId is not null;
+                        var track = reuse ? Project.Tracks.First(t => t.Id == request.TargetId) : Project.AddEmptyTrack();
+                        track.Instrument = instruments.Descriptors[index];
+                        track.MissingInstrument = null;
+                        track.InstrumentState = null;
+                        track.InstrumentCustomNotes = null;
+                        track.InstrumentBpm = Project.Bpm;
+                        if (!reuse) track.Name = instruments.Descriptors[index].Name;
+                    }
+                    break;
+                case "add_track":
+                    AddTrack(request.Payload as AddTrackPayload);
+                    break;
+                case "remove_track":
+                    RemoveTrack(request.TargetId!.Value);
+                    break;
+                case "set_all_track_state":
+                    var states = (SetAllTrackStatePayload)request.Payload!;
+                    foreach (var member in Project.Tracks)
+                        if (states.Solo) member.Solo = states.Value; else member.Muted = states.Value;
+                    break;
+                case "set_track_effects":
+                    SetTrackEffects(request.TargetId!.Value, request.Payload as SetTrackEffectsPayload);
+                    break;
+                case "set_master_effects":
+                    SetMasterEffects(request.Payload as SetMasterEffectsPayload);
+                    break;
+                case "set_bpm":
+                    SetBpm(request.Payload as SetBpmPayload);
+                    break;
+                case "add_marker":
+                    AddMarker((string)request.TargetName!, (long)request.Payload!);
+                    break;
+                case "remove_marker":
+                    RemoveMarker(request.TargetId!.Value);
+                    break;
+                case "set_track_props":
+                    SetTrackProps(request.TargetId!.Value, request.Payload as SetTrackPropsPayload);
+                    break;
+                case "reorder_tracks":
+                    ReorderTracks(request.Payload as ReorderTracksPayload);
+                    break;
+                case "quantize_track":
+                    QuantizeTrack(request.TargetId!.Value, (QuantizeTrackPayload)request.Payload!);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unbekannte Projekt-Operation: {request.OperationName}");
+            }
+        }
+        catch
+        {
+            Project = rollback;
+            throw;
         }
 
         MarkDirty();
@@ -205,6 +223,27 @@ internal sealed class ProjectWorkspace : IDisposable
                 if (request.TargetId is { } instrumentId && !Project.Tracks.Any(t => t.Id == instrumentId && t.Clips.Count == 0 && !t.IsInstrumentTrack))
                     throw new InvalidOperationException("Für ein neues Instrument eine leere Spur verwenden.");
                 break;
+            case "place_clip":
+                if (request.Payload is not PlaceClipPayload clipPayload)
+                    throw new ArgumentException("Invalid clip payload.", nameof(request));
+                if (request.TargetId is { } clipTrackId && !Project.Tracks.Any(t => t.Id == clipTrackId))
+                    throw new KeyNotFoundException($"Track {clipTrackId} is not in the project.");
+                ValidatePlaceClipPayload(clipPayload);
+                break;
+            case "place_clips_batch":
+                if (request.Payload is not PlaceClipsBatchPayload batchPayload || batchPayload.Clips is null || batchPayload.Clips.Count == 0)
+                    throw new ArgumentException("Clip batch payload must contain at least one clip.", nameof(request));
+                if (request.TargetId is { } batchTrackId && !Project.Tracks.Any(t => t.Id == batchTrackId))
+                    throw new KeyNotFoundException($"Track {batchTrackId} is not in the project.");
+                foreach (var item in batchPayload.Clips)
+                    ValidatePlaceClipPayload(item);
+                break;
+            case "apply_instrument_preset":
+                if (request.TargetId is null || !Project.Tracks.Any(t => t.Id == request.TargetId.Value))
+                    throw new KeyNotFoundException($"Track {request.TargetId} is not in the project.");
+                if (request.Payload is not ApplyInstrumentPresetPayload { Descriptor: not null })
+                    throw new ArgumentException("Instrument preset payload is missing descriptor.", nameof(request));
+                break;
             case "remove_track":
             case "set_track_effects":
             case "set_track_props":
@@ -247,6 +286,94 @@ internal sealed class ProjectWorkspace : IDisposable
     internal sealed record SetTrackPropsPayload(string? Name = null, double? Gain = null, double? Pan = null, bool? Muted = null, bool? Solo = null, bool? EffectsBypassed = null);
     internal sealed record ReorderTracksPayload(IReadOnlyList<Guid> TrackIdsInNewOrder);
     internal sealed record QuantizeTrackPayload(string? QuantizedNotes, AudioDocument? RenderedAudio, IReadOnlyList<(Guid ClipId, long StartFrame)>? ClipStarts);
+    internal sealed record PlaceClipPayload(
+        AudioDocument Source,
+        long StartFrame,
+        double? DurationScale = null,
+        double? GainDb = null,
+        double? FadeOutMs = null,
+        long? SourceLengthFrames = null,
+        bool ClearExisting = false,
+        Vst3InstrumentDescriptor? Instrument = null,
+        double? InstrumentBpm = null,
+        InstrumentPattern? InstrumentPattern = null,
+        string? InstrumentCustomNotes = null,
+        string? TrackName = null);
+    internal sealed record PlaceClipsBatchPayload(IReadOnlyList<PlaceClipPayload> Clips, bool ClearExisting = false, string? TrackName = null);
+    internal sealed record ApplyInstrumentPresetPayload(Vst3InstrumentDescriptor Descriptor, byte[]? State, double? DefaultBpm = null);
+
+    private static void ValidatePlaceClipPayload(PlaceClipPayload payload)
+    {
+        if (payload.Source is null || payload.Source.FrameCount <= 0)
+            throw new ArgumentException("Clip source audio must be non-empty.");
+        if (payload.StartFrame < 0)
+            throw new ArgumentOutOfRangeException(nameof(payload), "Clip start frame must be non-negative.");
+        if (payload.DurationScale is { } ds && (!double.IsFinite(ds) || ds <= 0))
+            throw new ArgumentOutOfRangeException(nameof(payload), "Clip duration scale must be finite and positive.");
+        if (payload.GainDb is { } gdb && (!double.IsFinite(gdb) || gdb is < -60 or > 24))
+            throw new ArgumentOutOfRangeException(nameof(payload), "Clip gain dB must be between -60 and +24.");
+        if (payload.FadeOutMs is { } fo && (!double.IsFinite(fo) || fo < 0))
+            throw new ArgumentOutOfRangeException(nameof(payload), "Clip fade-out duration must be non-negative.");
+        if (payload.SourceLengthFrames is { } sl && sl <= 0)
+            throw new ArgumentOutOfRangeException(nameof(payload), "Clip source length must be positive.");
+        _ = checked(payload.StartFrame + payload.Source.FrameCount);
+    }
+
+    private MultitrackTrack ResolveOrCreateTrack(Guid? trackId, string? trackName)
+    {
+        if (trackId is { } id)
+            return Project.Tracks.First(t => t.Id == id);
+        var created = Project.AddEmptyTrack();
+        if (!string.IsNullOrWhiteSpace(trackName))
+            created.Name = trackName.Trim();
+        return created;
+    }
+
+    private static void ApplyClipPayload(MultitrackTrack track, PlaceClipPayload payload)
+    {
+        if (payload.ClearExisting)
+            track.Clips.Clear();
+        if (payload.Instrument is not null)
+            track.Instrument = payload.Instrument;
+        if (payload.InstrumentBpm.HasValue)
+            track.InstrumentBpm = payload.InstrumentBpm.Value;
+        if (payload.InstrumentPattern.HasValue)
+            track.InstrumentPattern = payload.InstrumentPattern.Value;
+        if (payload.InstrumentCustomNotes is not null)
+            track.InstrumentCustomNotes = payload.InstrumentCustomNotes;
+
+        track.SetClip(payload.Source, payload.StartFrame);
+        var clip = track.Clips.Last();
+        if (payload.DurationScale.HasValue) clip.DurationScale = payload.DurationScale.Value;
+        if (payload.GainDb.HasValue) clip.GainDb = payload.GainDb.Value;
+        if (payload.FadeOutMs.HasValue) clip.FadeOutMs = payload.FadeOutMs.Value;
+        if (payload.SourceLengthFrames.HasValue && payload.Source.FrameCount > 0)
+            clip.SourceLengthFrames = Math.Clamp(payload.SourceLengthFrames.Value, 1, payload.Source.FrameCount);
+    }
+
+    private void PlaceClip(Guid? trackId, PlaceClipPayload payload)
+    {
+        var track = ResolveOrCreateTrack(trackId, payload.TrackName);
+        ApplyClipPayload(track, payload);
+    }
+
+    private void PlaceClipsBatch(Guid? trackId, PlaceClipsBatchPayload payload)
+    {
+        var track = ResolveOrCreateTrack(trackId, payload.TrackName);
+        if (payload.ClearExisting)
+            track.Clips.Clear();
+        foreach (var item in payload.Clips)
+            ApplyClipPayload(track, item with { ClearExisting = false });
+    }
+
+    private void ApplyInstrumentPreset(Guid trackId, ApplyInstrumentPresetPayload payload)
+    {
+        var track = Project.Tracks.First(t => t.Id == trackId);
+        track.Instrument = payload.Descriptor;
+        track.InstrumentState = payload.State;
+        if (payload.DefaultBpm.HasValue)
+            track.InstrumentBpm ??= payload.DefaultBpm.Value;
+    }
 
     // --- Actual mutators (called only via Execute) ---
     private void ImportAudio(ImportAudioPayload payload)

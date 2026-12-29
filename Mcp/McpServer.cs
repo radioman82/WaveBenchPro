@@ -951,13 +951,13 @@ namespace WaveBench.Mcp
                     durationScale = sampleBpm.Value / _currentProject.Bpm;
                 }
 
-                // start_bar ist 1-basiert; WaveBench erwartet Beats (0-basiert). Annahme 4/4.
+                // start_bar is 1-based; convert directly to frames (4/4) to preserve sub-bar accuracy.
                 double beat = (startBar - 1.0) * 4.0;
-                _currentProject!.PutClipOnBeat(track, doc, beat);
+                long startFrame = (long)Math.Round(Math.Max(0.0, beat) * workspace.Project.FramesPerBeat);
+                workspace.ExecuteProject(new("place_clip", track.Id,
+                    Payload: new ProjectWorkspace.PlaceClipPayload(doc, startFrame, DurationScale: durationScale)));
 
                 var clip = track.Clips.Last();
-                clip.DurationScale = durationScale;
-                workspace.MarkDirty();
 
                 if (ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
                     _projectSession!.AddDocument(doc);
@@ -1503,30 +1503,44 @@ namespace WaveBench.Mcp
 
             if (insert)
             {
-                var track = targetTrack ?? _currentProject.AddEmptyTrack();
-                if (targetTrack is null)
-                {
-                    track.Name = args.TryGetProperty("track_name", out var tn) && !string.IsNullOrWhiteSpace(tn.GetString())
-                        ? tn.GetString()!
-                        : $"{descriptor.Name} ({patternName})";
-                }
-                track.Instrument = descriptor;
-                track.InstrumentBpm = bpm;
-                if (Enum.TryParse<InstrumentPattern>(patternName, out var parsedPat))
-                    track.InstrumentPattern = parsedPat;
-                else if (args.TryGetProperty("notes", out _))
-                    track.InstrumentPattern = InstrumentPattern.CustomNotes;
-                if (args.TryGetProperty("notes", out var rawNotes) && rawNotes.ValueKind == JsonValueKind.Array)
-                    track.InstrumentCustomNotes = rawNotes.GetRawText();
-                trackId = track.Id.ToString();
-
                 double startBar = args.TryGetProperty("start_bar", out var sb) ? sb.GetDouble() : 1.0;
                 double beat = (Math.Max(1.0, startBar) - 1.0) * 4.0;
-                _currentProject.PutClipOnBeat(track, doc, beat);
-                clipId = track.Clips.LastOrDefault()?.Id.ToString();
+                InstrumentPattern? parsedPattern = null;
+                if (Enum.TryParse<InstrumentPattern>(patternName, out var parsedPat))
+                    parsedPattern = parsedPat;
+                else if (args.TryGetProperty("notes", out _))
+                    parsedPattern = InstrumentPattern.CustomNotes;
+                string? customNotes = args.TryGetProperty("notes", out var rawNotes) && rawNotes.ValueKind == JsonValueKind.Array
+                    ? rawNotes.GetRawText()
+                    : null;
+                string? desiredName = targetTrack is null
+                    ? (args.TryGetProperty("track_name", out var tn) && !string.IsNullOrWhiteSpace(tn.GetString())
+                        ? tn.GetString()!
+                        : $"{descriptor.Name} ({patternName})")
+                    : null;
 
-                _projectSession?.AddDocument(doc);
-                _projectSession?.RefreshUi();
+                await SharedProjectMutationAsync(() =>
+                {
+                    var workspace = MutationWorkspace();
+                    var startFrame = (long)Math.Round(Math.Max(0.0, beat) * workspace.Project.FramesPerBeat);
+                    workspace.ExecuteProject(new("place_clip", targetTrack?.Id,
+                        Payload: new ProjectWorkspace.PlaceClipPayload(
+                            doc,
+                            startFrame,
+                            Instrument: descriptor,
+                            InstrumentBpm: bpm,
+                            InstrumentPattern: parsedPattern,
+                            InstrumentCustomNotes: customNotes,
+                            TrackName: desiredName)));
+                    var track = targetTrack is { } existing
+                        ? workspace.Project.Tracks.First(t => t.Id == existing.Id)
+                        : workspace.Project.Tracks[^1];
+                    trackId = track.Id.ToString();
+                    clipId = track.Clips.LastOrDefault()?.Id.ToString();
+                    if (ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
+                        _projectSession!.AddDocument(doc);
+                    return true;
+                }).ConfigureAwait(false);
             }
 
             return McpContent(new
