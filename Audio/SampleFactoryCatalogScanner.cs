@@ -100,7 +100,7 @@ internal static class SampleFactoryCatalogScanner
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                AppDialog.TraceCatch(ex, "SampleFactoryCatalogScanner.ScanVst3Files");
+                Trace.TraceWarning($"[SampleFactoryCatalogScanner.ScanVst3Files] {ex.GetType().Name}: {ex.Message}");
                 continue;
             }
 
@@ -207,13 +207,13 @@ internal static class SampleFactoryCatalogScanner
                         Changed: false,
                         TotalPresets: existing.Count,
                         ReadyPresets: existingReady,
-                        Message: UiLocalization.Format("SampleFactory_CatalogNoChanges", existing.Count),
+                        Message: $"No changes ({existing.Count:N0} presets active).",
                         ElapsedSeconds: sw.Elapsed.TotalSeconds);
                 }
             }
             catch (Exception ex) when (ex is IOException or JsonException)
             {
-                AppDialog.TraceCatch(ex, "SampleFactoryCatalogScanner.ReadMeta");
+                Trace.TraceWarning($"[SampleFactoryCatalogScanner.ReadMeta] {ex.GetType().Name}: {ex.Message}");
             }
         }
 
@@ -225,7 +225,7 @@ internal static class SampleFactoryCatalogScanner
         }
         catch (Exception ex)
         {
-            AppDialog.TraceCatch(ex, "SampleFactoryCatalogScanner.LoadArturiaRows");
+            Trace.TraceWarning($"[SampleFactoryCatalogScanner.LoadArturiaRows] {ex.GetType().Name}: {ex.Message}");
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -245,7 +245,7 @@ internal static class SampleFactoryCatalogScanner
             Changed: true,
             TotalPresets: entries.Count,
             ReadyPresets: ready,
-            Message: UiLocalization.Format("SampleFactory_CatalogUpdated", entries.Count, ready),
+            Message: $"Catalog updated: {entries.Count:N0} presets ({ready:N0} ready).",
             ElapsedSeconds: sw.Elapsed.TotalSeconds);
     }
 
@@ -267,7 +267,7 @@ internal static class SampleFactoryCatalogScanner
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                AppDialog.TraceCatch(ex, "SampleFactoryCatalogScanner.BuildLocalArturiaIndex");
+                Trace.TraceWarning($"[SampleFactoryCatalogScanner.BuildLocalArturiaIndex] {ex.GetType().Name}: {ex.Message}");
             }
         }
         return index;
@@ -442,7 +442,7 @@ internal static class SampleFactoryCatalogScanner
             try { files = Directory.EnumerateFiles(root, "*.vstpreset", SearchOption.AllDirectories); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                AppDialog.TraceCatch(ex, "SampleFactoryCatalogScanner.LoadStandardVstPresets");
+                Trace.TraceWarning($"[SampleFactoryCatalogScanner.LoadStandardVstPresets] {ex.GetType().Name}: {ex.Message}");
                 continue;
             }
 

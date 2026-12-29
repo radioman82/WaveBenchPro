@@ -2,7 +2,19 @@
 
 SampleFactory turns your installed VST3 instruments and presets into style-ready sample pools and on-demand continuous MIDI tracks for WaveBench Pro and MCP clients (such as Hermes).
 
+> **Experimental Feature:** SampleFactory is experimental; preset discovery, role classification, and mix profiles are heuristic and output quality varies significantly by third-party VST3 plugin.
+>
 > **No External Runtime Required:** Preset catalog scanning runs natively in C# (`SampleFactoryCatalogScanner`, reading SQLite read-only via Windows built-in `winsqlite3.dll`). No Python installation is needed.
+
+## Pipeline Overview
+
+```mermaid
+flowchart LR
+    Scan["Scan (SampleFactoryCatalogScanner)"] --> Match["Match & Role Matrix (SampleFactoryMatcher / SampleRoleMatrix)"]
+    Match --> Render["Isolated Render (--vst-batch / --vst-keymap / --vst-midi-track)"]
+    Render --> Gate["Quality Gate & Index (preset_index.json / kits_index.json)"]
+    Gate --> Mix["Heuristic Mix DSP & LUFS Master (StyleMixDsp)"]
+```
 
 ## Storage & Architecture
 
@@ -58,7 +70,13 @@ For expressive musical roles (`bass`, `pad`, `strings`, `brass`, `piano_organ`, 
 - **Exact Loop Length:** With `loop_exact=true`, trims to exact `total_beats * (60 / bpm)` samples with a `15 ms` fade-out and `-1.0 dBFS` normalization (e.g. `136 BPM`, `128 beats` = exact `2,490,353` frames / `56.4706 s`).
 - **Invisible Style Mix DSP (`StyleMixDsp`):** Style blueprints can define `mix_profile` (`target_lufs`, `limiter_ceiling_db`, and per-role `gain_db`, `hpf_hz`, `sidechain_duck_db`, `sidechain_release_ms`, `delay_sync`, `delay_mix`, `reverb_mix`). `render_mixdown` applies K-weighted LUFS mastering (`-12.5` Eurodance, `-13.0` Schlager) with a soft ceiling limiter at `-1.0 dBFS`.
 
-> **Runtime Note:** `workers/sf_midi_track_worker.py` is deployed for specification parity, while runtime execution uses WaveBench Pro's native isolated `--vst-midi-track` process so no external `pedalboard` Python package is required.
+## Known Limits & Experimental Status
+
+- **BetaProfile Flag:** Portable releases are built with `-p:BetaProfile=true` (`BETA_PROFILE` define); SampleFactory remains marked **Experimental** in both the UI header (`SampleFactory (Experimental)`) and documentation.
+- **Preset Resolution:** Named preset discovery relies on VST3 `ProgramLists`, standard `.vstpreset` files, or Arturia's local `db.db3`. Plugins that do not expose or update `CurrentProgram` (e.g. certain DX7/Dexed setups) may fall back to the active patch state or require manual preset saving.
+- **Heuristic Classification & Mixing:** Auto-assigned drum roles and `mix_profile` DSP defaults (`StyleMixDsp`) are heuristics, not guaranteed club-ready mixes — results vary substantially by plugin, register, and source material.
+- **Third-Party Stability:** Live editors and preview hosts run in-process; unstable VST3 plugins can hang or crash their process (offline batch, Key-Map, and MIDI-track renders run in isolated child processes to contain crashes).
+- **Audio Layer Decoupling:** `Audio/SampleFactory*.cs`, `Audio/SampleRoleMatrix.cs`, and `Audio/StyleMixDsp.cs` carry no WPF/UI-layer dependencies (`SampleFactoryDecouplingTests`).
 
 ## Live Preview Compatibility
 

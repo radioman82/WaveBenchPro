@@ -107,7 +107,7 @@ public static class SampleFactoryWorkspace
             Directory.CreateDirectory(SamplePoolDir);
             Directory.CreateDirectory(DrumsPoolDir);
         }
-        catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.EnsureInitialized.PoolDirs"); }
+        catch (Exception ex) { Trace.TraceWarning($"[SampleFactoryWorkspace.EnsureInitialized.PoolDirs] {ex.GetType().Name}: {ex.Message}"); }
         Directory.CreateDirectory(ManifestsDir);
 
         foreach (var (fileName, json) in DefaultStyleBlueprints)
@@ -132,7 +132,7 @@ public static class SampleFactoryWorkspace
                 if (bp is not null && !string.IsNullOrWhiteSpace(bp.StyleId))
                     list.Add(bp);
             }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.LoadStyles"); }
+            catch (Exception ex) { Trace.TraceWarning($"[SampleFactoryWorkspace.LoadStyles] {ex.GetType().Name}: {ex.Message}"); }
         }
         return list;
     }
@@ -159,7 +159,7 @@ public static class SampleFactoryWorkspace
                 var list = JsonSerializer.Deserialize<List<CatalogPresetRecord>>(File.ReadAllText(CatalogSnapshotPath, Encoding.UTF8), JsonOptions);
                 if (list is { Count: > 0 }) return list;
             }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.LoadCatalogSnapshot"); }
+            catch (Exception ex) { Trace.TraceWarning($"[SampleFactoryWorkspace.LoadCatalogSnapshot] {ex.GetType().Name}: {ex.Message}"); }
         }
         return Array.Empty<CatalogPresetRecord>();
     }

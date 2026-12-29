@@ -102,9 +102,7 @@ public static class SampleFactoryPoolRenderer
             }
 
             progress?.Report(new StyleRenderProgress("loading_plugin", descriptor.Name, "", "", doneWavs, totalWavs,
-                UiLocalization.IsEnglish
-                    ? $"Starting isolated worker for {descriptor.Name}…"
-                    : $"Starte isolierten Worker für {descriptor.Name}…"));
+                $"Starting isolated worker for {descriptor.Name}…"));
 
             var jobRequests = new List<WaveBenchPro.Mcp.VstJobRequest>();
             var jobMeta = new List<(StyleSlotBlueprint Bp, StyleManifestSlot Slot, string RelDir, string Key, string FileName)>();
@@ -216,11 +214,11 @@ public static class SampleFactoryPoolRenderer
                 {
                     failedSlots++;
                     if (slotFailed == 0)
-                        errors.Add($"{slot.Role}/{slot.Selected!.PresetName}: {batchRes.Error ?? UiLocalization.GetResource("SampleFactory_NoAudibleSamples")}");
+                        errors.Add($"{slot.Role}/{slot.Selected!.PresetName}: {batchRes.Error ?? "no audible samples generated"}");
                 }
 
                 progress?.Report(new StyleRenderProgress("task_done", descriptor.Name, slot.Selected!.PresetName, slot.Role, baseDone + cursor, totalWavs,
-                    UiLocalization.Format("SampleFactory_SlotSamplesReady", slot.Label, entries.Count, items.Count)));
+                    $"{slot.Label}: {entries.Count}/{items.Count} samples ready"));
             }
 
             doneWavs += jobRequests.Count;
@@ -297,7 +295,7 @@ public static class SampleFactoryPoolRenderer
         var res = await WaveBenchPro.Mcp.VstJobRunner.RunBatchAsync(batchReq, idleTimeoutMs: 60_000, cancellationToken: cancellationToken).ConfigureAwait(false);
         var first = res.Results.FirstOrDefault();
         if (first is null || !first.Success)
-            throw new InvalidOperationException(first?.Error ?? res.Error ?? UiLocalization.GetResource("SampleFactory_PreviewFailed"));
+            throw new InvalidOperationException(first?.Error ?? res.Error ?? "Preview failed.");
         if (first.Silent || !File.Exists(previewWav))
             return null;
 
@@ -328,8 +326,8 @@ public static class SampleFactoryPoolRenderer
                         activePreviewReader = null;
                     }
                 }
-                try { toDisposeOut?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.PlaybackStopped.DisposeOut"); }
-                try { toDisposeReader?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.PlaybackStopped.DisposeReader"); }
+                try { toDisposeOut?.Dispose(); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"[SampleFactoryPoolRenderer.PlaybackStopped.DisposeOut] {ex.GetType().Name}: {ex.Message}"); }
+                try { toDisposeReader?.Dispose(); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"[SampleFactoryPoolRenderer.PlaybackStopped.DisposeReader] {ex.GetType().Name}: {ex.Message}"); }
             };
             activePreviewReader = reader;
             activePreviewOut = waveOut;
@@ -350,8 +348,8 @@ public static class SampleFactoryPoolRenderer
         }
         if (toStopOut is null && toDisposeReader is null) return;
         // Stop/Dispose OUTSIDE lock so PlaybackStopped cannot deadlock against PreviewLock.
-        try { toStopOut?.Stop(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.StopPreview.StopOut"); }
-        try { toStopOut?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.StopPreview.DisposeOut"); }
-        try { toDisposeReader?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.StopPreview.DisposeReader"); }
+        try { toStopOut?.Stop(); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"[SampleFactoryPoolRenderer.StopPreview.StopOut] {ex.GetType().Name}: {ex.Message}"); }
+        try { toStopOut?.Dispose(); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"[SampleFactoryPoolRenderer.StopPreview.DisposeOut] {ex.GetType().Name}: {ex.Message}"); }
+        try { toDisposeReader?.Dispose(); } catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"[SampleFactoryPoolRenderer.StopPreview.DisposeReader] {ex.GetType().Name}: {ex.Message}"); }
     }
 }

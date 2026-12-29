@@ -646,7 +646,7 @@ public static class SampleFactory
             }
             catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException)
             {
-                AppDialog.TraceCatch(ex, "SampleFactory.DriveSpaceCheck");
+                System.Diagnostics.Trace.TraceWarning($"[SampleFactory.DriveSpaceCheck] {ex.GetType().Name}: {ex.Message}");
             }
         }
 

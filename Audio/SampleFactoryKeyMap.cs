@@ -546,7 +546,7 @@ public static class SampleFactoryKeyMap
             {
                 return JsonSerializer.Deserialize<StyleDrumsRegistry>(File.ReadAllText(regPath, Encoding.UTF8), SampleFactoryWorkspace.JsonOptions) ?? new StyleDrumsRegistry();
             }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryKeyMap.LoadDrumsRegistry"); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"[SampleFactoryKeyMap.LoadDrumsRegistry] {ex.GetType().Name}: {ex.Message}"); }
         }
         return new StyleDrumsRegistry();
     }
@@ -650,7 +650,7 @@ public static class SampleFactoryKeyMap
         if (File.Exists(idxPath))
         {
             try { existing = JsonSerializer.Deserialize<DrumKitIndex>(File.ReadAllText(idxPath, Encoding.UTF8), SampleFactoryWorkspace.JsonOptions); }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryKeyMap.LoadExistingDrumKitIndex"); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"[SampleFactoryKeyMap.LoadExistingDrumKitIndex] {ex.GetType().Name}: {ex.Message}"); }
         }
 
         var result = new DrumKitIndex
