@@ -93,7 +93,7 @@ public partial class MainWindow
                 }
             }
         }
-        catch (OperationCanceledException) { HintText.Content = "Öffnen abgebrochen; Projekt unverändert."; }
+        catch (OperationCanceledException) { HintText.Content = UiLocalization.GetResource("Ui_OpenCancelledProjectUnchanged"); }
         catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowContext_OpenInsertFile")); }
     }
 
@@ -163,6 +163,6 @@ public partial class MainWindow
             selectedTrack = multitrack.Tracks.Last();
         }
         RefreshMultitrack(); Sequencer.SelectTrack(selectedTrack); Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
-        HintText.Content = "Audiospur für Aufnahme ausgewählt. ● startet die Aufnahme an der Cursorposition.";
+        HintText.Content = UiLocalization.GetResource("Ui_AudioTrackSelectedRecording");
     }
 }

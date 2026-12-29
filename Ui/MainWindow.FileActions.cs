@@ -88,7 +88,7 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
             name.Contains(Path.DirectorySeparatorChar) || name.Contains(Path.AltDirectorySeparatorChar))
         {
-            HintText.Content = "Ungültiger Dateiname.";
+            HintText.Content = UiLocalization.GetResource("ProjectSaveAs_InvalidFileName");
             editor.Focus();
             editor.SelectAll();
             return;
@@ -127,7 +127,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            HintText.Content = "Umbenennen nicht möglich: " + exception.Message;
+            HintText.Content = UiLocalization.GetResource("FileActions_CannotRenamePrefix") + exception.Message;
             editor.ToolTip = exception.Message;
             editor.Focus();
             editor.SelectAll();
@@ -226,13 +226,13 @@ public partial class MainWindow
                 throw new InvalidOperationException("Die Audiodatei ist nicht mehr geöffnet.");
             if (bypass || !effects.Any(effect => effect.Enabled))
             {
-                HintText.Content = "Die Effektkette ist umgangen oder enthält keine aktiven Effekte; die WAV blieb unverändert.";
+                HintText.Content = UiLocalization.GetResource("Ui_EffectChainBypassedHas");
                 return;
             }
             var newSlots = GetNewEffectSlots();
             if (newSlots.Count == 0 || !newSlots.Any(effect => effect.Enabled))
             {
-                HintText.Content = "Diese Effektkette ist bereits gerendert. Für einen neuen Undo-Schritt zuerst einen weiteren Effekt hinzufügen.";
+                HintText.Content = UiLocalization.GetResource("Ui_ThisEffectChainAlready");
                 return;
             }
             var rendered = RenderCurrentChain();
@@ -243,7 +243,7 @@ public partial class MainWindow
             pendingEditEffectChains[target] = effects.ToList();
             RefreshAfterEdit(start);
             RefreshFileList();
-            HintText.Content = $"Effektkette in '{target.DisplayName}' gerendert: {renderedNames}. Undo macht den ganzen Schritt rückgängig; die Slots bleiben im Rack erhalten.";
+            HintText.Content = UiLocalization.Format("FileActions_EffectChainRendered", target.DisplayName, renderedNames);
         }
 
         var window = new TrackEffectsWindow(this, UiLocalization.GetResource("MainWindowFile_EditViewEffectChain_2") + target.DisplayName, effects,

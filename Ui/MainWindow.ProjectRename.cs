@@ -59,7 +59,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            HintText.Content = "Umbenennen nicht möglich: " + exception.Message;
+            HintText.Content = UiLocalization.GetResource("FileActions_CannotRenamePrefix") + exception.Message;
             editor.ToolTip = exception.Message; editor.Focus(); editor.SelectAll();
         }
         finally { projectRenameBusy = false; }

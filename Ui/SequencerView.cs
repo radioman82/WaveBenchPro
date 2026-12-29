@@ -119,7 +119,7 @@ public sealed partial class SequencerView : UserControl
         {
             Header = "In EditView bearbeiten",
             IsEnabled = project?.Tracks.Contains(track) == true && target is not null,
-            ToolTip = "Diesen Clip bearbeiten. Beim Wechsel zurück wird die Änderung direkt in diese Spur übernommen."
+            ToolTip = UiLocalization.GetResource("Sequencer_Clip_EditToolTip")
         };
         item.Click += (_, _) => { if (target is not null) { SelectTrack(track, target); ClipOpenRequested?.Invoke(track, target); } };
         return item;
@@ -1100,7 +1100,7 @@ public sealed partial class SequencerView : UserControl
                 if (row >= 0 && row < project.Tracks.Count && owner.GetPlaybackRange() is not null)
                 {
                     var selectionTrack = project.Tracks[row];
-                    var removeRange = new MenuItem { Header = "Markierten Bereich entfernen (Lücke behalten)" };
+                    var removeRange = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_RemoveRangeKeepGap") };
                     removeRange.Click += (_, _) => { owner.HasEditRangeSelection = true; owner.SelectionDeleteRequested?.Invoke(selectionTrack); };
                     menu.Items.Add(removeRange);
                 }
@@ -1136,7 +1136,7 @@ public sealed partial class SequencerView : UserControl
                     menu.Items.Add(deleteItem);
                     var trim = new MenuItem
                     {
-                        Header = "Clipränder trimmen (nichtdestruktiv)…",
+                        Header = UiLocalization.GetResource("Sequencer_Clip_TrimEdges"),
                         ToolTip = "Quellanfang und -ende in Samples; ausgeblendetes Material bleibt wiederherstellbar. Kein Zeitdehnen."
                     };
                     trim.Click += (_, _) =>
@@ -1153,9 +1153,9 @@ public sealed partial class SequencerView : UserControl
                     menu.Items.Add(trim);
                     var crossfade = new MenuItem
                     {
-                        Header = "Mit folgendem Clip überblenden…",
+                        Header = UiLocalization.GetResource("Sequencer_Clip_CrossfadeNext"),
                         IsEnabled = editTrack.Clips.Any(c => c.StartFrame > editClip.StartFrame),
-                        ToolTip = "Lineare Überblendung: Der folgende Clip wird ausdrücklich um die Überlappung an das Ende dieses Clips gesetzt. Beide Fades bleiben bearbeitbar."
+                        ToolTip = UiLocalization.GetResource("Sequencer_Clip_CrossfadeNextTip")
                     };
                     crossfade.Click += (_, _) =>
                     {
@@ -1166,7 +1166,7 @@ public sealed partial class SequencerView : UserControl
                         catch (Exception error) { MessageBox.Show(Window.GetWindow(owner), error.Message, "Clips überblenden"); }
                     };
                     menu.Items.Add(crossfade);
-                    var tempoItem = new MenuItem { Header = "Tempo anpassen (Tonhöhe erhalten)…", IsEnabled = !editTrack.IsInstrumentTrack };
+                    var tempoItem = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_MatchTempo"), IsEnabled = !editTrack.IsInstrumentTrack };
                     tempoItem.Click += (_, _) =>
                     {
                         var input = PromptClipValue("Tempo an Projekt anpassen", "Quelltempo in BPM (manuell bestätigt)", "120");
@@ -1182,7 +1182,7 @@ public sealed partial class SequencerView : UserControl
                         IsCheckable = true,
                         IsChecked = editClip.FollowProjectTempo,
                         IsEnabled = editClip.SourceBpm.HasValue && !editTrack.IsInstrumentTrack,
-                        ToolTip = "Zuerst über Tempo anpassen das Quelltempo bestätigen."
+                        ToolTip = UiLocalization.GetResource("Sequencer_Clip_MatchTempoTip")
                     };
                     followTempo.Click += (_, _) =>
                     {
@@ -1213,7 +1213,7 @@ public sealed partial class SequencerView : UserControl
 
                     var targetTrackForDup = project.Tracks[row];
                     var clipForDup = clickedClip;
-                    var itemDup1 = new MenuItem { Header = "Clip vervielfältigen (+1)" };
+                    var itemDup1 = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_DuplicateOne") };
                     itemDup1.Click += (_, _) =>
                     {
                         owner.ClipEditStarting?.Invoke();
@@ -1236,7 +1236,7 @@ public sealed partial class SequencerView : UserControl
                     repeatPattern.Click += (_, _) => owner.RepeatSelectedPattern(3);
                     menu.Items.Add(repeatPattern);
 
-                    var itemClipGain = new MenuItem { Header = "🎚️ Clip-Lautstärke & Fades..." };
+                    var itemClipGain = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_VolumeAndFades") };
                     itemClipGain.Click += (_, _) =>
                     {
                         if (EditClipGainAndFades(clipForDup))
@@ -1589,7 +1589,7 @@ public sealed partial class SequencerView : UserControl
             var input = new TextBox { Text = initial, MaxLength = 256 };
             panel.Children.Add(input);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-            var ok = new Button { Content = "Übernehmen", IsDefault = true, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0) };
+            var ok = new Button { Content = UiLocalization.GetResource("SampleFactory_Apply"), IsDefault = true, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (_, _) => win.DialogResult = true;
             buttons.Children.Add(ok); buttons.Children.Add(new Button { Content = "Abbrechen", IsCancel = true, Padding = new Thickness(8, 3, 8, 3) });
             panel.Children.Add(buttons); win.Content = panel;

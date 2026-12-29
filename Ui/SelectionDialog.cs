@@ -18,7 +18,7 @@ internal sealed class SelectionDialog : Window
         this.sampleRate = sampleRate;
         this.frameCount = frameCount;
         Owner = owner;
-        Title = "Auswahl präzise setzen";
+        Title = UiLocalization.GetResource("SelectionDialog_Title");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -44,7 +44,7 @@ internal sealed class SelectionDialog : Window
         var note = new TextBlock { Text = "Format: Minuten:Sekunden.Millisekunden", Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 3, 0, 12) };
         Grid.SetRow(note, 2); Grid.SetColumn(note, 1); grid.Children.Add(note);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "Übernehmen", IsDefault = true, MinWidth = 105, Margin = new Thickness(0, 0, 8, 0) };
+        var ok = new Button { Content = UiLocalization.GetResource("SampleFactory_Apply"), IsDefault = true, MinWidth = 105, Margin = new Thickness(0, 0, 8, 0) };
         ok.Click += Ok_Click;
         var cancel = new Button { Content = "Abbrechen", IsCancel = true, MinWidth = 95 };
         cancel.Click += (_, _) => DialogResult = false;

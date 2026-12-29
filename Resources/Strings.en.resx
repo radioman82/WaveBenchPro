@@ -3609,4 +3609,129 @@ Insert as an empty clip anyway?</value>
   <data name="SampleFactory_AssignedRolesSummary" xml:space="preserve">
     <value>Assigned roles ({0}): {1}</value>
   </data>
+  <data name="MainWindow_Recent_ProjectTip" xml:space="preserve">
+    <value>Opens the most recently used project.
+{0}</value>
+  </data>
+  <data name="MainWindow_Recent_AudioTip" xml:space="preserve">
+    <value>Opens or imports the most recently used audio file.
+{0}</value>
+  </data>
+  <data name="MainWindow_Recovery_CleanupDeferred" xml:space="preserve">
+    <value>Recovery cleanup deferred: </value>
+  </data>
+  <data name="MainWindow_Drag_InstrumentHint" xml:space="preserve">
+    <value>Drag '{0}' onto an instrument track or empty multitrack space.</value>
+  </data>
+  <data name="MainWindow_Track_Selected" xml:space="preserve">
+    <value>Track selected: {0}</value>
+  </data>
+  <data name="MainWindow_Render_ErrorWithFallback" xml:space="preserve">
+    <value>Render error: {0}. Previous engine available under Options.</value>
+  </data>
+  <data name="MainWindow_Document_AlreadyOpen" xml:space="preserve">
+    <value>Document '{0}' is already open.</value>
+  </data>
+  <data name="MainWindow_Edit_TrimmedToSelection" xml:space="preserve">
+    <value>Trimmed to selection ({0:N0} samples).</value>
+  </data>
+  <data name="MainWindow_Edit_SilenceInserted" xml:space="preserve">
+    <value>{0:0.###} s of silence inserted.</value>
+  </data>
+  <data name="MainWindow_Hardware_SelectedPendingRestart" xml:space="preserve">
+    <value>Selected: {0} · actual device settings apply after restart</value>
+  </data>
+  <data name="MainWindow_Hardware_DeviceChanged" xml:space="preserve">
+    <value>Audio device or default mapping changed. Please reselect under Audio Hardware; no automatic restart.</value>
+  </data>
+  <data name="MainWindow_Mcp_Configured" xml:space="preserve">
+    <value>MCP server configured for {0} ({1}).</value>
+  </data>
+  <data name="MainWindow_Vst_EffectsAvailable" xml:space="preserve">
+    <value>{0} VST3 effects available. Double-click a plugin to apply it to the open audio file.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentsAvailable" xml:space="preserve">
+    <value>{0} VST3 instruments available. Double-click or click 'Open' to launch the plugin.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentOpened" xml:space="preserve">
+    <value>VST3 instrument '{0}' opened.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentAddedAsTrack" xml:space="preserve">
+    <value>'{0}' added as a new track in Multitrack View.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentRenderedToEdit" xml:space="preserve">
+    <value>VST3 instrument '{0}' rendered as audio and opened in Edit View.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentOpenedForTrack" xml:space="preserve">
+    <value>VST3 instrument '{0}' opened for track '{1}'.</value>
+  </data>
+  <data name="MainWindow_Vst_TrackReadyMidi" xml:space="preserve">
+    <value>Track '{0}' ready to play via MIDI keyboard (● records into project).</value>
+  </data>
+  <data name="MainWindow_Vst_LiveNotReady" xml:space="preserve">
+    <value>Live VSTi not ready for track: {0}</value>
+  </data>
+  <data name="MainWindow_Vst_LiveAudioAndMidiRecorded" xml:space="preserve">
+    <value>Live audio and {0} MIDI note(s) applied to '{1}'. No re-render needed.</value>
+  </data>
+  <data name="MainWindow_Vst_PreviewActivePattern" xml:space="preserve">
+    <value>Instrument preview active: {0} ({1} BPM). Sounds &amp; controls respond live.</value>
+  </data>
+  <data name="MainWindow_Vst_LiveEffectPreview" xml:space="preserve">
+    <value>Live preview: {0:F1}s loop through plugin – controls respond with buffer latency. Close dialog to stop.</value>
+  </data>
+  <data name="Playback_AudioDeviceStoppedDetail" xml:space="preserve">
+    <value>Audio device stopped: {0}. Please reselect under Audio Hardware.</value>
+  </data>
+  <data name="Playback_AudioDeviceStoppedPrefix" xml:space="preserve">
+    <value>Audio device stopped: </value>
+  </data>
+  <data name="Playback_MidiStopRecordingTip" xml:space="preserve">
+    <value>Stop MIDI recording and commit as clip</value>
+  </data>
+  <data name="Playback_MidiRecordingActive" xml:space="preserve">
+    <value>MIDI recording on '{0}' active – play along with the project!</value>
+  </data>
+  <data name="Playback_RecordingInsertedAt" xml:space="preserve">
+    <value>Recording inserted at position {0:N0}.</value>
+  </data>
+  <data name="Playback_RecordingActiveFormat" xml:space="preserve">
+    <value>Recording ({0:N0} Hz, {1} ch)</value>
+  </data>
+  <data name="Sequencer_Clip_EditToolTip" xml:space="preserve">
+    <value>Edit this clip. Switching back applies the change directly to this track.</value>
+  </data>
+  <data name="Sequencer_Clip_RemoveRangeKeepGap" xml:space="preserve">
+    <value>Remove selected range (keep gap)</value>
+  </data>
+  <data name="Sequencer_Clip_TrimEdges" xml:space="preserve">
+    <value>Trim clip edges (non-destructive)…</value>
+  </data>
+  <data name="Sequencer_Clip_CrossfadeNext" xml:space="preserve">
+    <value>Crossfade with next clip…</value>
+  </data>
+  <data name="Sequencer_Clip_CrossfadeNextTip" xml:space="preserve">
+    <value>Linear crossfade: places the following clip at the overlap end of this clip. Both fades remain editable.</value>
+  </data>
+  <data name="Sequencer_Clip_MatchTempo" xml:space="preserve">
+    <value>Match tempo (preserve pitch)…</value>
+  </data>
+  <data name="Sequencer_Clip_MatchTempoTip" xml:space="preserve">
+    <value>First confirm the source tempo via Match Tempo.</value>
+  </data>
+  <data name="Sequencer_Clip_DuplicateOne" xml:space="preserve">
+    <value>Duplicate clip (+1)</value>
+  </data>
+  <data name="Sequencer_Clip_VolumeAndFades" xml:space="preserve">
+    <value>🎚️ Clip Volume &amp; Fades…</value>
+  </data>
+  <data name="FileActions_CannotRenamePrefix" xml:space="preserve">
+    <value>Cannot rename: </value>
+  </data>
+  <data name="FileActions_EffectChainRendered" xml:space="preserve">
+    <value>Effect chain rendered into '{0}': {1}. Undo reverts the entire step; slots stay in the rack.</value>
+  </data>
+  <data name="SelectionDialog_Title" xml:space="preserve">
+    <value>Set Selection Precisely</value>
+  </data>
 </root>

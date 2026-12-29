@@ -71,7 +71,7 @@ public partial class MainWindow
                 AudioHardwareSettings.RequireReselection(AudioDirection.Output);
                 StopPlayback();
                 HintText.Content = $"Wiedergabefehler: {e.Exception.Message}";
-                HardwareStatusText.Text = $"Audiogerät gestoppt: {e.Exception.Message}. Bitte unter Audio-Hardware erneut auswählen.";
+                HardwareStatusText.Text = UiLocalization.Format("Playback_AudioDeviceStoppedDetail", e.Exception.Message);
             }
             else
             {
@@ -200,7 +200,7 @@ public partial class MainWindow
 
     internal async Task RecordAsync(object sender, RoutedEventArgs e)
     {
-        if (clipEditSession is not null) { HintText.Content = "Bitte die Clipbearbeitung vor einer Aufnahme übernehmen oder verwerfen."; return; }
+        if (clipEditSession is not null) { HintText.Content = UiLocalization.GetResource("Ui_PleaseApplyDiscardClip"); return; }
         if (recordingStopPending || midiFinalizing) return;
         try
         {
@@ -216,7 +216,7 @@ public partial class MainWindow
                 ArmLiveTrackInstrument();
                 if (liveTrackPreview is null)
                 {
-                    HintText.Content = "Instrument nicht spielbereit. Bitte den MIDI-Eingang oben und die Audioausgabe prüfen.";
+                    HintText.Content = UiLocalization.GetResource("Ui_InstrumentNotReadyPlease");
                     return;
                 }
                 isMidiTrackRecording = true;
@@ -225,8 +225,8 @@ public partial class MainWindow
                 midiRecordTrack = selectedTrack;
                 Sequencer.SetRecordingTrack(selectedTrack.Id);
                 RecordButton.Content = "■";
-                RecordButton.ToolTip = "MIDI-Aufnahme beenden und als Clip übernehmen";
-                HintText.Content = $"MIDI-Aufnahme auf '{selectedTrack.Name}' läuft – spiele jetzt zum Projekt!";
+                RecordButton.ToolTip = UiLocalization.GetResource("Playback_MidiStopRecordingTip");
+                HintText.Content = UiLocalization.Format("Playback_MidiRecordingActive", selectedTrack.Name);
                 await PlayMultitrackAsync(sender, e);
                 if (!isPlaying && isMidiTrackRecording) await FinishMidiTrackRecordingAsync();
                 return;
@@ -245,7 +245,7 @@ public partial class MainWindow
                 ResetLevel();
                 if (finished is not { } recorded || recorded.Samples.Length == 0)
                 {
-                    HintText.Content = "Aufnahme leer – keine Audiodaten übernommen.";
+                    HintText.Content = UiLocalization.GetResource("Ui_RecordingEmptyNoAudio");
                     return;
                 }
 
@@ -262,7 +262,7 @@ public partial class MainWindow
                         ImportDocuments(new[] { recordedDocument }, recordingTrackId, recordingProjectFrame);
                     else ActivateDocument(recordedDocument);
                     recordingProjectId = null; recordingTrackId = null;
-                    HintText.Content = "Aufnahme übernommen.";
+                    HintText.Content = UiLocalization.GetResource("Ui_RecordingApplied");
                 }
                 else
                 {
@@ -275,7 +275,7 @@ public partial class MainWindow
                     var insertedFrames = targetDocument.FrameCount - oldFrameCount;
                     RefreshAfterEdit((int)Math.Clamp((long)insertAt + insertedFrames, 0, targetDocument.FrameCount));
                     RefreshFileList();
-                    HintText.Content = $"Aufnahme an Position {insertAt:N0} eingefügt.";
+                    HintText.Content = UiLocalization.Format("Playback_RecordingInsertedAt", insertAt);
                 }
 
                 RefreshDocumentInfo();
@@ -293,7 +293,7 @@ public partial class MainWindow
                 var hardware = new AudioHardwareWindow { Owner = this };
                 if (hardware.ShowDialog() != true || AudioHardwareSettings.Input.DeviceId is null)
                 {
-                    HintText.Content = "Aufnahme benötigt einen ausgewählten Audioeingang.";
+                    HintText.Content = UiLocalization.GetResource("Ui_RecordingRequiresSelectedAudio");
                     return;
                 }
             }
@@ -308,7 +308,7 @@ public partial class MainWindow
             HardwareStatusText.Text = recorder.HardwareStatus?.ToString() ?? "Aufnahme aktiv";
             RecordButton.Content = "■";
             RecordButton.ToolTip = "Aufnahme stoppen (Strg+R)";
-            HintText.Content = $"Aufnahme läuft ({recorder.CaptureFormat?.SampleRate:N0} Hz, {recorder.CaptureFormat?.Channels} Kanäle)"
+            HintText.Content = UiLocalization.Format("Playback_RecordingActiveFormat", recorder.CaptureFormat?.SampleRate, recorder.CaptureFormat?.Channels)
                 + (AudioHardwareSettings.MonitorInput ? " · ASIO-Monitoring aktiv" : "…");
         }
         catch (Exception exception)
@@ -462,7 +462,7 @@ public partial class MainWindow
             catch (Exception error)
             {
                 AudioHardwareSettings.RequireReselection(AudioDirection.Output);
-                StopPlayback(); HardwareStatusText.Text = "Audiogerät gestoppt: " + error.Message; return;
+                StopPlayback(); HardwareStatusText.Text = UiLocalization.GetResource("Playback_AudioDeviceStoppedPrefix") + error.Message; return;
             }
         }
         if (blockPlayback is { WorkerError: { } workerError } failed)

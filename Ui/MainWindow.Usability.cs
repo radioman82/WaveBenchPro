@@ -75,7 +75,7 @@ public partial class MainWindow
     private void Pause_Click(object sender, RoutedEventArgs e)
     {
         if (isMidiTrackRecording || midiFinalizing || recorder.IsRecording)
-        { HintText.Content = "Aufnahme läuft – mit Stopp abschließen. Pause gilt für die Wiedergabe."; return; }
+        { HintText.Content = UiLocalization.GetResource("Ui_RecordingProgressStopFinish"); return; }
         if (!isPlaying) return;
         var multitrackMode = MultitrackPanel.Visibility == Visibility.Visible;
         var frame = playbackDocument is not null ? CurrentAudibleFrame() : 0;

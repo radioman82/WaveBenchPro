@@ -79,7 +79,7 @@ public partial class MainWindow
             Foreground = UiTheme.Brush("Text")
         };
         var panel = new DockPanel { Margin = new Thickness(14) };
-        var ok = new Button { Content = "Schließen", Width = 95, HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true, IsCancel = true, Margin = new Thickness(0, 10, 0, 0) };
+        var ok = new Button { Content = UiLocalization.GetResource("SampleFactory_Close_2"), Width = 95, HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true, IsCancel = true, Margin = new Thickness(0, 10, 0, 0) };
         DockPanel.SetDock(ok, Dock.Bottom);
         panel.Children.Add(ok);
         panel.Children.Add(new TextBox
@@ -342,7 +342,7 @@ public partial class MainWindow
 
         int? targetSr = srBox.SelectedItem is string s && int.TryParse(s, out var parsedSr) ? parsedSr : null;
         var opts = new BatchConvertOptions(targetDir, fmtBox.SelectedItem?.ToString() ?? ".wav", targetSr, 32, normCb.IsChecked == true, dcCb.IsChecked == true);
-        HintText.Content = "Stapelkonvertierung läuft...";
+        HintText.Content = UiLocalization.GetResource("Ui_BatchConversionRunning");
         var res = await BatchAudioConverter.ConvertFilesAsync(openDlg.FileNames, opts,
             new Progress<(int Done, int Total, string File)>(p => HintText.Content = $"Konvertiere ({p.Done}/{p.Total}): {p.File}"));
         HintText.Content = $"Stapelkonvertierung abgeschlossen: {res.Succeeded} ok, {res.Failed} Fehler.";

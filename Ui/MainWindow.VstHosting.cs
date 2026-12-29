@@ -22,7 +22,7 @@ public partial class MainWindow
     {
         if (isScanningVst) return;
         isScanningVst = true;
-        HintText.Content = "VST3-Scan-Dialog wird geöffnet …";
+        HintText.Content = UiLocalization.GetResource("Ui_OpeningVST3ScanDialog");
         try
         {
             var dialog = new VstScanDialog(this, ScanTarget.Effects);
@@ -39,7 +39,7 @@ public partial class MainWindow
                     vstEffects = merged;
                     ReplaceItemsSource(VstEffectsList, merged);
                 }
-                HintText.Content = $"{vstEffects.Count} VST3-Effekte verfügbar. Doppelklick auf ein Plugin wendet es auf die geöffnete Audiodatei an.";
+                HintText.Content = UiLocalization.Format("MainWindow_Vst_EffectsAvailable", vstEffects.Count);
             }
             else
             {
@@ -60,7 +60,7 @@ public partial class MainWindow
     {
         if (isScanningVsti) return;
         isScanningVsti = true;
-        HintText.Content = "VST3-Instrumente Scan-Dialog wird geöffnet …";
+        HintText.Content = UiLocalization.GetResource("Ui_OpeningVST3InstrumentsScan");
         try
         {
             var dialog = new VstScanDialog(this, ScanTarget.Instruments);
@@ -80,11 +80,11 @@ public partial class MainWindow
                 SetBrowserVisible(true);
                 if (vstInstruments.Count > 0)
                     VstInstrumentsList.SelectedIndex = 0;
-                HintText.Content = $"{vstInstruments.Count} VST3-Instrumente verfügbar. Doppelklick oder 'Öffnen' startet das Plugin.";
+                HintText.Content = UiLocalization.Format("MainWindow_Vst_InstrumentsAvailable", vstInstruments.Count);
             }
             else
             {
-                HintText.Content = "Keine VST3-Instrumente ausgewählt.";
+                HintText.Content = UiLocalization.GetResource("Ui_NoVST3InstrumentsSelected");
             }
         }
         catch (Exception exception)
@@ -138,7 +138,7 @@ public partial class MainWindow
     private void OpenVstInstrument(Vst3InstrumentDescriptor descriptor)
     {
         deferredTrackActivation.Cancel();
-        if (isMidiTrackRecording || midiFinalizing) { HintText.Content = "Bitte die Liveaufnahme zuerst abschließen."; return; }
+        if (isMidiTrackRecording || midiFinalizing) { HintText.Content = UiLocalization.GetResource("Ui_PleaseFinishLiveRecording"); return; }
         using var editorSession = TryBeginInstrumentEditor();
         if (editorSession is null) return;
         var sampleRate = document?.SampleRate ?? 44100;
@@ -177,7 +177,7 @@ public partial class MainWindow
 
         try
         {
-            HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' geöffnet.";
+            HintText.Content = UiLocalization.Format("MainWindow_Vst_InstrumentOpened", descriptor.DisplayName);
             if (dialog.ShowDialog() != true) return;
             StopPreview();
             if (dialog.RenderedAudio != null)
@@ -196,7 +196,7 @@ public partial class MainWindow
                     multitrackDirty = true;
                     MultitrackView_Click(this, new RoutedEventArgs());
                     Sequencer.ZoomToFit();
-                    HintText.Content = $"'{descriptor.DisplayName}' als neue Spur in Multitrack View eingefügt.";
+                    HintText.Content = UiLocalization.Format("MainWindow_Vst_InstrumentAddedAsTrack", descriptor.DisplayName);
                     try { PlayMultitrack_Click(this, new RoutedEventArgs()); } catch (Exception ex) { AppDialog.TraceCatch(ex, "MainWindow.VstHosting.PlayMultitrack"); }
                 }
                 else
@@ -204,7 +204,7 @@ public partial class MainWindow
                     openDocuments.Add(dialog.RenderedAudio);
                     ActivateDocument(dialog.RenderedAudio);
                     EditView_Click(this, new RoutedEventArgs());
-                    HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' als Audiodatei gerendert und in Edit View geöffnet.";
+                    HintText.Content = UiLocalization.Format("MainWindow_Vst_InstrumentRenderedToEdit", descriptor.DisplayName);
                     try { StartPlayback(0, dialog.RenderedAudio.FrameCount, dialog.RenderedAudio); } catch (Exception ex) { AppDialog.TraceCatch(ex, "MainWindow.VstHosting.StartPlayback"); }
                 }
             }
@@ -226,7 +226,7 @@ public partial class MainWindow
     private void OpenOrEditTrackInstrument(MultitrackTrack track, Vst3InstrumentDescriptor? overrideDescriptor = null)
     {
         deferredTrackActivation.Cancel();
-        if (isMidiTrackRecording || midiFinalizing) { HintText.Content = "Bitte die Liveaufnahme zuerst abschließen."; return; }
+        if (isMidiTrackRecording || midiFinalizing) { HintText.Content = UiLocalization.GetResource("Ui_PleaseFinishLiveRecording"); return; }
         var descriptor = overrideDescriptor ?? track.Instrument;
         if (descriptor is null)
         {
@@ -298,7 +298,7 @@ public partial class MainWindow
 
         try
         {
-            HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' für Spur '{track.Name}' geöffnet.";
+            HintText.Content = UiLocalization.Format("MainWindow_Vst_InstrumentOpenedForTrack", descriptor.DisplayName, track.Name);
             if (dialog.ShowDialog() != true)
             {
                 if (dialog.ResultState is { Length: > 0 } chosenState)
@@ -542,12 +542,12 @@ public partial class MainWindow
             liveTrackPreview.SetInput(device);
             liveTrackTarget = selectedTrack;
             StartStandaloneLiveTrackPreview();
-            HintText.Content = $"Spur '{selectedTrack.Name}' spielbereit über MIDI-Keyboard (● nimmt zum Projekt auf).";
+            HintText.Content = UiLocalization.Format("MainWindow_Vst_TrackReadyMidi", selectedTrack.Name);
         }
         catch (Exception ex)
         {
             DisposeLiveTrackInstrument();
-            HintText.Content = $"Live-VSTi für Spur nicht bereit: {ex.Message}";
+            HintText.Content = UiLocalization.Format("MainWindow_Vst_LiveNotReady", ex.Message);
         }
     }
 
@@ -572,7 +572,7 @@ public partial class MainWindow
             var project = multitrack;
             recorded = await take.CompleteAsync($"{target.Name} (Live-MIDI).wav");
             if (recorded is null)
-            { HintText.Content = "Liveaufnahme leer – keine Audiodaten übernommen."; return; }
+            { HintText.Content = UiLocalization.GetResource("Ui_LiveRecordingEmptyNo"); return; }
             if (!ReferenceEquals(project, multitrack) || !project.Tracks.Contains(target))
                 throw new InvalidOperationException("Das Aufnahmeziel ist nicht mehr geöffnet. Audio gesichert unter: " + take.Path);
             // Striktes B (Increment 3): State-Capture über den Plugin-Thread unter dem SyncGate.
@@ -595,7 +595,7 @@ public partial class MainWindow
             RefreshMultitrack();
             Sequencer.SelectTrack(target, target.Clips.Last(c => ReferenceEquals(c.Source, committed)));
             RefreshFileList(); RefreshDocumentTabs();
-            HintText.Content = $"Liveaudio und {notes.Count} MIDI-Noten auf '{target.Name}' übernommen. Kein erneutes Rendern.";
+            HintText.Content = UiLocalization.Format("MainWindow_Vst_LiveAudioAndMidiRecorded", notes.Count, target.Name);
         }
         catch (Exception ex)
         {
@@ -724,7 +724,7 @@ public partial class MainWindow
                 if (source is IWaveProvider waveProvider) previewPlayer.Init(waveProvider);
                 else previewPlayer.Init(source);
                 previewPlayer.Play();
-                HintText.Content = "VSTi-Vorhören aktiv – Sound wählen und danach übernehmen.";
+                HintText.Content = UiLocalization.GetResource("Ui_VSTiPreviewActiveChoose");
                 return true;
             }
             catch { StopPreview(); throw; }
@@ -750,7 +750,7 @@ public partial class MainWindow
             if (activeInstrumentPreviewProvider != null && previewPlayer != null && previewPlayer.PlaybackState == PlaybackState.Playing)
             {
                 activeInstrumentPreviewProvider.UpdatePattern(notes, duration);
-                HintText.Content = $"Instrument-Vorschau aktiv: {pattern} ({Math.Round(bpm)} BPM). Klänge & Regler im Plugin wirken live.";
+                HintText.Content = UiLocalization.Format("MainWindow_Vst_PreviewActivePattern", pattern, Math.Round(bpm));
                 return;
             }
 
@@ -761,7 +761,7 @@ public partial class MainWindow
             previewPlayer = CreatePlayer();
             previewPlayer.Init(activeInstrumentPreviewProvider);
             previewPlayer.Play();
-            HintText.Content = "Instrument-Vorschau aktiv: Notenmuster läuft in Schleife – Klänge und Regler im Plugin wirken sofort hörbar.";
+            HintText.Content = UiLocalization.GetResource("Ui_InstrumentPreviewActivePattern");
         }
         catch (Exception exception)
         {
@@ -896,7 +896,7 @@ public partial class MainWindow
             previewPlayer = CreatePlayer();
             previewPlayer.Init(effect);
             previewPlayer.Play();
-            HintText.Content = $"Live-Vorschau: {frames / (double)sampleRate:F1}s Schleife durch das Plugin – Regler wirken mit Audiovorlauf. Dialog schließen stoppt.";
+            HintText.Content = UiLocalization.Format("MainWindow_Vst_LiveEffectPreview", frames / (double)sampleRate);
         }
         catch (Exception exception)
         {

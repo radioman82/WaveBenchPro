@@ -18,7 +18,7 @@ public partial class MainWindow
         if (selectedTrack is not null && !multitrack.Tracks.Contains(selectedTrack)) selectedTrack = multitrack.Tracks.FirstOrDefault();
         // Keep the open Edit View document and original file; history retains the placements for undo.
         RefreshMultitrack(); RefreshFileList();
-        HintText.Content = "Medium aus dem Projekt entfernt. Datei bleibt geöffnet und gespeichert; Rückgängig stellt die Platzierungen wieder her.";
+        HintText.Content = UiLocalization.GetResource("Ui_MediaRemovedFromProject");
         return true;
     }
 

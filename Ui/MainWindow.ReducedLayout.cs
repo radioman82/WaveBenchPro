@@ -108,7 +108,7 @@ public partial class MainWindow
     private void BrowserChooseInstrument_Click(object sender, RoutedEventArgs e)
     {
         if (MultitrackPanel.Visibility == Visibility.Visible) AddInstrument_Click(sender, e);
-        else HintText.Content = "Instrumente im Mehrspurmodus hinzufügen; Doppelklick öffnet die vorhandene Instrumentenvorschau.";
+        else HintText.Content = UiLocalization.GetResource("Ui_AddInstrumentsMultitrackView");
     }
     private void ProjectsPlus_Click(object sender, RoutedEventArgs e)
     {
@@ -151,7 +151,7 @@ public partial class MainWindow
         }
         if (!ProjectIoAvailable()) return false;
         if (FileList.SelectedIndex < 0 || FileList.SelectedIndex >= DisplayedDocuments.Count)
-        { HintText.Content = "Bitte die zu entfernende Datei in der linken Liste auswählen."; return false; }
+        { HintText.Content = UiLocalization.GetResource("Ui_PleaseSelectFileRemove"); return false; }
         var source = DisplayedDocuments[FileList.SelectedIndex];
         var used = MultitrackPanel.Visibility == Visibility.Visible && multitrack.Tracks.Any(track => track.Clips.Any(clip => ReferenceEquals(clip.Source, source)));
         if (used)
@@ -205,7 +205,7 @@ public partial class MainWindow
         if (targetId.HasValue && track is null) return false;
         if (track is null || !track.IsInstrumentTrack && track.Clips.Count == 0)
         { await AddInstrumentAsync(targetId, descriptor); return true; }
-        if (!track.IsInstrumentTrack) { HintText.Content = "Instrumente bitte auf eine Instrumentenspur oder freie Fläche ziehen."; return false; }
+        if (!track.IsInstrumentTrack) { HintText.Content = UiLocalization.GetResource("Ui_DragInstrumentsOntoInstrument"); return false; }
         if (!(confirmed ?? AppDialog.ConfirmYesNo(this,
                 UiLocalization.Format("MainWindowLayout_ReplaceInstrumentMIDIExisting", track.Name, descriptor.Name),
                 UiLocalization.GetResource("MainWindowLayout_SwitchInstrument")) == MessageBoxResult.Yes)) return false;
@@ -219,7 +219,7 @@ public partial class MainWindow
     {
         var chosen = ChooseInstruments();
         if (chosen.Count == 0) return;
-        if (chosen.Count != 1) { HintText.Content = "Beim Instrumentenwechsel genau ein Instrument auswählen."; return; }
+        if (chosen.Count != 1) { HintText.Content = UiLocalization.GetResource("Ui_SelectExactlyOneInstrument"); return; }
         await HandleInstrumentDropAsync(chosen[0], track.Id);
     }
     internal async Task<bool> AppendBrowserEffectAsync(Vst3EffectDescriptor descriptor, Guid? trackId, bool master)
@@ -231,7 +231,7 @@ public partial class MainWindow
         var slot = TrackEffectSlot.ForVst(descriptor);
         if (master) projectWorkspace.ExecuteProject(new("set_master_effects", Payload: new ProjectWorkspace.SetMasterEffectsPayload(multitrack.MasterEffects.Append(slot).ToArray(), multitrack.MasterEffectsBypassed)));
         else projectWorkspace.ExecuteProject(new("set_track_effects", TargetId: track!.Id, Payload: new ProjectWorkspace.SetTrackEffectsPayload(track.Effects.Append(slot).ToArray())));
-        RefreshMultitrack(); HintText.Content = "Effekt zur Kette hinzugefügt; Rückgängig ist verfügbar."; return true;
+        RefreshMultitrack(); HintText.Content = UiLocalization.GetResource("Ui_EffectAddedChainUndo"); return true;
     }
     private void BrowserEffect_MouseDown(object sender, MouseButtonEventArgs e)
     {
@@ -261,6 +261,6 @@ public partial class MainWindow
         if (!e.Data.GetDataPresent("WaveBench.Vst3Effect") && !e.Data.GetDataPresent("WaveBench.Vst3Instrument")) return;
         e.Handled = true;
         if (e.Data.GetData("WaveBench.Vst3Effect") is Vst3EffectDescriptor descriptor && document is { FrameCount: > 0 }) AddVstEffectToEditRack(descriptor);
-        else HintText.Content = "Kein gültiges Pluginziel. Instrumente gehören auf Instrumentenspuren.";
+        else HintText.Content = UiLocalization.GetResource("Ui_InvalidPluginTargetInstruments");
     }
 }

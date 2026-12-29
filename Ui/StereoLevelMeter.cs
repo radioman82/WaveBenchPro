@@ -60,7 +60,7 @@ public sealed class StereoLevelMeter : Control
     public StereoLevelMeter()
     {
         SnapsToDevicePixels = true;
-        ToolTip = "dBFS: farbiger Balken = Peak, heller Streifen unten = RMS. Zahl und senkrechter Strich halten den Peak kurz fest. Rot ab −1 dBFS. CLIP = 0 dBFS erreicht; Klick löscht die CLIP-Merkung.";
+        ToolTip = UiLocalization.GetResource("Ui_DBFSColoredBarPeak");
         Loaded += (_, _) => decayTimer.Start();
         Unloaded += (_, _) => decayTimer.Stop();
         decayTimer.Tick += DecayTimer_Tick;

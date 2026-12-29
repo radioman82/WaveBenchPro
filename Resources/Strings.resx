@@ -3609,4 +3609,129 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="SampleFactory_AssignedRolesSummary" xml:space="preserve">
     <value>Zugewiesene Rollen ({0}): {1}</value>
   </data>
+  <data name="MainWindow_Recent_ProjectTip" xml:space="preserve">
+    <value>Öffnet das zuletzt verwendete Projekt.
+{0}</value>
+  </data>
+  <data name="MainWindow_Recent_AudioTip" xml:space="preserve">
+    <value>Öffnet oder importiert die zuletzt verwendete Audiodatei.
+{0}</value>
+  </data>
+  <data name="MainWindow_Recovery_CleanupDeferred" xml:space="preserve">
+    <value>Recovery-Aufräumen zurückgestellt: </value>
+  </data>
+  <data name="MainWindow_Drag_InstrumentHint" xml:space="preserve">
+    <value>'{0}' auf eine Instrumentenspur oder freie Mehrspurfläche ziehen.</value>
+  </data>
+  <data name="MainWindow_Track_Selected" xml:space="preserve">
+    <value>Spur ausgewählt: {0}</value>
+  </data>
+  <data name="MainWindow_Render_ErrorWithFallback" xml:space="preserve">
+    <value>Renderfehler: {0}. Bisherige Engine unter Optionen verfügbar.</value>
+  </data>
+  <data name="MainWindow_Document_AlreadyOpen" xml:space="preserve">
+    <value>Dokument '{0}' ist bereits geöffnet.</value>
+  </data>
+  <data name="MainWindow_Edit_TrimmedToSelection" xml:space="preserve">
+    <value>Auf Auswahl gekürzt ({0:N0} Samples).</value>
+  </data>
+  <data name="MainWindow_Edit_SilenceInserted" xml:space="preserve">
+    <value>{0:0.###} s Stille eingefügt.</value>
+  </data>
+  <data name="MainWindow_Hardware_SelectedPendingRestart" xml:space="preserve">
+    <value>Gewählt: {0} · tatsächliche Gerätewerte nach dem nächsten Start</value>
+  </data>
+  <data name="MainWindow_Hardware_DeviceChanged" xml:space="preserve">
+    <value>Audiogerät oder Standardzuordnung geändert. Bitte unter Audio-Hardware erneut auswählen; kein automatischer Neustart.</value>
+  </data>
+  <data name="MainWindow_Mcp_Configured" xml:space="preserve">
+    <value>MCP-Server für {0} eingerichtet ({1}).</value>
+  </data>
+  <data name="MainWindow_Vst_EffectsAvailable" xml:space="preserve">
+    <value>{0} VST3-Effekte verfügbar. Doppelklick auf ein Plugin wendet es auf die geöffnete Audiodatei an.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentsAvailable" xml:space="preserve">
+    <value>{0} VST3-Instrumente verfügbar. Doppelklick oder 'Öffnen' startet das Plugin.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentOpened" xml:space="preserve">
+    <value>VST3-Instrument '{0}' geöffnet.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentAddedAsTrack" xml:space="preserve">
+    <value>'{0}' als neue Spur in Multitrack View eingefügt.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentRenderedToEdit" xml:space="preserve">
+    <value>VST3-Instrument '{0}' als Audiodatei gerendert und in Edit View geöffnet.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentOpenedForTrack" xml:space="preserve">
+    <value>VST3-Instrument '{0}' für Spur '{1}' geöffnet.</value>
+  </data>
+  <data name="MainWindow_Vst_TrackReadyMidi" xml:space="preserve">
+    <value>Spur '{0}' spielbereit über MIDI-Keyboard (● nimmt zum Projekt auf).</value>
+  </data>
+  <data name="MainWindow_Vst_LiveNotReady" xml:space="preserve">
+    <value>Live-VSTi für Spur nicht bereit: {0}</value>
+  </data>
+  <data name="MainWindow_Vst_LiveAudioAndMidiRecorded" xml:space="preserve">
+    <value>Liveaudio und {0} MIDI-Noten auf '{1}' übernommen. Kein erneutes Rendern.</value>
+  </data>
+  <data name="MainWindow_Vst_PreviewActivePattern" xml:space="preserve">
+    <value>Instrument-Vorschau aktiv: {0} ({1} BPM). Klänge &amp; Regler im Plugin wirken live.</value>
+  </data>
+  <data name="MainWindow_Vst_LiveEffectPreview" xml:space="preserve">
+    <value>Live-Vorschau: {0:F1}s Schleife durch das Plugin – Regler wirken mit Audiovorlauf. Dialog schließen stoppt.</value>
+  </data>
+  <data name="Playback_AudioDeviceStoppedDetail" xml:space="preserve">
+    <value>Audiogerät gestoppt: {0}. Bitte unter Audio-Hardware erneut auswählen.</value>
+  </data>
+  <data name="Playback_AudioDeviceStoppedPrefix" xml:space="preserve">
+    <value>Audiogerät gestoppt: </value>
+  </data>
+  <data name="Playback_MidiStopRecordingTip" xml:space="preserve">
+    <value>MIDI-Aufnahme beenden und als Clip übernehmen</value>
+  </data>
+  <data name="Playback_MidiRecordingActive" xml:space="preserve">
+    <value>MIDI-Aufnahme auf '{0}' läuft – spiele jetzt zum Projekt!</value>
+  </data>
+  <data name="Playback_RecordingInsertedAt" xml:space="preserve">
+    <value>Aufnahme an Position {0:N0} eingefügt.</value>
+  </data>
+  <data name="Playback_RecordingActiveFormat" xml:space="preserve">
+    <value>Aufnahme läuft ({0:N0} Hz, {1} Kanäle)</value>
+  </data>
+  <data name="Sequencer_Clip_EditToolTip" xml:space="preserve">
+    <value>Diesen Clip bearbeiten. Beim Wechsel zurück wird die Änderung direkt in diese Spur übernommen.</value>
+  </data>
+  <data name="Sequencer_Clip_RemoveRangeKeepGap" xml:space="preserve">
+    <value>Markierten Bereich entfernen (Lücke behalten)</value>
+  </data>
+  <data name="Sequencer_Clip_TrimEdges" xml:space="preserve">
+    <value>Clipränder trimmen (nichtdestruktiv)…</value>
+  </data>
+  <data name="Sequencer_Clip_CrossfadeNext" xml:space="preserve">
+    <value>Mit folgendem Clip überblenden…</value>
+  </data>
+  <data name="Sequencer_Clip_CrossfadeNextTip" xml:space="preserve">
+    <value>Lineare Überblendung: Der folgende Clip wird ausdrücklich um die Überlappung an das Ende dieses Clips gesetzt. Beide Fades bleiben bearbeitbar.</value>
+  </data>
+  <data name="Sequencer_Clip_MatchTempo" xml:space="preserve">
+    <value>Tempo anpassen (Tonhöhe erhalten)…</value>
+  </data>
+  <data name="Sequencer_Clip_MatchTempoTip" xml:space="preserve">
+    <value>Zuerst über Tempo anpassen das Quelltempo bestätigen.</value>
+  </data>
+  <data name="Sequencer_Clip_DuplicateOne" xml:space="preserve">
+    <value>Clip vervielfältigen (+1)</value>
+  </data>
+  <data name="Sequencer_Clip_VolumeAndFades" xml:space="preserve">
+    <value>🎚️ Clip-Lautstärke &amp; Fades...</value>
+  </data>
+  <data name="FileActions_CannotRenamePrefix" xml:space="preserve">
+    <value>Umbenennen nicht möglich: </value>
+  </data>
+  <data name="FileActions_EffectChainRendered" xml:space="preserve">
+    <value>Effektkette in '{0}' gerendert: {1}. Undo macht den ganzen Schritt rückgängig; die Slots bleiben im Rack erhalten.</value>
+  </data>
+  <data name="SelectionDialog_Title" xml:space="preserve">
+    <value>Auswahl präzise setzen</value>
+  </data>
 </root>
