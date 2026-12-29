@@ -14,7 +14,7 @@ public sealed class HalionNativeProbeTests
     public void OptInNativeStateAndLiveMidiWithoutDeviceOrWindow()
     {
         var output = Environment.GetEnvironmentVariable("WAVEBENCH_HALION_PROBE");
-        if (string.IsNullOrEmpty(output)) return;
+        Assert.False(string.IsNullOrEmpty(output), "Set WAVEBENCH_HALION_PROBE (Category=Hardware opt-in probe) to run this test.");
         using var control = new AudioControlThread();
         control.Invoke(() =>
         {

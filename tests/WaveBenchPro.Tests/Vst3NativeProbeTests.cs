@@ -10,10 +10,11 @@ namespace WaveBenchProTests;
 public sealed class Vst3NativeProbeTests
 {
     [Fact]
+    [Trait("Category", "Hardware")]
     public void OptInNativeStateAndLiveMidiWithoutDeviceOrWindow()
     {
         var output = Environment.GetEnvironmentVariable("WAVEBENCH_VST3_PROBE");
-        if (string.IsNullOrEmpty(output)) return;
+        Assert.False(string.IsNullOrEmpty(output), "Set WAVEBENCH_VST3_PROBE (Category=Hardware opt-in probe) to run this test.");
         using var control = new AudioControlThread();
         control.Invoke(() =>
         {
