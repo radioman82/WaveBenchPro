@@ -43,14 +43,14 @@ namespace WaveBench.Mcp
 
         private async Task<object> ToolEditClipAsync(JsonElement args)
         {
-            if (_mainWindow is null || _hasPrivateProject)
+            if (_projectSession is null || _hasPrivateProject)
                 return ToolEditClip(args);
-            return await _mainWindow.Dispatcher.InvokeAsync(async () =>
+            return await _projectSession.InvokeOnSessionAsync(async () =>
             {
-                if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Project is not ready for editing yet.");
-                _currentProject = _mainWindow.CurrentMultitrackProject;
+                if (!await _projectSession.PrepareSharedEditAsync()) throw new InvalidOperationException("Project is not ready for editing yet.");
+                _currentProject = _projectSession.CurrentProject;
                 return ToolEditClip(args);
-            }).Task.Unwrap();
+            });
         }
 
         private object ToolEditClip(JsonElement args)
@@ -105,13 +105,13 @@ namespace WaveBench.Mcp
                 args.TryGetProperty("source_offset_frames", out var sourceOffset) ? sourceOffset.GetInt64() : null,
                 args.TryGetProperty("source_length_frames", out var sourceLength) ? sourceLength.GetInt64() : null));
             _checkpoints.Add(($"edit_clip[{trackIdx}:{clipIdx}:{action}]", DateTime.UtcNow, before));
-            if (!ReferenceEquals(workspace, _mainWindow?.SharedProjectWorkspace))
+            if (!ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
                 foreach (var document in result.Documents) _loadedDocuments[Guid.NewGuid().ToString("N")] = document;
             else
             {
                 var adopted = result.Documents.Concat(replacement is null ? Array.Empty<AudioDocument>() : new[] { replacement }).ToArray();
                 foreach (var key in _loadedDocuments.Where(pair => adopted.Contains(pair.Value)).Select(pair => pair.Key).ToArray()) _loadedDocuments.Remove(key);
-                _mainWindow.RefreshSharedEdit(adopted);
+                _projectSession!.RefreshSharedEdit(adopted);
             }
             return McpContent(new
             {
@@ -137,16 +137,16 @@ namespace WaveBench.Mcp
 
         private async Task<object> ToolCheckpointProjectAsync(JsonElement args)
         {
-            if (_mainWindow is null || _hasPrivateProject)
+            if (_projectSession is null || _hasPrivateProject)
                 return ToolCheckpointProject(args);
-            return await _mainWindow.Dispatcher.InvokeAsync(async () =>
+            return await _projectSession.InvokeOnSessionAsync(async () =>
             {
-                if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Project is not ready for undo yet.");
-                _currentProject = _mainWindow.CurrentMultitrackProject;
+                if (!await _projectSession.PrepareSharedEditAsync()) throw new InvalidOperationException("Project is not ready for undo yet.");
+                _currentProject = _projectSession.CurrentProject;
                 var result = ToolCheckpointProject(args);
-                _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
+                _projectSession.RefreshSharedEdit(Array.Empty<AudioDocument>());
                 return result;
-            }).Task.Unwrap();
+            });
         }
 
         private object ToolCheckpointProject(JsonElement args)
@@ -657,9 +657,9 @@ namespace WaveBench.Mcp
 
         private void EnsureProject()
         {
-            if (!_hasPrivateProject && _mainWindow != null)
+            if (!_hasPrivateProject && _projectSession != null)
             {
-                _currentProject = _mainWindow.CurrentMultitrackProject;
+                _currentProject = _projectSession.CurrentProject;
             }
             if (_currentProject == null)
                 throw new InvalidOperationException("Kein aktives Projekt. Bitte zuerst 'create_project' aufrufen.");
@@ -966,7 +966,7 @@ namespace WaveBench.Mcp
                 track.Instrument = descriptor;
                 track.InstrumentState = stateBytes;
                 track.InstrumentBpm ??= project.Bpm;
-                _mainWindow?.McpRefreshUi();
+                _projectSession?.RefreshUi();
                 return true;
             }).ConfigureAwait(false);
 

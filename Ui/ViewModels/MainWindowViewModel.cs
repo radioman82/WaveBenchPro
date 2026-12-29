@@ -19,6 +19,7 @@ internal sealed class MainWindowViewModel : ObservableObject
         Tracks = new TrackListViewModel(statusReporter);
         Recording = new RecordingViewModel(statusReporter, recordingSession);
         VstBrowser = new VstBrowserViewModel(statusReporter, vstCatalog);
+        Layout = new WorkspaceLayoutViewModel();
     }
 
     public IStatusReporter Status { get; }
@@ -28,4 +29,5 @@ internal sealed class MainWindowViewModel : ObservableObject
     public TrackListViewModel Tracks { get; }
     public RecordingViewModel Recording { get; }
     public VstBrowserViewModel VstBrowser { get; }
+    public WorkspaceLayoutViewModel Layout { get; }
 }

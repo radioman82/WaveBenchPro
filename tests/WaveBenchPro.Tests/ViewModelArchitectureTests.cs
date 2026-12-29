@@ -42,4 +42,23 @@ public sealed class ViewModelArchitectureTests
         violations.Should().BeEmpty(
             "MVVM infrastructure and ViewModels must remain free of WPF controls, dialogs, Dispatcher, and MainWindow references");
     }
+
+    [Fact]
+    public void McpCodebase_HasNoDirectMainWindowOrDispatcherReferences()
+    {
+        var mcpDir = Path.Combine(RepoRoot, "Mcp");
+        var files = Directory.GetFiles(mcpDir, "*.cs", SearchOption.AllDirectories);
+        files.Should().NotBeEmpty();
+
+        var forbidden = new Regex(@"\b(_mainWindow|MainWindow|Dispatcher)\b", RegexOptions.Compiled);
+        var violations = files
+            .SelectMany(f => File.ReadAllLines(f)
+                .Select((line, idx) => new { File = Path.GetRelativePath(RepoRoot, f), Line = idx + 1, Text = line })
+                .Where(x => !x.Text.TrimStart().StartsWith("//", StringComparison.Ordinal)
+                         && forbidden.IsMatch(x.Text)))
+            .ToList();
+
+        violations.Should().BeEmpty(
+            "MCP tools must communicate with the UI through IProjectSession instead of referencing MainWindow or Dispatcher directly");
+    }
 }

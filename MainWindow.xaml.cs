@@ -14,7 +14,7 @@ using System.Windows.Threading;
 
 namespace WaveBenchPro;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IProjectSession
 {
     private AudioDocument? document { get => documentsViewModel.ActiveDocument; set => documentsViewModel.ActiveDocument = value; }
     private List<AudioDocument> openDocuments => documentsViewModel.OpenDocuments;
@@ -110,6 +110,7 @@ public partial class MainWindow : Window
     private TrackListViewModel tracksViewModel => viewModel.Tracks;
     private RecordingViewModel recordingViewModel => viewModel.Recording;
     private VstBrowserViewModel vstBrowserViewModel => viewModel.VstBrowser;
+    private WorkspaceLayoutViewModel layoutViewModel => viewModel.Layout;
 
     public MainWindow()
     {
@@ -474,5 +475,18 @@ public partial class MainWindow : Window
             if (isPlaying) StopPlayback();
         });
     }
+
+    MultitrackProject IProjectSession.CurrentProject => multitrack;
+    ProjectWorkspace IProjectSession.SharedWorkspace => projectWorkspace;
+    Task<T> IProjectSession.InvokeOnSessionAsync<T>(Func<Task<T>> action) =>
+        Dispatcher.InvokeAsync(action).Task.Unwrap();
+    Task<T> IProjectSession.InvokeOnSessionAsync<T>(Func<T> action) =>
+        Dispatcher.InvokeAsync(action).Task;
+    Task<bool> IProjectSession.PrepareSharedEditAsync() => PrepareSharedEditAsync();
+    void IProjectSession.RefreshSharedEdit(IEnumerable<AudioDocument> adoptedDocuments) => RefreshSharedEdit(adoptedDocuments);
+    void IProjectSession.RefreshUi() => McpRefreshUi();
+    void IProjectSession.AddDocument(AudioDocument document) => McpAddDocument(document);
+    void IProjectSession.Play() => McpPlay();
+    void IProjectSession.Stop() => McpStop();
 
 }

@@ -21,7 +21,7 @@ namespace WaveBench.Mcp
             WriteIndented = false
         };
 
-        private readonly MainWindow? _mainWindow;
+        private readonly IProjectSession? _projectSession;
         private readonly SampleLibrarySettings? _librarySettings;
         private readonly Stream? _protocolOutputStream;
         private MultitrackProject? _currentProject;
@@ -30,11 +30,16 @@ namespace WaveBench.Mcp
         private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<(string Label, DateTime TimestampUtc, MultitrackProject Snapshot)> _checkpoints = new();
 
-        public McpServer(MainWindow? mainWindow = null, Stream? protocolOutputStream = null, SampleLibrarySettings? librarySettings = null)
+        public McpServer(Stream? protocolOutputStream = null, SampleLibrarySettings? librarySettings = null)
         {
             _librarySettings = librarySettings;
-            _mainWindow = mainWindow;
             _protocolOutputStream = protocolOutputStream;
+        }
+
+        internal McpServer(IProjectSession? projectSession, Stream? protocolOutputStream = null, SampleLibrarySettings? librarySettings = null)
+            : this(protocolOutputStream, librarySettings)
+        {
+            _projectSession = projectSession;
         }
 
         public void Dispose()
@@ -870,24 +875,24 @@ namespace WaveBench.Mcp
 
         private async Task<object> SharedProjectMutationAsync(Func<object> mutation)
         {
-            if (_mainWindow is null || _hasPrivateProject)
+            if (_projectSession is null || _hasPrivateProject)
                 return mutation();
-            return await _mainWindow.Dispatcher.InvokeAsync(async () =>
+            return await _projectSession.InvokeOnSessionAsync(async () =>
             {
-                if (!await _mainWindow.PrepareSharedEditAsync())
+                if (!await _projectSession.PrepareSharedEditAsync())
                     throw new InvalidOperationException("Project is not ready for editing yet.");
-                _currentProject = _mainWindow.CurrentMultitrackProject;
+                _currentProject = _projectSession.CurrentProject;
                 var result = mutation();
-                _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
+                _projectSession.RefreshSharedEdit(Array.Empty<AudioDocument>());
                 return result;
-            }).Task.Unwrap();
+            });
         }
 
         private ProjectWorkspace MutationWorkspace()
         {
             EnsureProject();
-            var workspace = _mainWindow != null && !_hasPrivateProject
-                ? _mainWindow.SharedProjectWorkspace : _clipWorkspace;
+            var workspace = _projectSession != null && !_hasPrivateProject
+                ? _projectSession.SharedWorkspace : _clipWorkspace;
             if (!ReferenceEquals(workspace.Project, _currentProject)) workspace.SetProject(_currentProject!);
             return workspace;
         }
@@ -954,8 +959,8 @@ namespace WaveBench.Mcp
                 clip.DurationScale = durationScale;
                 workspace.MarkDirty();
 
-                if (ReferenceEquals(workspace, _mainWindow?.SharedProjectWorkspace))
-                    _mainWindow!.McpAddDocument(doc);
+                if (ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
+                    _projectSession!.AddDocument(doc);
 
                 double effectiveSeconds = doc.Duration.TotalSeconds * durationScale;
                 double secondsPerBar = 240.0 / _currentProject.Bpm;
@@ -1068,16 +1073,17 @@ namespace WaveBench.Mcp
             var portable = args.TryGetProperty("portable", out var p) && p.GetBoolean();
 
             var mode = portable ? ProjectSaveMode.Portable : ProjectSaveMode.Reference;
-            if (_mainWindow != null && !_hasPrivateProject)
+            if (_projectSession != null && !_hasPrivateProject)
             {
-                await _mainWindow.Dispatcher.InvokeAsync(async () =>
+                await _projectSession.InvokeOnSessionAsync(async () =>
                 {
-                    if (!await _mainWindow.PrepareSharedEditAsync())
+                    if (!await _projectSession.PrepareSharedEditAsync())
                         throw new InvalidOperationException("Project is not ready for saving yet.");
-                    await _mainWindow.SharedProjectWorkspace.SaveAsync(path, mode, CancellationToken.None);
-                    _currentProject = _mainWindow.CurrentMultitrackProject;
-                    _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
-                }).Task.Unwrap();
+                    await _projectSession.SharedWorkspace.SaveAsync(path, mode, CancellationToken.None);
+                    _currentProject = _projectSession.CurrentProject;
+                    _projectSession.RefreshSharedEdit(Array.Empty<AudioDocument>());
+                    return true;
+                });
             }
             else
                 await MutationWorkspace().SaveAsync(path, mode, CancellationToken.None);
@@ -1163,12 +1169,12 @@ namespace WaveBench.Mcp
         {
             EnsureProject();
             var action = args.TryGetProperty("action", out var a) ? a.GetString() ?? "play" : "play";
-            if (_mainWindow != null)
+            if (_projectSession != null)
             {
                 if (action.Equals("stop", StringComparison.OrdinalIgnoreCase))
-                    _mainWindow.McpStop();
+                    _projectSession.Stop();
                 else
-                    _mainWindow.McpPlay();
+                    _projectSession.Play();
                 return McpContent($"Playback '{action}' ausgefuehrt.");
             }
             return McpContent("Playback nur im GUI-Vordergrund-Modus verfuegbar.");
@@ -1176,10 +1182,10 @@ namespace WaveBench.Mcp
 
         private async Task<object> ToolGetProjectSummaryAsync()
         {
-            if (_mainWindow is null || _hasPrivateProject) return ToolGetProjectSummary();
-            return await _mainWindow.Dispatcher.InvokeAsync(() =>
+            if (_projectSession is null || _hasPrivateProject) return ToolGetProjectSummary();
+            return await _projectSession.InvokeOnSessionAsync(() =>
             {
-                _currentProject = _mainWindow.CurrentMultitrackProject;
+                _currentProject = _projectSession.CurrentProject;
                 return ToolGetProjectSummary();
             });
         }
@@ -1519,8 +1525,8 @@ namespace WaveBench.Mcp
                 _currentProject.PutClipOnBeat(track, doc, beat);
                 clipId = track.Clips.LastOrDefault()?.Id.ToString();
 
-                _mainWindow?.McpAddDocument(doc);
-                _mainWindow?.McpRefreshUi();
+                _projectSession?.AddDocument(doc);
+                _projectSession?.RefreshUi();
             }
 
             return McpContent(new

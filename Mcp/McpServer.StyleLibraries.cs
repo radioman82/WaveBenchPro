@@ -273,8 +273,8 @@ namespace WaveBench.Mcp
                 clip.FadeOutMs = 15.0;
                 workspace.MarkDirty();
 
-                if (ReferenceEquals(workspace, _mainWindow?.SharedProjectWorkspace))
-                    _mainWindow!.McpAddDocument(doc);
+                if (ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
+                    _projectSession!.AddDocument(doc);
 
                 return McpContent(new
                 {
@@ -365,10 +365,10 @@ namespace WaveBench.Mcp
                 }
 
                 workspace.MarkDirty();
-                if (ReferenceEquals(workspace, _mainWindow?.SharedProjectWorkspace))
+                if (ReferenceEquals(workspace, _projectSession?.SharedWorkspace))
                 {
                     foreach (var d in docs.Values)
-                        _mainWindow!.McpAddDocument(d);
+                        _projectSession!.AddDocument(d);
                 }
 
                 return McpContent(new
