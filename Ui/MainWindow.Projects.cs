@@ -21,9 +21,6 @@ public partial class MainWindow
         public override string ToString() => DisplayName;
     }
 
-    private readonly ProjectsService projectsService = new();
-    private readonly List<string> sessionProjectPaths = new();
-    private bool projectsListScanned;
     private bool suppressProjectsSelectionChanged;
 
     private void ClearProjectsListToEmpty()
@@ -59,23 +56,22 @@ public partial class MainWindow
     {
         if (RecentMenuItem is null) return;
         RecentMenuItem.Items.Clear();
-        var projects = projectsService.GetRecentEntries(RecentProjectsFilePath, 5, appSettings.IsProjectHidden);
-        var files = projectsService.GetRecentEntries(RecentFilesPath, 5);
+        projectsViewModel.RefreshRecent(RecentProjectsFilePath, RecentFilesPath, appSettings.IsProjectHidden);
 
-        foreach (var p in projects)
+        foreach (var p in projectsViewModel.RecentProjects)
         {
             var item = new MenuItem { Header = $"📁 {Path.GetFileName(p)}", ToolTip = UiLocalization.Format("MainWindow_Recent_ProjectTip", p) };
             item.Click += async (_, _) => await OpenProjectPathAsync(p);
             RecentMenuItem.Items.Add(item);
         }
-        if (projects.Count > 0 && files.Count > 0) RecentMenuItem.Items.Add(new Separator());
-        foreach (var f in files)
+        if (projectsViewModel.RecentProjects.Count > 0 && projectsViewModel.RecentFiles.Count > 0) RecentMenuItem.Items.Add(new Separator());
+        foreach (var f in projectsViewModel.RecentFiles)
         {
             var item = new MenuItem { Header = $"🎵 {Path.GetFileName(f)}", ToolTip = UiLocalization.Format("MainWindow_Recent_AudioTip", f) };
             item.Click += async (_, _) => await OpenContextFilesAsync(new[] { f });
             RecentMenuItem.Items.Add(item);
         }
-        RecentMenuItem.IsEnabled = RecentMenuItem.Items.Count > 0;
+        RecentMenuItem.IsEnabled = projectsViewModel.HasRecentItems;
     }
 
     private void RecordRecentProject(string? path)
@@ -86,12 +82,7 @@ public partial class MainWindow
             appSettings.Save();
         }
         RecordRecentEntry(RecentProjectsFilePath, path);
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            var full = Path.GetFullPath(path);
-            if (!sessionProjectPaths.Contains(full, StringComparer.OrdinalIgnoreCase))
-                sessionProjectPaths.Add(full);
-        }
+        projectsViewModel.AddSessionProject(path);
         RefreshProjectsList();
         RefreshRecentMenu();
     }
@@ -112,8 +103,8 @@ public partial class MainWindow
             if (!string.IsNullOrWhiteSpace(currentDir)) dirs.Insert(0, currentDir);
         }
 
-        var items = projectsService
-            .BuildProjectList(sessionProjectPaths, multitrackProjectPath, appSettings.IsProjectHidden, projectsListScanned, dirs)
+        var items = projectsViewModel
+            .RefreshProjects(multitrackProjectPath, appSettings.IsProjectHidden, dirs)
             .Select(entry => new ProjectListItem(entry.FullPath, entry.DisplayName, entry.IsActiveInTrackView))
             .ToList();
 
@@ -135,9 +126,8 @@ public partial class MainWindow
 
     private void RefreshProjectsList_Click(object sender, RoutedEventArgs e)
     {
-        projectsListScanned = false;
-        RefreshProjectsList();
-        HintText.Content = UiLocalization.GetResource("Ui_SessionProjectListUpdated");
+        projectsViewModel.RefreshCompletedHint = UiLocalization.GetResource("Ui_SessionProjectListUpdated");
+        projectsViewModel.RefreshProjectsCommand.Execute(null);
     }
 
     private void ProjectsListRemove_Click(object sender, RoutedEventArgs e) =>
@@ -145,29 +135,32 @@ public partial class MainWindow
 
     private async Task ProjectsListRemoveAsync()
     {
-        var path = (ProjectsList.SelectedItem as ProjectListItem)?.FullPath ?? multitrackProjectPath;
-        if (string.IsNullOrWhiteSpace(path)) { HintText.Content = UiLocalization.GetResource("Ui_PleaseSelectProjectList"); return; }
-        if (!ProjectIoAvailable()) return;
-        try
-        {
-            if (string.Equals(multitrackProjectPath, path, StringComparison.OrdinalIgnoreCase))
+        var path = (ProjectsList.SelectedItem as ProjectListItem)?.FullPath;
+        var removed = await projectsViewModel.RemoveProjectAsync(
+            path,
+            multitrackProjectPath,
+            ProjectIoAvailable,
+            async () => await ConfirmProjectDiscardAsync() && await StopForProjectAsync(),
+            () =>
             {
-                if (!await ConfirmProjectDiscardAsync() || !await StopForProjectAsync()) return;
                 projectWorkspace.New(); selectedTrack = null;
                 ResetOpenDocumentsForProject();
                 loopPlaybackEnabled = false; LoopButton.IsChecked = false;
                 Sequencer.ClearPlaybackRange(); Sequencer.PositionSeconds = 0;
                 RefreshMultitrack();
-            }
-            sessionProjectPaths.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
-            appSettings.HideProject(path);
-            appSettings.Save();
-            RefreshProjectsList(); RefreshRecentMenu();
-            HintText.Content = UiLocalization.GetResource("MainWindow_ProjectRemovedProjectFile");
-        }
-        catch (Exception exception)
+            },
+            hiddenPath =>
+            {
+                appSettings.HideProject(hiddenPath);
+                appSettings.Save();
+            },
+            UiLocalization.GetResource("Ui_PleaseSelectProjectList"),
+            UiLocalization.GetResource("MainWindow_ProjectRemovedProjectFile"),
+            UiLocalization.GetResource("MainWindow_CouldNotRemoveProject"));
+        if (removed)
         {
-            AppDialog.ShowError(this, UiLocalization.GetResource("MainWindow_CouldNotRemoveProject") + exception.Message);
+            RefreshProjectsList();
+            RefreshRecentMenu();
         }
     }
 

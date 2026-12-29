@@ -29,8 +29,7 @@ public partial class MainWindow
         var projectSources = multitrack.Tracks.SelectMany(track => track.Clips).Select(clip => clip.Source).ToHashSet();
         var independent = openDocuments.Where(source => !projectSources.Contains(source)).ToList();
         projectWorkspace.New(); selectedTrack = null;
-        if (!string.IsNullOrWhiteSpace(closedPath))
-            sessionProjectPaths.RemoveAll(p => string.Equals(p, closedPath, StringComparison.OrdinalIgnoreCase));
+        projectsViewModel.RemoveSessionProject(closedPath);
         ResetOpenDocumentsForProject(independent);
         loopPlaybackEnabled = false; LoopButton.IsChecked = false;
         Sequencer.ClearPlaybackRange(); Sequencer.PositionSeconds = 0;

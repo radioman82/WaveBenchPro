@@ -73,8 +73,7 @@ public partial class MainWindow
             if (!active) return await ProjectStorage.RenameAsync(path, name, token);
             await projectWorkspace.RenameAsync(name, token); return projectWorkspace.Path!;
         });
-        for (var index = 0; index < sessionProjectPaths.Count; index++)
-            if (string.Equals(sessionProjectPaths[index], path, StringComparison.OrdinalIgnoreCase)) sessionProjectPaths[index] = target;
+        projectsViewModel.RenameSessionProject(path, target);
         RecordRecentProject(target);
         RefreshProjectsList(); RefreshEditingContext();
         ProjectsList.SelectedItem = ProjectsList.Items.OfType<ProjectListItem>()

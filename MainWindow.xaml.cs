@@ -105,9 +105,26 @@ public partial class MainWindow : Window
         public string DisplayName => Document.DisplayName + (Document.IsModified ? " *" : "");
     }
 
+    private readonly StatusReporter statusReporter = new();
+    private readonly ProjectsService projectsService = new();
+    private readonly WpfDialogService dialogService;
+    private readonly MainWindowViewModel viewModel;
+    private ProjectWorkspaceViewModel projectsViewModel => viewModel.Projects;
+
     public MainWindow()
     {
+        dialogService = new WpfDialogService(() => this);
+        viewModel = new MainWindowViewModel(projectsService, statusReporter, dialogService);
+        statusReporter.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(IStatusReporter.HintText))
+                HintText.Content = statusReporter.HintText;
+            else if (args.PropertyName == nameof(IStatusReporter.HardwareStatusText))
+                HardwareStatusText.Text = statusReporter.HardwareStatusText;
+        };
+        projectsViewModel.RefreshRequested += RefreshProjectsList;
         InitializeComponent();
+        DataContext = viewModel;
         Title = $"WaveBench Pro {BuildIdentity.Version}";
         RegisterEditingCommandBindings();
         UiLocalization.CurrentLanguage = string.Equals(appSettings.UiLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "de";

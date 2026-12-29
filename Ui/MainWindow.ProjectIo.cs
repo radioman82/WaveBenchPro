@@ -73,8 +73,7 @@ public partial class MainWindow
             AppDialog.ShowError(this, UiLocalization.Format("MainWindow_CouldNotCreateNew", createResult.ErrorMessage));
             return false;
         }
-        if (!string.IsNullOrWhiteSpace(previousPath) && !sessionProjectPaths.Contains(previousPath, StringComparer.OrdinalIgnoreCase))
-            sessionProjectPaths.Add(previousPath);
+        projectsViewModel.AddSessionProject(previousPath);
         selectedTrack = null;
         if (independentDocuments is not null) ResetOpenDocumentsForProject(independentDocuments);
         loopPlaybackEnabled = false; LoopButton.IsChecked = false; loopStartFrame = 0; loopFrameCount = 0;
