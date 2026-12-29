@@ -94,31 +94,19 @@ internal static class UiLocalization
         }
     }
 
-    public static void ApplyControl(FrameworkElement? element, string enContent, string? enToolTip = null)
+    public static void ApplyControlResource(FrameworkElement? element, string contentKey, string? toolTipKey = null)
     {
         if (element is null) return;
-        if (!ControlOriginalsMap.TryGetValue(element, out var orig))
-        {
-            var currentContent = element switch
-            {
-                HeaderedContentControl hcc => hcc.Header,
-                ContentControl cc => cc.Content,
-                TextBlock tb => tb.Text,
-                _ => null
-            };
-            orig = new ControlOriginals(currentContent, element.ToolTip as string);
-            ControlOriginalsMap.Add(element, orig);
-        }
+        var text = GetResource(contentKey);
+        if (element is HeaderedContentControl headered)
+            headered.Header = text;
+        else if (element is ContentControl contentControl)
+            contentControl.Content = text;
+        else if (element is TextBlock textBlock)
+            textBlock.Text = text;
 
-        if (element is HeaderedContentControl headered && orig.Content is not null)
-            headered.Header = IsEnglish ? enContent : orig.Content;
-        else if (element is ContentControl contentControl && orig.Content is not null)
-            contentControl.Content = IsEnglish ? enContent : orig.Content;
-        else if (element is TextBlock textBlock && orig.Content is not null)
-            textBlock.Text = IsEnglish ? enContent : orig.Content.ToString()!;
-
-        if (enToolTip is not null)
-            element.ToolTip = IsEnglish ? enToolTip : orig.ToolTip;
+        if (toolTipKey is not null)
+            element.ToolTip = GetResource(toolTipKey);
     }
 
     public static void ApplyToVisualTreeTooltips(DependencyObject root)

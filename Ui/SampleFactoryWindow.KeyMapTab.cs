@@ -48,8 +48,7 @@ internal sealed partial class SampleFactoryWindow
 
         top.Children.Add(new TextBlock
         {
-            Text = T("1. Key-Map- / Drum-Kit erfassen (Experimentell)",
-                     "1. Capture Key-Map / Drum Kit (Experimental)"),
+            Text = UiLocalization.GetResource("SampleFactory_1CaptureKeyMap"),
             FontWeight = FontWeights.SemiBold,
             Foreground = UiTheme.Brush("AccentLight"),
             Margin = new Thickness(0, 0, 0, 4)
@@ -80,28 +79,26 @@ internal sealed partial class SampleFactoryWindow
 
         kmCaptureBtn = new Button
         {
-            Content = T("Kit im Editor wählen", "Choose Kit in Editor"),
+            Content = UiLocalization.GetResource("SampleFactory_ChooseKitEditor"),
             Padding = new Thickness(12, 5, 12, 5),
             Margin = new Thickness(0, 0, 8, 0),
-            ToolTip = T("Öffnet das Plugin in einem eigenen Prozess und speichert den gewählten Zustand (.state).",
-                        "Opens the plugin in an isolated process and saves the chosen kit state (.state).")
+            ToolTip = UiLocalization.GetResource("SampleFactory_OpensPluginIsolatedProcess")
         };
         kmCaptureBtn.Click += async (_, _) => await RunKeyMapCaptureAsync();
 
         kmExtractBtn = new Button
         {
-            Content = T("Tasten extrahieren", "Extract Keys"),
+            Content = UiLocalization.GetResource("SampleFactory_ExtractKeys"),
             Padding = new Thickness(12, 5, 12, 5),
             Margin = new Thickness(0, 0, 8, 0),
             FontWeight = FontWeights.SemiBold,
-            ToolTip = T("Single-Pass-Render (reset=False, buffer=512) in einem isolierten Prozess.",
-                        "Single-pass continuous render (reset=False, buffer=512) in an isolated process.")
+            ToolTip = UiLocalization.GetResource("SampleFactory_SinglePassContinuousRender")
         };
         kmExtractBtn.Click += async (_, _) => await RunKeyMapExtractAsync();
 
         kmCancelBtn = new Button
         {
-            Content = T("Abbrechen", "Cancel"),
+            Content = UiLocalization.GetResource("SampleFactory_Cancel_5"),
             Padding = new Thickness(10, 5, 10, 5),
             IsEnabled = false
         };
@@ -115,46 +112,43 @@ internal sealed partial class SampleFactoryWindow
         // Collapsed Advanced settings: optional naming, reopening earlier kits, MIDI range, slot length, WAV fallback
         var advStack = new StackPanel { Margin = new Thickness(4, 6, 4, 2) };
         var advRow1 = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
-        advRow1.Children.Add(new TextBlock { Text = T("MIDI-Bereich:", "MIDI Range:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        advRow1.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactory_MIDIRange"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         kmMidiStartBox = new TextBox { Text = "24", Width = 42, Margin = new Thickness(0, 0, 4, 0), TextAlignment = TextAlignment.Center };
         kmMidiEndBox = new TextBox { Text = "96", Width = 42, Margin = new Thickness(0, 0, 14, 0), TextAlignment = TextAlignment.Center };
         advRow1.Children.Add(kmMidiStartBox);
         advRow1.Children.Add(new TextBlock { Text = "–", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) });
         advRow1.Children.Add(kmMidiEndBox);
-        advRow1.Children.Add(new TextBlock { Text = T("Slot-Sekunden (4.0 für lange Becken):", "Slot sec (4.0 for long crashes):"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        advRow1.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactory_SlotSec40"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         kmSlotSecBox = new TextBox { Text = "3.0", Width = 46, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
         advRow1.Children.Add(kmSlotSecBox);
 
         kmSliceWavBtn = new Button
         {
-            Content = T("Aufgenommene WAV zerschneiden", "Slice Recorded WAV"),
+            Content = UiLocalization.GetResource("SampleFactory_SliceRecordedWAV"),
             Padding = new Thickness(10, 3, 10, 3),
-            ToolTip = T("Sicherer Fallback ohne VST3-Laden: zerschneidet eine aufgenommene Einzel-WAV im Slot-Raster.",
-                        "Safe fallback without loading any VST3: slices a pre-recorded WAV by slot length.")
+            ToolTip = UiLocalization.GetResource("SampleFactory_SafeFallbackWithoutLoading")
         };
         kmSliceWavBtn.Click += async (_, _) => await RunKeyMapSliceRecordedWavAsync();
         advRow1.Children.Add(kmSliceWavBtn);
         advStack.Children.Add(advRow1);
 
         var advRow2 = new WrapPanel();
-        advRow2.Children.Add(new TextBlock { Text = T("Kit-Name (optional):", "Kit Name (optional):"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        advRow2.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactory_KitNameOptional"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         kmKitNameBox = new TextBox
         {
             Text = string.Empty,
             Width = 150,
             VerticalContentAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 14, 0),
-            ToolTip = T("Leer lassen für automatischen Namen — nur nötig, wenn du mehrere Kits desselben Plugins trennen willst.",
-                        "Leave blank for an automatic name — only needed if you want multiple kits from the same plugin.")
+            ToolTip = UiLocalization.GetResource("SampleFactory_LeaveBlankAutomaticName")
         };
         advRow2.Children.Add(kmKitNameBox);
 
-        advRow2.Children.Add(new TextBlock { Text = T("Extrahiertes Kit laden:", "Load Extracted Kit:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        advRow2.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactory_LoadExtractedKit"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         kmSavedKitsBox = new ComboBox
         {
             Width = 220,
-            ToolTip = T("Bereits aus SamplePool\\KeyMap\\ extrahiertes Kit wieder öffnen, ohne neu zu rendern.",
-                        "Re-open a previously extracted kit from SamplePool\\KeyMap\\ without re-rendering.")
+            ToolTip = UiLocalization.GetResource("SampleFactory_ReOpenPreviouslyExtracted")
         };
         kmSavedKitsBox.SelectionChanged += (_, _) =>
         {
@@ -162,15 +156,14 @@ internal sealed partial class SampleFactoryWindow
             if (kmKitNameBox is not null) kmKitNameBox.Text = saved.KitName;
             LoadKeyMapReviewFromIndex(saved.IndexPath, saved.RawDir, saved.Instrument);
             if (kmStatusText is not null)
-                kmStatusText.Text = T($"Kit geladen: {saved.Instrument} / {saved.KitName} ({keyMapRows.Count} Samples)",
-                                      $"Loaded kit: {saved.Instrument} / {saved.KitName} ({keyMapRows.Count} samples)");
+                kmStatusText.Text = UiLocalization.Format("SampleFactory_LoadedKitSamples", saved.Instrument, saved.KitName, keyMapRows.Count);
         };
         advRow2.Children.Add(kmSavedKitsBox);
         advStack.Children.Add(advRow2);
 
         top.Children.Add(new Expander
         {
-            Header = T("Erweitert (MIDI-Bereich, Slot-Länge, gespeicherte Kits)", "Advanced (MIDI Range, Slot Length, Saved Kits)"),
+            Header = UiLocalization.GetResource("SampleFactory_AdvancedMIDIRangeSlot"),
             IsExpanded = false,
             Foreground = UiTheme.Brush("Text"),
             Content = advStack
@@ -184,7 +177,7 @@ internal sealed partial class SampleFactoryWindow
 
         bottom.Children.Add(new TextBlock
         {
-            Text = T("3. Drum-Kits für Stile erzeugen", "3. Build Drum Kits for Styles"),
+            Text = UiLocalization.GetResource("SampleFactory_3BuildDrumKits"),
             FontWeight = FontWeights.SemiBold,
             Foreground = UiTheme.Brush("AccentLight"),
             Margin = new Thickness(0, 0, 0, 4)
@@ -194,9 +187,9 @@ internal sealed partial class SampleFactoryWindow
         var checks = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
         foreach (var (id, label) in new[]
         {
-            ("schlager_80er", T("Schlager (80er)", "Schlager (80s)")),
+            ("schlager_80er", UiLocalization.GetResource("SampleFactory_Schlager80s")),
             ("italo_disco", "Italo-Disco"),
-            ("eurodance", T("Eurodance (90er)", "Eurodance (90s)")),
+            ("eurodance", UiLocalization.GetResource("SampleFactory_Eurodance90s")),
             ("techno", "Techno")
         })
         {
@@ -213,7 +206,7 @@ internal sealed partial class SampleFactoryWindow
         var rightBtns = new StackPanel { Orientation = Orientation.Horizontal };
         var openDrumsBtn = new Button
         {
-            Content = T("Drums-Ordner öffnen", "Open Drums Folder"),
+            Content = UiLocalization.GetResource("SampleFactory_OpenDrumsFolder"),
             Padding = new Thickness(10, 5, 10, 5),
             Margin = new Thickness(0, 0, 8, 0)
         };
@@ -225,7 +218,7 @@ internal sealed partial class SampleFactoryWindow
         };
         kmBuildDrumsBtn = new Button
         {
-            Content = T("Drum-Kits für Stile erzeugen", "Build Drum Kits for Styles"),
+            Content = UiLocalization.GetResource("SampleFactory_BuildDrumKitsStyles"),
             Padding = new Thickness(14, 5, 14, 5),
             FontWeight = FontWeights.SemiBold
         };
@@ -239,8 +232,7 @@ internal sealed partial class SampleFactoryWindow
 
         kmStatusText = new TextBlock
         {
-            Text = T("Hinweis: Experimentelles Feature — isolierte Prozesse schützen WaveBenchPro vor Plugin-Abstürzen.",
-                     "Experimental feature — isolated child processes protect WaveBenchPro from plugin crashes."),
+            Text = UiLocalization.GetResource("SampleFactory_ExperimentalFeatureIsolatedChild"),
             Foreground = UiTheme.Brush("Muted"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 6, 0, 0)
@@ -260,7 +252,7 @@ internal sealed partial class SampleFactoryWindow
         var center = new DockPanel();
         var revHeader = new TextBlock
         {
-            Text = T("2. Rollen prüfen (Snare / Clap / Perc bei Bedarf korrigieren)", "2. Review Roles (adjust snare / clap / perc as needed)"),
+            Text = UiLocalization.GetResource("SampleFactory_2ReviewRolesAdjust"),
             FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 0, 0, 4)
         };
@@ -280,12 +272,12 @@ internal sealed partial class SampleFactoryWindow
             AlternatingRowBackground = UiTheme.Brush("Surface"),
             HeadersVisibility = DataGridHeadersVisibility.Column
         };
-        grid.Columns.Add(new DataGridTextColumn { Header = T("Datei", "File"), Binding = new Binding(nameof(KeyMapReviewRow.File)), Width = 140, IsReadOnly = true });
-        grid.Columns.Add(new DataGridTextColumn { Header = T("Dauer", "Duration"), Binding = new Binding(nameof(KeyMapReviewRow.DurationDisplay)), Width = 80, IsReadOnly = true });
-        grid.Columns.Add(new DataGridTextColumn { Header = T("Vorschlag", "Guess"), Binding = new Binding(nameof(KeyMapReviewRow.Guess)), Width = 100, IsReadOnly = true });
+        grid.Columns.Add(new DataGridTextColumn { Header = UiLocalization.GetResource("SampleFactory_File"), Binding = new Binding(nameof(KeyMapReviewRow.File)), Width = 140, IsReadOnly = true });
+        grid.Columns.Add(new DataGridTextColumn { Header = UiLocalization.GetResource("SampleFactory_Duration"), Binding = new Binding(nameof(KeyMapReviewRow.DurationDisplay)), Width = 80, IsReadOnly = true });
+        grid.Columns.Add(new DataGridTextColumn { Header = UiLocalization.GetResource("SampleFactory_Guess"), Binding = new Binding(nameof(KeyMapReviewRow.Guess)), Width = 100, IsReadOnly = true });
         grid.Columns.Add(new DataGridComboBoxColumn
         {
-            Header = T("Rolle", "Role"),
+            Header = UiLocalization.GetResource("SampleFactory_Role_2"),
             ItemsSource = SampleFactoryKeyMap.CanonicalDrumRoles,
             SelectedItemBinding = new Binding(nameof(KeyMapReviewRow.AssignedRole)) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
             Width = 130
@@ -293,7 +285,7 @@ internal sealed partial class SampleFactoryWindow
 
         var playTemplate = new DataTemplate();
         var playFactory = new FrameworkElementFactory(typeof(Button));
-        playFactory.SetValue(ContentControl.ContentProperty, T("Vorhören", "Preview"));
+        playFactory.SetValue(ContentControl.ContentProperty, UiLocalization.GetResource("SampleFactory_Preview_2"));
         playFactory.SetValue(Control.PaddingProperty, new Thickness(8, 1, 8, 1));
         playFactory.AddHandler(Button.ClickEvent, new RoutedEventHandler((s, _) =>
         {
@@ -301,7 +293,7 @@ internal sealed partial class SampleFactoryWindow
                 SampleFactoryPoolRenderer.PlayPreviewFile(r.FullPath);
         }));
         playTemplate.VisualTree = playFactory;
-        grid.Columns.Add(new DataGridTemplateColumn { Header = T("Vorhören", "Preview"), CellTemplate = playTemplate, Width = 95 });
+        grid.Columns.Add(new DataGridTemplateColumn { Header = UiLocalization.GetResource("SampleFactory_Preview_3"), CellTemplate = playTemplate, Width = 95 });
 
         center.Children.Add(grid);
         dock.Children.Add(center);
@@ -401,7 +393,7 @@ internal sealed partial class SampleFactoryWindow
         }
         catch (OperationCanceledException)
         {
-            if (kmStatusText is not null) kmStatusText.Text = T("Abgebrochen.", "Canceled.");
+            if (kmStatusText is not null) kmStatusText.Text = UiLocalization.GetResource("SampleFactory_Canceled");
         }
         finally
         {
@@ -448,7 +440,7 @@ internal sealed partial class SampleFactoryWindow
         }
         catch (OperationCanceledException)
         {
-            if (kmStatusText is not null) kmStatusText.Text = T("Abgebrochen.", "Canceled.");
+            if (kmStatusText is not null) kmStatusText.Text = UiLocalization.GetResource("SampleFactory_Canceled_2");
         }
         finally
         {
@@ -462,7 +454,7 @@ internal sealed partial class SampleFactoryWindow
         var kit = EnsureKitName(rawKit);
         var dlg = new OpenFileDialog
         {
-            Title = T("Aufgenommene Key-Map-WAV wählen", "Select recorded key-map WAV"),
+            Title = UiLocalization.GetResource("SampleFactory_SelectRecordedKeyMap"),
             Filter = "WAV (*.wav)|*.wav"
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -593,16 +585,15 @@ internal sealed partial class SampleFactoryWindow
 
         kmRoleSummaryText.Foreground = UiTheme.Brush("Muted");
         kmRoleSummaryText.Text = assigned.Count == 0
-            ? T("Noch keine Rollen zugewiesen.", "No roles assigned yet.")
-            : T($"Zugewiesene Rollen ({assigned.Count}): {string.Join(", ", assigned)}",
-                $"Assigned roles ({assigned.Count}): {string.Join(", ", assigned)}");
+            ? UiLocalization.GetResource("SampleFactory_NoRolesAssignedYet")
+            : UiLocalization.Format("SampleFactory_AssignedRolesSummary", assigned.Count, string.Join(", ", assigned));
     }
 
     private async Task BuildDrumKitsForStylesAsync()
     {
         if (string.IsNullOrWhiteSpace(kmCurrentRawDir) || keyMapRows.Count == 0)
         {
-            if (kmStatusText is not null) kmStatusText.Text = T("Erst Tasten extrahieren oder eine WAV zerschneiden.", "Extract keys or slice a WAV first.");
+            if (kmStatusText is not null) kmStatusText.Text = UiLocalization.GetResource("SampleFactory_ExtractKeysSliceWAV");
             return;
         }
         var targetStyles = keyMapStyleChecks.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key).ToList();
@@ -654,7 +645,7 @@ internal sealed partial class SampleFactoryWindow
                 }
             });
             if (kmStatusText is not null)
-                kmStatusText.Text = T("Fertig — ", "Done — ") + string.Join(" · ", summaryParts);
+                kmStatusText.Text = UiLocalization.GetResource("SampleFactory_Done") + string.Join(" · ", summaryParts);
         }
         catch (Exception ex)
         {

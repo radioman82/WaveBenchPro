@@ -3243,4 +3243,370 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="SampleLibrary_NotSetOrMissing" xml:space="preserve">
     <value>nicht gewählt/fehlt</value>
   </data>
+  <data name="SampleFactory_PickStyleReviewAssigned" xml:space="preserve">
+    <value>Stil wählen, Besetzung prüfen (Rechtsklick für Vorhören oder Alternativen) und fehlende Samples automatisch im SamplePool bauen.</value>
+  </data>
+  <data name="SampleFactory_BuildMissingSamples" xml:space="preserve">
+    <value>Fehlende Samples bauen</value>
+  </data>
+  <data name="SampleFactory_CancelRequestedStoppingActive" xml:space="preserve">
+    <value>Abbruch angefordert — beende aktiven Render-Worker…</value>
+  </data>
+  <data name="SampleFactory_NewStyle" xml:space="preserve">
+    <value>Neuen Stil anlegen</value>
+  </data>
+  <data name="SampleFactory_ScanCatalog" xml:space="preserve">
+    <value>Katalog prüfen</value>
+  </data>
+  <data name="SampleFactory_DeltaScanNewlyInstalled" xml:space="preserve">
+    <value>Delta-Scan nach neu installierten VST3-Plugins</value>
+  </data>
+  <data name="SampleFactory_Close_2" xml:space="preserve">
+    <value>Schließen</value>
+  </data>
+  <data name="SampleFactory_Styles" xml:space="preserve">
+    <value>Stilrichtungen</value>
+  </data>
+  <data name="SampleFactory_Preview" xml:space="preserve">
+    <value>Vorhören</value>
+  </data>
+  <data name="SampleFactory_ChooseAlternative" xml:space="preserve">
+    <value>Alternative wählen…</value>
+  </data>
+  <data name="SampleFactory_OpenSamplePool" xml:space="preserve">
+    <value>SamplePool öffnen</value>
+  </data>
+  <data name="SampleFactory_Role" xml:space="preserve">
+    <value>Rolle</value>
+  </data>
+  <data name="SampleFactory_Mode" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="SampleFactory_StyleLibraries" xml:space="preserve">
+    <value>Stil-Bibliotheken</value>
+  </data>
+  <data name="SampleFactory_KeyMapKitsExperimental" xml:space="preserve">
+    <value>Key-Map-Kits (Experimentell)</value>
+  </data>
+  <data name="SampleFactory_Preview1ChordNote" xml:space="preserve">
+    <value>Vorhören (1 Akkord / Note)</value>
+  </data>
+  <data name="SampleFactory_ChooseAlternative_2" xml:space="preserve">
+    <value>Alternative wählen…</value>
+  </data>
+  <data name="SampleFactory_ReRenderSlot" xml:space="preserve">
+    <value>Slot neu rendern</value>
+  </data>
+  <data name="SampleFactory_DisableEnableSlot" xml:space="preserve">
+    <value>Slot deaktivieren / aktivieren</value>
+  </data>
+  <data name="SampleFactory_PresetsReadyCatalog" xml:space="preserve">
+    <value>{0:N0} Presets im Katalog bereit.</value>
+  </data>
+  <data name="SampleFactory_ScanningInstalledVST3Plugins" xml:space="preserve">
+    <value>Prüfe installierte VST3-Plugins &amp; Presets (Delta-Scan)…</value>
+  </data>
+  <data name="SampleFactory_CatalogScanFailed" xml:space="preserve">
+    <value>Katalog-Scan fehlgeschlagen: {0}</value>
+  </data>
+  <data name="SampleFactory_ReadyNewSuggestions" xml:space="preserve">
+    <value>Bereit · Neue Vorschläge</value>
+  </data>
+  <data name="SampleFactory_Ready" xml:space="preserve">
+    <value>Bereit</value>
+  </data>
+  <data name="SampleFactory_MissingNewSuggestions" xml:space="preserve">
+    <value>{0}/{1} fehlen · Neue Vorschläge</value>
+  </data>
+  <data name="SampleFactory_SlotsMissing" xml:space="preserve">
+    <value>{0}/{1} Slots fehlen</value>
+  </data>
+  <data name="SampleFactory_Disabled" xml:space="preserve">
+    <value>Deaktiviert</value>
+  </data>
+  <data name="SampleFactory_NoMatch" xml:space="preserve">
+    <value>Kein Treffer</value>
+  </data>
+  <data name="SampleFactory_ReadyTip" xml:space="preserve">
+    <value>Bereit (★ Tipp)</value>
+  </data>
+  <data name="SampleFactory_Ready_2" xml:space="preserve">
+    <value>Bereit</value>
+  </data>
+  <data name="SampleFactory_Missing" xml:space="preserve">
+    <value>Fehlt</value>
+  </data>
+  <data name="SampleFactory_SingleNotes" xml:space="preserve">
+    <value>Einzelnoten</value>
+  </data>
+  <data name="SampleFactory_Chords" xml:space="preserve">
+    <value>Akkorde</value>
+  </data>
+  <data name="SampleFactory_BuildMissingSamples_2" xml:space="preserve">
+    <value>Fehlende Samples bauen ({0})</value>
+  </data>
+  <data name="SampleFactory_BuildMissingSamples_3" xml:space="preserve">
+    <value>Fehlende Samples bauen</value>
+  </data>
+  <data name="SampleFactory_RenderedReusedFailed" xml:space="preserve">
+    <value>{0}: {1} gerendert, {2} wiederverwendet, {3} fehlgeschlagen.</value>
+  </data>
+  <data name="SampleFactory_CanceledAlreadyRenderedSamples" xml:space="preserve">
+    <value>Abgebrochen — bereits erzeugte Samples bleiben im SamplePool erhalten.</value>
+  </data>
+  <data name="SampleFactory_Previewing" xml:space="preserve">
+    <value>Vorhören: {0} – {1}…</value>
+  </data>
+  <data name="SampleFactory_PreviewSilentNoAudible" xml:space="preserve">
+    <value>Vorhören: {0} ist still (kein hörbares Signal).</value>
+  </data>
+  <data name="SampleFactory_PlayingPreview" xml:space="preserve">
+    <value>Spiele Vorschau: {0} – {1}</value>
+  </data>
+  <data name="SampleFactory_PreviewFailed" xml:space="preserve">
+    <value>Vorhören fehlgeschlagen: {0}</value>
+  </data>
+  <data name="SampleFactory_NoAlternativePresetsAvailable" xml:space="preserve">
+    <value>Für diesen Slot sind keine weiteren Alternativen im Katalog vorhanden.</value>
+  </data>
+  <data name="SampleFactory_ChooseAlternative_3" xml:space="preserve">
+    <value>Alternative wählen — {0}</value>
+  </data>
+  <data name="SampleFactory_Apply" xml:space="preserve">
+    <value>Übernehmen</value>
+  </data>
+  <data name="SampleFactory_Cancel_2" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="SampleFactory_Comment" xml:space="preserve">
+    <value>Kommentar</value>
+  </data>
+  <data name="SampleFactory_Switched" xml:space="preserve">
+    <value>{0} gewechselt zu: {1} – {2}</value>
+  </data>
+  <data name="SampleFactory_NewStyle_2" xml:space="preserve">
+    <value>Neuen Stil anlegen</value>
+  </data>
+  <data name="SampleFactory_StyleNameEG" xml:space="preserve">
+    <value>Name des neuen Stils (z. B. Synthpop 80er):</value>
+  </data>
+  <data name="SampleFactory_DefaultBPM" xml:space="preserve">
+    <value>Standard-BPM:</value>
+  </data>
+  <data name="SampleFactory_DescriptionArrangementHint" xml:space="preserve">
+    <value>Beschreibung / Arrangement-Hinweis:</value>
+  </data>
+  <data name="SampleFactory_WarmPadsPunchyBass" xml:space="preserve">
+    <value>Warme Pads, knackiger Bass und prägnante Leads.</value>
+  </data>
+  <data name="SampleFactory_Create" xml:space="preserve">
+    <value>Anlegen</value>
+  </data>
+  <data name="SampleFactory_Cancel_3" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="SampleFactory_CreatedNewStyleJson" xml:space="preserve">
+    <value>Neuer Stil '{0}' angelegt ({1}.json).</value>
+  </data>
+  <data name="SampleFactory_Cancel_4" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="SampleFactory_BuildMissingSamples_4" xml:space="preserve">
+    <value>Fehlende Samples bauen</value>
+  </data>
+  <data name="SampleFactory_1CaptureKeyMap" xml:space="preserve">
+    <value>1. Key-Map- / Drum-Kit erfassen (Experimentell)</value>
+  </data>
+  <data name="SampleFactory_ChooseKitEditor" xml:space="preserve">
+    <value>Kit im Editor wählen</value>
+  </data>
+  <data name="SampleFactory_OpensPluginIsolatedProcess" xml:space="preserve">
+    <value>Öffnet das Plugin in einem eigenen Prozess und speichert den gewählten Zustand (.state).</value>
+  </data>
+  <data name="SampleFactory_ExtractKeys" xml:space="preserve">
+    <value>Tasten extrahieren</value>
+  </data>
+  <data name="SampleFactory_SinglePassContinuousRender" xml:space="preserve">
+    <value>Single-Pass-Render (reset=False, buffer=512) in einem isolierten Prozess.</value>
+  </data>
+  <data name="SampleFactory_Cancel_5" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="SampleFactory_MIDIRange" xml:space="preserve">
+    <value>MIDI-Bereich:</value>
+  </data>
+  <data name="SampleFactory_SlotSec40" xml:space="preserve">
+    <value>Slot-Sekunden (4.0 für lange Becken):</value>
+  </data>
+  <data name="SampleFactory_SliceRecordedWAV" xml:space="preserve">
+    <value>Aufgenommene WAV zerschneiden</value>
+  </data>
+  <data name="SampleFactory_SafeFallbackWithoutLoading" xml:space="preserve">
+    <value>Sicherer Fallback ohne VST3-Laden: zerschneidet eine aufgenommene Einzel-WAV im Slot-Raster.</value>
+  </data>
+  <data name="SampleFactory_KitNameOptional" xml:space="preserve">
+    <value>Kit-Name (optional):</value>
+  </data>
+  <data name="SampleFactory_LeaveBlankAutomaticName" xml:space="preserve">
+    <value>Leer lassen für automatischen Namen — nur nötig, wenn du mehrere Kits desselben Plugins trennen willst.</value>
+  </data>
+  <data name="SampleFactory_LoadExtractedKit" xml:space="preserve">
+    <value>Extrahiertes Kit laden:</value>
+  </data>
+  <data name="SampleFactory_ReOpenPreviouslyExtracted" xml:space="preserve">
+    <value>Bereits aus SamplePool\KeyMap\ extrahiertes Kit wieder öffnen, ohne neu zu rendern.</value>
+  </data>
+  <data name="SampleFactory_LoadedKitSamples" xml:space="preserve">
+    <value>Kit geladen: {0} / {1} ({2} Samples)</value>
+  </data>
+  <data name="SampleFactory_AdvancedMIDIRangeSlot" xml:space="preserve">
+    <value>Erweitert (MIDI-Bereich, Slot-Länge, gespeicherte Kits)</value>
+  </data>
+  <data name="SampleFactory_3BuildDrumKits" xml:space="preserve">
+    <value>3. Drum-Kits für Stile erzeugen</value>
+  </data>
+  <data name="SampleFactory_Schlager80s" xml:space="preserve">
+    <value>Schlager (80er)</value>
+  </data>
+  <data name="SampleFactory_Eurodance90s" xml:space="preserve">
+    <value>Eurodance (90er)</value>
+  </data>
+  <data name="SampleFactory_OpenDrumsFolder" xml:space="preserve">
+    <value>Drums-Ordner öffnen</value>
+  </data>
+  <data name="SampleFactory_BuildDrumKitsStyles" xml:space="preserve">
+    <value>Drum-Kits für Stile erzeugen</value>
+  </data>
+  <data name="SampleFactory_ExperimentalFeatureIsolatedChild" xml:space="preserve">
+    <value>Hinweis: Experimentelles Feature — isolierte Prozesse schützen WaveBenchPro vor Plugin-Abstürzen.</value>
+  </data>
+  <data name="SampleFactory_2ReviewRolesAdjust" xml:space="preserve">
+    <value>2. Rollen prüfen (Snare / Clap / Perc bei Bedarf korrigieren)</value>
+  </data>
+  <data name="SampleFactory_File" xml:space="preserve">
+    <value>Datei</value>
+  </data>
+  <data name="SampleFactory_Duration" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="SampleFactory_Guess" xml:space="preserve">
+    <value>Vorschlag</value>
+  </data>
+  <data name="SampleFactory_Role_2" xml:space="preserve">
+    <value>Rolle</value>
+  </data>
+  <data name="SampleFactory_Preview_2" xml:space="preserve">
+    <value>Vorhören</value>
+  </data>
+  <data name="SampleFactory_Preview_3" xml:space="preserve">
+    <value>Vorhören</value>
+  </data>
+  <data name="SampleFactory_Canceled" xml:space="preserve">
+    <value>Abgebrochen.</value>
+  </data>
+  <data name="SampleFactory_Canceled_2" xml:space="preserve">
+    <value>Abgebrochen.</value>
+  </data>
+  <data name="SampleFactory_SelectRecordedKeyMap" xml:space="preserve">
+    <value>Aufgenommene Key-Map-WAV wählen</value>
+  </data>
+  <data name="SampleFactory_NoRolesAssignedYet" xml:space="preserve">
+    <value>Noch keine Rollen zugewiesen.</value>
+  </data>
+  <data name="SampleFactory_ExtractKeysSliceWAV" xml:space="preserve">
+    <value>Erst Tasten extrahieren oder eine WAV zerschneiden.</value>
+  </data>
+  <data name="SampleFactory_Done" xml:space="preserve">
+    <value>Fertig — </value>
+  </data>
+  <data name="MainWindow_Pane_ProjectsReopen" xml:space="preserve">
+    <value>▸ Projekte</value>
+  </data>
+  <data name="MainWindow_Pane_ProjectsReopenTip" xml:space="preserve">
+    <value>Projektliste wieder einblenden</value>
+  </data>
+  <data name="MainWindow_Pane_FilesReopen" xml:space="preserve">
+    <value>▸ Dateien</value>
+  </data>
+  <data name="MainWindow_Pane_FilesReopenTip" xml:space="preserve">
+    <value>Dateiliste wieder einblenden</value>
+  </data>
+  <data name="MainWindow_Pane_ProjectsHeader" xml:space="preserve">
+    <value>Projekte</value>
+  </data>
+  <data name="MainWindow_Pane_FilesHeader" xml:space="preserve">
+    <value>Dateien</value>
+  </data>
+  <data name="MainWindow_Pane_OtherOpenFiles" xml:space="preserve">
+    <value>Weitere geöffnete Dateien (nicht im Projekt)</value>
+  </data>
+  <data name="MainWindow_Tracks_Header" xml:space="preserve">
+    <value>Spuren</value>
+  </data>
+  <data name="MainWindow_Tracks_Add" xml:space="preserve">
+    <value>+ Spur</value>
+  </data>
+  <data name="MainWindow_Tracks_AddTip" xml:space="preserve">
+    <value>Spur hinzufügen</value>
+  </data>
+  <data name="MainWindow_Tracks_Remove" xml:space="preserve">
+    <value>− Spur</value>
+  </data>
+  <data name="MainWindow_Tracks_RemoveTip" xml:space="preserve">
+    <value>Ausgewählte Spur entfernen</value>
+  </data>
+  <data name="MainWindow_MidiInput_Label" xml:space="preserve">
+    <value>MIDI-Eingang</value>
+  </data>
+  <data name="MainWindow_Effects_Button" xml:space="preserve">
+    <value>Effekte…</value>
+  </data>
+  <data name="MainWindow_Effects_ButtonTip" xml:space="preserve">
+    <value>Öffnet die Effektkette mit eingebauten und VST3-Effekten</value>
+  </data>
+  <data name="MainWindow_Browser_SearchPlaceholder" xml:space="preserve">
+    <value>Plugin suchen…</value>
+  </data>
+  <data name="MainWindow_Browser_Instruments" xml:space="preserve">
+    <value>Instrumente</value>
+  </data>
+  <data name="MainWindow_Browser_Effects" xml:space="preserve">
+    <value>Effekte</value>
+  </data>
+  <data name="MainWindow_Browser_ChooseInstrument" xml:space="preserve">
+    <value>Instrument wählen / hinzufügen…</value>
+  </data>
+  <data name="MainWindow_Clip_Apply" xml:space="preserve">
+    <value>Zurück zu Mehrspur</value>
+  </data>
+  <data name="MainWindow_Clip_Discard" xml:space="preserve">
+    <value>Änderungen verwerfen</value>
+  </data>
+  <data name="MainWindow_EditEmpty_Title" xml:space="preserve">
+    <value>Keine Audiodatei geöffnet</value>
+  </data>
+  <data name="MainWindow_EditEmpty_Hint" xml:space="preserve">
+    <value>Öffne eine Audiodatei, erstelle eine neue Datei oder ziehe Audio per Drag &amp; Drop hierher.</value>
+  </data>
+  <data name="MainWindow_EditEmpty_Open" xml:space="preserve">
+    <value>Audiodatei öffnen…</value>
+  </data>
+  <data name="MainWindow_EditEmpty_New" xml:space="preserve">
+    <value>Neue Audiodatei</value>
+  </data>
+  <data name="MainWindow_MultitrackEmpty_Title" xml:space="preserve">
+    <value>Noch keine Spuren im Projekt</value>
+  </data>
+  <data name="MainWindow_MultitrackEmpty_Hint" xml:space="preserve">
+    <value>Öffne ein Projekt oder erstelle ein neues Projekt.</value>
+  </data>
+  <data name="MainWindow_MultitrackEmpty_Open" xml:space="preserve">
+    <value>Projekt öffnen…</value>
+  </data>
+  <data name="MainWindow_MultitrackEmpty_New" xml:space="preserve">
+    <value>Neues Projekt…</value>
+  </data>
+  <data name="SampleFactory_AssignedRolesSummary" xml:space="preserve">
+    <value>Zugewiesene Rollen ({0}): {1}</value>
+  </data>
 </root>

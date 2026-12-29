@@ -19,7 +19,6 @@ namespace WaveBenchPro;
 /// </summary>
 internal sealed partial class SampleFactoryWindow : Window
 {
-    private static string T(string de, string en) => UiLocalization.IsEnglish ? en : de;
 
     private readonly ListBox styleListBox = new()
     {
@@ -120,8 +119,7 @@ internal sealed partial class SampleFactoryWindow : Window
         });
         header.Children.Add(new TextBlock
         {
-            Text = T("Stil wählen, Besetzung prüfen (Rechtsklick für Vorhören oder Alternativen) und fehlende Samples automatisch im SamplePool bauen.",
-                     "Pick a style, review assigned sounds (preview or swap alternatives), and build missing samples directly into your SamplePool."),
+            Text = UiLocalization.GetResource("SampleFactory_PickStyleReviewAssigned"),
             Foreground = UiTheme.Brush("Muted"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 2, 0, 0)
@@ -140,7 +138,7 @@ internal sealed partial class SampleFactoryWindow : Window
 
         buildBtn = new Button
         {
-            Content = T("Fehlende Samples bauen", "Build Missing Samples"),
+            Content = UiLocalization.GetResource("SampleFactory_BuildMissingSamples"),
             Padding = new Thickness(16, 6, 16, 6),
             Margin = new Thickness(0, 0, 8, 0),
             FontWeight = FontWeights.SemiBold,
@@ -151,7 +149,7 @@ internal sealed partial class SampleFactoryWindow : Window
             if (isBusy)
             {
                 buildBtn.IsEnabled = false;
-                statusText.Text = T("Abbruch angefordert — beende aktiven Render-Worker…", "Cancel requested — stopping active render worker…");
+                statusText.Text = UiLocalization.GetResource("SampleFactory_CancelRequestedStoppingActive");
                 workCts?.Cancel();
             }
             else
@@ -162,7 +160,7 @@ internal sealed partial class SampleFactoryWindow : Window
 
         newStyleBtn = new Button
         {
-            Content = T("Neuen Stil anlegen", "New Style"),
+            Content = UiLocalization.GetResource("SampleFactory_NewStyle"),
             Padding = new Thickness(12, 6, 12, 6),
             Margin = new Thickness(0, 0, 8, 0)
         };
@@ -170,16 +168,16 @@ internal sealed partial class SampleFactoryWindow : Window
 
         scanBtn = new Button
         {
-            Content = T("Katalog prüfen", "Scan Catalog"),
+            Content = UiLocalization.GetResource("SampleFactory_ScanCatalog"),
             Padding = new Thickness(10, 6, 10, 6),
             Margin = new Thickness(0, 0, 8, 0),
-            ToolTip = T("Delta-Scan nach neu installierten VST3-Plugins", "Delta-scan for newly installed VST3 plugins")
+            ToolTip = UiLocalization.GetResource("SampleFactory_DeltaScanNewlyInstalled")
         };
         scanBtn.Click += async (_, _) => await RunCatalogScanAsync(force: false);
 
         closeBtn = new Button
         {
-            Content = T("Schließen", "Close"),
+            Content = UiLocalization.GetResource("SampleFactory_Close_2"),
             Width = 90,
             Padding = new Thickness(10, 6, 10, 6),
             IsCancel = true
@@ -219,7 +217,7 @@ internal sealed partial class SampleFactoryWindow : Window
         var leftPanel = new DockPanel();
         var leftHeader = new TextBlock
         {
-            Text = T("Stilrichtungen", "Styles"),
+            Text = UiLocalization.GetResource("SampleFactory_Styles"),
             FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 0, 0, 6)
         };
@@ -240,11 +238,11 @@ internal sealed partial class SampleFactoryWindow : Window
 
         var rightActions = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         var slotBtns = new StackPanel { Orientation = Orientation.Horizontal };
-        var previewBtn = new Button { Content = T("Vorhören", "Preview"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
+        var previewBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_Preview"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
         previewBtn.Click += async (_, _) => await PreviewSelectedSlotAsync();
-        var altBtn = new Button { Content = T("Alternative wählen…", "Choose Alternative…"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
+        var altBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_ChooseAlternative"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
         altBtn.Click += (_, _) => ShowAlternativePickerDialog();
-        var openPoolBtn = new Button { Content = T("SamplePool öffnen", "Open SamplePool"), Padding = new Thickness(10, 4, 10, 4) };
+        var openPoolBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_OpenSamplePool"), Padding = new Thickness(10, 4, 10, 4) };
         openPoolBtn.Click += (_, _) =>
         {
             var dir = SampleFactoryWorkspace.SamplePoolDir;
@@ -270,10 +268,10 @@ internal sealed partial class SampleFactoryWindow : Window
         rightPanel.Children.Add(rightActions);
 
         var gv = new GridView();
-        gv.Columns.Add(new GridViewColumn { Header = T("Rolle", "Role"), Width = 175, DisplayMemberBinding = new Binding(nameof(SlotRowView.RoleLabel)) });
+        gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_Role"), Width = 175, DisplayMemberBinding = new Binding(nameof(SlotRowView.RoleLabel)) });
         gv.Columns.Add(new GridViewColumn { Header = "Synth", Width = 110, DisplayMemberBinding = new Binding(nameof(SlotRowView.Synth)) });
         gv.Columns.Add(new GridViewColumn { Header = "Preset", Width = 170, DisplayMemberBinding = new Binding(nameof(SlotRowView.Preset)) });
-        gv.Columns.Add(new GridViewColumn { Header = T("Modus", "Mode"), Width = 92, DisplayMemberBinding = new Binding(nameof(SlotRowView.ModeLabel)) });
+        gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_Mode"), Width = 92, DisplayMemberBinding = new Binding(nameof(SlotRowView.ModeLabel)) });
         gv.Columns.Add(new GridViewColumn { Header = "Status", Width = 128, DisplayMemberBinding = new Binding(nameof(SlotRowView.StatusLabel)) });
         slotListView.View = gv;
         slotListView.ContextMenu = BuildSlotContextMenu();
@@ -291,12 +289,12 @@ internal sealed partial class SampleFactoryWindow : Window
         };
         tabs.Items.Add(new TabItem
         {
-            Header = T("Stil-Bibliotheken", "Style Libraries"),
+            Header = UiLocalization.GetResource("SampleFactory_StyleLibraries"),
             Content = styleTabPanel
         });
         tabs.Items.Add(new TabItem
         {
-            Header = T("Key-Map-Kits (Experimentell)", "Key-Map Kits (Experimental)"),
+            Header = UiLocalization.GetResource("SampleFactory_KeyMapKitsExperimental"),
             Content = BuildKeyMapExperimentalTab(catalog)
         });
         root.Children.Add(tabs);
@@ -315,16 +313,16 @@ internal sealed partial class SampleFactoryWindow : Window
     {
         var menu = new ContextMenu();
 
-        var previewItem = new MenuItem { Header = T("Vorhören (1 Akkord / Note)", "Preview (1 Chord / Note)") };
+        var previewItem = new MenuItem { Header = UiLocalization.GetResource("SampleFactory_Preview1ChordNote") };
         previewItem.Click += async (_, _) => await PreviewSelectedSlotAsync();
 
-        var altItem = new MenuItem { Header = T("Alternative wählen…", "Choose Alternative…") };
+        var altItem = new MenuItem { Header = UiLocalization.GetResource("SampleFactory_ChooseAlternative_2") };
         altItem.Click += (_, _) => ShowAlternativePickerDialog();
 
-        var rerenderItem = new MenuItem { Header = T("Slot neu rendern", "Re-render Slot") };
+        var rerenderItem = new MenuItem { Header = UiLocalization.GetResource("SampleFactory_ReRenderSlot") };
         rerenderItem.Click += async (_, _) => await RerenderSelectedSlotAsync();
 
-        var toggleItem = new MenuItem { Header = T("Slot deaktivieren / aktivieren", "Disable / Enable Slot") };
+        var toggleItem = new MenuItem { Header = UiLocalization.GetResource("SampleFactory_DisableEnableSlot") };
         toggleItem.Click += (_, _) => ToggleSelectedSlotDisabled();
 
         menu.Items.Add(previewItem);
@@ -346,7 +344,7 @@ internal sealed partial class SampleFactoryWindow : Window
         else
         {
             ReloadStylesAndManifests(preserveSelectionId: null);
-            statusText.Text = T($"{catalogPresets.Count:N0} Presets im Katalog bereit.", $"{catalogPresets.Count:N0} presets ready in catalog.");
+            statusText.Text = UiLocalization.Format("SampleFactory_PresetsReadyCatalog", catalogPresets.Count);
             // Non-blocking delta scan in the background (<2s when unchanged).
             _ = Task.Run(async () =>
             {
@@ -368,7 +366,7 @@ internal sealed partial class SampleFactoryWindow : Window
     {
         if (isBusy) return;
         SetBusy(true, indeterminate: true);
-        statusText.Text = T("Prüfe installierte VST3-Plugins & Presets (Delta-Scan)…", "Scanning installed VST3 plugins & presets (delta scan)…");
+        statusText.Text = UiLocalization.GetResource("SampleFactory_ScanningInstalledVST3Plugins");
         try
         {
             var result = await SampleFactoryWorkspace.RunDeltaScanAsync(force: force);
@@ -378,7 +376,7 @@ internal sealed partial class SampleFactoryWindow : Window
         }
         catch (Exception ex)
         {
-            statusText.Text = T($"Katalog-Scan fehlgeschlagen: {ex.Message}", $"Catalog scan failed: {ex.Message}");
+            statusText.Text = UiLocalization.Format("SampleFactory_CatalogScanFailed", ex.Message);
         }
         finally
         {
@@ -418,10 +416,10 @@ internal sealed partial class SampleFactoryWindow : Window
             var (ready, missing, hasSuggestions) = SampleFactoryMatcher.ComputeStyleStatus(bp, manifest);
             var total = ready + missing;
             string badge = missing == 0 && total > 0
-                ? (hasSuggestions ? T("Bereit · Neue Vorschläge", "Ready · New Suggestions") : T("Bereit", "Ready"))
+                ? (hasSuggestions ? UiLocalization.GetResource("SampleFactory_ReadyNewSuggestions") : UiLocalization.GetResource("SampleFactory_Ready"))
                 : hasSuggestions
-                    ? T($"{missing}/{total} fehlen · Neue Vorschläge", $"{missing}/{total} missing · New Suggestions")
-                    : T($"{missing}/{total} Slots fehlen", $"{missing}/{total} slots missing");
+                    ? UiLocalization.Format("SampleFactory_MissingNewSuggestions", missing, total)
+                    : UiLocalization.Format("SampleFactory_SlotsMissing", missing, total);
             return new StyleListItem(bp, badge, missing == 0 && total > 0, hasSuggestions);
         }).ToList();
 
@@ -489,12 +487,12 @@ internal sealed partial class SampleFactoryWindow : Window
             if (!slot.Disabled && !ready && slot.Selected is not null) missing++;
 
             string status = slot.Disabled
-                ? T("Deaktiviert", "Disabled")
+                ? UiLocalization.GetResource("SampleFactory_Disabled")
                 : slot.Selected is null
-                    ? T("Kein Treffer", "No Match")
+                    ? UiLocalization.GetResource("SampleFactory_NoMatch")
                     : ready
-                        ? (slot.HasBetterSuggestion ? T("Bereit (★ Tipp)", "Ready (★ Tip)") : T("Bereit", "Ready"))
-                        : T("Fehlt", "Missing");
+                        ? (slot.HasBetterSuggestion ? UiLocalization.GetResource("SampleFactory_ReadyTip") : UiLocalization.GetResource("SampleFactory_Ready_2"))
+                        : UiLocalization.GetResource("SampleFactory_Missing");
 
             rows.Add(new SlotRowView(
                 slot,
@@ -502,7 +500,7 @@ internal sealed partial class SampleFactoryWindow : Window
                 LocalizeRoleLabel(bp.StyleId, slot.Role, slot.Label),
                 slot.Selected?.Instrument ?? "—",
                 slot.Selected?.PresetName ?? "—",
-                slot.Mode == "single_notes" ? T("Einzelnoten", "Single Notes") : T("Akkorde", "Chords"),
+                slot.Mode == "single_notes" ? UiLocalization.GetResource("SampleFactory_SingleNotes") : UiLocalization.GetResource("SampleFactory_Chords"),
                 status));
         }
 
@@ -510,8 +508,8 @@ internal sealed partial class SampleFactoryWindow : Window
         if (!isBusy)
         {
             buildBtn.Content = missing > 0
-                ? T($"Fehlende Samples bauen ({missing})", $"Build Missing Samples ({missing})")
-                : T("Fehlende Samples bauen", "Build Missing Samples");
+                ? UiLocalization.Format("SampleFactory_BuildMissingSamples_2", missing)
+                : UiLocalization.GetResource("SampleFactory_BuildMissingSamples_3");
             buildBtn.IsEnabled = missing > 0;
         }
     }
@@ -545,9 +543,7 @@ internal sealed partial class SampleFactoryWindow : Window
                 bp, manifest, forceRoles: forceRoles, progress: progress, cancellationToken: workCts.Token);
 
             LastOutputDirectory = SampleFactoryWorkspace.SamplePoolDir;
-            LastSummaryMessage = T(
-                $"{bp.DisplayName}: {rendered} gerendert, {reused} wiederverwendet, {failed} fehlgeschlagen.",
-                $"{bp.DisplayName}: {rendered} rendered, {reused} reused, {failed} failed.");
+            LastSummaryMessage = UiLocalization.Format("SampleFactory_RenderedReusedFailed", bp.DisplayName, rendered, reused, failed);
             statusText.Text = errors.Count > 0 ? $"{LastSummaryMessage} — {errors[0]}" : LastSummaryMessage;
 
             RefreshStyleList(bp.StyleId);
@@ -558,8 +554,7 @@ internal sealed partial class SampleFactoryWindow : Window
         }
         catch (OperationCanceledException)
         {
-            statusText.Text = T("Abgebrochen — bereits erzeugte Samples bleiben im SamplePool erhalten.",
-                                "Canceled — already rendered samples remain in SamplePool.");
+            statusText.Text = UiLocalization.GetResource("SampleFactory_CanceledAlreadyRenderedSamples");
             RefreshStyleList(bp.StyleId);
             RefreshSlotTable();
         }
@@ -578,17 +573,17 @@ internal sealed partial class SampleFactoryWindow : Window
     {
         var row = SelectedSlotRow;
         if (row?.Slot.Selected is null || row.Blueprint is null || isBusy) return;
-        statusText.Text = T($"Vorhören: {row.Synth} – {row.Preset}…", $"Previewing: {row.Synth} – {row.Preset}…");
+        statusText.Text = UiLocalization.Format("SampleFactory_Previewing", row.Synth, row.Preset);
         try
         {
             var wav = await SampleFactoryPoolRenderer.RenderPreviewAsync(row.Slot.Selected, row.Blueprint.RenderProfile);
             statusText.Text = wav is null
-                ? T($"Vorhören: {row.Preset} ist still (kein hörbares Signal).", $"Preview: {row.Preset} is silent (no audible signal).")
-                : T($"Spiele Vorschau: {row.Synth} – {row.Preset}", $"Playing preview: {row.Synth} – {row.Preset}");
+                ? UiLocalization.Format("SampleFactory_PreviewSilentNoAudible", row.Preset)
+                : UiLocalization.Format("SampleFactory_PlayingPreview", row.Synth, row.Preset);
         }
         catch (Exception ex)
         {
-            statusText.Text = T($"Vorhören fehlgeschlagen: {ex.Message}", $"Preview failed: {ex.Message}");
+            statusText.Text = UiLocalization.Format("SampleFactory_PreviewFailed", ex.Message);
         }
     }
 
@@ -599,14 +594,14 @@ internal sealed partial class SampleFactoryWindow : Window
         if (bp is null || row is null || !manifests.TryGetValue(bp.StyleId, out var manifest)) return;
         if (row.Slot.Alternatives.Count == 0)
         {
-            AppDialog.ShowInfo(this, T("Für diesen Slot sind keine weiteren Alternativen im Katalog vorhanden.", "No alternative presets available in catalog for this slot."), Title);
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("SampleFactory_NoAlternativePresetsAvailable"), Title);
             return;
         }
 
         var dlg = new Window
         {
             Owner = this,
-            Title = T($"Alternative wählen — {row.RoleLabel}", $"Choose Alternative — {row.RoleLabel}"),
+            Title = UiLocalization.Format("SampleFactory_ChooseAlternative_3", row.RoleLabel),
             Width = 680,
             Height = 420,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -617,8 +612,8 @@ internal sealed partial class SampleFactoryWindow : Window
         var dock = new DockPanel { Margin = new Thickness(14) };
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
         DockPanel.SetDock(btns, Dock.Bottom);
-        var okBtn = new Button { Content = T("Übernehmen", "Apply"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
-        var cancelBtn = new Button { Content = T("Abbrechen", "Cancel"), Padding = new Thickness(12, 5, 12, 5), IsCancel = true };
+        var okBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_Apply"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancelBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_Cancel_2"), Padding = new Thickness(12, 5, 12, 5), IsCancel = true };
         btns.Children.Add(okBtn);
         btns.Children.Add(cancelBtn);
         dock.Children.Add(btns);
@@ -633,7 +628,7 @@ internal sealed partial class SampleFactoryWindow : Window
         gv.Columns.Add(new GridViewColumn { Header = "Score", Width = 54, DisplayMemberBinding = new Binding(nameof(SlotCandidate.Score)) });
         gv.Columns.Add(new GridViewColumn { Header = "Synth", Width = 115, DisplayMemberBinding = new Binding(nameof(SlotCandidate.Instrument)) });
         gv.Columns.Add(new GridViewColumn { Header = "Preset", Width = 165, DisplayMemberBinding = new Binding(nameof(SlotCandidate.PresetName)) });
-        gv.Columns.Add(new GridViewColumn { Header = T("Kommentar", "Comment"), Width = 290, DisplayMemberBinding = new Binding(nameof(SlotCandidate.Comment)) });
+        gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_Comment"), Width = 290, DisplayMemberBinding = new Binding(nameof(SlotCandidate.Comment)) });
         list.View = gv;
         list.ItemsSource = row.Slot.Alternatives;
         list.SelectedIndex = 0;
@@ -648,7 +643,7 @@ internal sealed partial class SampleFactoryWindow : Window
                 SampleFactoryWorkspace.SaveManifest(manifest);
                 RefreshStyleList(bp.StyleId);
                 RefreshSlotTable();
-                statusText.Text = T($"{row.RoleLabel} gewechselt zu: {chosen.Instrument} – {chosen.PresetName}", $"{row.RoleLabel} switched to: {chosen.Instrument} – {chosen.PresetName}");
+                statusText.Text = UiLocalization.Format("SampleFactory_Switched", row.RoleLabel, chosen.Instrument, chosen.PresetName);
             }
             dlg.DialogResult = true;
         };
@@ -678,7 +673,7 @@ internal sealed partial class SampleFactoryWindow : Window
         var dlg = new Window
         {
             Owner = this,
-            Title = T("Neuen Stil anlegen", "New Style"),
+            Title = UiLocalization.GetResource("SampleFactory_NewStyle_2"),
             Width = 420,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -688,21 +683,21 @@ internal sealed partial class SampleFactoryWindow : Window
         };
 
         var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(new TextBlock { Text = T("Name des neuen Stils (z. B. Synthpop 80er):", "Style name (e.g. Synthpop 80s):"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactory_StyleNameEG"), Margin = new Thickness(0, 0, 0, 4) });
         var nameBox = new TextBox { Margin = new Thickness(0, 0, 0, 10) };
         panel.Children.Add(nameBox);
 
-        panel.Children.Add(new TextBlock { Text = T("Standard-BPM:", "Default BPM:"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactory_DefaultBPM"), Margin = new Thickness(0, 0, 0, 4) });
         var bpmBox = new TextBox { Text = "120", Width = 80, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10) };
         panel.Children.Add(bpmBox);
 
-        panel.Children.Add(new TextBlock { Text = T("Beschreibung / Arrangement-Hinweis:", "Description / arrangement hint:"), Margin = new Thickness(0, 0, 0, 4) });
-        var hintBox = new TextBox { Text = T("Warme Pads, knackiger Bass und prägnante Leads.", "Warm pads, punchy bass, and bright leads."), AcceptsReturn = false, Margin = new Thickness(0, 0, 0, 12) };
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactory_DescriptionArrangementHint"), Margin = new Thickness(0, 0, 0, 4) });
+        var hintBox = new TextBox { Text = UiLocalization.GetResource("SampleFactory_WarmPadsPunchyBass"), AcceptsReturn = false, Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(hintBox);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var saveBtn = new Button { Content = T("Anlegen", "Create"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
-        var cancelBtn = new Button { Content = T("Abbrechen", "Cancel"), Padding = new Thickness(12, 5, 12, 5), IsCancel = true };
+        var saveBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_Create"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancelBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_Cancel_3"), Padding = new Thickness(12, 5, 12, 5), IsCancel = true };
         btns.Children.Add(saveBtn);
         btns.Children.Add(cancelBtn);
         panel.Children.Add(btns);
@@ -750,7 +745,7 @@ internal sealed partial class SampleFactoryWindow : Window
 
             SampleFactoryWorkspace.SaveStyle(newBp);
             ReloadStylesAndManifests(preserveSelectionId: newBp.StyleId);
-            statusText.Text = T($"Neuer Stil '{name}' angelegt ({id}.json).", $"Created new style '{name}' ({id}.json).");
+            statusText.Text = UiLocalization.Format("SampleFactory_CreatedNewStyleJson", name, id);
             dlg.DialogResult = true;
         };
 
@@ -821,7 +816,7 @@ internal sealed partial class SampleFactoryWindow : Window
         scanBtn.IsEnabled = !busy;
         progressBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         progressBar.IsIndeterminate = busy && indeterminate;
-        buildBtn.Content = busy ? T("Abbrechen", "Cancel") : T("Fehlende Samples bauen", "Build Missing Samples");
+        buildBtn.Content = busy ? UiLocalization.GetResource("SampleFactory_Cancel_4") : UiLocalization.GetResource("SampleFactory_BuildMissingSamples_4");
         buildBtn.IsEnabled = true;
         if (!busy) RefreshSlotTable();
     }
