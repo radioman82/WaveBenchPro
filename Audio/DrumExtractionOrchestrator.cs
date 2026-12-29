@@ -12,7 +12,7 @@ namespace WaveBenchPro;
 
 /// <summary>
 /// Vendor-blind drum extraction orchestrator.
-/// Knows nothing about Arturia or Korg — operates strictly on NeutralDrumPresetJob entries:
+/// Knows nothing about specific vendors — operates strictly on NeutralDrumPresetJob entries:
 /// - Preflight check (soft-delete missing plugins/presets as available=false, never aborts batch)
 /// - Per-plugin single isolated subprocess batching (minimize load time & contain memory leaks)
 /// - Hard timeout watchdog + quarantine.json blacklist

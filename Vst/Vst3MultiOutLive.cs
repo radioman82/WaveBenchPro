@@ -47,7 +47,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                     fixed (ulong* pi = session._inArrs)
                     fixed (ulong* po = session._outArrs)
                     {
-                        // Many plugins (e.g. Korg WAVESTATION) return kNotImplemented (0x80004001) or kResultFalse (1)
+                        // Some VST3 plugins return kNotImplemented (0x80004001) or kResultFalse (1)
                         // from setBusArrangements and keep their default stereo bus. Match offline renderer behavior.
                         CheckOptional(Vst3Com.ProcSetBusArrangements(
                             session._procRaw,

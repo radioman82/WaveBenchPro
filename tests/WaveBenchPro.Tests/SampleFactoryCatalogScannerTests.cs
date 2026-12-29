@@ -82,8 +82,7 @@ public sealed class SampleFactoryCatalogScannerTests : IDisposable
             snapshotPath,
             force: false,
             vst3Root: vstRoot,
-            arturiaDbPath: Path.Combine(tempDir, "missing.db3"),
-            arturiaPresetsRoot: Path.Combine(tempDir, "missing_arturia"),
+            providers: Array.Empty<ICatalogPresetProvider>(),
             standardRoots: [presetRoot]);
 
         first.Changed.Should().BeTrue();
@@ -102,8 +101,7 @@ public sealed class SampleFactoryCatalogScannerTests : IDisposable
             snapshotPath,
             force: false,
             vst3Root: vstRoot,
-            arturiaDbPath: Path.Combine(tempDir, "missing.db3"),
-            arturiaPresetsRoot: Path.Combine(tempDir, "missing_arturia"),
+            providers: Array.Empty<ICatalogPresetProvider>(),
             standardRoots: [presetRoot]);
 
         second.Changed.Should().BeFalse();

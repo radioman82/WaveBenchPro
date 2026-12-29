@@ -5,19 +5,27 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 
 namespace WaveBenchPro;
 
+/// <summary>Extension point for vendor-specific preset database adapters outside Audio/.</summary>
+internal interface ICatalogPresetProvider
+{
+    string ProviderId { get; }
+    double GetFingerprintTimestamp();
+    IReadOnlyList<CatalogPresetRecord> LoadPresets(
+        IReadOnlyDictionary<string, SampleFactoryCatalogScanner.Vst3Entry> vst3Map,
+        CancellationToken cancellationToken);
+}
+
 /// <summary>
-/// Pure C# VST3 preset catalog scanner (replaces legacy sf_catalog.py — zero Python dependency).
-/// Reads installed VST3 plugins, Arturia db.db3 (read-only via winsqlite3.dll), and standard .vstpreset folders.
+/// Vendor-neutral C# VST3 preset catalog scanner.
+/// Scans installed VST3 plugins, delegates vendor databases to registered ICatalogPresetProvider adapters,
+/// and scans standard .vstpreset folders.
 /// </summary>
 internal static class SampleFactoryCatalogScanner
 {
     public const string DefaultVst3Root = @"C:\Program Files\Common Files\VST3";
-    public const string DefaultArturiaDbPath = @"C:\ProgramData\Arturia\Presets\db.db3";
-    public const string DefaultArturiaPresetsRoot = @"C:\ProgramData\Arturia\Presets";
 
     private static readonly HashSet<string> SkipTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -34,15 +42,6 @@ internal static class SampleFactoryCatalogScanner
         "acid v", "mini v3", "mini v4", "arp 2600 v3",
         "korg ms-20 v", "minibrute v", "buchla easel v", "synthi v"
     };
-
-    private static readonly HashSet<string> IgnoredPresetExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".png", ".jpg", ".db3", ".txt", ".json", ".xml"
-    };
-
-    private static readonly Regex ArturiaPresetPathRegex = new(
-        @"[/\\]Presets[/\\]([^/\\]+)[/\\](.+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly JsonSerializerOptions WriteJsonOptions = new() { WriteIndented = false };
 
@@ -131,11 +130,11 @@ internal static class SampleFactoryCatalogScanner
 
     internal static string ComputeFingerprint(
         IReadOnlyDictionary<string, Vst3Entry> vst3Map,
-        double arturiaDbMtime,
+        double providerTimestamp,
         IEnumerable<string> standardRoots)
     {
         var sb = new StringBuilder();
-        sb.Append(CultureInfo.InvariantCulture, $"arturia_db:{arturiaDbMtime:F3}\n");
+        sb.Append(CultureInfo.InvariantCulture, $"providers:{providerTimestamp:F3}\n");
         foreach (var key in vst3Map.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
         {
             var entry = vst3Map[key];
@@ -160,8 +159,7 @@ internal static class SampleFactoryCatalogScanner
         string snapshotPath,
         bool force = false,
         string? vst3Root = null,
-        string? arturiaDbPath = null,
-        string? arturiaPresetsRoot = null,
+        IReadOnlyList<ICatalogPresetProvider>? providers = null,
         IReadOnlyList<string>? standardRoots = null,
         CancellationToken cancellationToken = default)
     {
@@ -169,8 +167,7 @@ internal static class SampleFactoryCatalogScanner
             snapshotPath,
             force,
             vst3Root ?? DefaultVst3Root,
-            arturiaDbPath ?? DefaultArturiaDbPath,
-            arturiaPresetsRoot ?? DefaultArturiaPresetsRoot,
+            providers ?? VendorRegistry.CreateCatalogPresetProviders(),
             standardRoots ?? GetDefaultStandardPresetRoots(),
             cancellationToken), cancellationToken);
     }
@@ -179,8 +176,7 @@ internal static class SampleFactoryCatalogScanner
         string snapshotPath,
         bool force,
         string vst3Root,
-        string arturiaDbPath,
-        string arturiaPresetsRoot,
+        IReadOnlyList<ICatalogPresetProvider> providers,
         IReadOnlyList<string> standardRoots,
         CancellationToken cancellationToken)
     {
@@ -190,8 +186,8 @@ internal static class SampleFactoryCatalogScanner
         var metaPath = Path.Combine(dir ?? ".", "catalog_meta.json");
 
         var vst3Map = ScanVst3Files(vst3Root);
-        var dbMtime = File.Exists(arturiaDbPath) ? GetMtimeSeconds(arturiaDbPath) : 0.0;
-        var fingerprint = ComputeFingerprint(vst3Map, dbMtime, standardRoots);
+        var providerTimestamp = providers.Sum(p => p.GetFingerprintTimestamp());
+        var fingerprint = ComputeFingerprint(vst3Map, providerTimestamp, standardRoots);
 
         if (!force && File.Exists(snapshotPath) && File.Exists(metaPath))
         {
@@ -219,13 +215,17 @@ internal static class SampleFactoryCatalogScanner
 
         cancellationToken.ThrowIfCancellationRequested();
         var entries = new List<CatalogPresetRecord>();
-        try
+        foreach (var provider in providers)
         {
-            entries.AddRange(LoadArturiaRows(vst3Map, arturiaDbPath, arturiaPresetsRoot, cancellationToken));
-        }
-        catch (Exception ex)
-        {
-            Trace.TraceWarning($"[SampleFactoryCatalogScanner.LoadArturiaRows] {ex.GetType().Name}: {ex.Message}");
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                entries.AddRange(provider.LoadPresets(vst3Map, cancellationToken));
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning($"[SampleFactoryCatalogScanner.Provider.{provider.ProviderId}] {ex.GetType().Name}: {ex.Message}");
+            }
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -247,184 +247,6 @@ internal static class SampleFactoryCatalogScanner
             ReadyPresets: ready,
             Message: $"Catalog updated: {entries.Count:N0} presets ({ready:N0} ready).",
             ElapsedSeconds: sw.Elapsed.TotalSeconds);
-    }
-
-    private static Dictionary<(string InstLower, string FileLower), string> BuildLocalArturiaIndex(string presetsRoot)
-    {
-        var index = new Dictionary<(string, string), string>();
-        if (!Directory.Exists(presetsRoot)) return index;
-
-        foreach (var instDir in Directory.EnumerateDirectories(presetsRoot))
-        {
-            var instLower = Path.GetFileName(instDir).ToLowerInvariant();
-            try
-            {
-                foreach (var file in Directory.EnumerateFiles(instDir, "*", SearchOption.AllDirectories))
-                {
-                    if (IgnoredPresetExtensions.Contains(Path.GetExtension(file))) continue;
-                    index[(instLower, Path.GetFileName(file).ToLowerInvariant())] = file;
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                Trace.TraceWarning($"[SampleFactoryCatalogScanner.BuildLocalArturiaIndex] {ex.GetType().Name}: {ex.Message}");
-            }
-        }
-        return index;
-    }
-
-    private static List<CatalogPresetRecord> LoadArturiaRows(
-        IReadOnlyDictionary<string, Vst3Entry> vst3Map,
-        string arturiaDbPath,
-        string arturiaPresetsRoot,
-        CancellationToken cancellationToken)
-    {
-        var results = new List<CatalogPresetRecord>();
-        if (!File.Exists(arturiaDbPath)) return results;
-
-        var localIndex = BuildLocalArturiaIndex(arturiaPresetsRoot);
-        using var reader = WinSqliteReader.OpenReadOnly(arturiaDbPath);
-
-        var tablesRows = reader.Query("SELECT name FROM sqlite_master WHERE type='table'", out _);
-        var tables = tablesRows.Select(r => r[0]).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
-        if (tables.Count == 0) return results;
-
-        var schema = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var table in tables)
-        {
-            var info = reader.Query($"PRAGMA table_info(\"{table.Replace("\"", "\"\"")}\")", out _);
-            schema[table] = info.Select(r => r.Length > 1 ? r[1] : string.Empty).ToList();
-        }
-
-        string? attrTable = schema.FirstOrDefault(kv =>
-            kv.Value.Contains("preset_key", StringComparer.OrdinalIgnoreCase) &&
-            kv.Value.Contains("name", StringComparer.OrdinalIgnoreCase) &&
-            kv.Value.Contains("value", StringComparer.OrdinalIgnoreCase)).Key;
-
-        int ScoreTable(string t, List<string> cols)
-        {
-            if (string.Equals(t, attrTable, StringComparison.OrdinalIgnoreCase)) return -1;
-            var cl = cols.Select(c => c.ToLowerInvariant()).ToList();
-            var keywords = new[] { "file", "path", "instrument", "pack", "bank", "designer", "comment", "author", "type" };
-            var score = keywords.Sum(kw => cl.Any(c => c.Contains(kw, StringComparison.Ordinal)) ? 2 : 0);
-            if (cl.Any(c => c is "key_id" or "id" or "preset_key" or "preset_id")) score += 3;
-            return score;
-        }
-
-        var mainTable = tables.OrderByDescending(t => ScoreTable(t, schema[t])).First();
-        var mainCols = schema[mainTable];
-        var idCol = mainCols.FirstOrDefault(c => c.ToLowerInvariant() is "key_id" or "preset_key" or "id" or "preset_id") ?? mainCols[0];
-        var idIdx = mainCols.FindIndex(c => string.Equals(c, idCol, StringComparison.OrdinalIgnoreCase));
-
-        var mainRows = reader.Query($"SELECT * FROM \"{mainTable.Replace("\"", "\"\"")}\"", out var colNames);
-        var attrsByKey = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
-        if (!string.IsNullOrWhiteSpace(attrTable))
-        {
-            var attrRows = reader.Query($"SELECT preset_key, name, value FROM \"{attrTable.Replace("\"", "\"\"")}\"", out _);
-            foreach (var ar in attrRows)
-            {
-                if (ar.Length < 3) continue;
-                if (!attrsByKey.TryGetValue(ar[0], out var dict))
-                    attrsByKey[ar[0]] = dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                dict[ar[1]] = ar[2];
-            }
-        }
-
-        string Pick(string[] row, params string[] candidates)
-        {
-            foreach (var cand in candidates)
-            {
-                for (var i = 0; i < colNames.Length; i++)
-                    if (string.Equals(colNames[i], cand, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(row[i]))
-                        return row[i];
-            }
-            foreach (var cand in candidates)
-            {
-                for (var i = 0; i < colNames.Length; i++)
-                    if (colNames[i].Contains(cand, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(row[i]))
-                        return row[i];
-            }
-            return string.Empty;
-        }
-
-        foreach (var row in mainRows)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var rowKey = idIdx >= 0 && idIdx < row.Length ? row[idIdx] : string.Empty;
-            attrsByKey.TryGetValue(rowKey, out var attrs);
-            attrs ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-            var cp = ParseCharField(attrs.GetValueOrDefault("Characteristics"));
-            var dbPath = Pick(row, "file", "path");
-            string instFromPath = "", relPath = "", bankFolder = "";
-            var match = ArturiaPresetPathRegex.Match(dbPath);
-            if (match.Success)
-            {
-                instFromPath = match.Groups[1].Value.Trim();
-                relPath = match.Groups[2].Value.Trim();
-                var parts = relPath.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length >= 2) bankFolder = parts[^2];
-            }
-
-            var instrument = !string.IsNullOrWhiteSpace(instFromPath)
-                ? instFromPath
-                : Pick(row, "instrument", "plugin", "synth", "product");
-            if (string.IsNullOrWhiteSpace(instrument) || !vst3Map.TryGetValue(instrument, out var vinfo))
-                continue;
-
-            var presetName = Pick(row, "name", "preset_name");
-            if (string.IsNullOrWhiteSpace(presetName))
-                presetName = attrs.GetValueOrDefault("OriginalPresetName", string.Empty);
-            presetName = presetName.Trim();
-            if (string.IsNullOrWhiteSpace(presetName)) continue;
-
-            var ptype = (attrs.GetValueOrDefault("Type") is { Length: > 0 } tAttr ? tAttr : Pick(row, "type", "category")).Trim();
-            var subtype = (attrs.GetValueOrDefault("Subtype") is { Length: > 0 } stAttr ? stAttr : Pick(row, "subtype")).Trim();
-            var bank = !string.IsNullOrWhiteSpace(bankFolder)
-                ? bankFolder
-                : (attrs.GetValueOrDefault("OriginalPackName") is { Length: > 0 } pAttr ? pAttr : Pick(row, "bank", "pack"));
-            var comment = Pick(row, "comment", "description").Replace('\r', ' ').Replace('\n', ' ').Trim();
-
-            var localPath = string.Empty;
-            if (!string.IsNullOrWhiteSpace(instFromPath) && !string.IsNullOrWhiteSpace(relPath))
-            {
-                var relParts = relPath.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
-                var cand = Path.Combine([arturiaPresetsRoot, instFromPath, .. relParts]);
-                if (File.Exists(cand)) localPath = cand;
-            }
-            if (string.IsNullOrEmpty(localPath) && !string.IsNullOrWhiteSpace(dbPath) && File.Exists(dbPath))
-                localPath = dbPath;
-            if (string.IsNullOrEmpty(localPath))
-            {
-                var lookupInst = (!string.IsNullOrWhiteSpace(instFromPath) ? instFromPath : instrument).ToLowerInvariant();
-                if (localIndex.TryGetValue((lookupInst, presetName.ToLowerInvariant()), out var hit) && File.Exists(hit))
-                    localPath = hit;
-            }
-
-            var ready = (File.Exists(vinfo.FullPath) || Directory.Exists(vinfo.FullPath))
-                        && !string.IsNullOrEmpty(localPath) && File.Exists(localPath);
-            var pid = "art_" + ShortSha256($"{vinfo.DisplayName}|{presetName}|{localPath}");
-            results.Add(new CatalogPresetRecord
-            {
-                Id = pid,
-                Instrument = vinfo.DisplayName,
-                PresetName = presetName,
-                Type = ptype,
-                Subtype = subtype,
-                Styles = cp.GetValueOrDefault("Styles", string.Empty),
-                Genres = cp.GetValueOrDefault("Genres", string.Empty),
-                Characteristics = cp.GetValueOrDefault("Characteristics", string.Empty),
-                Bank = bank,
-                Comment = comment,
-                RecommendedMode = RecommendMode(vinfo.DisplayName, ptype, comment),
-                ReadyToRender = ready,
-                Vst3Path = vinfo.FullPath,
-                LocalPresetPath = localPath,
-                Vst3Mtime = vinfo.MtimeSeconds,
-                Source = "arturia"
-            });
-        }
-        return results;
     }
 
     internal static List<CatalogPresetRecord> LoadStandardVstPresets(
@@ -494,13 +316,13 @@ internal static class SampleFactoryCatalogScanner
         return results;
     }
 
-    private static string ShortSha256(string input)
+    internal static string ShortSha256(string input)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(input));
         return Convert.ToHexStringLower(hash)[..16];
     }
 
-    private static double GetMtimeSeconds(string path)
+    internal static double GetMtimeSeconds(string path)
     {
         try
         {

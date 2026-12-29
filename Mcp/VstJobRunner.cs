@@ -443,7 +443,7 @@ internal static class VstJobRunner
                         }
 
                         var jobRate = job.SampleRate > 0 ? job.SampleRate : batch.SampleRate;
-                        // Reuse ONE plugin instance per instrument (buffer size 512 is critical for Arturia VST3s!).
+                        // Reuse ONE plugin instance per instrument (buffer size 512 maximizes VST3 compatibility).
                         if (plugin is null || loadedSampleRate != jobRate)
                         {
                             plugin?.Dispose();
@@ -492,7 +492,7 @@ internal static class VstJobRunner
                             if (abs > measuredPeak) measuredPeak = abs;
                         }
 
-                        // Async-loading sampler plugins (e.g. CMI V, Emulator II V) may need extra settle time
+                        // Async-loading sampler plugins may need extra settle time
                         // right after LoadState before their waveform is ready; retry once if silent.
                         if (presetChanged && measuredPeak < MathF.Max(1e-4f, job.SilencePeakThreshold) && job.Notes is { Count: > 0 } && !job.SeamlessLoop)
                         {

@@ -277,7 +277,7 @@ internal static class VstMidiTrackRunner
         // Reset transport ONCE at the very start (NEVER between notes — reset=False!).
         Vst3OfflineRenderer.ResetPluginForRender(plugin, bpm);
         var midiInst = new Vst3MidiInstrument(plugin);
-        var block = new float[512]; // 256 stereo frames (matches Arturia buffer_size=512 requirement)
+        var block = new float[512]; // 256 stereo frames (matches standard 512-sample plugin buffer size)
 
         int eventIdx = 0;
         int currentFrame = 0;

@@ -145,7 +145,7 @@ public static class SampleFactoryKeyMap
     private static readonly string[] NoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     private static readonly string[] KeyMapKeywords =
     [
-        "wavestation", "drum", "perc", "kit", "groove agent", "halion", "battery",
+        "drum", "perc", "kit", "groove", "workstation", "multi", "battery",
         "ezdrummer", "addictive", "superior", "kontakt", "maschine", "sampler", "tr-", "808", "909", "linn"
     ];
 
@@ -165,7 +165,8 @@ public static class SampleFactoryKeyMap
     public static bool IsLikelyKeyMapInstrument(Vst3InstrumentDescriptor desc)
     {
         var combined = $"{desc.Name} {desc.Vendor} {desc.SubCategories} {desc.Path}";
-        return KeyMapKeywords.Any(kw => combined.Contains(kw, StringComparison.OrdinalIgnoreCase));
+        return KeyMapKeywords.Any(kw => combined.Contains(kw, StringComparison.OrdinalIgnoreCase))
+               || VendorRegistry.AdditionalKeyMapKeywords.Any(kw => combined.Contains(kw, StringComparison.OrdinalIgnoreCase));
     }
 
     public static string FormatMidiKey(int midi)
@@ -511,7 +512,7 @@ public static class SampleFactoryKeyMap
 
     /// <summary>
     /// Multi-Kit Drum Pool: Saves each kit into its own folder under
-    /// SamplePool/Drums/&lt;style_id&gt;/&lt;instrument&gt;_&lt;kit_name&gt;/ so multiple WAVESTATION/drum kits coexist without overwriting.
+    /// SamplePool/Drums/&lt;style_id&gt;/&lt;instrument&gt;_&lt;kit_name&gt;/ so multiple multi-sound/drum kits coexist without overwriting.
     /// Automatically sets the first created kit as default in kits_index.json.
     /// </summary>
     public static DrumKitIndex ShapeDrumKitForStyle(

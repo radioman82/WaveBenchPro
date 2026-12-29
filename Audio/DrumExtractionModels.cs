@@ -8,7 +8,7 @@ namespace WaveBenchPro;
 
 /// <summary>
 /// Vendor-neutral intermediate job schema (JSONL v1) separating format-specific scanner adapters
-/// (e.g. Arturia, Korg, generic .vstpreset) from the vendor-blind renderer orchestrator.
+/// (e.g. vendor databases, multi-sound plugins, generic .vstpreset) from the vendor-blind renderer orchestrator.
 /// </summary>
 public sealed class NeutralDrumPresetJob
 {

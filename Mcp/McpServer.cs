@@ -1232,7 +1232,7 @@ namespace WaveBench.Mcp
                             text.Contains("808") || text.Contains("909") || text.Contains("beat") ||
                             text.Contains("rhythm") || text.Contains("groove") || text.Contains("sampler");
             if (hasDrums) roles.Add("Drums/Percussion");
-            if (text.Contains("sampler") || text.Contains("multi") || text.Contains("lab") || text.Contains("pigments") || text.Contains("kontakt") || text.Contains("halion"))
+            if (text.Contains("sampler") || text.Contains("multi") || text.Contains("workstation") || text.Contains("rompler") || text.Contains("lab"))
             {
                 roles.Add("Multi/Workstation");
                 hasDrums = true;

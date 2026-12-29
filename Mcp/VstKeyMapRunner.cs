@@ -351,7 +351,7 @@ internal static class VstKeyMapRunner
                 Vst3OfflineRenderer.WarmupPlugin(plugin, sr, blocks: 3);
             }
 
-            // Build ONE continuous MIDI sequence — NO reset between keys (avoids WAVESTATION 0xC0000005 crash!).
+            // Build ONE continuous MIDI sequence — NO reset between keys (avoids multi-sound VST3 0xC0000005 crashes).
             var notes = new List<MidiNoteEvent>();
             int slotIndex = 0;
             foreach (var v in velocities)

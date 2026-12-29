@@ -112,7 +112,7 @@ public sealed class CatalogPresetRecord
     [JsonPropertyName("vst3_path")] public string Vst3Path { get; set; } = "";
     [JsonPropertyName("local_preset_path")] public string LocalPresetPath { get; set; } = "";
     [JsonPropertyName("vst3_mtime")] public double Vst3Mtime { get; set; }
-    [JsonPropertyName("source")] public string Source { get; set; } = "arturia";
+    [JsonPropertyName("source")] public string Source { get; set; } = "generic";
 }
 
 public sealed class StyleManifest
@@ -151,7 +151,7 @@ public sealed class SlotCandidate
     [JsonPropertyName("recommended_mode")] public string RecommendedMode { get; set; } = "";
     [JsonPropertyName("vst3_path")] public string Vst3Path { get; set; } = "";
     [JsonPropertyName("local_preset_path")] public string LocalPresetPath { get; set; } = "";
-    [JsonPropertyName("source")] public string Source { get; set; } = "arturia";
+    [JsonPropertyName("source")] public string Source { get; set; } = "generic";
     [JsonPropertyName("score")] public int Score { get; set; }
 }
 

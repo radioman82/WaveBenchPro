@@ -107,7 +107,7 @@ public static class SampleFactoryMatcher
                 RecommendedMode = preset.RecommendedMode ?? "unique_chords",
                 Vst3Path = preset.Vst3Path,
                 LocalPresetPath = preset.LocalPresetPath,
-                Source = preset.Source ?? "arturia",
+                Source = preset.Source ?? "generic",
                 Score = score
             });
         }
