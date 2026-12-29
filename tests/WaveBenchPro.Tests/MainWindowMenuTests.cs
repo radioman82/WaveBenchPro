@@ -157,8 +157,8 @@ public sealed class MainWindowMenuTests
                 var items = Descendants(menu).ToArray();
                 Assert.All(items.Where(item => item.Items.Count == 0 && item.IsEnabled),
                     item => Assert.False(string.IsNullOrWhiteSpace(item.ToolTip as string), $"Tooltip missing: {item.Header}"));
-                Assert.Equal("Playback finished.", UiLocalization.TranslateStatusText("Wiedergabe beendet."));
-                Assert.Equal("Project saved: demo.wbproj", UiLocalization.TranslateStatusText("Projekt gespeichert: demo.wbproj"));
+                Assert.Equal("Playback stopped.", UiLocalization.GetResource("Status_PlaybackStopped"));
+                Assert.Equal("Project saved: demo.wbproj", UiLocalization.GetResource("MainWindow_Project_SavedPrefix") + "demo.wbproj");
                 Assert.Equal("WaveBench Pro – Preview", AppDialog.FormatTitle("Preview"));
                 Assert.Contains("crash.log", AppDialog.AppendErrorHelp("Boom"));
                 var diag = AboutDiagnosticsWindow.BuildDiagnosticsSummary();
@@ -234,7 +234,7 @@ public sealed class MainWindowMenuTests
             {
                 window.SetUiLanguage("en", persist: false);
                 Assert.Equal("_File", ((MenuItem)window.MainMenu.Items[0]).Header);
-                window.HintText.Content = "Wiedergabe gestoppt.";
+                window.HintText.Content = UiLocalization.GetResource("Status_PlaybackStopped");
                 Assert.Equal("Playback stopped.", window.HintText.Content);
 
                 window.SetUiLanguage("de", persist: false);

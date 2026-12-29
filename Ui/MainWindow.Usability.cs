@@ -94,7 +94,7 @@ public partial class MainWindow
             Waveform.SetStoppedCursor((int)Math.Clamp(frame, 0, source.FrameCount));
         }
         UpdateTransportTime(multitrackMode ? position : frame / (double)(source?.SampleRate ?? 44100));
-        HintText.Content = "Pausiert – Play setzt an dieser Cursorposition fort.";
+        HintText.Content = UiLocalization.GetResource("Ui_PausedPlayResumesFrom");
     }
 
     private void SelectAllForContext()

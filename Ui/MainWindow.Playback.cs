@@ -70,7 +70,7 @@ public partial class MainWindow
             {
                 AudioHardwareSettings.RequireReselection(AudioDirection.Output);
                 StopPlayback();
-                HintText.Content = $"Wiedergabefehler: {e.Exception.Message}";
+                HintText.Content = UiLocalization.Format("Playback_ErrorDetail", e.Exception.Message);
                 HardwareStatusText.Text = UiLocalization.Format("Playback_AudioDeviceStoppedDetail", e.Exception.Message);
             }
             else
@@ -94,7 +94,7 @@ public partial class MainWindow
                     _ = FinishMidiTrackRecordingAsync();
                 else if (MultitrackPanel.Visibility == Visibility.Visible && liveTrackPreview is not null && previewPlayer is null)
                     StartStandaloneLiveTrackPreview();
-                HintText.Content = "Wiedergabe beendet.";
+                HintText.Content = UiLocalization.GetResource("Ui_PlaybackFinished");
             }
         });
     }
@@ -344,7 +344,7 @@ public partial class MainWindow
         if (enabled && document is not null)
         {
             document.RequestSpectrogram();
-            HintText.Content = "Spektrogramm wird berechnet…";
+            HintText.Content = UiLocalization.GetResource("Ui_ComputingSpectrogram");
         }
     }
 
@@ -438,7 +438,7 @@ public partial class MainWindow
         catch (Exception exception)
         {
             StopPlayback();
-            HintText.Content = $"Wiedergabefehler: {exception.Message}";
+            HintText.Content = UiLocalization.Format("Playback_ErrorDetail", exception.Message);
         }
     }
 
@@ -476,7 +476,7 @@ public partial class MainWindow
             if (liveTrackPreview?.LastError is { } liveError || midiAudioTake?.Error is not null || midiAudioTake?.Overflowed == true)
             {
                 Stop_Click(this, new RoutedEventArgs());
-                HintText.Content = "Liveaufnahme gestoppt; Teilaufnahme wird gesichert.";
+                HintText.Content = UiLocalization.GetResource("Ui_LiveRecordingStoppedPartial");
                 return;
             }
         }
@@ -506,7 +506,7 @@ public partial class MainWindow
         {
             SetLevels(Array.Empty<float>());
         }
-        HintText.Content = $"▶ Wiedergabe: {FormatTime(TimeSpan.FromSeconds(frame / (double)playbackDocument.SampleRate))}"
+        HintText.Content = UiLocalization.Format("Playback_PlayingAt", FormatTime(TimeSpan.FromSeconds(frame / (double)playbackDocument.SampleRate)))
             + (blockPlayback is { } buffered ? $" · Puffer {blockBufferBlocks} × 1024 · Unterläufe: {buffered.UnderrunCount}" : "");
     }
 

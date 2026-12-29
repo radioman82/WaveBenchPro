@@ -3734,4 +3734,88 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="SelectionDialog_Title" xml:space="preserve">
     <value>Auswahl präzise setzen</value>
   </data>
+  <data name="MainWindow_Vst_CachedEffectsLoaded" xml:space="preserve">
+    <value>{0} gespeicherte VST3-Effekte geladen. Doppelklick wendet ein Plugin an.</value>
+  </data>
+  <data name="MainWindow_Project_NewCreated" xml:space="preserve">
+    <value>Neues Mehrspurprojekt '{0}' erstellt.</value>
+  </data>
+  <data name="MainWindow_Drag_DropRight" xml:space="preserve">
+    <value>'{0}' rechts ablegen – neue Spur oder weiterer Clip.</value>
+  </data>
+  <data name="MainWindow_Grid_BpmSet" xml:space="preserve">
+    <value>Raster auf {0:0.##} BPM gesetzt. Clips rasten beim Ablegen auf volle Beats ein.</value>
+  </data>
+  <data name="MainWindow_Clip_PlacedOnTrack" xml:space="preserve">
+    <value>'{0}' auf '{1}' ab Beat {2:0} abgelegt.</value>
+  </data>
+  <data name="MainWindow_Mixdown_SavedFormat" xml:space="preserve">
+    <value>Mixdown als {0} gespeichert.</value>
+  </data>
+  <data name="MainWindow_AudioRelease_Error" xml:space="preserve">
+    <value>Fehler bei der Audiofreigabe: {0}</value>
+  </data>
+  <data name="MainWindow_Document_NewCreated" xml:space="preserve">
+    <value>Neues Dokument '{0}' erstellt.</value>
+  </data>
+  <data name="MainWindow_Document_CreatedFromSelection" xml:space="preserve">
+    <value>{0} aus Auswahl erstellt: {1:N0} Samples.</value>
+  </data>
+  <data name="MainWindow_Recovery_Incomplete" xml:space="preserve">
+    <value>Wiederherstellung konnte nicht abgeschlossen werden: {0}</value>
+  </data>
+  <data name="MainWindow_File_SavedPath" xml:space="preserve">
+    <value>Datei gespeichert: {0}</value>
+  </data>
+  <data name="MainWindow_File_SavedName" xml:space="preserve">
+    <value>Gespeichert: {0}</value>
+  </data>
+  <data name="MainWindow_File_ExportedName" xml:space="preserve">
+    <value>Exportiert: {0}</value>
+  </data>
+  <data name="MainWindow_Marker_SetAtTime" xml:space="preserve">
+    <value>Marker '{0}' bei {1} gesetzt.</value>
+  </data>
+  <data name="MainWindow_Marker_SetAtSample" xml:space="preserve">
+    <value>Marker '{0}' bei Sample {1:N0} gesetzt.</value>
+  </data>
+  <data name="MainWindow_Marker_Selected" xml:space="preserve">
+    <value>Marker: {0}</value>
+  </data>
+  <data name="MainWindow_Marker_Removed" xml:space="preserve">
+    <value>Marker '{0}' entfernt.</value>
+  </data>
+  <data name="MainWindow_Effect_Applied" xml:space="preserve">
+    <value>{0} angewendet.</value>
+  </data>
+  <data name="MainWindow_Effect_Preview" xml:space="preserve">
+    <value>Vorschau: {0}</value>
+  </data>
+  <data name="Playback_ErrorDetail" xml:space="preserve">
+    <value>Wiedergabefehler: {0}</value>
+  </data>
+  <data name="Playback_PlayingAt" xml:space="preserve">
+    <value>▶ Wiedergabe: {0}</value>
+  </data>
+  <data name="SampleTools_BatchConvertProgress" xml:space="preserve">
+    <value>Konvertiere ({0}/{1}): {2}</value>
+  </data>
+  <data name="SampleTools_BatchConvertDone" xml:space="preserve">
+    <value>Stapelkonvertierung abgeschlossen: {0} ok, {1} Fehler.</value>
+  </data>
+  <data name="MainWindow_Vst_RemovedFromList" xml:space="preserve">
+    <value>'{0}' aus der Instrumentenliste entfernt.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentConfigured" xml:space="preserve">
+    <value>VST3-Instrument '{0}' konfiguriert.</value>
+  </data>
+  <data name="MainWindow_Track_Updated" xml:space="preserve">
+    <value>Spur '{0}' erfolgreich aktualisiert.</value>
+  </data>
+  <data name="MainWindow_Project_RenamedPrefix" xml:space="preserve">
+    <value>Projekt umbenannt: </value>
+  </data>
+  <data name="MainWindow_Project_SavedPrefix" xml:space="preserve">
+    <value>Projekt gespeichert: </value>
+  </data>
 </root>

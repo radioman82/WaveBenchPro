@@ -3734,4 +3734,88 @@ Insert as an empty clip anyway?</value>
   <data name="SelectionDialog_Title" xml:space="preserve">
     <value>Set Selection Precisely</value>
   </data>
+  <data name="MainWindow_Vst_CachedEffectsLoaded" xml:space="preserve">
+    <value>{0} cached VST3 effects loaded. Double-click to apply a plugin.</value>
+  </data>
+  <data name="MainWindow_Project_NewCreated" xml:space="preserve">
+    <value>New multitrack project '{0}' created.</value>
+  </data>
+  <data name="MainWindow_Drag_DropRight" xml:space="preserve">
+    <value>Drag '{0}' to the right – new track or another clip.</value>
+  </data>
+  <data name="MainWindow_Grid_BpmSet" xml:space="preserve">
+    <value>Grid set to {0:0.##} BPM. Clips snap to whole beats when dropped.</value>
+  </data>
+  <data name="MainWindow_Clip_PlacedOnTrack" xml:space="preserve">
+    <value>'{0}' placed on '{1}' starting at beat {2:0}.</value>
+  </data>
+  <data name="MainWindow_Mixdown_SavedFormat" xml:space="preserve">
+    <value>Mixdown saved as {0}.</value>
+  </data>
+  <data name="MainWindow_AudioRelease_Error" xml:space="preserve">
+    <value>Audio release error: {0}</value>
+  </data>
+  <data name="MainWindow_Document_NewCreated" xml:space="preserve">
+    <value>New document '{0}' created.</value>
+  </data>
+  <data name="MainWindow_Document_CreatedFromSelection" xml:space="preserve">
+    <value>{0} created from selection: {1:N0} samples.</value>
+  </data>
+  <data name="MainWindow_Recovery_Incomplete" xml:space="preserve">
+    <value>Recovery could not be completed: {0}</value>
+  </data>
+  <data name="MainWindow_File_SavedPath" xml:space="preserve">
+    <value>File saved: {0}</value>
+  </data>
+  <data name="MainWindow_File_SavedName" xml:space="preserve">
+    <value>Saved: {0}</value>
+  </data>
+  <data name="MainWindow_File_ExportedName" xml:space="preserve">
+    <value>Exported: {0}</value>
+  </data>
+  <data name="MainWindow_Marker_SetAtTime" xml:space="preserve">
+    <value>Marker '{0}' set at {1}.</value>
+  </data>
+  <data name="MainWindow_Marker_SetAtSample" xml:space="preserve">
+    <value>Marker '{0}' set at sample {1:N0}.</value>
+  </data>
+  <data name="MainWindow_Marker_Selected" xml:space="preserve">
+    <value>Marker: {0}</value>
+  </data>
+  <data name="MainWindow_Marker_Removed" xml:space="preserve">
+    <value>Marker '{0}' removed.</value>
+  </data>
+  <data name="MainWindow_Effect_Applied" xml:space="preserve">
+    <value>{0} applied.</value>
+  </data>
+  <data name="MainWindow_Effect_Preview" xml:space="preserve">
+    <value>Preview: {0}</value>
+  </data>
+  <data name="Playback_ErrorDetail" xml:space="preserve">
+    <value>Playback error: {0}</value>
+  </data>
+  <data name="Playback_PlayingAt" xml:space="preserve">
+    <value>▶ Playing: {0}</value>
+  </data>
+  <data name="SampleTools_BatchConvertProgress" xml:space="preserve">
+    <value>Converting ({0}/{1}): {2}</value>
+  </data>
+  <data name="SampleTools_BatchConvertDone" xml:space="preserve">
+    <value>Batch conversion finished: {0} ok, {1} failed.</value>
+  </data>
+  <data name="MainWindow_Vst_RemovedFromList" xml:space="preserve">
+    <value>'{0}' removed from instrument list.</value>
+  </data>
+  <data name="MainWindow_Vst_InstrumentConfigured" xml:space="preserve">
+    <value>VST3 instrument '{0}' configured.</value>
+  </data>
+  <data name="MainWindow_Track_Updated" xml:space="preserve">
+    <value>Track '{0}' updated successfully.</value>
+  </data>
+  <data name="MainWindow_Project_RenamedPrefix" xml:space="preserve">
+    <value>Project renamed: </value>
+  </data>
+  <data name="MainWindow_Project_SavedPrefix" xml:space="preserve">
+    <value>Project saved: </value>
+  </data>
 </root>

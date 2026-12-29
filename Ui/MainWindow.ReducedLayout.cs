@@ -98,11 +98,11 @@ public partial class MainWindow
         {
             RefreshBrowserFilter();
             BrowserSearch?.Focus();
-            HintText.Content = "VST3-Effektbrowser rechts eingeblendet.";
+            HintText.Content = UiLocalization.GetResource("Ui_VST3EffectBrowserShown");
         }
         else
         {
-            HintText.Content = "VST3-Effektbrowser ausgeblendet.";
+            HintText.Content = UiLocalization.GetResource("Ui_VST3EffectBrowserHidden");
         }
     }
     private void BrowserChooseInstrument_Click(object sender, RoutedEventArgs e)
@@ -213,7 +213,7 @@ public partial class MainWindow
         DisposeLiveTrackInstrument();
         projectWorkspace.ExecuteProject(new("replace_instrument", TargetId: track.Id, Payload: new ProjectWorkspace.AssignInstrumentPayload(descriptor)));
         selectedTrack = track; RefreshMultitrack();
-        HintText.Content = "Instrument gewechselt; MIDI/Audioclips erhalten. Live-Spiel bzw. Rendern bewusst starten."; return true;
+        HintText.Content = UiLocalization.GetResource("Ui_InstrumentSwitchedMIDIAudio"); return true;
     }
     private async Task ChooseTrackInstrumentAsync(MultitrackTrack track)
     {
@@ -226,7 +226,7 @@ public partial class MainWindow
     {
         if (MultitrackPanel.Visibility != Visibility.Visible || clipEditSession is not null || !ProjectIoAvailable()) return false;
         var track = multitrack.Tracks.FirstOrDefault(item => item.Id == trackId);
-        if (!master && track is null) { HintText.Content = "Effekt bitte auf eine Spur oder auf Master FX ziehen."; return false; }
+        if (!master && track is null) { HintText.Content = UiLocalization.GetResource("Ui_DragEffectOntoTrack"); return false; }
         if (!await StopForProjectAsync()) return false;
         var slot = TrackEffectSlot.ForVst(descriptor);
         if (master) projectWorkspace.ExecuteProject(new("set_master_effects", Payload: new ProjectWorkspace.SetMasterEffectsPayload(multitrack.MasterEffects.Append(slot).ToArray(), multitrack.MasterEffectsBypassed)));

@@ -273,7 +273,7 @@ public partial class MainWindow
             titleBox.Text.Trim(), artistBox.Text.Trim(), albumBox.Text.Trim(),
             genreBox.Text.Trim(), commentBox.Text.Trim());
         multitrackDirty = true;
-        HintText.Content = "Projekt-Metadaten aktualisiert.";
+        HintText.Content = UiLocalization.GetResource("Ui_ProjectMetadataUpdated");
     }
 
     private void BatchConvert_Click(object sender, RoutedEventArgs e) =>
@@ -344,8 +344,8 @@ public partial class MainWindow
         var opts = new BatchConvertOptions(targetDir, fmtBox.SelectedItem?.ToString() ?? ".wav", targetSr, 32, normCb.IsChecked == true, dcCb.IsChecked == true);
         HintText.Content = UiLocalization.GetResource("Ui_BatchConversionRunning");
         var res = await BatchAudioConverter.ConvertFilesAsync(openDlg.FileNames, opts,
-            new Progress<(int Done, int Total, string File)>(p => HintText.Content = $"Konvertiere ({p.Done}/{p.Total}): {p.File}"));
-        HintText.Content = $"Stapelkonvertierung abgeschlossen: {res.Succeeded} ok, {res.Failed} Fehler.";
+            new Progress<(int Done, int Total, string File)>(p => HintText.Content = UiLocalization.Format("SampleTools_BatchConvertProgress", p.Done, p.Total, p.File)));
+        HintText.Content = UiLocalization.Format("SampleTools_BatchConvertDone", res.Succeeded, res.Failed);
         if (res.Errors.Count > 0)
             AppDialog.ShowWarning(this, string.Join("\n", res.Errors.Take(10)), UiLocalization.GetResource("MainWindowSample_BatchConversionNotes"));
     }

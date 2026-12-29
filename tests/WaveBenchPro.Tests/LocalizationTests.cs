@@ -30,6 +30,23 @@ public sealed class LocalizationTests
     }
 
     [Fact]
+    public void ResxFiles_HaveNoHashKeys()
+    {
+        var hashKeyPattern = new Regex(@"_[0-9a-f]{8}$", RegexOptions.Compiled);
+        var deDoc = XDocument.Load(Path.Combine(RepoRoot, "Resources", "Strings.resx"));
+        var enDoc = XDocument.Load(Path.Combine(RepoRoot, "Resources", "Strings.en.resx"));
+
+        var hashKeys = deDoc.Root!.Elements("data")
+            .Concat(enDoc.Root!.Elements("data"))
+            .Select(e => e.Attribute("name")!.Value)
+            .Where(k => hashKeyPattern.IsMatch(k))
+            .Distinct()
+            .ToList();
+
+        hashKeys.Should().BeEmpty("all .resx keys must use semantic names instead of hash suffixes");
+    }
+
+    [Fact]
     public void AppCodebase_HasNoInlineLocalizationCalls_OrMenuHeadersEnDictionary()
     {
         var appDirs = new[] { "Audio", "Mcp", "Project", "Ui", "Vst" };
@@ -38,13 +55,16 @@ public sealed class LocalizationTests
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase));
 
+        var hardcodedUiUmlaut = new Regex(@"\b(?:Content|Header|Title|ToolTip|Text)\s*=\s*\$?""[^""]*[äöüÄÖÜß]", RegexOptions.Compiled);
+        var legacyHelper = new Regex(@"\b(?:UiLocalization\.T\s*\(|ApplyControl\s*\(|TranslateStatusText\b|TranslateDynamicStatusText\b|StatusPrefixesEn\b|HookStatusTranslation\b|MenuHeadersEn\b|static\s+string\s+T\s*\()", RegexOptions.Compiled);
+
         var violations = csFiles
             .SelectMany(f => File.ReadAllLines(f)
                 .Select((line, idx) => new { File = Path.GetRelativePath(RepoRoot, f), Line = idx + 1, Text = line })
                 .Where(x => !x.Text.TrimStart().StartsWith("//", StringComparison.Ordinal)
-                         && (Regex.IsMatch(x.Text, @"\bUiLocalization\.T\s*\(") || x.Text.Contains("MenuHeadersEn", StringComparison.Ordinal))))
+                         && (legacyHelper.IsMatch(x.Text) || hardcodedUiUmlaut.IsMatch(x.Text))))
             .ToList();
 
-        violations.Should().BeEmpty("all UI strings must be loaded from .resx via UiLocalization.GetResource/Format");
+        violations.Should().BeEmpty("all UI strings must be loaded from .resx via UiLocalization.GetResource/Format with no legacy heuristic helpers");
     }
 }

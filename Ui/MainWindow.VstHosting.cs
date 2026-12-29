@@ -43,13 +43,13 @@ public partial class MainWindow
             }
             else
             {
-                HintText.Content = "Keine VST3-Effekte gefunden.";
+                HintText.Content = UiLocalization.GetResource("Ui_NoVST3EffectsFound");
             }
         }
         catch (Exception exception)
         {
             AppDialog.ShowError(this, UiLocalization.Format("MainWindowVst_VST3ScanFailed", exception.Message));
-            HintText.Content = "VST3-Scan fehlgeschlagen.";
+            HintText.Content = UiLocalization.GetResource("Ui_VST3ScanFailed");
         }
         finally { isScanningVst = false; RefreshBrowserFilter(); }
     }
@@ -90,7 +90,7 @@ public partial class MainWindow
         catch (Exception exception)
         {
             AppDialog.ShowError(this, UiLocalization.Format("MainWindowVst_VST3InstrumentsScanFailed", exception.Message));
-            HintText.Content = "VST3-Instrumenten-Scan fehlgeschlagen.";
+            HintText.Content = UiLocalization.GetResource("Ui_VST3InstrumentsScanFailed");
         }
         finally { isScanningVsti = false; RefreshBrowserFilter(); }
     }
@@ -125,7 +125,7 @@ public partial class MainWindow
         {
             ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = "Noch nicht gescannt", Foreground = (Brush)FindResource("Muted") } });
         }
-        HintText.Content = $"'{descriptor.DisplayName}' aus der Instrumentenliste entfernt.";
+        HintText.Content = UiLocalization.Format("MainWindow_Vst_RemovedFromList", descriptor.DisplayName);
     }
 
     private void VstInstrumentsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -150,14 +150,14 @@ public partial class MainWindow
         catch (Exception ex)
         {
             MessageBox.Show(this, BuildFullErrorText($"Das VST3-Instrument '{descriptor.Name}' konnte nicht geladen werden.", ex), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
-            HintText.Content = "VST3-Instrument konnte nicht geladen werden.";
+            HintText.Content = UiLocalization.GetResource("Ui_VST3InstrumentCouldNot_2");
             return;
         }
 
         if (dialog.LoadErrorText != null)
         {
             dialog.ShowDialog();
-            HintText.Content = "VST3-Instrument konnte nicht geladen werden (Details siehe Dialog).";
+            HintText.Content = UiLocalization.GetResource("Ui_VST3InstrumentCouldNot");
             return;
         }
 
@@ -210,7 +210,7 @@ public partial class MainWindow
             }
             else
             {
-                HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' konfiguriert.";
+                HintText.Content = UiLocalization.Format("MainWindow_Vst_InstrumentConfigured", descriptor.DisplayName);
             }
         }
         catch (Exception exception)
@@ -345,7 +345,7 @@ public partial class MainWindow
                     selectedTrack = track;
                     Sequencer.SelectTrack(track);
                     multitrackDirty = true;
-                    HintText.Content = $"Spur '{track.Name}' erfolgreich aktualisiert.";
+                    HintText.Content = UiLocalization.Format("MainWindow_Track_Updated", track.Name);
                 }
             }
         }
@@ -782,7 +782,7 @@ public partial class MainWindow
             previewPlayer = CreatePlayer();
             previewPlayer.Init(looping);
             previewPlayer.Play();
-            HintText.Content = "Multi-Out-Instrument-Vorschau aktiv (Schleife).";
+            HintText.Content = UiLocalization.GetResource("Ui_MultiOutInstrumentPreview");
         }
         catch (Exception exception)
         {

@@ -79,6 +79,6 @@ public partial class MainWindow
         RefreshProjectsList(); RefreshEditingContext();
         ProjectsList.SelectedItem = ProjectsList.Items.OfType<ProjectListItem>()
             .FirstOrDefault(item => string.Equals(item.FullPath, target, StringComparison.OrdinalIgnoreCase));
-        HintText.Content = "Projekt umbenannt: " + Path.GetFileNameWithoutExtension(target);
+        HintText.Content = UiLocalization.GetResource("MainWindow_Project_RenamedPrefix") + Path.GetFileNameWithoutExtension(target);
     }
 }

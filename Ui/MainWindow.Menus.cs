@@ -208,19 +208,8 @@ public partial class MainWindow
             foreach (var item in LiveMidiCombo.Items.OfType<ComboBoxItem>().Where(i => i.Tag is null))
                 item.Content = UiLocalization.GetResource("MainWindowMenu_MIDIOff");
         }
-        if (HintText is not null)
-        {
-            if (UiLocalization.IsEnglish && HintText.Content is string currentHint)
-            {
-                var translated = UiLocalization.TranslateStatusText(currentHint);
-                if (!string.Equals(translated, currentHint, StringComparison.Ordinal))
-                    HintText.Content = translated;
-            }
-            else if (!UiLocalization.IsEnglish && Equals(HintText.Content, "Ready"))
-            {
-                HintText.Content = "Bereit";
-            }
-        }
+        if (HintText is not null && (Equals(HintText.Content, "Ready") || Equals(HintText.Content, "Bereit")))
+            HintText.Content = UiLocalization.GetResource("SampleFactory_Ready_2");
         RefreshMenuState();
         RefreshProjectsList();
         RefreshEditingContext();
