@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.7.17 — 2026-12-29 — SampleFactory Multi-Kit & MIDI Track Rendering, Release Packaging Gate, Structured Diagnostics, Unified Localization & B2 Refactor
+
+- **SampleFactory & MIDI-Track Rendering (`docs/SampleFactory.md`):**
+  - On-demand single-pass continuous MIDI-track rendering (`--vst-midi-track`, MCP `render_midi_track`), invisible style mix DSP profiles, and K-weighted LUFS mastering (`render_mixdown`).
+  - Multi-Kit Drum Pool (`SamplePool/Drums/<style_id>/<kit_id>/` + `kits_index.json`), GM-aware 2-pass auto role assignment, unique `kit_YYYYMMDD_HHmmss` Key-Map folders, and decluttered Key-Map tab UI.
+  - Korg `WAVESTATION.vst3` live processing fix (`0x80004001` / `kNotImplemented` tolerance in `Vst3MultiOutLive`), UTF-8 Python subprocess output fix, and vendor-neutral Arturia drum extraction pipeline (`--drum-extract`) with silence-after-LoadState retry.
+- **Release Packaging & Doc Link Gate (`scripts/Publish-Portable.ps1`):**
+  - Excludes internal docs (`TODO.md`, `Release-Checklist.md`, `onboarding_verbesserungsbericht*.md`) and legacy German doc names from end-user archives while shipping `CONTRIBUTING.md`, `SECURITY.md`, `UserGuide-de.md`, `first_steps-de.md`, and `AI_SETUP-de.md`.
+  - Validates relative Markdown and HTML links inside the staged publish folder and verifies zero `WellenEditor` references in packaged `docs/Architecture.md`.
+- **Structured Error Handling (`docs/ErrorHandling.md`, `ErrorHandlingTests`):**
+  - Replaced all untyped empty `catch` blocks across `Vst/`, `Ui/`, `Mcp/`, and `Audio/` with specific exception filters or `AppDialog.TraceCatch(ex, context)`, guarded by `NoEmptyUntypedCatchBlocksInCoreDirectories`.
+- **Unified Localization (`docs/Localization.md`, `LocalizationTests`):**
+  - Renamed all 1,031 hash-style `.resx` keys to semantic names (`1,339` DE/EN keys in parity, `0` hash keys).
+  - Removed inline `T(...)` / `ApplyControl(...)` / heuristic status translation helpers and migrated hardcoded German UI, dialog, and non-umlaut button/label literals to `.resx`.
+- **Architecture Modularization (Issue #2 / B2):**
+  - Split `MainWindow.xaml.cs` (`3,231 → 456` lines, `9` methods), `MainWindow.VstHosting.cs`, `SequencerView.cs` (`1,703` lines), and `VstPluginDialog.cs` (`1,510` lines) into cohesive partial files (all `≤ 561` lines).
+  - Extracted testable async services under `Ui/Services/` (`ProjectsService`, `ProjectIoService`, `MixdownService`) with `19` unit tests using fakes (`ServicesTests`).
+- **Verification:** `724 / 724` editor tests (`Category!=Hardware`) and MCP test suite passing.
+
 ## 0.7.16 — 2026-12-22 — Empty Multitrack Onboarding, Persistent Sidebar Width & Fully Localized Project Save Dialogs
 
 - **Empty Multitrack State (`MultitrackEmptyOverlay`):** Shows `Open Project…` and `New Project…` directly instead of `+ Add Track` and `Add File…`, matching the guided project onboarding flow.
