@@ -41,7 +41,7 @@ if ($identity.FileVersion -ne $fileVersion -or $identity.ProductVersion -ne "$ve
 foreach ($codec in @("FLAC.dll", "ogg.dll", "opus.dll", "vorbis.dll", "vorbisenc.dll", "vorbisfile.dll", "sndfile.dll", "mpg123.dll", "out123.dll", "syn123.dll", "libmp3lame.dll", "libmp3lame.64.dll")) {
     if (-not (Test-Path -LiteralPath (Join-Path $publish $codec))) { throw "Missing expected codec sidecar DLL: $codec" }
 }
-foreach ($name in @("LICENSE", "README.md", "README.de.md", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "global.json", "packages.lock.json")) {
+foreach ($name in @("LICENSE", "README.md", "README.de.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "THIRD-PARTY-NOTICES.md", "global.json", "packages.lock.json")) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $publish
 }
 foreach ($name in @("docs", "licenses", "skills")) {
@@ -54,6 +54,33 @@ if (Test-Path -LiteralPath $archiveDocs) { Remove-Item -LiteralPath $archiveDocs
 foreach ($matrixDoc in @("FUNCTION_MATRIX.md", "WORKFLOW_MATRIX.md", "STATE_MODEL.md", "TEST_MATRIX.md")) {
     $matrixPath = Join-Path $publish "docs\$matrixDoc"
     if (Test-Path -LiteralPath $matrixPath) { Remove-Item -LiteralPath $matrixPath -Force }
+}
+foreach ($internalDoc in @("TODO.md", "Release-Checklist.md", "onboarding_verbesserungsbericht-de.md", "onboarding_verbesserungsbericht.md")) {
+    $p = Join-Path $publish "docs\$internalDoc"
+    if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
+}
+# Verify all relative Markdown and HTML href links resolve inside the packaged directory (A1)
+$packageMdFiles = @(Get-ChildItem -LiteralPath $publish -Filter "*.md" -File) + @(Get-ChildItem -LiteralPath (Join-Path $publish "docs") -Filter "*.md" -Recurse -File)
+$brokenLinks = @()
+foreach ($md in $packageMdFiles) {
+    $dir = $md.DirectoryName
+    $text = Get-Content -LiteralPath $md.FullName -Raw
+    $targets = @()
+    foreach ($m in [regex]::Matches($text, '\[[^\]]+\]\(([^)#]+?)(?:#[^)]*)?\)')) { $targets += $m.Groups[1].Value.Trim() }
+    foreach ($m in [regex]::Matches($text, 'href="([^"#]+?)(?:#[^"]*)?"')) { $targets += $m.Groups[1].Value.Trim() }
+    foreach ($target in ($targets | Select-Object -Unique)) {
+        if (-not $target -or $target -match '^(https?://|mailto:|file://)') { continue }
+        # Source project file link in Architecture.md refers to the repo, not the portable binary package.
+        if ($md.Name -eq "Architecture.md" -and $target -eq "../WaveBenchPro.csproj") { continue }
+        $resolved = Join-Path $dir $target
+        if (-not (Test-Path -LiteralPath $resolved)) {
+            $relMd = [IO.Path]::GetRelativePath($publish, $md.FullName).Replace('\', '/')
+            $brokenLinks += "${relMd}: $target"
+        }
+    }
+}
+if ($brokenLinks.Count -gt 0) {
+    throw "Broken link in package: $($brokenLinks -join '; ')"
 }
 foreach ($file in (Get-ChildItem -LiteralPath $publish -File -Recurse)) {
     if ($file.Extension -in @(".wav", ".mp3", ".flac", ".ogg", ".opus", ".vst3")) {
@@ -111,10 +138,25 @@ $archive = Join-Path $OutputDirectory "WaveBenchPro-$version-win-x64.zip"
 $zip = [IO.Compression.ZipFile]::OpenRead($archive)
 try {
     $entryNames = @($zip.Entries | ForEach-Object { $_.FullName })
-    foreach ($mustPrefix in @("WaveBenchPro-$version/licenses/", "WaveBenchPro-$version/licenses/sources/", "WaveBenchPro-$version/licenses/SOURCE_OFFER.md", "WaveBenchPro-$version/THIRD-PARTY-NOTICES.md", "WaveBenchPro-$version/BUILD.json")) {
+    foreach ($mustPrefix in @("WaveBenchPro-$version/licenses/", "WaveBenchPro-$version/licenses/sources/", "WaveBenchPro-$version/licenses/SOURCE_OFFER.md", "WaveBenchPro-$version/THIRD-PARTY-NOTICES.md", "WaveBenchPro-$version/BUILD.json", "WaveBenchPro-$version/docs/UserGuide-de.md", "WaveBenchPro-$version/docs/first_steps-de.md", "WaveBenchPro-$version/docs/AI_SETUP-de.md")) {
         if (-not ($entryNames | Where-Object { $_.StartsWith($mustPrefix) })) { throw "ZIP verification failed: missing $mustPrefix" }
     }
     if ($entryNames | Where-Object { $_ -like "*docs/archive/*" }) { throw "ZIP verification failed: docs/archive must not be included" }
+    if ($entryNames | Where-Object { $_ -like "*docs/TODO.md" -or $_ -like "*docs/Release-Checklist.md" -or $_ -like "*onboarding_verbesserungsbericht*" }) {
+        throw "ZIP verification failed: internal docs must not be included"
+    }
+    if ($entryNames | Where-Object { $_ -like "*docs/Bedienungsanleitung.md" -or $_ -like "*docs/erste_schritte.md" }) {
+        throw "ZIP verification failed: legacy renamed German doc names must not be included"
+    }
+    $archEntry = $zip.Entries | Where-Object { $_.FullName -eq "WaveBenchPro-$version/docs/Architecture.md" } | Select-Object -First 1
+    if ($archEntry) {
+        $reader = New-Object IO.StreamReader($archEntry.Open())
+        try {
+            $archText = $reader.ReadToEnd()
+            if ($archText -match "WellenEditor") { throw "ZIP verification failed: docs/Architecture.md must not reference WellenEditor" }
+        }
+        finally { $reader.Dispose() }
+    }
 }
 finally {
     $zip.Dispose()
