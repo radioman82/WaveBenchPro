@@ -92,6 +92,22 @@ jobs:
           $summary += "", "_Measured natively via Microsoft Code Coverage (Cobertura)._"
           ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           $summary | ForEach-Object { Write-Host $_ }
+          $failures = @()
+          foreach ($g in @(
+            @{ Suite = 'Editor'; Area = 'Project/'; MinLine = 80.0 },
+            @{ Suite = 'Editor'; Area = 'Ui/ViewModels/'; MinLine = 75.0 },
+            @{ Suite = 'MCP'; Area = 'Mcp/'; MinLine = 30.0 }
+          )) {
+            $row = $summary | Where-Object { $_ -like "| $($g.Suite) · ``$($g.Area)`` |*" } | Select-Object -First 1
+            if ($row -and $row -match '\|\s*([\d.]+)%') {
+              $actual = [double]$Matches[1]
+              if ($actual -lt $g.MinLine) { $failures += "$($g.Suite) · $($g.Area): ${actual}% < $($g.MinLine)%" }
+            }
+          }
+          if ($failures.Count -gt 0) {
+            $failures | ForEach-Object { Write-Error "Coverage floor missed: $_" }
+            exit 1
+          }
 
       - name: Check Markdown relative links
         shell: pwsh
