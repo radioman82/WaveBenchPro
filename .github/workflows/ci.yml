@@ -43,6 +43,50 @@ jobs:
           path: TestResults/**/coverage.cobertura.xml
           if-no-files-found: ignore
 
+      - name: Publish coverage summary
+        if: always()
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path TestResults -Filter coverage.cobertura.xml -Recurse -ErrorAction SilentlyContinue
+          if (-not $files) {
+            "No coverage reports found." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            exit 0
+          }
+          $summary = @("## Code Coverage Summary", "", "| Suite / Area | Line Rate | Branch Rate | Covered / Total Lines |", "|---|---:|---:|---:|")
+          foreach ($f in $files) {
+            $suite = if ($f.FullName -match 'editor') { 'Editor' } elseif ($f.FullName -match 'mcp') { 'MCP' } else { $f.Directory.Name }
+            [xml]$xml = Get-Content -LiteralPath $f.FullName -Raw
+            $lr = [math]::Round([double]$xml.coverage.'line-rate' * 100, 1)
+            $br = [math]::Round([double]$xml.coverage.'branch-rate' * 100, 1)
+            $summary += "| **$suite (Total)** | $lr% | $br% | $($xml.coverage.'lines-covered') / $($xml.coverage.'lines-valid') |"
+            $classes = @($xml.coverage.packages.package.classes.class)
+            foreach ($area in @(
+              @{ Name = 'Project/'; Pattern = '^Project[\\/]' },
+              @{ Name = 'Mcp/'; Pattern = '^Mcp[\\/]' },
+              @{ Name = 'Ui/ViewModels/'; Pattern = '^Ui[\\/]ViewModels[\\/]' },
+              @{ Name = 'Audio/SampleFactory*'; Pattern = '^Audio[\\/]SampleFactory' }
+            )) {
+              $matched = @($classes | Where-Object { $_.filename -match $area.Pattern })
+              if ($matched.Count -eq 0) { continue }
+              $covered = 0; $total = 0; $bCovered = 0; $bTotal = 0
+              foreach ($c in $matched) {
+                foreach ($line in @($c.lines.line)) {
+                  $total++
+                  if ([int]$line.hits -gt 0) { $covered++ }
+                  if ($line.branch -eq 'true' -and $line.'condition-coverage' -match '\((\d+)/(\d+)\)') {
+                    $bCovered += [int]$Matches[1]; $bTotal += [int]$Matches[2]
+                  }
+                }
+              }
+              $areaLr = if ($total -gt 0) { [math]::Round(($covered / $total) * 100, 1) } else { 0 }
+              $areaBr = if ($bTotal -gt 0) { [math]::Round(($bCovered / $bTotal) * 100, 1) } else { 0 }
+              $summary += "| $suite · ``$($area.Name)`` | $areaLr% | $areaBr% | $covered / $total |"
+            }
+          }
+          $summary += "", "_Baseline metrics published per run; threshold gate to be added once stable baseline is confirmed._"
+          ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $summary | ForEach-Object { Write-Host $_ }
+
       - name: Check Markdown relative links
         shell: pwsh
         run: |
