@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Python = "python",
     [string]$VenvPath = (Join-Path $env:LOCALAPPDATA "WaveBenchPro\AudioCritic\.venv"),
     [switch]$CpuOnly
@@ -18,6 +18,28 @@ $venvPy = Join-Path $VenvPath "Scripts\python.exe"
 & $venvPy -m pip install --upgrade pip
 
 if ($CpuOnly) {
+    $useCuda = $false
+} else {
+    $nvidiaSmi = Get-Command "nvidia-smi" -ErrorAction SilentlyContinue
+    $gpuDetected = $false
+    if ($nvidiaSmi) {
+        try {
+            $out = & $nvidiaSmi.Source --query-gpu=name --format=csv,noheader 2>$null
+            if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace(($out -join ""))) {
+                $gpuDetected = $true
+                Write-Host "Detected NVIDIA GPU: $(($out | Select-Object -First 1).Trim())"
+            }
+        } catch {
+            $gpuDetected = $false
+        }
+    }
+    $useCuda = $gpuDetected
+    if (-not $useCuda) {
+        Write-Host "No NVIDIA GPU detected — installing lightweight CPU PyTorch wheel."
+    }
+}
+
+if (-not $useCuda) {
     & $venvPy -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 } else {
     Write-Host "Installing PyTorch (CUDA 12.8 wheel; falls back cleanly to CPU if needed)..."
