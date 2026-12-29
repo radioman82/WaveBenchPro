@@ -32,7 +32,7 @@ public partial class MainWindow
             Sequencer.IsEnabled = false;
             FileList.IsEnabled = false;
             BpmText.IsEnabled = false;
-            var version = ++playbackPreparationVersion;
+            var version = playbackViewModel.NextPreparationVersion();
             HintText.Content = UiLocalization.GetResource("Ui_PreparingMultitrackPlayback");
             var activeOverlay = liveTrackPreview;
             var extendForRecording = isMidiTrackRecording;
@@ -74,7 +74,7 @@ public partial class MainWindow
                 Sequencer.BeginRecordingPreview(midiRecordTrack.Id, midiRecordStartFrame, midiAudioTake);
             }
             StartPlayback(start, count, multitrackPlaybackDocument, provider);
-            var status = loopPlaybackEnabled ? "Mehrspur-Schleife läuft." : "Mehrspurprojekt wird gemeinsam wiedergegeben.";
+            var status = UiLocalization.GetResource(loopPlaybackEnabled ? "Ui_MultitrackLoopPlaying" : "Ui_PlayingMultitrackProject");
             HintText.Content = provider.PreparationWarnings.Count == 0
                 ? status
                 : $"{status} Hinweis: {string.Join(" | ", provider.PreparationWarnings)}";

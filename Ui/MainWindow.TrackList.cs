@@ -22,28 +22,26 @@ public partial class MainWindow
     private async Task AddTrackAsync()
     {
         if (!ProjectIoAvailable() || !await EnsureImportProjectAsync()) return;
-        projectWorkspace.ExecuteProject(new("add_track"));
-        selectedTrack = multitrack.Tracks.Last();
+        var track = tracksViewModel.AddTrack(projectWorkspace, UiLocalization.GetResource("Ui_NewEmptyTrackCreated"));
         RefreshMultitrack();
-        Sequencer.SelectTrack(selectedTrack);
-        HintText.Content = UiLocalization.GetResource("Ui_NewEmptyTrackCreated");
+        Sequencer.SelectTrack(track);
     }
 
     private void ApplyBpm_Click(object sender, RoutedEventArgs e)
     {
-        if (!double.TryParse(BpmText.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out var bpm))
-        { HintText.Content = UiLocalization.GetResource("Ui_PleaseEnterBPMAs"); return; }
-        try
-        {
-            if (Math.Abs(multitrack.Bpm - bpm) < 0.0001) return;
-            StopPlayback();
-            multitrack.SetBpm(bpm);
-            multitrackDirty = true;
-            BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
-            RefreshMultitrack();
-            HintText.Content = UiLocalization.Format("MainWindow_Grid_BpmSet", multitrack.Bpm);
-        }
-        catch (ArgumentOutOfRangeException) { HintText.Content = UiLocalization.GetResource("Ui_BPMMustBetween30"); }
+        var status = tracksViewModel.TryApplyBpm(
+            multitrack,
+            BpmText.Text,
+            System.Globalization.CultureInfo.CurrentCulture,
+            StopPlayback,
+            out var formattedBpm,
+            UiLocalization.GetResource("Ui_PleaseEnterBPMAs"),
+            UiLocalization.GetResource("Ui_BPMMustBetween30"),
+            bpm => UiLocalization.Format("MainWindow_Grid_BpmSet", bpm));
+        if (status != BpmApplyStatus.Applied) return;
+        multitrackDirty = true;
+        BpmText.Text = formattedBpm;
+        RefreshMultitrack();
     }
 
     private void Bpm_LostFocus(object sender, RoutedEventArgs e) => ApplyBpm_Click(sender, e);
@@ -75,23 +73,18 @@ public partial class MainWindow
 
     private void RemoveTrack_Click(object sender, RoutedEventArgs e)
     {
-        if (selectedTrack is null) { HintText.Content = UiLocalization.GetResource("Ui_PleaseClickTrackFirst"); return; }
-        multitrack.Remove(selectedTrack);
-        selectedTrack = multitrack.Tracks.LastOrDefault();
-        RefreshMultitrack();
+        if (tracksViewModel.RemoveSelectedTrack(multitrack, UiLocalization.GetResource("Ui_PleaseClickTrackFirst")))
+            RefreshMultitrack();
     }
 
-    private void TrackMute_Click(object sender, RoutedEventArgs e) { if (sender is FrameworkElement { DataContext: MultitrackTrack track }) { selectedTrack = track; RefreshMultitrack(); } }
-    private void TrackSolo_Click(object sender, RoutedEventArgs e) { if (sender is FrameworkElement { DataContext: MultitrackTrack track }) { selectedTrack = track; RefreshMultitrack(); } }
-    private void TrackGain_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) { if (sender is FrameworkElement { DataContext: MultitrackTrack track }) { track.Gain = e.NewValue; selectedTrack = track; } }
-    private void TrackPan_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) { if (sender is FrameworkElement { DataContext: MultitrackTrack track }) { track.Pan = e.NewValue; selectedTrack = track; } }
+    private void TrackMute_Click(object sender, RoutedEventArgs e) { if (sender is FrameworkElement { DataContext: MultitrackTrack track }) { tracksViewModel.SelectTrack(track); RefreshMultitrack(); } }
+    private void TrackSolo_Click(object sender, RoutedEventArgs e) { if (sender is FrameworkElement { DataContext: MultitrackTrack track }) { tracksViewModel.SelectTrack(track); RefreshMultitrack(); } }
+    private void TrackGain_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) { if (sender is FrameworkElement { DataContext: MultitrackTrack track }) tracksViewModel.SetTrackGain(track, e.NewValue); }
+    private void TrackPan_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) { if (sender is FrameworkElement { DataContext: MultitrackTrack track }) tracksViewModel.SetTrackPan(track, e.NewValue); }
     private void Track_Selected(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: MultitrackTrack track })
-        {
-            selectedTrack = track;
-            HintText.Content = UiLocalization.Format("MainWindow_Track_Selected", track.Name);
-        }
+            tracksViewModel.SelectTrack(track, name => UiLocalization.Format("MainWindow_Track_Selected", name));
     }
 
 }

@@ -34,8 +34,8 @@ public partial class MainWindow
         {
             StartPlayback(start, count);
             HintText.Content = loopSelection
-                ? (selection.HasValue ? "Schleifenwiedergabe der Auswahl." : "Endlosschleife aktiv – Stopp beendet die Wiedergabe.")
-                : (selection.HasValue ? "Einmalige Wiedergabe der Auswahl." : "Wiedergabe ab Cursorposition.");
+                ? UiLocalization.GetResource(selection.HasValue ? "Ui_LoopingSelection" : "Ui_LoopPlaybackActiveStop")
+                : UiLocalization.GetResource(selection.HasValue ? "Ui_PlayingSelection" : "Ui_PlayingFromCursorPosition");
         }
         catch (Exception exception) { StopPlayback(); AppDialog.ShowError(this, UiLocalization.Format("MainWindowPlayback_PlaybackCouldNotStarted", exception.Message)); }
     }
@@ -113,7 +113,7 @@ public partial class MainWindow
         UpdateTransportTime(0);
         if (!finishing && MultitrackPanel.Visibility == Visibility.Visible && liveTrackPreview is not null && previewPlayer is null)
             StartStandaloneLiveTrackPreview();
-        HintText.Content = finishing ? "Aufnahme wird abgeschlossen." : "Gestoppt – Cursor am Anfang.";
+        HintText.Content = UiLocalization.GetResource(finishing ? "Ui_FinishingRecording" : "Ui_StoppedCursorAtStart");
     }
 
     private void MetronomeToggle_Click(object sender, RoutedEventArgs e)
@@ -127,11 +127,12 @@ public partial class MainWindow
 
     private void LoopToggle_Click(object sender, RoutedEventArgs e)
     {
-        loopPlaybackEnabled = LoopButton.IsChecked == true;
-        if (MultitrackPanel.Visibility == Visibility.Visible)
+        var enabled = LoopButton.IsChecked == true;
+        var isMultitrack = MultitrackPanel.Visibility == Visibility.Visible;
+        if (isMultitrack)
         {
             multitrackDirty = true;
-            if (loopPlaybackEnabled)
+            if (enabled)
             {
                 if (!Sequencer.GetPlaybackRange().HasValue && multitrack != null)
                 {
@@ -145,7 +146,7 @@ public partial class MainWindow
                     }
                     else
                     {
-                        Sequencer.SetPlaybackRangeBeats(0, 16); // 4 Takte (16 Schläge)
+                        Sequencer.SetPlaybackRangeBeats(0, 16); // 4 bars (16 beats)
                     }
                 }
             }
@@ -153,15 +154,21 @@ public partial class MainWindow
             {
                 Sequencer.ClearPlaybackRange();
             }
+            playbackViewModel.SetLoopEnabled(
+                enabled,
+                isMultitrack: true,
+                UiLocalization.GetResource("Ui_LoopPlaybackEnabledDrag"),
+                UiLocalization.GetResource("Ui_LoopPlaybackDisabled"));
             UpdateMultitrackPlaybackRange();
         }
         else
         {
-            loopSelection = loopPlaybackEnabled;
+            playbackViewModel.SetLoopEnabled(
+                enabled,
+                isMultitrack: false,
+                UiLocalization.GetResource("Ui_LoopPlaybackEnabledDrag"),
+                UiLocalization.GetResource("Ui_LoopPlaybackDisabled"));
         }
-        HintText.Content = loopPlaybackEnabled
-            ? "Endlosschleife aktiviert. Taktleiste oben ziehen oder Rechtsklick für Loop-Länge."
-            : "Endlosschleife deaktiviert.";
         UpdateSelectionText();
     }
     private void StopPlayback()
@@ -169,16 +176,12 @@ public partial class MainWindow
         var retryError = hardwareLifetime.Retry();
         if (retryError is not null) HardwareStatusText.Text = UiLocalization.Format("Playback_AudioRelease_Prefix", retryError.GetBaseException().Message);
         var retiringBlockPlayback = blockPlayback;
-        playbackPreparationVersion++;
+        playbackViewModel.NextPreparationVersion();
         blockPreparationCancellation?.Cancel();
         StopPreview();
-        loopSelection = false;
-        isPlaying = false;
-        playbackClock.Stop(); playbackTimer.Stop();
+        playbackTimer.Stop();
         DisposePlayer();
-        playbackDocument = null;
-        multitrackPlaybackDocument = null;
-        multitrackMixer = null;
+        playbackViewModel.ResetTransportState();
         blockPlayback?.Dispose();
         if (retiringBlockPlayback is not null)
         {
@@ -512,13 +515,8 @@ public partial class MainWindow
 
     private long CurrentAudibleFrame()
     {
-        if (playbackDocument is null) return 0;
         var latency = player is IAudioPlayback hardware && hardware.AverageLatency.TotalMilliseconds > 0
             ? hardware.AverageLatency.TotalMilliseconds : OutputLatencyMs;
-        var offset = playbackSeekBaseOffset + (long)(Math.Max(0, playbackClock.Elapsed.TotalSeconds - latency / 1000d) * playbackDocument.SampleRate);
-        return blockPlayback is { } block ? block.AudibleFrame((int)(block.WaveFormat.SampleRate * latency / 1000))
-            : multitrackMixer is { } mixer ? mixer.AudibleFrame((int)(mixer.WaveFormat.SampleRate * latency / 1000))
-            : loopSelection && playbackFrameCount > 0 ? playbackStartFrame + offset % playbackFrameCount
-            : Math.Min(playbackStartFrame + offset, playbackStartFrame + playbackFrameCount);
+        return playbackViewModel.ComputeCurrentAudibleFrame(latency);
     }
 }

@@ -26,37 +26,37 @@ public partial class MainWindow : Window
     private int nextUntitledNumber { get => documentsViewModel.NextUntitledNumber; set => documentsViewModel.NextUntitledNumber = value; }
     private bool isRefreshingFileList;
     private bool isActivatingDocument;
-    private IWavePlayer? player { get => playbackSession.Player; set => playbackSession.Player = value; }
-    private AudioPlaybackLifetime hardwareLifetime => playbackSession.HardwareLifetime;
-    private IDisposable? playbackProvider { get => playbackSession.PlaybackProvider; set => playbackSession.PlaybackProvider = value; }
-    private MeteringWaveProvider? playbackMeter { get => playbackSession.PlaybackMeter; set => playbackSession.PlaybackMeter = value; }
-    private AudioDocument? playbackDocument { get => playbackSession.PlaybackDocument; set => playbackSession.PlaybackDocument = value; }
-    private AudioDocument? multitrackPlaybackDocument { get => playbackSession.MultitrackPlaybackDocument; set => playbackSession.MultitrackPlaybackDocument = value; }
-    private MultitrackWaveProvider? multitrackMixer { get => playbackSession.MultitrackMixer; set => playbackSession.MultitrackMixer = value; }
-    private PreparedMultitrackPlayback? blockPlayback { get => playbackSession.BlockPlayback; set => playbackSession.BlockPlayback = value; }
-    private CancellationTokenSource? blockPreparationCancellation { get => playbackSession.BlockPreparationCancellation; set => playbackSession.BlockPreparationCancellation = value; }
-    private int blockBufferBlocks { get => playbackSession.BlockBufferBlocks; set => playbackSession.BlockBufferBlocks = value; }
-    private bool useExperimentalBlockPlayback { get => playbackSession.UseExperimentalBlockPlayback; set => playbackSession.UseExperimentalBlockPlayback = value; }
-    private Task<bool> blockStopPending { get => playbackSession.BlockStopPending; set => playbackSession.BlockStopPending = value; }
-    private PreparedMultitrackPlayback? retiringBlock { get => playbackSession.RetiringBlock; set => playbackSession.RetiringBlock = value; }
-    private Task unpublishedPreparationCleanup { get => playbackSession.UnpublishedPreparationCleanup; set => playbackSession.UnpublishedPreparationCleanup = value; }
-    private IWavePlayer? previewPlayer { get => playbackSession.PreviewPlayer; set => playbackSession.PreviewPlayer = value; }
-    private Vst3PatternSequencerProvider? activeInstrumentPreviewProvider { get => playbackSession.ActiveInstrumentPreviewProvider; set => playbackSession.ActiveInstrumentPreviewProvider = value; }
-    private bool isPlaying { get => playbackSession.IsPlaying; set => playbackSession.IsPlaying = value; }
+    private IWavePlayer? player { get => playbackViewModel.Player; set => playbackViewModel.Player = value; }
+    private AudioPlaybackLifetime hardwareLifetime => playbackViewModel.HardwareLifetime;
+    private IDisposable? playbackProvider { get => playbackViewModel.PlaybackProvider; set => playbackViewModel.PlaybackProvider = value; }
+    private MeteringWaveProvider? playbackMeter { get => playbackViewModel.PlaybackMeter; set => playbackViewModel.PlaybackMeter = value; }
+    private AudioDocument? playbackDocument { get => playbackViewModel.PlaybackDocument; set => playbackViewModel.PlaybackDocument = value; }
+    private AudioDocument? multitrackPlaybackDocument { get => playbackViewModel.MultitrackPlaybackDocument; set => playbackViewModel.MultitrackPlaybackDocument = value; }
+    private MultitrackWaveProvider? multitrackMixer { get => playbackViewModel.MultitrackMixer; set => playbackViewModel.MultitrackMixer = value; }
+    private PreparedMultitrackPlayback? blockPlayback { get => playbackViewModel.BlockPlayback; set => playbackViewModel.BlockPlayback = value; }
+    private CancellationTokenSource? blockPreparationCancellation { get => playbackViewModel.BlockPreparationCancellation; set => playbackViewModel.BlockPreparationCancellation = value; }
+    private int blockBufferBlocks { get => playbackViewModel.BlockBufferBlocks; set => playbackViewModel.BlockBufferBlocks = value; }
+    private bool useExperimentalBlockPlayback { get => playbackViewModel.UseExperimentalBlockPlayback; set => playbackViewModel.UseExperimentalBlockPlayback = value; }
+    private Task<bool> blockStopPending { get => playbackViewModel.BlockStopPending; set => playbackViewModel.BlockStopPending = value; }
+    private PreparedMultitrackPlayback? retiringBlock { get => playbackViewModel.RetiringBlock; set => playbackViewModel.RetiringBlock = value; }
+    private Task unpublishedPreparationCleanup { get => playbackViewModel.UnpublishedPreparationCleanup; set => playbackViewModel.UnpublishedPreparationCleanup = value; }
+    private IWavePlayer? previewPlayer { get => playbackViewModel.PreviewPlayer; set => playbackViewModel.PreviewPlayer = value; }
+    private Vst3PatternSequencerProvider? activeInstrumentPreviewProvider { get => playbackViewModel.ActiveInstrumentPreviewProvider; set => playbackViewModel.ActiveInstrumentPreviewProvider = value; }
+    private bool isPlaying { get => playbackViewModel.IsPlaying; set => playbackViewModel.IsPlaying = value; }
     // Render priority prevents cursor and meters from lagging behind less important UI work on large waveforms.
     private readonly DispatcherTimer playbackTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
-    private Stopwatch playbackClock => playbackSession.PlaybackClock;
-    private long playbackStartFrame { get => playbackSession.PlaybackStartFrame; set => playbackSession.PlaybackStartFrame = value; }
-    private long playbackFrameCount { get => playbackSession.PlaybackFrameCount; set => playbackSession.PlaybackFrameCount = value; }
-    private long lastMeterFrame { get => playbackSession.LastMeterFrame; set => playbackSession.LastMeterFrame = value; }
-    private long playbackSeekBaseOffset { get => playbackSession.PlaybackSeekBaseOffset; set => playbackSession.PlaybackSeekBaseOffset = value; }
-    private float[]? meterPeaksScratch { get => playbackSession.MeterPeaksScratch; set => playbackSession.MeterPeaksScratch = value; }
-    private float[]? meterRmsScratch { get => playbackSession.MeterRmsScratch; set => playbackSession.MeterRmsScratch = value; }
+    private Stopwatch playbackClock => playbackViewModel.PlaybackClock;
+    private long playbackStartFrame { get => playbackViewModel.PlaybackStartFrame; set => playbackViewModel.PlaybackStartFrame = value; }
+    private long playbackFrameCount { get => playbackViewModel.PlaybackFrameCount; set => playbackViewModel.PlaybackFrameCount = value; }
+    private long lastMeterFrame { get => playbackViewModel.LastMeterFrame; set => playbackViewModel.LastMeterFrame = value; }
+    private long playbackSeekBaseOffset { get => playbackViewModel.PlaybackSeekBaseOffset; set => playbackViewModel.PlaybackSeekBaseOffset = value; }
+    private float[]? meterPeaksScratch { get => playbackViewModel.MeterPeaksScratch; set => playbackViewModel.MeterPeaksScratch = value; }
+    private float[]? meterRmsScratch { get => playbackViewModel.MeterRmsScratch; set => playbackViewModel.MeterRmsScratch = value; }
     private const int OutputLatencyMs = PlaybackSessionController.OutputLatencyMs;
-    private bool loopSelection { get => playbackSession.LoopSelection; set => playbackSession.LoopSelection = value; }
-    private bool loopPlaybackEnabled { get => playbackSession.LoopPlaybackEnabled; set => playbackSession.LoopPlaybackEnabled = value; }
-    private long loopStartFrame { get => playbackSession.LoopStartFrame; set => playbackSession.LoopStartFrame = value; }
-    private long loopFrameCount { get => playbackSession.LoopFrameCount; set => playbackSession.LoopFrameCount = value; }
+    private bool loopSelection { get => playbackViewModel.LoopSelection; set => playbackViewModel.LoopSelection = value; }
+    private bool loopPlaybackEnabled { get => playbackViewModel.LoopPlaybackEnabled; set => playbackViewModel.LoopPlaybackEnabled = value; }
+    private long loopStartFrame { get => playbackViewModel.LoopStartFrame; set => playbackViewModel.LoopStartFrame = value; }
+    private long loopFrameCount { get => playbackViewModel.LoopFrameCount; set => playbackViewModel.LoopFrameCount = value; }
     private RecordingEngine recorder => recordingSession.Recorder;
     private AudioDeviceMonitor? hardwareMonitor { get => recordingSession.HardwareMonitor; set => recordingSession.HardwareMonitor = value; }
     private bool recordingStopPending { get => recordingSession.RecordingStopPending; set => recordingSession.RecordingStopPending = value; }
@@ -75,12 +75,12 @@ public partial class MainWindow : Window
     private MultitrackProject multitrack => projectWorkspace.Project;
     private string? multitrackProjectPath => projectWorkspace.Path;
     private bool multitrackDirty { get => projectWorkspace.IsDirty; set { if (value) projectWorkspace.MarkDirty(); else projectWorkspace.MarkClean(); } }
-    private MultitrackTrack? selectedTrack;
+    private MultitrackTrack? selectedTrack { get => tracksViewModel.SelectedTrack; set => tracksViewModel.SelectedTrack = value; }
     private AudioDocument? dragSourceDocument;
     private Point dragStartPoint;
     private bool isDocumentDragging;
-    private bool preparingMultitrack { get => playbackSession.PreparingMultitrack; set => playbackSession.PreparingMultitrack = value; }
-    private int playbackPreparationVersion { get => playbackSession.PlaybackPreparationVersion; set => playbackSession.PlaybackPreparationVersion = value; }
+    private bool preparingMultitrack { get => playbackViewModel.PreparingMultitrack; set => playbackViewModel.PreparingMultitrack = value; }
+    private int playbackPreparationVersion { get => playbackViewModel.PlaybackPreparationVersion; set => playbackViewModel.PlaybackPreparationVersion = value; }
     private readonly DispatcherTimer projectRecoveryTimer = new() { Interval = TimeSpan.FromMinutes(2) };
     private bool recoverySaving;
     private Window? projectProgressOwner;
@@ -111,17 +111,24 @@ public partial class MainWindow : Window
     private MainWindowViewModel viewModel = null!;
     private ProjectWorkspaceViewModel projectsViewModel => viewModel.Projects;
     private DocumentSessionViewModel documentsViewModel => viewModel.Documents;
+    private PlaybackViewModel playbackViewModel => viewModel.Playback;
+    private TrackListViewModel tracksViewModel => viewModel.Tracks;
 
     public MainWindow()
     {
         dialogService = new WpfDialogService(() => this);
-        viewModel = new MainWindowViewModel(projectsService, statusReporter, dialogService, documentSession);
+        viewModel = new MainWindowViewModel(projectsService, statusReporter, dialogService, documentSession, playbackSession);
         statusReporter.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(IStatusReporter.HintText))
-                HintText.Content = statusReporter.HintText;
-            else if (args.PropertyName == nameof(IStatusReporter.HardwareStatusText))
-                HardwareStatusText.Text = statusReporter.HardwareStatusText;
+            void Apply()
+            {
+                if (args.PropertyName == nameof(IStatusReporter.HintText))
+                    HintText.Content = statusReporter.HintText;
+                else if (args.PropertyName == nameof(IStatusReporter.HardwareStatusText))
+                    HardwareStatusText.Text = statusReporter.HardwareStatusText;
+            }
+            if (Dispatcher.CheckAccess()) Apply();
+            else _ = Dispatcher.BeginInvoke(Apply);
         };
         projectsViewModel.RefreshRequested += RefreshProjectsList;
         InitializeComponent();

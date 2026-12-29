@@ -40,7 +40,7 @@ public partial class MainWindow
             Waveform.SetCursor(end ? document.FrameCount : 0);
         }
         UpdateSelectionText();
-        HintText.Content = end ? "Cursor am Ende." : "Cursor am Anfang.";
+        HintText.Content = UiLocalization.GetResource(end ? "Ui_CursorAtEnd" : "Ui_CursorAtStart");
     }
 
 }

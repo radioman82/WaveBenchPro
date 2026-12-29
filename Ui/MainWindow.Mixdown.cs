@@ -35,25 +35,24 @@ public partial class MainWindow
     private async Task MixdownAsync()
     {
         if (preparingMultitrack) return;
-        if (!CheckProjectMediaBeforeExport()) return;
-        StopPlayback();
         var workspace = Content as UIElement;
         if (workspace is not null) workspace.IsEnabled = false;
-        HintText.Content = UiLocalization.GetResource("Ui_RenderingMultitrackMixdown");
         try
         {
-            var result = await MixdownService.RenderInMemoryAsync(() => multitrack.RenderMixdown());
-            if (result.Status == MixdownStatus.Succeeded && result.Value is not null)
+            var mix = await playbackViewModel.RunInMemoryMixdownAsync(
+                CheckProjectMediaBeforeExport,
+                StopPlayback,
+                () => multitrack.RenderMixdown(),
+                multitrack.SampleRate,
+                UiLocalization.GetResource("Ui_RenderingMultitrackMixdown"),
+                UiLocalization.GetResource("Ui_MixdownCreatedOriginalTracks"),
+                (err, cleanup) => UiLocalization.Format("MainWindow_MixdownFailed", err, cleanup is null ? "" : $"\n\n{cleanup}"),
+                "Mixdown");
+            if (mix is not null)
             {
-                var mix = AudioDocument.FromSamples(result.Value, 2, multitrack.SampleRate, "Mixdown.wav");
                 openDocuments.Add(mix);
                 ActivateDocument(mix);
                 await EditViewAsync();
-                HintText.Content = UiLocalization.GetResource("Ui_MixdownCreatedOriginalTracks");
-            }
-            else if (result.Status == MixdownStatus.Failed)
-            {
-                AppDialog.ShowError(this, UiLocalization.Format("MainWindow_MixdownFailed", result.ErrorMessage, (result.CleanupError is null ? "" : $"\n\n{result.CleanupError}")), "Mixdown");
             }
         }
         finally { if (workspace is not null) workspace.IsEnabled = true; }
@@ -102,7 +101,7 @@ public partial class MainWindow
                         case ".flac": mixDoc.SaveAsFlac(destPath); break;
                         case ".ogg": mixDoc.SaveAsOgg(destPath); break;
                         case ".opus": mixDoc.SaveAsOpus(destPath); break;
-                        default: throw new NotSupportedException($"Format '{targetExt}' wird nicht unterstützt.");
+                        default: throw new NotSupportedException($"Format '{targetExt}' is not supported.");
                     }
                 }, ct),
                 progress,
