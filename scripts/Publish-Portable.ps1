@@ -70,8 +70,9 @@ foreach ($md in $packageMdFiles) {
     foreach ($m in [regex]::Matches($text, 'href="([^"#]+?)(?:#[^"]*)?"')) { $targets += $m.Groups[1].Value.Trim() }
     foreach ($target in ($targets | Select-Object -Unique)) {
         if (-not $target -or $target -match '^(https?://|mailto:|file://)') { continue }
-        # Source project file link in Architecture.md refers to the repo, not the portable binary package.
+        # Source/repo links refer to GitHub/source files, not the portable binary package.
         if ($md.Name -eq "Architecture.md" -and $target -eq "../WaveBenchPro.csproj") { continue }
+        if ($md.Name -eq "CONTRIBUTING.md" -and $target -like ".github/*") { continue }
         $resolved = Join-Path $dir $target
         if (-not (Test-Path -LiteralPath $resolved)) {
             $relMd = [IO.Path]::GetRelativePath($publish, $md.FullName).Replace('\', '/')
