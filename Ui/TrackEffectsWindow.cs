@@ -144,7 +144,7 @@ internal sealed class TrackEffectsWindow : Window
         }
         catch (Exception exception)
         {
-            try { stop(); } catch { }
+            try { stop(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "TrackEffectsWindow.StopPreview"); }
             hint.Text = UiLocalization.GetResource("TrackEffects_7e6d3891") + exception.Message;
             AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("TrackEffects_890df829"));
         }

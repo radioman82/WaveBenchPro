@@ -93,10 +93,12 @@ internal sealed class ScanFolderNode : INotifyPropertyChanged
                     if (string.IsNullOrWhiteSpace(dirName)) continue;
                     Children.Add(new ScanFolderNode(dirName, dir) { Parent = this });
                 }
-                catch { }
+                catch (UnauthorizedAccessException) { }
+                catch (IOException) { }
             }
         }
-        catch { }
+        catch (UnauthorizedAccessException) { }
+        catch (IOException) { }
     }
 }
 

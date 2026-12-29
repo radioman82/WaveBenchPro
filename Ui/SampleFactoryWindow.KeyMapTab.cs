@@ -339,7 +339,7 @@ internal sealed partial class SampleFactoryWindow
             if (selectIndexPath is null)
                 kmSavedKitsBox.SelectedIndex = -1;
         }
-        catch { }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWindow.RefreshSavedKeyMapKits"); }
         finally
         {
             kmUpdatingSavedKits = false;
@@ -517,7 +517,7 @@ internal sealed partial class SampleFactoryWindow
             if (File.Exists(roleMapPath))
             {
                 try { savedRoles = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(roleMapPath), SampleFactoryWorkspace.JsonOptions); }
-                catch { }
+                catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWindow.LoadRoleMap"); }
             }
 
             var autoRoles = savedRoles is null
@@ -563,7 +563,7 @@ internal sealed partial class SampleFactoryWindow
             }
             UpdateKeyMapRoleSummary();
         }
-        catch { }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWindow.LoadKeyMapReview"); }
     }
 
     private void SaveCurrentRoleMap()
@@ -578,7 +578,7 @@ internal sealed partial class SampleFactoryWindow
                 Path.Combine(kmCurrentRawDir, "role_map.json"),
                 JsonSerializer.Serialize(map, SampleFactoryWorkspace.JsonOptions));
         }
-        catch { }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWindow.SaveCurrentRoleMap"); }
     }
 
     private void UpdateKeyMapRoleSummary()

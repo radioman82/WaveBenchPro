@@ -278,7 +278,7 @@ internal sealed class InteractiveVstPreview : ISampleProvider, IWaveProvider, IH
     {
         if (disposed) return;
         disposed = true;
-        try { SetInput(null); } catch { }
+        try { SetInput(null); } catch (Exception ex) { AppDialog.TraceCatch(ex, "InteractiveVstPreview.Dispose.SetInput"); }
         lock (renderGate)
         {
             try { instrument.AllSoundOff(); }

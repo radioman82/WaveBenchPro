@@ -726,7 +726,7 @@ public static class Vst3OfflineRenderer
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3OfflineRenderer.ParseCustomNotes.Json"); }
         }
 
         var tokens = input.Split(new[] { ' ', ',', ';', '-', '|' }, StringSplitOptions.RemoveEmptyEntries);

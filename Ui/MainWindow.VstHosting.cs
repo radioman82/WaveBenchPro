@@ -197,7 +197,7 @@ public partial class MainWindow
                     MultitrackView_Click(this, new RoutedEventArgs());
                     Sequencer.ZoomToFit();
                     HintText.Content = $"'{descriptor.DisplayName}' als neue Spur in Multitrack View eingefügt.";
-                    try { PlayMultitrack_Click(this, new RoutedEventArgs()); } catch { }
+                    try { PlayMultitrack_Click(this, new RoutedEventArgs()); } catch (Exception ex) { AppDialog.TraceCatch(ex, "MainWindow.VstHosting.PlayMultitrack"); }
                 }
                 else
                 {
@@ -205,7 +205,7 @@ public partial class MainWindow
                     ActivateDocument(dialog.RenderedAudio);
                     EditView_Click(this, new RoutedEventArgs());
                     HintText.Content = $"VST3-Instrument '{descriptor.DisplayName}' als Audiodatei gerendert und in Edit View geöffnet.";
-                    try { StartPlayback(0, dialog.RenderedAudio.FrameCount, dialog.RenderedAudio); } catch { }
+                    try { StartPlayback(0, dialog.RenderedAudio.FrameCount, dialog.RenderedAudio); } catch (Exception ex) { AppDialog.TraceCatch(ex, "MainWindow.VstHosting.StartPlayback"); }
                 }
             }
             else

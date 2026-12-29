@@ -578,7 +578,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                 Vst3Com.Release(pfUnk);
                 if (pfPtr != IntPtr.Zero)
                 {
-                    try { Vst3Com.ViewSetFrame(_viewRaw, pfPtr); } catch { }
+                    try { Vst3Com.ViewSetFrame(_viewRaw, pfPtr); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.AttachView.SetFrame"); }
                     Vst3Com.Release(pfPtr);
                 }
                 if (Vst3Com.ViewAttached(_viewRaw, hwnd, typePtr) == 0)
@@ -594,8 +594,8 @@ public static unsafe partial class Vst3MultiOutRenderer
         {
             if (_viewRaw != IntPtr.Zero && _viewAttached)
             {
-                try { Vst3Com.ViewRemoved(_viewRaw); } catch { }
-                try { Vst3Com.ViewSetFrame(_viewRaw, IntPtr.Zero); } catch { }
+                try { Vst3Com.ViewRemoved(_viewRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.DetachView.Removed"); }
+                try { Vst3Com.ViewSetFrame(_viewRaw, IntPtr.Zero); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.DetachView.SetFrameNull"); }
                 _viewAttached = false;
             }
             _plugFrame = null;
@@ -948,33 +948,33 @@ public static unsafe partial class Vst3MultiOutRenderer
             if (_disposed) return;
             _disposed = true;
             DetachView();
-            if (_viewRaw != IntPtr.Zero) { try { Vst3Com.Release(_viewRaw); } catch { } _viewRaw = IntPtr.Zero; }
-            if (_compRaw != IntPtr.Zero) { try { Vst3Com.CompSetActive(_compRaw, 0); } catch { } }
+            if (_viewRaw != IntPtr.Zero) { try { Vst3Com.Release(_viewRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseView"); } _viewRaw = IntPtr.Zero; }
+            if (_compRaw != IntPtr.Zero) { try { Vst3Com.CompSetActive(_compRaw, 0); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.CompSetActive"); } }
             if (_compCpRaw != IntPtr.Zero && _ctrlCpRaw != IntPtr.Zero)
             {
-                try { Vst3Com.CpDisconnect(_compCpRaw, _ctrlCpRaw); } catch { }
-                try { Vst3Com.CpDisconnect(_ctrlCpRaw, _compCpRaw); } catch { }
+                try { Vst3Com.CpDisconnect(_compCpRaw, _ctrlCpRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.CpDisconnectComp"); }
+                try { Vst3Com.CpDisconnect(_ctrlCpRaw, _compCpRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.CpDisconnectCtrl"); }
             }
-            if (_compCpRaw != IntPtr.Zero) { try { Vst3Com.Release(_compCpRaw); } catch { } _compCpRaw = IntPtr.Zero; }
-            if (_ctrlCpRaw != IntPtr.Zero) { try { Vst3Com.Release(_ctrlCpRaw); } catch { } _ctrlCpRaw = IntPtr.Zero; }
+            if (_compCpRaw != IntPtr.Zero) { try { Vst3Com.Release(_compCpRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseCompCp"); } _compCpRaw = IntPtr.Zero; }
+            if (_ctrlCpRaw != IntPtr.Zero) { try { Vst3Com.Release(_ctrlCpRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseCtrlCp"); } _ctrlCpRaw = IntPtr.Zero; }
             if (_ctrlRaw != IntPtr.Zero && _ctrlRaw != _compRaw)
             {
-                try { Vst3Com.PluginTerminate(_ctrlRaw); } catch { }
-                try { Vst3Com.Release(_ctrlRaw); } catch { }
+                try { Vst3Com.PluginTerminate(_ctrlRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.TerminateCtrl"); }
+                try { Vst3Com.Release(_ctrlRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseCtrl"); }
             }
             else if (_ctrlRaw != IntPtr.Zero)
             {
-                try { Vst3Com.Release(_ctrlRaw); } catch { }
+                try { Vst3Com.Release(_ctrlRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseCtrlShared"); }
             }
             _ctrlRaw = IntPtr.Zero;
-            if (_procRaw != IntPtr.Zero) { try { Vst3Com.Release(_procRaw); } catch { } _procRaw = IntPtr.Zero; }
+            if (_procRaw != IntPtr.Zero) { try { Vst3Com.Release(_procRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseProc"); } _procRaw = IntPtr.Zero; }
             if (_compRaw != IntPtr.Zero)
             {
-                try { Vst3Com.PluginTerminate(_compRaw); } catch { }
-                try { Vst3Com.Release(_compRaw); } catch { }
+                try { Vst3Com.PluginTerminate(_compRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.TerminateComp"); }
+                try { Vst3Com.Release(_compRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseComp"); }
                 _compRaw = IntPtr.Zero;
             }
-            if (_factoryRaw != IntPtr.Zero) { try { Vst3Com.Release(_factoryRaw); } catch { } _factoryRaw = IntPtr.Zero; }
+            if (_factoryRaw != IntPtr.Zero) { try { Vst3Com.Release(_factoryRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseFactory"); } _factoryRaw = IntPtr.Zero; }
             _module = IntPtr.Zero;
         }
     }

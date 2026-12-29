@@ -128,7 +128,7 @@ internal sealed class VstPluginDialog : Window
                 initialState = pluginAccess.Post(() => plugin.SaveState()).GetAwaiter().GetResult();
                 if (existingState != null && existingState.Length > 0)
                 {
-                    try { pluginAccess.Post(() => plugin.LoadState(existingState)).GetAwaiter().GetResult(); } catch { }
+                    try { pluginAccess.Post(() => plugin.LoadState(existingState)).GetAwaiter().GetResult(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.Init.LoadState"); }
                     currentState = existingState;
                 }
                 else
@@ -148,9 +148,9 @@ internal sealed class VstPluginDialog : Window
             {
                 LoadErrorText = BuildErrorText(ex, descriptor);
             }
-            try { plugin?.Dispose(); } catch { }
+            try { plugin?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstPluginDialog.InitFail.DisposePlugin"); }
             plugin = null; view = null; module = null;
-            try { pluginAccess?.Dispose(); } catch { }
+            try { pluginAccess?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstPluginDialog.InitFail.DisposeAccess"); }
             pluginAccess = null;
         }
 
@@ -1113,7 +1113,7 @@ internal sealed class VstPluginDialog : Window
                         // die Combo existiert nur bei vorhandenem pluginAccess.)
                         UiAsyncRunner.FireAndForget(() => pluginAccess.Post(() =>
                         {
-                            try { plugin!.AllNotesOff(); } catch { }
+                            try { plugin!.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.ProgramChange.AllNotesOff"); }
                             plugin!.SendProgramChange(progIdx, 0);
                         }), "VstPresetChange", this);
                     }
@@ -1266,7 +1266,7 @@ internal sealed class VstPluginDialog : Window
         Grid.SetRow(mainGrid, 1);
         outerGrid.Children.Add(topBorder);
         outerGrid.Children.Add(mainGrid);
-        Closed += (_, _) => { try { multiOutSession?.Dispose(); } catch { } };
+        Closed += (_, _) => { try { multiOutSession?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.Closed.DisposeMultiOut"); } };
 
         Content = outerGrid;
     }
@@ -1473,36 +1473,36 @@ internal sealed class VstPluginDialog : Window
     {
         closing = true;
         if (ResultState is null)
-            try { ResultState = CaptureInstrumentStateAsync().GetAwaiter().GetResult(); } catch { }
-        try { StopInteractive(); } catch { }
+            try { ResultState = CaptureInstrumentStateAsync().GetAwaiter().GetResult(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.CaptureState"); }
+        try { StopInteractive(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.StopInteractive"); }
         toggleLivePreviewAction = null;
         ComponentDispatcher.ThreadFilterMessage -= OnThreadFilterMessage;
         // Zuerst die Live-Vorschau stoppen – sie läuft evtl. auf einem WasapiOut-Thread
         // durch DIESES Plugin und darf nicht auf einem disposed Plugin weiterlaufen.
-        try { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null, currentBpm); } catch { }
+        try { LivePreviewRequested?.Invoke(null, InstrumentPattern.Bassline120Bpm, null, currentBpm); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.StopLivePreview"); }
         // Reihenfolge gegen nativen Crash bei wiederholtem Öffnen:
         // 1) HwndHost explizit aufräumen, damit Child-HWNDs noch während geladenem DLL-Code zerstört werden.
-        try { editorHost?.Dispose(); } catch { }
+        try { editorHost?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.DisposeEditorHost"); }
         editorHost = null;
         // 2) View vom HWND lösen und COM-Interfaces freigeben.
-        try { view?.Detach(); } catch { }
-        try { view?.Dispose(); } catch { }
+        try { view?.Detach(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.DetachView"); }
+        try { view?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.DisposeView"); }
         view = null;
         // 3) Plugin disposen – über den Plugin-Thread unter dem SyncGate, damit kein
         //    Process mehr in Flight ist (NAudio synchronisiert Dispose nicht gegen
         //    ein laufendes Process, siehe docs/Vst3ThreadVerification.md T4).
         if (pluginAccess is not null && plugin is not null)
         {
-            try { pluginAccess.Post(() => plugin.Dispose()).GetAwaiter().GetResult(); } catch { }
+            try { pluginAccess.Post(() => plugin.Dispose()).GetAwaiter().GetResult(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.DisposePluginAsync"); }
         }
         else
         {
-            try { plugin?.Dispose(); } catch { }
+            try { plugin?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.DisposePlugin"); }
         }
         plugin = null;
-        try { pluginAccess?.Dispose(); } catch { }
+        try { pluginAccess?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.DisposeAccess"); }
         pluginAccess = null;
-        try { multiOutSession?.Dispose(); } catch { }
+        try { multiOutSession?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.OnClosed.DisposeMultiOut"); }
         // 4) Modul verbleibt sicher im Vst3ModulePool (kein FreeLibrary während Prozesslaufzeit).
         module = null;
         base.OnClosed(e);
