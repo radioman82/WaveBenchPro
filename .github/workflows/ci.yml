@@ -43,12 +43,6 @@ jobs:
           path: TestResults/**/coverage.cobertura.xml
           if-no-files-found: ignore
 
-      - name: Check Python worker syntax
-        shell: pwsh
-        run: |
-          $py = if (Get-Command python -ErrorAction SilentlyContinue) { "python" } else { "py" }
-          & $py -m py_compile workers/sf_catalog.py workers/sf_worker.py workers/sf_midi_track_worker.py
-
       - name: Check Markdown relative links
         shell: pwsh
         run: |

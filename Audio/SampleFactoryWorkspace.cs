@@ -12,7 +12,7 @@ namespace WaveBenchPro;
 
 /// <summary>
 /// Zero-Config directory manager for SampleFactory:
-/// seeds styles/*.json, workers/sf_catalog.py, workers/sf_worker.py, and runs fast delta scans.
+/// seeds styles/*.json and runs fast pure-C# delta scans (no Python dependency).
 /// </summary>
 public static class SampleFactoryWorkspace
 {
@@ -93,10 +93,6 @@ public static class SampleFactoryWorkspace
     public static IReadOnlyList<string> AllSamplePoolDirs => GetCachedPoolDirs().All;
 
     public static string DrumsPoolDir => Path.Combine(SamplePoolDir, "Drums");
-    public static string WorkersDir => Path.Combine(RootDir, "workers");
-    public static string CatalogScriptPath => Path.Combine(WorkersDir, "sf_catalog.py");
-    public static string WorkerScriptPath => Path.Combine(WorkersDir, "sf_worker.py");
-    public static string MidiTrackWorkerScriptPath => Path.Combine(WorkersDir, "sf_midi_track_worker.py");
 
     public static void EnsureInitialized()
     {
@@ -112,7 +108,7 @@ public static class SampleFactoryWorkspace
             Directory.CreateDirectory(DrumsPoolDir);
         }
         catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.EnsureInitialized.PoolDirs"); }
-        Directory.CreateDirectory(WorkersDir);
+        Directory.CreateDirectory(ManifestsDir);
 
         foreach (var (fileName, json) in DefaultStyleBlueprints)
         {
@@ -121,33 +117,7 @@ public static class SampleFactoryWorkspace
                 File.WriteAllText(path, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         }
 
-        // Always keep worker scripts synced from embedded workers/*.py resources.
-        WriteIfDifferent(CatalogScriptPath, LoadEmbeddedWorker("sf_catalog.py"));
-        WriteIfDifferent(WorkerScriptPath, LoadEmbeddedWorker("sf_worker.py"));
-        WriteIfDifferent(MidiTrackWorkerScriptPath, LoadEmbeddedWorker("sf_midi_track_worker.py"));
         _initializedOnce = true;
-    }
-
-    internal static string LoadEmbeddedWorker(string fileName)
-    {
-        var resourceName = $"WaveBenchPro.workers.{fileName}";
-        using var stream = typeof(SampleFactoryWorkspace).Assembly.GetManifestResourceStream(resourceName)
-            ?? throw new InvalidOperationException($"Embedded worker resource missing: {resourceName}");
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-        return reader.ReadToEnd();
-    }
-
-    private static void WriteIfDifferent(string path, string content)
-    {
-        if (File.Exists(path))
-        {
-            try
-            {
-                if (File.ReadAllText(path, Encoding.UTF8) == content) return;
-            }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.WriteIfDifferent.Read"); }
-        }
-        File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 
     public static IReadOnlyList<StyleBlueprint> LoadStyles()
@@ -393,118 +363,15 @@ public static class SampleFactoryWorkspace
     }
 
     /// <summary>
-    /// Runs sf_catalog.py (delta scan: skips full re-index if neither VST3 folder nor db.db3 changed).
+    /// Runs the pure-C# VST3 catalog delta scan (no Python runtime required).
     /// </summary>
     public static async Task<CatalogScanResult> RunDeltaScanAsync(bool force = false, CancellationToken cancellationToken = default)
     {
         EnsureInitialized();
-        var sw = Stopwatch.StartNew();
-        var (python, pyVersion) = ProbePython();
-        if (python is null)
-            return new CatalogScanResult(false, LoadCatalogSnapshot().Count, LoadCatalogSnapshot().Count(x => x.ReadyToRender),
-                UiLocalization.GetResource("SampleFactory_CatalogPythonMissing"), 0);
-        if (pyVersion is not null && pyVersion < new Version(3, 10))
-            return new CatalogScanResult(false, LoadCatalogSnapshot().Count, LoadCatalogSnapshot().Count(x => x.ReadyToRender),
-                UiLocalization.Format("SampleFactory_CatalogPythonTooOld", $"{pyVersion.Major}.{pyVersion.Minor}"), 0);
-
-        var args = $"\"{CatalogScriptPath}\" --db \"{CatalogDbPath}\" --snapshot \"{CatalogSnapshotPath}\"" + (force ? " --force" : "");
-        var psi = new ProcessStartInfo
-        {
-            FileName = python,
-            Arguments = args,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
-        psi.Environment["PYTHONUTF8"] = "1";
-        psi.Environment["PYTHONIOENCODING"] = "utf-8";
-
-        using var proc = Process.Start(psi) ?? throw new InvalidOperationException(
-            UiLocalization.GetResource("SampleFactory_CatalogStartFailed"));
-        var stdoutTask = proc.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderrTask = proc.StandardError.ReadToEndAsync(cancellationToken);
-        await proc.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-        var stdout = await stdoutTask.ConfigureAwait(false);
-        var stderr = await stderrTask.ConfigureAwait(false);
-        sw.Stop();
-
-        if (proc.ExitCode != 0)
-            return new CatalogScanResult(false, LoadCatalogSnapshot().Count, LoadCatalogSnapshot().Count(x => x.ReadyToRender),
-                UiLocalization.Format("SampleFactory_CatalogScanError", (string.IsNullOrWhiteSpace(stderr) ? stdout : stderr).Trim()),
-                sw.Elapsed.TotalSeconds);
-
-        bool changed = false;
-        int total = 0, ready = 0;
-        bool parsedEvent = false;
-        foreach (var line in stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (line.StartsWith("SF_EVENT:", StringComparison.Ordinal))
-            {
-                try
-                {
-                    using var doc = JsonDocument.Parse(line["SF_EVENT:".Length..]);
-                    var root = doc.RootElement;
-                    if (root.TryGetProperty("changed", out var c)) changed = c.GetBoolean();
-                    if (root.TryGetProperty("total", out var t)) total = t.GetInt32();
-                    if (root.TryGetProperty("ready", out var r)) ready = r.GetInt32();
-                    parsedEvent = true;
-                }
-                catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.RunDeltaScanAsync.ParseEvent"); }
-            }
-        }
-        string msg = parsedEvent
-            ? changed
-                ? UiLocalization.Format("SampleFactory_CatalogUpdated", total, ready)
-                : UiLocalization.Format("SampleFactory_CatalogNoChanges", total)
-            : UiLocalization.GetResource("SampleFactory_CatalogUnchanged");
-        return new CatalogScanResult(changed, total, ready, msg, sw.Elapsed.TotalSeconds);
-    }
-
-    public static string? FindPythonExecutable() => ProbePython().Executable;
-
-    public static (string? Executable, Version? Version) ProbePython()
-    {
-        (string? fallbackExe, Version? fallbackVer) = (null, null);
-        foreach (var cand in new[] { "python", "py" })
-        {
-            try
-            {
-                using var p = Process.Start(new ProcessStartInfo
-                {
-                    FileName = cand,
-                    Arguments = cand == "py" ? "-3 --version" : "--version",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                });
-                if (p is null) continue;
-                var output = p.StandardOutput.ReadToEnd() + " " + p.StandardError.ReadToEnd();
-                p.WaitForExit(3000);
-                if (p.ExitCode != 0) continue;
-                var ver = ParsePythonVersion(output);
-                if (ver is null || ver >= new Version(3, 10))
-                    return (cand, ver);
-                fallbackExe ??= cand;
-                fallbackVer ??= ver;
-            }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.FindPythonExecutable"); }
-        }
-        return (fallbackExe, fallbackVer);
-    }
-
-    internal static Version? ParsePythonVersion(string? output)
-    {
-        if (string.IsNullOrWhiteSpace(output)) return null;
-        var match = System.Text.RegularExpressions.Regex.Match(output, @"Python\s+(\d+)\.(\d+)(?:\.(\d+))?");
-        if (!match.Success) return null;
-        var major = int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-        var minor = int.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
-        var patch = match.Groups[3].Success ? int.Parse(match.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
-        return new Version(major, minor, patch);
+        return await SampleFactoryCatalogScanner.RunDeltaScanAsync(
+            CatalogSnapshotPath,
+            force: force,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private static readonly (string FileName, string Json)[] DefaultStyleBlueprints =

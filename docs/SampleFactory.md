@@ -2,7 +2,7 @@
 
 SampleFactory turns your installed VST3 instruments and presets into style-ready sample pools and on-demand continuous MIDI tracks for WaveBench Pro and MCP clients (such as Hermes).
 
-> **Prerequisite (Catalog Scanner):** Delta-scanning VST3 presets requires **Python 3.10+** on `PATH` (`python` or `py`). Without Python, WaveBench Pro displays a warning and keeps any existing catalog unchanged.
+> **No External Runtime Required:** Preset catalog scanning runs natively in C# (`SampleFactoryCatalogScanner`, reading SQLite read-only via Windows built-in `winsqlite3.dll`). No Python installation is needed.
 
 ## Storage & Architecture
 
@@ -14,11 +14,10 @@ WaveBench Pro separates **audio assets** from **local metadata**:
   - `<SamplePool>/KeyMap/<VST3>/<kit_name>/raw/` — raw chromatically extracted 73-key snapshots (`C1`–`C7`, MIDI `24`–`96`, including all `#`/`b` semitones) kept as source material for role editing and re-shaping
   - `<SamplePool>/_RenderedTracks/<Project>/<Track>.wav` — continuous MIDI tracks rendered on demand via `render_midi_track`
 - **Metadata (`%LOCALAPPDATA%\WaveBenchPro\SampleFactory\`):**
-  - `catalog.db` & `catalog_snapshot.json` — delta-scanned preset index (`sf_catalog.py`, supports Arturia Boost preset archives and standard `.vstpreset` files)
+  - `catalog_snapshot.json` & `catalog_meta.json` — delta-scanned preset index (`SampleFactoryCatalogScanner`, pure C#, supports Arturia Boost preset archives via Windows built-in `winsqlite3.dll` and standard `.vstpreset` files)
   - `styles/*.json` — style blueprints (`schlager_80er`, `italo_disco`, `eurodance`, `techno`, plus custom styles) including optional `mix_profile` DSP defaults
   - `manifests/*_manifest.json` — locked preset selections, suggestions, and default drum kit references
   - `states/*.state` — captured VST3 plugin states for Key-Map kits
-  - `workers/` — deployed worker scripts (`sf_catalog.py`, `sf_worker.py`, `sf_midi_track_worker.py`)
 
 No `SamplePool` folder is created in `%LOCALAPPDATA%`. Additional sample directories can be configured under **Settings**.
 
@@ -26,7 +25,7 @@ No `SamplePool` folder is created in `%LOCALAPPDATA%`. Additional sample directo
 
 ![SampleFactory Style Libraries](images/samplefactory12.png)
 
-1. **Silent Delta Scan:** On startup (and via **Scan Catalog**), `sf_catalog.py` checks VST3 directories and Arturia's preset database with UTF-8 output (`PYTHONUTF8=1`). Unchanged catalogs skip re-indexing.
+1. **Silent Delta Scan:** On startup (and via **Scan Catalog**), `SampleFactoryCatalogScanner` checks VST3 directories, Arturia's preset database (read-only via `winsqlite3.dll`), and standard `.vstpreset` folders natively in C#. Unchanged catalogs skip re-indexing via SHA-256 fingerprint.
 2. **Non-Destructive Matching:** Each style blueprint defines roles (e.g. `piano_organ`, `pad`, `bass`, `lead`), render profiles (`unique_chords` / `single_notes`), and match rules. Existing rendered or user-locked slots are preserved; higher-scoring matches appear as `Ready (★ Tip)`.
 3. **Preview & Alternatives:** Right-click or use **Preview** (isolated 1-chord/note render) and **Choose Alternative…** (top-10 matches).
 4. **Build Missing Samples:** Renders only missing slots using process-isolated child workers (`--vst-batch`, single plugin instance reuse, `buffer_size=512`, `WB_PROGRESS|` streaming, temp files in `%TEMP%`).

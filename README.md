@@ -83,8 +83,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 ## System Requirements & Known Limits
 
 - **OS:** Windows 10 / 11 (x64). No separate .NET runtime installation is required for the portable ZIP.
-- **Audio & Plugins:** WASAPI (shared/exclusive playback, shared capture), ASIO, and 64-bit VST3 plugins.
-- **SampleFactory Catalog Scanner (optional):** Requires **Python 3.10+** available on `PATH` (`python` or `py`). Without Python, SampleFactory keeps any existing catalog and skips delta scanning with a visible warning.
+- **Audio & Plugins:** WASAPI (shared/exclusive playback, shared capture), ASIO, and 64-bit VST3 plugins. No Python runtime is required.
 - **Known Limits:**
   - Clip editing in EditView is bounded to **128 MiB** of working audio; 64-bit **RF64** (>4 GB WAV) is not supported.
   - Live VST3 instruments and plugin editors run **in-process**—an unstable third-party plugin can crash or hang the application.
