@@ -49,4 +49,16 @@ public sealed class ErrorHandlingTests
         violations.Should().BeEmpty(
             "unexpected exceptions across the app codebase must log via AppDialog.TraceCatch(ex, context) or specific diagnostics instead of empty/comment-only catch blocks");
     }
+
+    [Theory]
+    [InlineData("try { Foo(); } catch { }")]
+    [InlineData("try { Foo(); } catch (Exception) { /* silent */ }")]
+    [InlineData("try { Foo(); } catch (Exception ex)\n{\n    // ignore\n}")]
+    public void EmptyCatchPattern_DetectsViolations(string snippet)
+    {
+        var emptyUntypedCatch = new Regex(
+            @"\bcatch\s*(?:\(\s*Exception(?:\s+\w+)?\s*\))?\s*\{(?:\s|//[^\n]*|/\*.*?\*/)*\}",
+            RegexOptions.Compiled | RegexOptions.Singleline);
+        emptyUntypedCatch.IsMatch(snippet).Should().BeTrue();
+    }
 }

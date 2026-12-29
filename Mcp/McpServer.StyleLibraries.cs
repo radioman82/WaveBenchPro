@@ -201,16 +201,16 @@ namespace WaveBench.Mcp
             }
 
             var slot = manifest.Slots.FirstOrDefault(s => string.Equals(s.Role, role, StringComparison.OrdinalIgnoreCase))
-                ?? throw new KeyNotFoundException($"Rolle '{role}' nicht im Manifest '{styleId}' gefunden.");
+                ?? throw new KeyNotFoundException($"Role '{role}' not found in manifest '{styleId}'.");
             if (slot.Selected is null || string.IsNullOrWhiteSpace(slot.Selected.Vst3Path))
-                throw new InvalidOperationException($"Für Rolle '{role}' ist kein VST3-Preset zugewiesen.");
+                throw new InvalidOperationException($"No VST3 preset is assigned for role '{role}'.");
 
             // Resolve ClassId from cached VST3 instrument catalog.
             var vstCatalog = Vst3InstrumentCatalog.LoadCache();
             if (vstCatalog.Count == 0) vstCatalog = Vst3InstrumentCatalog.Scan();
             var desc = vstCatalog.FirstOrDefault(d => string.Equals(d.Path, slot.Selected.Vst3Path, StringComparison.OrdinalIgnoreCase))
                 ?? vstCatalog.FirstOrDefault(d => string.Equals(d.Name, slot.Selected.Instrument, StringComparison.OrdinalIgnoreCase))
-                ?? throw new KeyNotFoundException($"VST3 nicht im Scan gefunden: {slot.Selected.Instrument}");
+                ?? throw new KeyNotFoundException($"VST3 not found in scan: {slot.Selected.Instrument}");
 
             // Remember active style mix profile for automatic mastering on render_mixdown.
             if (bp.MixProfile is not null)
@@ -247,7 +247,7 @@ namespace WaveBench.Mcp
 
             var renderRes = await WaveBenchPro.Mcp.VstMidiTrackRunner.RenderAsync(renderJob).ConfigureAwait(false);
             if (!renderRes.Success || !File.Exists(renderRes.OutWavPath))
-                throw new InvalidOperationException(renderRes.Error ?? $"MIDI-Track-Render für '{trackName}' fehlgeschlagen.");
+                throw new InvalidOperationException(renderRes.Error ?? $"MIDI track render failed for '{trackName}'.");
 
             var doc = await Task.Run(() => AudioDocument.Load(renderRes.OutWavPath)).ConfigureAwait(false);
             _loadedDocuments[renderRes.OutWavPath] = doc;

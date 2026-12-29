@@ -114,11 +114,11 @@ public static class McpClientInstaller
             {
                 root = string.IsNullOrWhiteSpace(existing)
                     ? new JsonObject()
-                    : JsonNode.Parse(existing) as JsonObject ?? throw new InvalidDataException("Die Konfigurationsdatei enthält kein JSON-Objekt.");
+                    : JsonNode.Parse(existing) as JsonObject ?? throw new InvalidDataException("The configuration file does not contain a JSON object.");
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException)
             {
-                throw new InvalidDataException($"Ungültige JSON-Konfiguration in '{configPath}': {ex.Message}", ex);
+                throw new InvalidDataException($"Invalid JSON configuration in '{configPath}': {ex.Message}", ex);
             }
         }
         else

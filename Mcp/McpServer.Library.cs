@@ -15,37 +15,37 @@ public partial class McpServer
         switch (name)
         {
             case "get_library_status":
-                description = "Bibliothekseinstellungen und Dateisystem-Erreichbarkeit; Cloud-Synchronisierung bleibt unbekannt.";
+                description = "Reports library settings and filesystem reachability; cloud sync status remains unknown.";
                 break;
             case "search_library":
-                description = "Vor dem Rendern vorhandene Samples suchen. Bestaetigte Bewertungen bevorzugen; Katalog aus WAVs rekonstruierbar.";
-                foreach (var key in new[] { "category", "style", "text" }) Field(key, "string", "Optionaler Suchfilter");
-                Field("min_bpm", "number", "Untere BPM-Grenze"); Field("max_bpm", "number", "Obere BPM-Grenze");
-                Field("rebuild", "boolean", "Explizit WAV-Dateien der konfigurierten Wurzel indexieren, maximal 10000");
-                Field("root", "string", "local oder sync; fuer rebuild, Standard local");
+                description = "Searches existing samples before rendering. Prefers confirmed operator ratings; catalog is rebuildable from WAV files.";
+                foreach (var key in new[] { "category", "style", "text" }) Field(key, "string", "Optional search filter");
+                Field("min_bpm", "number", "Minimum BPM"); Field("max_bpm", "number", "Maximum BPM");
+                Field("rebuild", "boolean", "Explicitly index WAV files in the configured root (max 10,000)");
+                Field("root", "string", "local or sync; for rebuild, default local");
                 break;
             case "load_library_sample":
-                description = "WAV per stabiler ID vollstaendig lokal bereitstellen; optional als Clip ins aktive Projekt einfuegen.";
-                Field("id", "string", "Stabile Sample-ID aus search_library"); required = ["id"];
-                Field("insert_into_project", "boolean", "Standard false; bei true track_index erforderlich");
-                Field("track_index", "integer", "Vorhandene Zielspur, 0-basiert"); Field("start_bar", "number", "Takt, 1-basiert");
+                description = "Hydrates and hash-validates a WAV locally by stable ID; optionally inserts it as a clip into the active project.";
+                Field("id", "string", "Stable sample ID from search_library"); required = ["id"];
+                Field("insert_into_project", "boolean", "Default false; track_index required when true");
+                Field("track_index", "integer", "Existing target track, 0-based"); Field("start_bar", "number", "Bar, 1-based");
                 break;
             case "save_library_sample":
-                description = "WAV aus einer konfigurierten Wurzel validiert in eingestellte Speicherziele uebernehmen; Teilerfolge getrennt melden.";
-                Field("root", "string", "Quellwurzel local oder sync"); Field("relative_path", "string", "Relativer WAV-Pfad innerhalb dieser Wurzel");
-                Field("category", "string", "Kategorie; unbekannt ist unknown"); Field("style", "string", "Optionaler Stil");
-                Field("origin", "string", "Herkunft"); Field("license", "string", "Nutzungsrechte oder unknown");
+                description = "Copies a validated WAV from a configured root into selected library destinations; reports partial successes separately.";
+                Field("root", "string", "Source root: local or sync"); Field("relative_path", "string", "Relative WAV path within that root");
+                Field("category", "string", "Category; unknown if unspecified"); Field("style", "string", "Optional style");
+                Field("origin", "string", "Origin"); Field("license", "string", "License or unknown");
                 required = ["root", "relative_path"];
                 break;
             case "get_library_kit":
-                description = "Persistente Drumkits und Stilregeln laden; Sample-Referenzen bleiben stabile IDs. Ohne id alle Kits/Stile listen.";
-                Field("id", "string", "Optionale Kit-ID");
+                description = "Loads persistent drum kits and style rules; sample references remain stable IDs. Omit id to list all kits/styles.";
+                Field("id", "string", "Optional kit ID");
                 break;
             default:
-                description = "Betreiberbewertung getrennt von Messwerten speichern; niemals automatisch Hoerpruefung behaupten. Tags als neue Metadatenversion ablegen.";
-                Field("id", "string", "Sample-ID"); Field("style", "string", "Stil"); Field("rating", "integer", "Bewertung -5 bis +5, ausdrueckliches Betreiberfeedback erforderlich");
-                Field("comment", "string", "Kommentar"); Field("role", "string", "Bevorzugte oder abgelehnte Rolle");
-                Field("category", "string", "Optionale korrigierte Kategorie");
+                description = "Stores operator ratings separately from technical measurements; never claims automatic listening review. Saves tags as a new metadata version.";
+                Field("id", "string", "Sample ID"); Field("style", "string", "Style"); Field("rating", "integer", "Rating -5 to +5, requires explicit operator feedback");
+                Field("comment", "string", "Comment"); Field("role", "string", "Preferred or rejected role");
+                Field("category", "string", "Optional corrected category");
                 Field("operator_confirmed", "boolean", "Muss fuer Feedback true sein; nur mit tatsaechlichem Betreiberfeedback");
                 properties["tags"] = new { type = "array", items = new { type = "string" } };
                 required = ["id"];
@@ -90,7 +90,7 @@ public partial class McpServer
                 {
                     EnsureProject();
                     var index = args.GetProperty("track_index").GetInt32();
-                    if (index < 0 || index >= _currentProject!.Tracks.Count) throw new ArgumentOutOfRangeException(nameof(args), "track_index außerhalb des Bereichs");
+                    if (index < 0 || index >= _currentProject!.Tracks.Count) throw new ArgumentOutOfRangeException(nameof(args), "track_index out of range");
                     var clipArgs = JsonSerializer.SerializeToElement(new
                     {
                         audio_path = local,

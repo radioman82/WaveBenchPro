@@ -17,7 +17,7 @@ namespace WaveBench.Mcp
             EnsureProject();
             var idx = args.GetProperty("track_index").GetInt32();
             if (idx < 0 || idx >= _currentProject!.Tracks.Count)
-                throw new ArgumentOutOfRangeException(nameof(args), "track_index außerhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(args), "track_index out of range");
 
             var track = _currentProject.Tracks[idx];
             var name = args.TryGetProperty("name", out var n) ? n.GetString() : null;
@@ -47,7 +47,7 @@ namespace WaveBench.Mcp
                 return ToolEditClip(args);
             return await _mainWindow.Dispatcher.InvokeAsync(async () =>
             {
-                if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Projekt ist für Bearbeitung noch nicht bereit.");
+                if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Project is not ready for editing yet.");
                 _currentProject = _mainWindow.CurrentMultitrackProject;
                 return ToolEditClip(args);
             }).Task.Unwrap();
@@ -58,19 +58,19 @@ namespace WaveBench.Mcp
             EnsureProject();
             var trackIdx = args.GetProperty("track_index").GetInt32();
             if (trackIdx < 0 || trackIdx >= _currentProject!.Tracks.Count)
-                throw new ArgumentOutOfRangeException(nameof(args), "track_index außerhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(args), "track_index out of range");
             var track = _currentProject.Tracks[trackIdx];
             if (track.Clips.Count == 0) throw new InvalidOperationException("Spur enthaelt keine Clips.");
 
             var clipIdx = args.TryGetProperty("clip_index", out var ci) ? ci.GetInt32() : 0;
             if (args.TryGetProperty("clip_id", out var cid))
             {
-                if (!Guid.TryParse(cid.GetString(), out var guid)) throw new ArgumentException("clip_id ist keine gültige Clip-ID.");
+                if (!Guid.TryParse(cid.GetString(), out var guid)) throw new ArgumentException("clip_id is not a valid clip ID.");
                 clipIdx = track.Clips.FindIndex(c => c.Id == guid);
                 if (clipIdx < 0) throw new KeyNotFoundException($"Clip {guid} nicht gefunden.");
             }
             if (clipIdx < 0 || clipIdx >= track.Clips.Count)
-                throw new ArgumentOutOfRangeException(nameof(args), "clip_index außerhalb des Bereichs");
+                throw new ArgumentOutOfRangeException(nameof(args), "clip_index out of range");
 
             var action = args.GetProperty("action").GetString()?.ToLowerInvariant()
                 ?? throw new ArgumentException("action fehlt");
@@ -141,7 +141,7 @@ namespace WaveBench.Mcp
                 return ToolCheckpointProject(args);
             return await _mainWindow.Dispatcher.InvokeAsync(async () =>
             {
-                if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Projekt ist für Undo noch nicht bereit.");
+                if (!await _mainWindow.PrepareSharedEditAsync()) throw new InvalidOperationException("Project is not ready for undo yet.");
                 _currentProject = _mainWindow.CurrentMultitrackProject;
                 var result = ToolCheckpointProject(args);
                 _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
@@ -212,7 +212,7 @@ namespace WaveBench.Mcp
             {
                 var idx = args.GetProperty("track_index").GetInt32();
                 if (idx < 0 || idx >= _currentProject!.Tracks.Count)
-                    throw new ArgumentOutOfRangeException(nameof(args), "track_index außerhalb des Bereichs");
+                    throw new ArgumentOutOfRangeException(nameof(args), "track_index out of range");
                 var isolated = _currentProject.IsolateTrack(_currentProject.Tracks[idx]);
                 return AnalyzeProjectStreaming(isolated);
             }
@@ -730,7 +730,7 @@ namespace WaveBench.Mcp
                 {
                     instrument = descriptor.Name,
                     loadable = false,
-                    probe_warning = jobResult.Error ?? $"Auditioning für '{descriptor.Name}' fehlgeschlagen. Bitte ein anderes Instrument wählen.",
+                    probe_warning = jobResult.Error ?? $"Auditioning failed for '{descriptor.Name}'. Please choose a different instrument.",
                     probed_programs = Array.Empty<object>(),
                     probed_vstpresets = Array.Empty<object>()
                 });
@@ -806,7 +806,7 @@ namespace WaveBench.Mcp
                 {
                     effect = descriptor.Name,
                     loadable = false,
-                    probe_warning = jobResult.Error ?? $"Effekt-Auditioning für '{descriptor.Name}' fehlgeschlagen. Bitte einen anderen Effekt wählen."
+                    probe_warning = jobResult.Error ?? $"Effect auditioning failed for '{descriptor.Name}'. Please choose a different effect."
                 });
             }
 
@@ -839,7 +839,7 @@ namespace WaveBench.Mcp
                 var available = midiTrackNames.Length > 0
                     ? string.Join(", ", midiTrackNames)
                     : "keine MIDI-Spuren vorhanden";
-                throw new KeyNotFoundException($"Spur '{trackQuery}' nicht gefunden. Verfügbare MIDI-Spuren: {available}");
+                throw new KeyNotFoundException($"Track '{trackQuery}' not found. Available MIDI tracks: {available}");
             }
 
             var noteBpm = track.InstrumentBpm ?? project.Bpm;
@@ -915,14 +915,14 @@ namespace WaveBench.Mcp
 
             var catalog = PresetCatalogStore.Load(catalogPath);
             var entry = PresetCatalogStore.FindById(catalog, presetId)
-                ?? throw new KeyNotFoundException($"Preset '{presetId}' nicht in preset_catalog.json gefunden. Verfügbar: {(catalog.Presets.Count == 0 ? "keine" : string.Join(", ", catalog.Presets.Select(p => p.Id)))}");
+                ?? throw new KeyNotFoundException($"Preset '{presetId}' not found in preset_catalog.json. Available: {(catalog.Presets.Count == 0 ? "none" : string.Join(", ", catalog.Presets.Select(p => p.Id)))}");
 
             var presetFilePath = PresetCatalogStore.ResolvePresetFilePath(entry, presetsBaseDir);
             if (!File.Exists(presetFilePath))
                 throw new FileNotFoundException($"Preset-Datei nicht gefunden: {presetFilePath}", presetFilePath);
 
             if (string.IsNullOrWhiteSpace(entry.PluginName))
-                throw new InvalidOperationException($"Preset '{entry.Id}' hat keinen gültigen plugin_name in preset_catalog.json.");
+                throw new InvalidOperationException($"Preset '{entry.Id}' does not have a valid plugin_name in preset_catalog.json.");
 
             var instruments = LoadOrScanInstruments();
             var descriptor = instruments.FirstOrDefault(i =>
@@ -931,7 +931,7 @@ namespace WaveBench.Mcp
                 i.DisplayName.Contains(entry.PluginName, StringComparison.OrdinalIgnoreCase));
             if (descriptor is null)
             {
-                throw new FileNotFoundException($"VST3-Instrument '{entry.PluginName}' für Preset '{entry.Id}' nicht gefunden. Installiert: {string.Join(", ", instruments.Select(i => i.Name))}");
+                throw new FileNotFoundException($"VST3 instrument '{entry.PluginName}' for preset '{entry.Id}' not found. Installed: {string.Join(", ", instruments.Select(i => i.Name))}");
             }
 
             var sampleRate = project.SampleRate > 0 ? project.SampleRate : 44100;
@@ -947,7 +947,7 @@ namespace WaveBench.Mcp
             }, timeoutMs: 60000).ConfigureAwait(false);
 
             if (!jobResult.Success)
-                throw new InvalidOperationException(jobResult.Error ?? $"Laden von Preset '{entry.Id}' fehlgeschlagen.");
+                throw new InvalidOperationException(jobResult.Error ?? $"Failed to load preset '{entry.Id}'.");
 
             byte[]? stateBytes = null;
             if (!string.IsNullOrWhiteSpace(jobResult.ResultJson))

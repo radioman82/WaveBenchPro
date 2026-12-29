@@ -158,7 +158,7 @@ internal static class VstJobRunner
                 try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstJobRunner.RunAsync.Kill"); }
                 if (cancellationToken.IsCancellationRequested)
                     throw;
-                return new VstJobResult { Success = false, Error = $"VST3-Plugin '{request.PluginName}' hat das Zeitlimit ({timeoutMs / 1000}s) überschritten." };
+                return new VstJobResult { Success = false, Error = $"VST3 plugin '{request.PluginName}' timed out after {timeoutMs / 1000}s." };
             }
 
             if (File.Exists(resPath))
@@ -170,7 +170,7 @@ internal static class VstJobRunner
             return new VstJobResult
             {
                 Success = false,
-                Error = $"VST3-Plugin '{request.PluginName}' ist im isolierten Worker abgestürzt (ExitCode {proc.ExitCode}). Der MCP-Server läuft weiter."
+                Error = $"VST3 plugin '{request.PluginName}' crashed in isolated worker (ExitCode {proc.ExitCode}). The MCP server continues running."
             };
         }
         finally
@@ -187,7 +187,7 @@ internal static class VstJobRunner
         try
         {
             var request = JsonSerializer.Deserialize<VstJobRequest>(File.ReadAllText(jobPath))
-                ?? throw new InvalidDataException("Ungültige VST-Job-Datei.");
+                ?? throw new InvalidDataException("Invalid VST job file.");
             result = ExecuteInProcessAsync(request).GetAwaiter().GetResult();
         }
         catch (Exception ex)
@@ -213,7 +213,7 @@ internal static class VstJobRunner
             return await ExecuteBatchInProcessAsync(batch, onProgress, cancellationToken).ConfigureAwait(false);
 
         if (string.IsNullOrWhiteSpace(procPath) || !File.Exists(procPath))
-            return new VstBatchJobResult { Success = false, Error = "WaveBenchPro.exe konnte für Worker-Batch nicht ermittelt werden." };
+            return new VstBatchJobResult { Success = false, Error = "Could not resolve WaveBenchPro.exe path for worker batch." };
 
         var batchPath = Path.Combine(Path.GetTempPath(), $"wb_vst_batch_{Guid.NewGuid():N}.json");
         var resPath = batchPath + ".result.json";
@@ -321,7 +321,7 @@ internal static class VstJobRunner
             return new VstBatchJobResult
             {
                 Success = false,
-                Error = $"VST3-Batch '{batch.PluginName}' ist im isolierten Worker abgestürzt (ExitCode {proc.ExitCode})."
+                Error = $"VST3 batch '{batch.PluginName}' crashed in isolated worker (ExitCode {proc.ExitCode})."
             };
         }
         finally
@@ -338,7 +338,7 @@ internal static class VstJobRunner
         try
         {
             var req = JsonSerializer.Deserialize<VstBatchJobRequest>(File.ReadAllText(batchPath))
-                ?? throw new InvalidDataException("Ungültige VST-Batch-Datei.");
+                ?? throw new InvalidDataException("Invalid VST batch file.");
             batchResult = ExecuteBatchInProcessAsync(req).GetAwaiter().GetResult();
         }
         catch (Exception ex)
@@ -438,7 +438,7 @@ internal static class VstJobRunner
                         if (job.SkipExisting && File.Exists(finalPath))
                         {
                             results.Add(new VstJobResult { Success = true, Skipped = true, PatternName = "skipped" });
-                            EmitProgress(onProgress, i + 1, total, $"Übersprungen: {displayLabel}");
+                            EmitProgress(onProgress, i + 1, total, $"Skipped: {displayLabel}");
                             continue;
                         }
 
@@ -691,12 +691,12 @@ internal static class VstJobRunner
             }
             else if (onlyGenericPrograms)
             {
-                programWarning = $"Plugin '{req.PluginName}' stellt über VST3-ProgramLists keine benannten Presets bereit (nur generische Einträge); es wurde mit dem aktuellen/Standard-Preset gerendert.";
+                programWarning = $"Plugin '{req.PluginName}' does not expose named presets via VST3 ProgramLists (only generic entries); rendered with the current/default preset.";
             }
             else
             {
                 var sampleNames = string.Join(", ", allPrograms.Where(p => !string.IsNullOrWhiteSpace(p.Name)).Take(25).Select(p => $"'{p.Name}'"));
-                throw new KeyNotFoundException($"Kein Programm/Preset '{req.ProgramName}' in {req.PluginName} gefunden. Verfügbare Presets (Auswahl): {sampleNames}");
+                throw new KeyNotFoundException($"Program/preset '{req.ProgramName}' not found in {req.PluginName}. Available presets (sample): {sampleNames}");
             }
         }
 

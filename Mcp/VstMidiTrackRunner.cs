@@ -60,11 +60,11 @@ internal static class VstMidiTrackRunner
                     var parsed = JsonSerializer.Deserialize<MidiTrackRenderResult>(await File.ReadAllTextAsync(resPath, CancellationToken.None).ConfigureAwait(false), SampleFactoryWorkspace.JsonOptions);
                     if (parsed is not null) return parsed;
                 }
-                return new MidiTrackRenderResult(code == 0, code, job.OutWavPath, 0, -120, code == 0 ? null : "Render fehlgeschlagen.");
+                return new MidiTrackRenderResult(code == 0, code, job.OutWavPath, 0, -120, code == 0 ? null : "Render failed.");
             }
 
             if (string.IsNullOrWhiteSpace(procPath) || !File.Exists(procPath))
-                return new MidiTrackRenderResult(false, 1, job.OutWavPath, 0, -120, "WaveBenchPro.exe Pfad nicht gefunden.");
+                return new MidiTrackRenderResult(false, 1, job.OutWavPath, 0, -120, "WaveBenchPro.exe path not found.");
 
             double secPerBeat = 60.0 / Math.Clamp(job.Bpm > 0 ? job.Bpm : 120.0, 30.0, 300.0);
             int timeoutSec = Math.Max(120, (int)Math.Ceiling(job.TotalBeats * secPerBeat * 3.0) + 60);
@@ -80,7 +80,7 @@ internal static class VstMidiTrackRunner
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8
             };
-            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("MIDI-Track-Worker konnte nicht gestartet werden.");
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start MIDI track worker.");
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(TimeSpan.FromSeconds(timeoutSec));
 
@@ -95,21 +95,21 @@ internal static class VstMidiTrackRunner
             {
                 try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstMidiTrackRunner.RenderAsync.Kill"); }
                 if (cancellationToken.IsCancellationRequested) throw;
-                return new MidiTrackRenderResult(false, -1, job.OutWavPath, 0, -120, $"Zeitlimit ({timeoutSec}s) überschritten.");
+                return new MidiTrackRenderResult(false, -1, job.OutWavPath, 0, -120, $"Timed out after {timeoutSec}s.");
             }
 
             try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { AppDialog.TraceCatch(drainEx, "VstMidiTrackRunner.RenderAsync.DrainStreams"); }
 
             if (proc.ExitCode == AccessViolationExitCodeSigned)
                 return new MidiTrackRenderResult(false, proc.ExitCode, job.OutWavPath, 0, -120,
-                    $"Plugin-Absturz im isolierten Renderer (0xC0000005) bei '{job.Instrument}'.");
+                    $"Plugin crashed in isolated renderer (0xC0000005) for '{job.Instrument}'.");
 
             if (File.Exists(resPath))
             {
                 var parsed = JsonSerializer.Deserialize<MidiTrackRenderResult>(await File.ReadAllTextAsync(resPath, CancellationToken.None).ConfigureAwait(false), SampleFactoryWorkspace.JsonOptions);
                 if (parsed is not null) return parsed;
             }
-            return new MidiTrackRenderResult(false, proc.ExitCode, job.OutWavPath, 0, -120, $"Worker beendet mit ExitCode {proc.ExitCode}.");
+            return new MidiTrackRenderResult(false, proc.ExitCode, job.OutWavPath, 0, -120, $"Worker exited with code {proc.ExitCode}.");
         }
         finally
         {
@@ -132,7 +132,7 @@ internal static class VstMidiTrackRunner
         try
         {
             var job = JsonSerializer.Deserialize<MidiTrackRenderJob>(File.ReadAllText(jobPath), SampleFactoryWorkspace.JsonOptions)
-                ?? throw new InvalidDataException("Ungültige MIDI-Track-Job-Datei.");
+                ?? throw new InvalidDataException("Invalid MIDI track job file.");
 
             int sr = job.SampleRate > 0 ? job.SampleRate : 44100;
             int bs = job.BufferSize > 0 ? job.BufferSize : 512;

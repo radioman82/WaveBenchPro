@@ -93,13 +93,13 @@ namespace WaveBench.Mcp
                     "tools/list" => HandleToolsList(request),
                     "tools/call" => await HandleToolCall(request),
                     "ping" => new JsonRpcResponse { Id = request.Id, Result = new { } },
-                    _ => CreateErrorResponse(request.Id, -32601, "Methode nicht gefunden")
+                    _ => CreateErrorResponse(request.Id, -32601, "Method not found")
                 };
             }
             catch (Exception ex)
             {
                 Console.Error.WriteLine($"Fehler bei {request.Method}: {ex}");
-                return CreateErrorResponse(request.Id, -32603, $"Interner Fehler: {ex.Message}");
+                return CreateErrorResponse(request.Id, -32603, $"Internal error: {ex.Message}");
             }
         }
 
@@ -141,11 +141,11 @@ namespace WaveBench.Mcp
                         LibraryToolSchema("update_library_metadata"),
                         new {
                             name = "scan_samples",
-                            description = "Scannt ein Verzeichnis nach Audiodateien und liefert Metadaten (Dauer, erkannte BPM, Taktlänge, Samplerate) zurück.",
+                            description = "Scans a directory for audio files and returns metadata (duration, detected BPM, bar length, sample rate).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    directory = new { type = "string", description = "Pfad zum Verzeichnis (lokal oder UNC)" },
+                                    directory = new { type = "string", description = "Directory path (local or UNC)" },
                                     filter = new { type = "string", description = "Dateifilter, z.B. *.wav (optional, default *.wav)" },
                                     recursive = new { type = "boolean", description = "Unterverzeichnisse einbeziehen", @default = true }
                                 },
@@ -154,7 +154,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "create_project",
-                            description = "Erstellt ein neues WaveBench-Mehrspurprojekt mit BPM und Samplerate.",
+                            description = "Creates a new WaveBench multitrack project with BPM and sample rate.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -171,7 +171,7 @@ namespace WaveBench.Mcp
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    name = new { type = "string", description = "Name der Spur" },
+                                    name = new { type = "string", description = "Track name" },
                                     gain = new { type = "number", description = "Laustaerke-Faktor (1.0 = 0dB)", @default = 1.0 },
                                     pan = new { type = "number", description = "Panorama (-1.0 links bis 1.0 rechts)", @default = 0.0 }
                                 },
@@ -180,26 +180,26 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "add_clip",
-                            description = "Platziert einen Audioclip taktgenau in einer Spur (start_bar ist 1-basiert). Unterstuetzt automatische BPM-Synchronisation zur Vermeidung von Luecken.",
+                            description = "Places an audio clip bar-aligned onto a track (start_bar is 1-based). Supports automatic BPM sync to avoid gaps.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     track_id = new { type = "string", description = "ID der Zielspur (Guid aus add_track)" },
-                                    audio_path = new { type = "string", description = "Pfad zur Audiodatei (lokal oder UNC)" },
+                                    audio_path = new { type = "string", description = "Audio file path (local or UNC)" },
                                     start_bar = new { type = "number", description = "Startposition in Takten, 1-basiert (1.0 = Anfang, 5.0 = Takt 5)" },
                                     duration_scale = new { type = "number", description = "Zeitstreckungsfaktor (optional; wird bei auto_bpm_sync automatisch berechnet)" },
-                                    auto_bpm_sync = new { type = "boolean", description = "Automatische Tempo-Anpassung des Samples an das Projekt-BPM (Standard: true)", @default = true }
+                                    auto_bpm_sync = new { type = "boolean", description = "Automatically time-stretch sample to match project BPM (default: true)", @default = true }
                                 },
                                 required = new[] { "track_id", "audio_path", "start_bar" }
                             }
                         },
                         new {
                             name = "set_track_effects",
-                            description = "Konfiguriert die native Effektkette einer Spur (Gain, Equalizer, Compressor, HighPass, LowPass, Limiter).",
+                            description = "Configures a track's native effect chain (Gain, Equalizer, Compressor, HighPass, LowPass, Limiter).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    track_id = new { type = "string", description = "ID der Spur" },
+                                    track_id = new { type = "string", description = "Track ID" },
                                     effects = new {
                                         type = "array",
                                         items = new {
@@ -230,7 +230,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "save_project",
-                            description = "Speichert das aktuelle Projekt als .wbproj Datei (kompatibel mit WaveBench Pro GUI).",
+                            description = "Saves the active project as a .wbproj file (compatible with WaveBench Pro GUI).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -242,7 +242,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "render_mixdown",
-                            description = "Rendert das aktuelle Projekt offline als WAV-Datei (32-Bit Float Stereo).",
+                            description = "Renders the active project offline to a WAV file (32-bit float stereo).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -253,11 +253,11 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "play_project",
-                            description = "Startet oder stoppt die Wiedergabe des aktuellen Projekts in der WaveBench Pro GUI.",
+                            description = "Starts or stops playback of the active project in the WaveBench Pro GUI.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    action = new { type = "string", @enum = new[] { "play", "stop" }, @default = "play", description = "Aktion (play oder stop)" }
+                                    action = new { type = "string", @enum = new[] { "play", "stop" }, @default = "play", description = "Action (play or stop)" }
                                 }
                             }
                         },
@@ -268,63 +268,63 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "list_instruments",
-                            description = "Liefert alle installierten und gescannten VST3-Instrumente aus dem WaveBench-Katalog inklusive Rollenhinweisen (z. B. Synth, Keys, Drums/Percussion, Multi).",
+                            description = "Lists all installed and scanned VST3 instruments from the WaveBench catalog including role hints (e.g. Synth, Keys, Drums/Percussion, Multi).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    filter = new { type = "string", description = "Optionaler Filter für Name oder Hersteller" },
-                                    role = new { type = "string", description = "Optionaler Rollenfilter (z. B. 'Drums', 'Synth', 'Keys', 'Multi')" }
+                                    filter = new { type = "string", description = "Optional filter for name or vendor" },
+                                    role = new { type = "string", description = "Optional role filter (e.g. 'Drums', 'Synth', 'Keys', 'Multi')" }
                                 }
                             }
                         },
                         new {
                             name = "get_instrument_details",
-                            description = "Untersucht ein VST3-Instrument im Detail und liefert verfuegbare Programme/Presets (inkl. Drum-Kit-Hinweisen) sowie steuerbare Parameter.",
+                            description = "Inspects a VST3 instrument in detail and returns available programs/presets (including drum kit hints) and controllable parameters.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    instrument_name = new { type = "string", description = "Name oder Teilname des VST3-Instruments" },
-                                    parameter_filter = new { type = "string", description = "Optionaler Filter für Parameternamen (z. B. 'Cutoff', 'Resonance', 'Drum')" },
-                                    max_parameters = new { type = "integer", description = "Maximale Anzahl zurückgegebener Parameter (Standard: 64)", @default = 64 }
+                                    instrument_name = new { type = "string", description = "Name or partial name of the VST3 instrument" },
+                                    parameter_filter = new { type = "string", description = "Optional filter for parameter names (e.g. 'Cutoff', 'Resonance', 'Drum')" },
+                                    max_parameters = new { type = "integer", description = "Maximum number of parameters returned (default: 64)", @default = 64 }
                                 },
                                 required = Array.Empty<string>()
                             }
                         },
                         new {
                             name = "render_instrument_clip",
-                            description = "Rendert eine musikalische Phrase oder benutzerdefinierte MIDI-Noten mit einem installierten VST3-Instrument offline in eine WAV-Datei und fuegt sie optional direkt als neue Spur in das Multitrack-Projekt ein.",
+                            description = "Renders a musical phrase or custom MIDI notes offline through an installed VST3 instrument into a WAV file and optionally inserts it directly as a new multitrack track.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    track_id = new { type = "string", description = "Optionale bestehende Ziel-Spur-ID (z. B. nach load_vst_preset); uebernimmt deren Instrument und Preset-Zustand" },
-                                    instrument_name = new { type = "string", description = "Name oder Teilname des VST3-Instruments (optional, falls track_id bereits ein Instrument hat)" },
+                                    track_id = new { type = "string", description = "Optional existing target track ID (e.g. after load_vst_preset); reuses its instrument and preset state" },
+                                    instrument_name = new { type = "string", description = "Name or partial name of the VST3 instrument (optional if track_id already has an instrument)" },
                                     pattern = new {
                                         type = "string",
                                         @enum = new[] { "Bassline", "ChordCMajor", "ChordAMinor", "Arpeggio", "NoteC2", "NoteC3", "NoteC4" },
-                                        description = "Vordefiniertes musikalisches Muster (z. B. 'Bassline' für 4-Takt-Basslauf bei 120 BPM, 'ChordCMajor' für Akkord, etc.)"
+                                        description = "Predefined musical pattern (e.g. 'Bassline' for 4-bar bass at 120 BPM, 'ChordCMajor' for chord, etc.)"
                                     },
                                     notes = new {
                                         type = "array",
-                                        description = "Optionale benutzerdefinierte MIDI-Noten für eigene KI-Kompositionen",
+                                        description = "Optional custom MIDI notes for AI compositions",
                                         items = new {
                                             type = "object",
                                             properties = new {
-                                                pitch = new { type = "integer", description = "MIDI-Note (0-127, z. B. 60 für C4, 36 für C2)" },
-                                                velocity = new { type = "number", description = "Anschlagsstaerke 0.0 bis 1.0 (Standard: 0.8)", @default = 0.8 },
+                                                pitch = new { type = "integer", description = "MIDI note (0-127, e.g. 60 for C4, 36 for C2)" },
+                                                velocity = new { type = "number", description = "Velocity 0.0 to 1.0 (default: 0.8)", @default = 0.8 },
                                                 start_beat = new { type = "number", description = "Startposition in Beats (0.0 = Anfang)" },
                                                 duration_beats = new { type = "number", description = "Dauer in Beats (z. B. 1.0 = Viertelnote)", @default = 1.0 }
                                             },
                                             required = new[] { "pitch", "start_beat" }
                                         }
                                     },
-                                    bpm = new { type = "number", description = "Tempo in BPM für Noten-Timing (Standard: Projekt-BPM oder 120)", @default = 120.0 },
-                                    track_name = new { type = "string", description = "Name der neuen Multitrack-Spur (optional)" },
-                                    start_bar = new { type = "number", description = "Taktposition in der Multitrack-Ansicht, 1-basiert (Standard: 1.0)", @default = 1.0 },
-                                    insert_into_project = new { type = "boolean", description = "Direkt als neue Spur/Clip in das Projekt einfuegen (Standard: true)", @default = true },
-                                    output_wav_path = new { type = "string", description = "Optionaler individueller Speicherpfad für die WAV-Datei" },
-                                    program_index = new { type = "integer", description = "Optionaler 0-basierter VST3-Programm-/Preset-Index (falls vom Plugin unterstuetzt)" },
-                                    program_name = new { type = "string", description = "Optionaler Programm-/Preset-Name (Teilstring-Suche in ProgramLists)" },
-                                    preset_path = new { type = "string", description = "Optionaler Pfad zu einer .vstpreset-Datei" },
+                                    bpm = new { type = "number", description = "Tempo in BPM for note timing (default: project BPM or 120)", @default = 120.0 },
+                                    track_name = new { type = "string", description = "Name of the new multitrack track (optional)" },
+                                    start_bar = new { type = "number", description = "Bar position in multitrack view, 1-based (default: 1.0)", @default = 1.0 },
+                                    insert_into_project = new { type = "boolean", description = "Insert directly as a new track/clip into the project (default: true)", @default = true },
+                                    output_wav_path = new { type = "string", description = "Optional custom output path for the WAV file" },
+                                    program_index = new { type = "integer", description = "Optional 0-based VST3 program/preset index (if supported by the plugin)" },
+                                    program_name = new { type = "string", description = "Optional program/preset name (substring search in ProgramLists)" },
+                                    preset_path = new { type = "string", description = "Optional path to a .vstpreset file" },
                                     parameters = new {
                                         type = "array",
                                         description = "Optionale Parameter-Werte (0.0 bis 1.0) vor dem Rendern",
@@ -344,65 +344,65 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "open_project",
-                            description = "Laedt ein gespeichertes .wbproj-Multitrack-Projekt inkl. Quellenpruefung und VSTi/Effekt-Referenzen.",
+                            description = "Loads a saved .wbproj multitrack project including source validation and VSTi/effect references.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    path = new { type = "string", description = "Pfad zur .wbproj-Datei" }
+                                    path = new { type = "string", description = "Path to the .wbproj file" }
                                 },
                                 required = new[] { "path" }
                             }
                         },
                         new {
                             name = "update_track",
-                            description = "Aendert Spur-Eigenschaften (Name, Gain/GainDb, Pan, Mute, Solo) gezielt mit automatischem Undo-Checkpoint.",
+                            description = "Updates track properties (name, gain/gain_db, pan, mute, solo) with an automatic undo checkpoint.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    track_index = new { type = "integer", description = "0-basierter Spur-Index" },
+                                    track_index = new { type = "integer", description = "0-based track index" },
                                     name = new { type = "string", description = "Neuer Spurname" },
                                     gain = new { type = "number", description = "Linearer Gain (0.0 bis 4.0)" },
                                     gain_db = new { type = "number", description = "Gain in dB (alternativ zu gain)" },
                                     pan = new { type = "number", description = "Panorama (-1.0 links bis 1.0 rechts)" },
-                                    muted = new { type = "boolean", description = "Spur stummschalten" },
-                                    solo = new { type = "boolean", description = "Spur solo schalten" }
+                                    muted = new { type = "boolean", description = "Mute track" },
+                                    solo = new { type = "boolean", description = "Solo track" }
                                 },
                                 required = new[] { "track_index" }
                             }
                         },
                         new {
                             name = "edit_clip",
-                            description = "Gemeinsame GUI-/KI-Clipoperation: move, trim, split, delete, duplicate, replace, parameters, crossfade oder stretch. trim bearbeitet Quellgrenzen; stretch aendert das Tempo.",
+                            description = "Shared GUI/AI clip operation: move, trim, split, delete, duplicate, replace, parameters, crossfade, or stretch. trim edits source boundaries; stretch changes tempo.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    track_index = new { type = "integer", description = "0-basierter Spur-Index" },
-                                    clip_index = new { type = "integer", description = "0-basierter Clip-Index (Standard: 0)", @default = 0 },
+                                    track_index = new { type = "integer", description = "0-based track index" },
+                                    clip_index = new { type = "integer", description = "0-based clip index (default: 0)", @default = 0 },
                                     clip_id = new { type = "string", description = "Optional: Clip-GUID (hat Vorrang vor clip_index)" },
                                     action = new { type = "string", @enum = new[] { "move", "trim", "stretch", "split", "delete", "duplicate", "replace", "parameters", "crossfade" } },
-                                    start_bar = new { type = "number", description = "Neue Taktposition (1-basiert) für move/duplicate" },
-                                    duration_scale = new { type = "number", description = "Dauer-Skalierung (>0) für stretch; kein Rand-Trim" },
-                                    start_frame = new { type = "integer", description = "Samplegenaue Projektposition für move/duplicate" },
-                                    split_frame = new { type = "integer", description = "Samplegenaue Projektposition für split" },
+                                    start_bar = new { type = "number", description = "New bar position (1-based) for move/duplicate" },
+                                    duration_scale = new { type = "number", description = "Duration scale (>0) for stretch; not edge trim" },
+                                    start_frame = new { type = "integer", description = "Sample-exact project position for move/duplicate" },
+                                    split_frame = new { type = "integer", description = "Sample-exact project position for split" },
                                     gain_db = new { type = "number" },
                                     fade_in_ms = new { type = "number" },
                                     fade_out_ms = new { type = "number" },
-                                    source_offset_frames = new { type = "integer", description = "Nichtdestruktiver Quellanfang für trim" },
-                                    source_length_frames = new { type = "integer", description = "Quelllänge für trim; verdecktes Material bleibt erhalten" },
-                                    split_bar = new { type = "number", description = "Taktposition (1-basiert) für split" },
-                                    audio_path = new { type = "string", description = "Pfad zur neuen Audiodatei für replace" }
+                                    source_offset_frames = new { type = "integer", description = "Non-destructive source start offset for trim" },
+                                    source_length_frames = new { type = "integer", description = "Source length for trim; hidden material is retained" },
+                                    split_bar = new { type = "number", description = "Bar position (1-based) for split" },
+                                    audio_path = new { type = "string", description = "Path to the new audio file for replace" }
                                 },
                                 required = new[] { "track_index", "action" }
                             }
                         },
                         new {
                             name = "checkpoint_project",
-                            description = "Verwaltet In-Memory-Checkpoints für Undo/Rollback im aktuellen Projekt.",
+                            description = "Manages in-memory checkpoints for undo/rollback in the current project.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     action = new { type = "string", @enum = new[] { "save", "undo", "redo", "list" } },
-                                    label = new { type = "string", description = "Optionales Label für save" }
+                                    label = new { type = "string", description = "Optional label for save" }
                                 },
                                 required = new[] { "action" }
                             }
@@ -414,20 +414,20 @@ namespace WaveBench.Mcp
                                 type = "object",
                                 properties = new {
                                     target = new { type = "string", @enum = new[] { "mixdown", "track", "file" }, @default = "mixdown" },
-                                    track_index = new { type = "integer", description = "Spur-Index für target='track'" },
-                                    path = new { type = "string", description = "Dateipfad für target='file'" }
+                                    track_index = new { type = "integer", description = "Track index for target='track'" },
+                                    path = new { type = "string", description = "File path for target='file'" }
                                 }
                             }
                         },
                         new {
                             name = "import_midi",
-                            description = "Liest eine Standard-MIDI-Datei (.mid) und rendert sie optional direkt ueber ein VST3-Instrument in eine Spur.",
+                            description = "Reads a Standard MIDI File (.mid) and optionally renders it directly through a VST3 instrument onto a track.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    path = new { type = "string", description = "Pfad zur .mid-Datei" },
-                                    instrument_name = new { type = "string", description = "Optionales VST3-Instrument für direktes Rendering" },
-                                    track_name = new { type = "string", description = "Optionaler Spurname" },
+                                    path = new { type = "string", description = "Path to the .mid file" },
+                                    instrument_name = new { type = "string", description = "Optional VST3 instrument for direct rendering" },
+                                    track_name = new { type = "string", description = "Optional track name" },
                                     start_bar = new { type = "number", description = "Start-Takt (1-basiert)", @default = 1.0 }
                                 },
                                 required = new[] { "path" }
@@ -435,12 +435,12 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "export_midi",
-                            description = "Exportiert Noten oder die MIDI-Daten einer Instrumentenspur als Standard-MIDI-Datei (.mid).",
+                            description = "Exports notes or an instrument track's MIDI data as a Standard MIDI File (.mid).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     path = new { type = "string", description = "Zielpfad (.mid)" },
-                                    track_index = new { type = "integer", description = "Optionaler Spur-Index mit gespeicherten MIDI-Daten" },
+                                    track_index = new { type = "integer", description = "Optional track index with stored MIDI data" },
                                     bpm = new { type = "number", description = "Tempo in BPM", @default = 120.0 }
                                 },
                                 required = new[] { "path" }
@@ -454,15 +454,15 @@ namespace WaveBench.Mcp
                                 properties = new {
                                     path = new { type = "string", description = "Eingabe-Audiodatei" },
                                     operation = new { type = "string", @enum = new[] { "detect_silence", "detect_transients", "auto_slice", "crossfade_loop", "normalize", "analyze_loop", "extract_loops", "validate_loop" } },
-                                    output_path = new { type = "string", description = "Zieldatei für crossfade_loop/normalize oder Zielordner für auto_slice/extract_loops" },
+                                    output_path = new { type = "string", description = "Target file for crossfade_loop/normalize or target folder for auto_slice/extract_loops" },
                                     threshold_db = new { type = "number", @default = -45.0 },
                                     sensitivity = new { type = "number", @default = 0.35 },
                                     crossfade_ms = new { type = "number", @default = 25.0 },
                                     target_peak_db = new { type = "number", @default = -1.0 },
-                                    bars = new { type = "integer", description = "Taktanzahl für extract_loops/validate_loop (1, 2, 4, 8, 16)", @default = 4 },
+                                    bars = new { type = "integer", description = "Bar count for extract_loops/validate_loop (1, 2, 4, 8, 16)", @default = 4 },
                                     bpm = new { type = "number", description = "Manuelles Tempo in BPM (optional)" },
                                     downbeat_frame = new { type = "integer", description = "Manueller Downbeat-Frame (optional)" },
-                                    target_bpm = new { type = "number", description = "Ziel-BPM für optionales Pitch-Preserving Time-Stretch (optional)" },
+                                    target_bpm = new { type = "number", description = "Target BPM for optional pitch-preserving time stretch" },
                                     beats_per_bar = new { type = "integer", @default = 4 }
                                 },
                                 required = new[] { "path", "operation" }
@@ -470,12 +470,12 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "sample_factory_batch",
-                            description = "Sample Factory: Plant (Dry-Run), generiert (WAV + Manifest), inventarisiert Presets oder filtert Sample-Bibliotheken.",
+                            description = "Sample Factory: plans (dry-run), generates (WAV + manifest), inventories presets, or filters sample libraries.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     action = new { type = "string", @enum = new[] { "plan", "execute", "filter", "inventory" } },
-                                    output_directory = new { type = "string", description = "Ziel- oder Bibliotheksordner (bei inventory optional)" },
+                                    output_directory = new { type = "string", description = "Target or library directory (optional for inventory)" },
                                     use_library = new { type = "boolean", description = "Explizite Uebernahme in konfigurierte Speicherziele; rendert zuerst lokal", @default = false },
                                     overwrite = new { type = "boolean", @default = false },
                                     force_reprobe = new { type = "boolean", @default = false },
@@ -520,11 +520,11 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "search_samples",
-                            description = "Durchsucht eine Sample-Factory-Bibliothek (sample_manifest.json) nach Eimer/Bucket, Tonart, BPM, Register, Takten und Text.",
+                            description = "Searches a Sample Factory library (sample_manifest.json) by bucket, key, BPM, register, bars, and text.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    directory = new { type = "string", description = "Pfad zum Sample-Ordner mit sample_manifest.json" },
+                                    directory = new { type = "string", description = "Path to sample folder containing sample_manifest.json" },
                                     bucket = new { type = "string", description = "Eimer: Bass, Pad, Keys, Lead, Pluck, Drums" },
                                     role = new { type = "string" },
                                     style = new { type = "string" },
@@ -543,17 +543,17 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "get_music_skill",
-                            description = "Laedt externe Genre-Wissensbasis-Skills (Markdown aus skills/music/) selektiv oder listet verfuegbare Skills auf.",
+                            description = "Selectively loads external genre knowledge-base skills (Markdown from skills/music/) or lists available skills.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    skill = new { type = "string", description = "Skill-Name (z. B. 'italo-disco') oder 'list'", @default = "list" }
+                                    skill = new { type = "string", description = "Skill name (e.g. 'italo-disco') or 'list'", @default = "list" }
                                 }
                             }
                         },
                         new {
                             name = "evaluate_mix_quality",
-                            description = "Erstellt eine technische Qualitätsbewertung inkl. Bewertungsbogen (P4) für Mixdown, Spur oder Datei.",
+                            description = "Creates a technical quality evaluation report (P4) for mixdown, track, or file.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -567,11 +567,11 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "audition_instrument_presets",
-                            description = "Testet Programme/Presets (ProgramChange und gefundene .vstpreset-Dateien) eines VST3-Instruments mit kurzen Testnoten offline und klassifiziert den Klangcharakter (Bass, Lead/Brass, Pad, Pluck, Drums, Silent). Erkennt auch, ob ProgramChange vom Plugin ueberhaupt beachtet wird.",
+                            description = "Auditions programs/presets (ProgramChange and discovered .vstpreset files) of a VST3 instrument offline with short test notes and classifies its sonic role (Bass, Lead/Brass, Pad, Pluck, Drums, Silent). Also detects whether the plugin honors ProgramChange.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    instrument_name = new { type = "string", description = "Name oder Teilname des VST3-Instruments" },
+                                    instrument_name = new { type = "string", description = "Name or partial name of the VST3 instrument" },
                                     start_index = new { type = "integer", @default = 0 },
                                     max_programs = new { type = "integer", @default = 16 },
                                     include_vstpresets = new { type = "boolean", @default = true }
@@ -581,53 +581,53 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "list_vst_effects",
-                            description = "Listet alle gescannten VST3-Effekte inklusive Kategorien/Rollenhinweisen (Reverb, Delay, EQ, Dynamics, Modulation, Distortion) und gefundener .vstpreset-Dateien auf.",
+                            description = "Lists all scanned VST3 effects including category/role hints (Reverb, Delay, EQ, Dynamics, Modulation, Distortion) and discovered .vstpreset files.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    filter = new { type = "string", description = "Optionaler Filter für Name oder Hersteller" },
-                                    category = new { type = "string", description = "Optionaler Rollen-/Kategorie-Filter (z. B. Reverb, Dynamics, EQ)" },
+                                    filter = new { type = "string", description = "Optional filter for name or vendor" },
+                                    category = new { type = "string", description = "Optional role/category filter (e.g. Reverb, Dynamics, EQ)" },
                                     scan = new { type = "boolean", description = "Optional: VST3-Ordner neu scannen", @default = false }
                                 }
                             }
                         },
                         new {
                             name = "audition_effect",
-                            description = "Schickt ein kurzes Norm-Testsignal durch einen VST3-Effekt (optional mit .vstpreset) und klassifiziert dessen reale Klangwirkung (Reverb/Delay-Tail, Kompression, EQ-Verschiebung, Stereo-Breite, Saturation).",
+                            description = "Runs a short dry probe signal through a VST3 effect (optionally with .vstpreset) and classifies its audible impact (reverb/delay tail, compression, EQ shift, stereo width, saturation).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    effect_name = new { type = "string", description = "Name oder Teilname des VST3-Effekts" },
-                                    preset_path = new { type = "string", description = "Optionaler Pfad zu einer .vstpreset-Datei" }
+                                    effect_name = new { type = "string", description = "Name or partial name of the VST3 effect" },
+                                    preset_path = new { type = "string", description = "Optional path to a .vstpreset file" }
                                 },
                                 required = new[] { "effect_name" }
                             }
                         },
                         new {
                             name = "set_master_effects",
-                            description = "Setzt oder aktualisiert die Master-Effektkette (native Effekte und/oder VST3-Effekte) für die Summe des Projekts inkl. optionalem Ketten-Bypass.",
+                            description = "Sets or updates the master bus effect chain (native and/or VST3 effects) including optional chain bypass.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     effects = new {
                                         type = "array",
-                                        description = "Liste der Effekt-Slots (kind/settings oder vst_effect, enabled)",
+                                        description = "List of effect slots (kind/settings or vst_effect, enabled)",
                                         items = new { type = "object" }
                                     },
-                                    bypass_chain = new { type = "boolean", description = "Optionaler gemeinsamer Ketten-Bypass (individuelle enabled-Zustaende bleiben erhalten)" }
+                                    bypass_chain = new { type = "boolean", description = "Optional global chain bypass (preserves individual enabled flags)" }
                                 }
                             }
                         },
                         new {
                             name = "get_track_midi_notes",
-                            description = "Liest MIDI-Noten einer Spur taktweise aus, inklusive Silbenzahl, Betonungen und passenden Schlager-Akkordkandidaten (C, Dm, Em, F, G, Am).",
+                            description = "Reads a track's MIDI notes bar-by-bar including syllable count, stress markers, and matching Schlager chord candidates (C, Dm, Em, F, G, Am).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    track = new { type = "string", description = "Spurname (z. B. 'Lead' oder 'Refrain_Melodie') oder Track-ID" },
+                                    track = new { type = "string", description = "Track name (e.g. 'Lead' or 'Refrain_Melodie') or track ID" },
                                     start_bar = new { type = "integer", description = "Optional: Start-Takt (1-basiert)" },
                                     end_bar = new { type = "integer", description = "Optional: End-Takt (inklusive)" },
-                                    quantize_beats = new { type = "number", @default = 0.25, description = "Optionales Raster in Beats (0.25 = 16tel) gegen Einspiel-Ungenauigkeiten" }
+                                    quantize_beats = new { type = "number", @default = 0.25, description = "Optional quantization grid in beats (0.25 = 16th) to tighten timing" }
                                 },
                                 required = new[] { "track" }
                             }
@@ -648,7 +648,7 @@ namespace WaveBench.Mcp
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    track_id = new { type = "string", description = "Ziel-Spur-ID (GUID) oder Spurname" },
+                                    track_id = new { type = "string", description = "Target track ID (GUID) or track name" },
                                     preset_id = new { type = "string", description = "Preset-ID aus list_curated_presets" }
                                 },
                                 required = new[] { "track_id", "preset_id" }
@@ -656,12 +656,12 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "list_style_libraries",
-                            description = "Listet alle SampleFactory-Stilrichtungen (z. B. schlager_80er, italo_disco, eurodance, techno) inkl. ready-Status und fertigen/fehlenden Slots.",
+                            description = "Lists all SampleFactory style blueprints (e.g. schlager_80er, italo_disco, eurodance, techno) including readiness status and ready/missing slots.",
                             inputSchema = new { type = "object", properties = new { } }
                         },
                         new {
                             name = "get_style_library",
-                            description = "Liest das Stil-Manifest, alle verknuepften preset_index.json-Dateien aus dem SamplePool, mix_profile, sowie drums (Standard-Kit) und drum_kits (alle gebauten Multi-Kits inkl. Shaping-Infos).",
+                            description = "Reads the style manifest, linked preset_index.json files from SamplePool, mix_profile, drums (default kit), and drum_kits (all built multi-kits including shaping metadata).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -672,7 +672,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "place_sample_clips",
-                            description = "Legt eine Audio-Spur mit track_name an (oder nutzt die bestehende) und platziert Sample-Clips beatgenau inkl. Dauer, Gain (dB) und Fade-Out.",
+                            description = "Creates an audio track named track_name (or reuses an existing one) and places sample clips beat-accurately with duration, gain (dB), and fade-out.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -683,11 +683,11 @@ namespace WaveBench.Mcp
                                         items = new {
                                             type = "object",
                                             properties = new {
-                                                wav_path = new { type = "string", description = "Absoluter Pfad zur WAV-Datei" },
-                                                start_beat = new { type = "number", description = "Startposition in Beats (0-basiert)" },
-                                                duration_beats = new { type = "number", description = "Optionale Clip-Laenge in Beats" },
-                                                gain_db = new { type = "number", description = "Optionaler Gain in dB (-60 bis 24)" },
-                                                fade_out_ms = new { type = "number", description = "Optionaler Fade-Out in ms" }
+                                                wav_path = new { type = "string", description = "Absolute path to the WAV file" },
+                                                start_beat = new { type = "number", description = "Start position in beats (0-based)" },
+                                                duration_beats = new { type = "number", description = "Optional clip length in beats" },
+                                                gain_db = new { type = "number", description = "Optional gain in dB (-60 to 24)" },
+                                                fade_out_ms = new { type = "number", description = "Optional fade-out in ms" }
                                             },
                                             required = new[] { "wav_path", "start_beat" }
                                         }
@@ -698,7 +698,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "render_midi_track",
-                            description = "Rendert eine musikalische Rolle (bass, pad, strings, brass, piano_organ, epiano_bell, lead) on-demand als komplette kontinuierliche MIDI-Spur im isolierten Kindprozess (reset=False, buffer=512) inkl. Stil-Mix-DSP (HPF, Sidechain, Delay, Reverb).",
+                            description = "Renders a musical role (bass, pad, strings, brass, piano_organ, epiano_bell, lead) on demand as a continuous MIDI track inside an isolated child process (reset=False, buffer=512) with style mix DSP (HPF, sidechain, delay, reverb).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -707,9 +707,9 @@ namespace WaveBench.Mcp
                                     track_name = new { type = "string", description = "Ziel-Spurname (z. B. 'Bass')" },
                                     total_beats = new { type = "number", description = "Gesamtlaenge in Beats (z. B. 128.0 fuer 32 Takte)" },
                                     loop_exact = new { type = "boolean", description = "Exakt auf total_beats schneiden (Default true)" },
-                                    tail_sec = new { type = "number", description = "Optionaler Ausklang in Sekunden wenn loop_exact=false" },
-                                    gain_db = new { type = "number", description = "Optionaler Gain in dB (ueberschreibt mix_profile)" },
-                                    clear_existing = new { type = "boolean", description = "Vorhandene Clips auf der Spur ersetzen (Default true)" },
+                                    tail_sec = new { type = "number", description = "Optional tail length in seconds when loop_exact=false" },
+                                    gain_db = new { type = "number", description = "Optional gain in dB (overrides mix_profile)" },
+                                    clear_existing = new { type = "boolean", description = "Replace existing clips on the track (default: true)" },
                                     notes = new {
                                         type = "array",
                                         description = "Liste der MIDI-Noten",
@@ -749,7 +749,7 @@ namespace WaveBench.Mcp
         private async Task<JsonRpcResponse> HandleToolCall(JsonRpcRequest request)
         {
             var call = JsonSerializer.Deserialize<ToolCallRequest>(request.Params?.ToString() ?? "{}", _jsonOptions);
-            if (call == null) return CreateErrorResponse(request.Id, -32602, "Ungültige ToolCall-Parameter");
+            if (call == null) return CreateErrorResponse(request.Id, -32602, "Invalid ToolCall parameters");
 
             try
             {
@@ -875,7 +875,7 @@ namespace WaveBench.Mcp
             return await _mainWindow.Dispatcher.InvokeAsync(async () =>
             {
                 if (!await _mainWindow.PrepareSharedEditAsync())
-                    throw new InvalidOperationException("Projekt ist für Bearbeitung noch nicht bereit.");
+                    throw new InvalidOperationException("Project is not ready for editing yet.");
                 _currentProject = _mainWindow.CurrentMultitrackProject;
                 var result = mutation();
                 _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
@@ -976,7 +976,7 @@ namespace WaveBench.Mcp
                     duration_scale = Math.Round(durationScale, 4),
                     synced_from_bpm = sampleBpm,
                     target_bpm = _currentProject.Bpm,
-                    note = $"Clip belegt Takt {startBar} bis {endBar}. Für nahtlose Wiederholung ohne Pause den nächsten Clip bei Takt {nextSeamlessBar} ansetzen."
+                    note = $"Clip spans bar {startBar} to {endBar}. Place the next clip at bar {nextSeamlessBar} for seamless playback."
                 });
             });
         }
@@ -1073,7 +1073,7 @@ namespace WaveBench.Mcp
                 await _mainWindow.Dispatcher.InvokeAsync(async () =>
                 {
                     if (!await _mainWindow.PrepareSharedEditAsync())
-                        throw new InvalidOperationException("Projekt ist für Speichern noch nicht bereit.");
+                        throw new InvalidOperationException("Project is not ready for saving yet.");
                     await _mainWindow.SharedProjectWorkspace.SaveAsync(path, mode, CancellationToken.None);
                     _currentProject = _mainWindow.CurrentMultitrackProject;
                     _mainWindow.RefreshSharedEdit(Array.Empty<AudioDocument>());
@@ -1361,7 +1361,7 @@ namespace WaveBench.Mcp
                     role_hints = roles,
                     supports_drums_or_percussion = hasDrums,
                     loadable = false,
-                    probe_warning = jobResult.Error ?? $"Inspektion von '{descriptor.Name}' fehlgeschlagen. Bitte ein anderes Instrument aus list_instruments wählen.",
+                    probe_warning = jobResult.Error ?? $"Inspection of '{descriptor.Name}' failed. Please choose a different instrument from list_instruments.",
                     vstpresets = discoveredPresets.Select(p => new { p.Name, p.Category, p.Path }).ToArray()
                 });
             }
@@ -1484,7 +1484,7 @@ namespace WaveBench.Mcp
 
             var jobResult = await VstJobRunner.RunAsync(jobRequest, timeoutMs: 120000);
             if (!jobResult.Success)
-                throw new InvalidOperationException(jobResult.Error ?? $"VST3-Rendering für '{descriptor.Name}' fehlgeschlagen.");
+                throw new InvalidOperationException(jobResult.Error ?? $"VST3 rendering failed for '{descriptor.Name}'.");
 
             var patternName = jobResult.PatternName ?? "CustomMIDI";
             var programWarning = jobResult.ProgramWarning;

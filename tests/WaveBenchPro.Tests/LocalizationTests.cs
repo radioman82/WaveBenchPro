@@ -70,4 +70,34 @@ public sealed class LocalizationTests
 
         violations.Should().BeEmpty("all UI strings must be loaded from .resx via UiLocalization.GetResource/Format with no legacy heuristic helpers");
     }
+
+    [Fact]
+    public void McpCodebase_HasNoGermanUmlautLiterals_OrGermanToolDescriptions()
+    {
+        var mcpFiles = Directory.GetFiles(Path.Combine(RepoRoot, "Mcp"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase));
+
+        var germanUmlautLiteral = new Regex(@"""[^""]*[äöüÄÖÜß][^""]*""", RegexOptions.Compiled);
+        var germanDescription = new Regex(@"\bdescription\s*=\s*\$?""[^""]*(?:Standard:|\b(?:für|und|oder|nicht|Taktposition|Spur|Datei|Pfad|Optionaler|Optionales)\b)", RegexOptions.Compiled);
+
+        var violations = mcpFiles
+            .SelectMany(f => File.ReadAllLines(f)
+                .Select((line, idx) => new { File = Path.GetRelativePath(RepoRoot, f), Line = idx + 1, Text = line })
+                .Where(x => !x.Text.TrimStart().StartsWith("//", StringComparison.Ordinal)
+                         && (germanUmlautLiteral.IsMatch(x.Text) || germanDescription.IsMatch(x.Text))))
+            .ToList();
+
+        violations.Should().BeEmpty("all MCP tool descriptions and error strings must be written in English for international AI clients");
+    }
+
+    [Theory]
+    [InlineData("description = \"Optionaler Filter\"")]
+    [InlineData("var x = UiLocalization.IsEnglish ? \"Yes\" : \"Ja\";")]
+    public void LocalizationGuardPatterns_DetectViolations(string snippet)
+    {
+        var inlineIsEnglishTernary = new Regex(@"UiLocalization\.IsEnglish\s*\?\s*\$?""(?!de""|en"")", RegexOptions.Compiled);
+        var germanDescription = new Regex(@"\bdescription\s*=\s*\$?""[^""]*(?:Standard:|\b(?:für|und|oder|nicht|Taktposition|Spur|Datei|Pfad|Optionaler|Optionales)\b)", RegexOptions.Compiled);
+        (inlineIsEnglishTernary.IsMatch(snippet) || germanDescription.IsMatch(snippet)).Should().BeTrue();
+    }
 }
