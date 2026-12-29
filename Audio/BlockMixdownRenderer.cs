@@ -243,7 +243,7 @@ internal sealed class BlockMixdownRenderer : ICancellableBlockAudioRenderer
                 details.Add($"Temporäre Datei blieb erhalten: {temp}; {cleanupError.Message}");
             }
             try { if (preMasterTemp is not null && File.Exists(preMasterTemp)) (deleteTemp ?? File.Delete)(preMasterTemp); }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "BlockMixdownRenderer.DeletePreMasterTemp"); }
             if (cleanupErrors is not null)
             {
                 if (primaryError is null) throw new IOException(string.Join(" ", details), new AggregateException(cleanupErrors));

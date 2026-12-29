@@ -923,7 +923,7 @@ public static class SampleFactory
             finally
             {
                 foreach (var tmp in tempFiles.Values)
-                    if (File.Exists(tmp)) try { File.Delete(tmp); } catch { }
+                    if (File.Exists(tmp)) try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 
@@ -1127,7 +1127,7 @@ public static class SampleFactory
             }
             finally
             {
-                if (File.Exists(tempPath)) try { File.Delete(tempPath); } catch { }
+                if (File.Exists(tempPath)) try { File.Delete(tempPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 

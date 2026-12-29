@@ -106,7 +106,7 @@ public static class PresetInventoryStore
         }
         finally
         {
-            if (File.Exists(temp)) try { File.Delete(temp); } catch { }
+            if (File.Exists(temp)) try { File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 

@@ -93,12 +93,12 @@ internal static class VstMidiTrackRunner
             }
             catch (OperationCanceledException)
             {
-                try { proc.Kill(entireProcessTree: true); } catch { }
+                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstMidiTrackRunner.RenderAsync.Kill"); }
                 if (cancellationToken.IsCancellationRequested) throw;
                 return new MidiTrackRenderResult(false, -1, job.OutWavPath, 0, -120, $"Zeitlimit ({timeoutSec}s) überschritten.");
             }
 
-            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch { }
+            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { AppDialog.TraceCatch(drainEx, "VstMidiTrackRunner.RenderAsync.DrainStreams"); }
 
             if (proc.ExitCode == AccessViolationExitCodeSigned)
                 return new MidiTrackRenderResult(false, proc.ExitCode, job.OutWavPath, 0, -120,
@@ -113,8 +113,8 @@ internal static class VstMidiTrackRunner
         }
         finally
         {
-            if (File.Exists(jobPath)) try { File.Delete(jobPath); } catch { }
-            if (File.Exists(resPath)) try { File.Delete(resPath); } catch { }
+            if (File.Exists(jobPath)) try { File.Delete(jobPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (File.Exists(resPath)) try { File.Delete(resPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
@@ -222,7 +222,7 @@ internal static class VstMidiTrackRunner
             }
             finally
             {
-                if (File.Exists(tmpWav)) try { File.Delete(tmpWav); } catch { }
+                if (File.Exists(tmpWav)) try { File.Delete(tmpWav); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
 
             double durSec = Math.Round(targetFrames / (double)sr, 4);

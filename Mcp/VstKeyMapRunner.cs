@@ -46,7 +46,7 @@ internal static class VstKeyMapRunner
         }
         finally
         {
-            if (File.Exists(jobPath)) try { File.Delete(jobPath); } catch { }
+            if (File.Exists(jobPath)) try { File.Delete(jobPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
@@ -127,7 +127,7 @@ internal static class VstKeyMapRunner
         }
         finally
         {
-            if (File.Exists(jobPath)) try { File.Delete(jobPath); } catch { }
+            if (File.Exists(jobPath)) try { File.Delete(jobPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
@@ -174,7 +174,7 @@ internal static class VstKeyMapRunner
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "VstKeyMapRunner.ReadStream"); }
         }, CancellationToken.None);
 
         var stderrTask = Task.Run(async () =>
@@ -184,7 +184,7 @@ internal static class VstKeyMapRunner
                 while (await proc.StandardError.ReadLineAsync(cts.Token).ConfigureAwait(false) is { } line)
                     await logWriter.WriteLineAsync("[STDERR] " + line).ConfigureAwait(false);
             }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "VstKeyMapRunner.ReadStream"); }
         }, CancellationToken.None);
 
         try
@@ -193,13 +193,13 @@ internal static class VstKeyMapRunner
         }
         catch (OperationCanceledException)
         {
-            try { proc.Kill(entireProcessTree: true); } catch { }
+            try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstKeyMapRunner.Kill"); }
             if (cancellationToken.IsCancellationRequested)
                 throw;
             return (-1, $"Timeout after {timeoutSeconds}s. Log: {logPath}");
         }
 
-        try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch { }
+        try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { AppDialog.TraceCatch(drainEx, "VstKeyMapRunner.DrainStreams"); }
         return (proc.ExitCode, lastMsg);
     }
 
@@ -269,7 +269,7 @@ internal static class VstKeyMapRunner
             // Load existing state if present so user can tweak the kit.
             if (File.Exists(job.StateOutPath))
             {
-                try { plugin.LoadState(File.ReadAllBytes(job.StateOutPath)); } catch { }
+                try { plugin.LoadState(File.ReadAllBytes(job.StateOutPath)); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstKeyMapRunner.ExecuteCapture.LoadState"); }
             }
 
             EmitEvent(new { @event = "waiting_for_editor", hint = "Choose kit in editor (optionally turn reverb/delay off), then close editor." });
@@ -285,7 +285,7 @@ internal static class VstKeyMapRunner
             };
             var editor = new VstEditorHost(view, 1.0);
             hostWindow.Content = editor;
-            hostWindow.Closed += (_, _) => { try { editor.Dispose(); } catch { } };
+            hostWindow.Closed += (_, _) => { try { editor.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstKeyMapRunner.ExecuteCapture.DisposeEditor"); } };
             hostWindow.ShowDialog();
 
             var state = plugin.SaveState();

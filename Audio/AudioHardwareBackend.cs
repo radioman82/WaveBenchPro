@@ -248,7 +248,7 @@ internal sealed class AsioPlayback : IAudioPlayback
                 PlaybackStopped?.Invoke(this,
                     args.Exception is null && SourceError is { } failure ? new StoppedEventArgs(failure) : args);
             }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioHardwareBackend.ResetHandler"); }
         });
     }
     private void OnReset(object? sender, EventArgs args) => OnStopped(this, new StoppedEventArgs(new IOException("Der ASIO-Treiber verlangt eine Neuinitialisierung. Bitte stoppen und das Gerät erneut auswählen.")));
@@ -291,8 +291,8 @@ internal sealed class AsioPlayback : IAudioPlayback
             nativeDisposed = true;
             device.Stopped -= OnStopped;
             device.DriverResetRequest -= OnReset;
-            try { control.Invoke(device.Stop); } catch { }
-            try { control.Invoke(device.Dispose); } catch { }
+            try { control.Invoke(device.Stop); } catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioHardwareBackend.Dispose.Stop"); }
+            try { control.Invoke(device.Dispose); } catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioHardwareBackend.Dispose.Device"); }
         }
         readAhead?.DrainAndDispose();
         control.Dispose();

@@ -231,7 +231,7 @@ namespace WaveBench.Mcp
             }
             finally
             {
-                try { if (File.Exists(tempWav)) File.Delete(tempWav); } catch { }
+                try { if (File.Exists(tempWav)) File.Delete(tempWav); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 

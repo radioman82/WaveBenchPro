@@ -110,7 +110,7 @@ public static class VstAudioProbe
                 }
             }
         }
-        catch { }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "VstAudioProbe.Probe"); }
 
         return dirs;
     }

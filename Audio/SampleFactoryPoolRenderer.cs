@@ -330,8 +330,8 @@ public static class SampleFactoryPoolRenderer
                         activePreviewReader = null;
                     }
                 }
-                try { toDisposeOut?.Dispose(); } catch { }
-                try { toDisposeReader?.Dispose(); } catch { }
+                try { toDisposeOut?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.PlaybackStopped.DisposeOut"); }
+                try { toDisposeReader?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.PlaybackStopped.DisposeReader"); }
             };
             activePreviewReader = reader;
             activePreviewOut = waveOut;
@@ -352,8 +352,8 @@ public static class SampleFactoryPoolRenderer
         }
         if (toStopOut is null && toDisposeReader is null) return;
         // Stop/Dispose OUTSIDE lock so PlaybackStopped cannot deadlock against PreviewLock.
-        try { toStopOut?.Stop(); } catch { }
-        try { toStopOut?.Dispose(); } catch { }
-        try { toDisposeReader?.Dispose(); } catch { }
+        try { toStopOut?.Stop(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.StopPreview.StopOut"); }
+        try { toStopOut?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.StopPreview.DisposeOut"); }
+        try { toDisposeReader?.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryPoolRenderer.StopPreview.DisposeReader"); }
     }
 }

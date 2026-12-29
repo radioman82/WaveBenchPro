@@ -1137,7 +1137,7 @@ namespace WaveBench.Mcp
                     }
                     finally
                     {
-                        if (File.Exists(tmp)) try { File.Delete(tmp); } catch { }
+                        if (File.Exists(tmp)) try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                     }
                 });
             }

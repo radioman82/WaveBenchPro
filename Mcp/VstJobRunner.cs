@@ -155,7 +155,7 @@ internal static class VstJobRunner
             }
             catch (OperationCanceledException)
             {
-                try { proc.Kill(entireProcessTree: true); } catch { }
+                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstJobRunner.RunAsync.Kill"); }
                 if (cancellationToken.IsCancellationRequested)
                     throw;
                 return new VstJobResult { Success = false, Error = $"VST3-Plugin '{request.PluginName}' hat das Zeitlimit ({timeoutMs / 1000}s) überschritten." };
@@ -175,8 +175,8 @@ internal static class VstJobRunner
         }
         finally
         {
-            try { if (File.Exists(jobPath)) File.Delete(jobPath); } catch { }
-            try { if (File.Exists(resPath)) File.Delete(resPath); } catch { }
+            try { if (File.Exists(jobPath)) File.Delete(jobPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { if (File.Exists(resPath)) File.Delete(resPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
@@ -261,13 +261,14 @@ internal static class VstJobRunner
                     }
                 }
                 catch (OperationCanceledException) { }
-                catch { }
+                catch (Exception ex) { AppDialog.TraceCatch(ex, "VstJobRunner.RunBatchAsync.ReadStdout"); }
             }, CancellationToken.None);
 
             var stderrTask = Task.Run(async () =>
             {
                 try { await proc.StandardError.ReadToEndAsync(linkedCts.Token).ConfigureAwait(false); }
-                catch { }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { AppDialog.TraceCatch(ex, "VstJobRunner.RunBatchAsync.ReadStderr"); }
             }, CancellationToken.None);
 
             var watchdogTask = Task.Run(async () =>
@@ -280,7 +281,7 @@ internal static class VstJobRunner
                     var idleMs = Environment.TickCount64 - Interlocked.Read(ref lastProgressTicks);
                     if (idleTimeoutMs > 0 && idleMs > idleTimeoutMs)
                     {
-                        try { proc.Kill(entireProcessTree: true); } catch { }
+                        try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstJobRunner.Watchdog.Kill"); }
                         return true;
                     }
                 }
@@ -293,14 +294,14 @@ internal static class VstJobRunner
             }
             catch (OperationCanceledException)
             {
-                try { proc.Kill(entireProcessTree: true); } catch { }
+                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstJobRunner.RunBatchAsync.CancelKill"); }
                 linkedCts.Cancel();
                 throw;
             }
 
             linkedCts.Cancel();
             bool timedOut = await watchdogTask.ConfigureAwait(false);
-            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch { }
+            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { AppDialog.TraceCatch(drainEx, "VstJobRunner.RunBatchAsync.DrainStreams"); }
 
             if (timedOut)
             {
@@ -325,8 +326,8 @@ internal static class VstJobRunner
         }
         finally
         {
-            try { if (File.Exists(batchPath)) File.Delete(batchPath); } catch { }
-            try { if (File.Exists(resPath)) File.Delete(resPath); } catch { }
+            try { if (File.Exists(batchPath)) File.Delete(batchPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { if (File.Exists(resPath)) File.Delete(resPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
@@ -537,7 +538,7 @@ internal static class VstJobRunner
                         }
                         finally
                         {
-                            if (File.Exists(tempWav)) try { File.Delete(tempWav); } catch { }
+                            if (File.Exists(tempWav)) try { File.Delete(tempWav); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                         }
 
                         results.Add(new VstJobResult { Success = true, PatternName = pat.ToString(), FrameCount = frameCount, Peak = measuredPeak });
@@ -546,7 +547,7 @@ internal static class VstJobRunner
                     catch (Exception ex)
                     {
                         // Reset plugin instance on error so a bad preset never corrupts subsequent jobs.
-                        try { plugin?.Dispose(); } catch { }
+                        try { plugin?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstJobRunner.ExecuteBatchFile.ResetPlugin"); }
                         plugin = null;
                         loadedPresetKey = null;
                         results.Add(new VstJobResult { Success = false, Error = ex.Message });
@@ -562,7 +563,7 @@ internal static class VstJobRunner
             }
             finally
             {
-                try { plugin?.Dispose(); } catch { }
+                try { plugin?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstJobRunner.ExecuteBatchFile.DisposePlugin"); }
             }
         });
         sta.SetApartmentState(ApartmentState.STA);

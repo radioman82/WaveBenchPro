@@ -68,7 +68,7 @@ public static class McpClientInstaller
         }
         finally
         {
-            if (File.Exists(tempPath)) try { File.Delete(tempPath); } catch { }
+            if (File.Exists(tempPath)) try { File.Delete(tempPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 

@@ -439,7 +439,7 @@ public static class DrumExtractionOrchestrator
         }
         finally
         {
-            if (File.Exists(tmpOut)) try { File.Delete(tmpOut); } catch { }
+            if (File.Exists(tmpOut)) try { File.Delete(tmpOut); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
         var relPath = Path.GetRelativePath(SampleFactoryWorkspace.SamplePoolDir, destPath).Replace('\\', '/');
@@ -481,7 +481,7 @@ public static class DrumExtractionOrchestrator
     private static void CleanupTemp(IEnumerable<string> paths)
     {
         foreach (var p in paths)
-            if (File.Exists(p)) try { File.Delete(p); } catch { }
+            if (File.Exists(p)) try { File.Delete(p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     public static DrumExtractionManifest LoadManifest()
@@ -489,7 +489,7 @@ public static class DrumExtractionOrchestrator
         if (File.Exists(ManifestPath))
         {
             try { return JsonSerializer.Deserialize<DrumExtractionManifest>(File.ReadAllText(ManifestPath, Encoding.UTF8), SampleFactoryWorkspace.JsonOptions) ?? new DrumExtractionManifest(); }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "DrumExtractionOrchestrator.LoadManifest"); }
         }
         return new DrumExtractionManifest();
     }
@@ -502,7 +502,7 @@ public static class DrumExtractionOrchestrator
         if (File.Exists(QuarantinePath))
         {
             try { return JsonSerializer.Deserialize<DrumQuarantineFile>(File.ReadAllText(QuarantinePath, Encoding.UTF8), SampleFactoryWorkspace.JsonOptions) ?? new DrumQuarantineFile(); }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "DrumExtractionOrchestrator.LoadQuarantine"); }
         }
         return new DrumQuarantineFile();
     }

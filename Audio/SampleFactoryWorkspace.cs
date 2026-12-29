@@ -111,7 +111,7 @@ public static class SampleFactoryWorkspace
             Directory.CreateDirectory(SamplePoolDir);
             Directory.CreateDirectory(DrumsPoolDir);
         }
-        catch { }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.EnsureInitialized.PoolDirs"); }
         Directory.CreateDirectory(WorkersDir);
 
         foreach (var (fileName, json) in DefaultStyleBlueprints)
@@ -136,7 +136,7 @@ public static class SampleFactoryWorkspace
             {
                 if (File.ReadAllText(path, Encoding.UTF8) == content) return;
             }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.WriteIfDifferent.Read"); }
         }
         File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
@@ -153,7 +153,7 @@ public static class SampleFactoryWorkspace
                 if (bp is not null && !string.IsNullOrWhiteSpace(bp.StyleId))
                     list.Add(bp);
             }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.LoadStyles"); }
         }
         return list;
     }
@@ -180,7 +180,7 @@ public static class SampleFactoryWorkspace
                 var list = JsonSerializer.Deserialize<List<CatalogPresetRecord>>(File.ReadAllText(CatalogSnapshotPath, Encoding.UTF8), JsonOptions);
                 if (list is { Count: > 0 }) return list;
             }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.LoadCatalogSnapshot"); }
         }
         return Array.Empty<CatalogPresetRecord>();
     }
@@ -379,7 +379,7 @@ public static class SampleFactoryWorkspace
         }
         finally
         {
-            if (File.Exists(temp)) try { File.Delete(temp); } catch { }
+            if (File.Exists(temp)) try { File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
@@ -442,7 +442,7 @@ public static class SampleFactoryWorkspace
                     if (root.TryGetProperty("ready", out var r)) ready = r.GetInt32();
                     parsedEvent = true;
                 }
-                catch { }
+                catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.RunDeltaScanAsync.ParseEvent"); }
             }
         }
         string msg = parsedEvent
@@ -476,7 +476,7 @@ public static class SampleFactoryWorkspace
                 p.WaitForExit(3000);
                 if (p.ExitCode == 0) return cand;
             }
-            catch { }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "SampleFactoryWorkspace.FindPythonExecutable"); }
         }
         return null;
     }
