@@ -393,9 +393,7 @@ public static class SampleFactoryWorkspace
         var python = FindPythonExecutable();
         if (python is null)
             return new CatalogScanResult(false, LoadCatalogSnapshot().Count, LoadCatalogSnapshot().Count(x => x.ReadyToRender),
-                UiLocalization.IsEnglish
-                    ? "Python not found — keeping existing catalog."
-                    : "Python nicht gefunden — vorhandener Katalog wird weiterverwendet.", 0);
+                UiLocalization.GetResource("SampleFactory_CatalogPythonMissing"), 0);
 
         var args = $"\"{CatalogScriptPath}\" --db \"{CatalogDbPath}\" --snapshot \"{CatalogSnapshotPath}\"" + (force ? " --force" : "");
         var psi = new ProcessStartInfo
@@ -413,7 +411,7 @@ public static class SampleFactoryWorkspace
         psi.Environment["PYTHONIOENCODING"] = "utf-8";
 
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException(
-            UiLocalization.IsEnglish ? "Failed to start sf_catalog.py." : "sf_catalog.py konnte nicht gestartet werden.");
+            UiLocalization.GetResource("SampleFactory_CatalogStartFailed"));
         var stdoutTask = proc.StandardOutput.ReadToEndAsync(cancellationToken);
         var stderrTask = proc.StandardError.ReadToEndAsync(cancellationToken);
         await proc.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
@@ -423,7 +421,7 @@ public static class SampleFactoryWorkspace
 
         if (proc.ExitCode != 0)
             return new CatalogScanResult(false, LoadCatalogSnapshot().Count, LoadCatalogSnapshot().Count(x => x.ReadyToRender),
-                (UiLocalization.IsEnglish ? "Catalog scan error: " : "Katalog-Scan Fehler: ") + (string.IsNullOrWhiteSpace(stderr) ? stdout : stderr).Trim(),
+                UiLocalization.Format("SampleFactory_CatalogScanError", (string.IsNullOrWhiteSpace(stderr) ? stdout : stderr).Trim()),
                 sw.Elapsed.TotalSeconds);
 
         bool changed = false;
@@ -447,13 +445,9 @@ public static class SampleFactoryWorkspace
         }
         string msg = parsedEvent
             ? changed
-                ? (UiLocalization.IsEnglish
-                    ? $"Catalog updated: {total:N0} presets ({ready:N0} ready)."
-                    : $"Katalog aktualisiert: {total:N0} Presets ({ready:N0} renderbar).")
-                : (UiLocalization.IsEnglish
-                    ? $"No changes ({total:N0} presets active)."
-                    : $"Keine Änderungen ({total:N0} Presets aktiv).")
-            : (UiLocalization.IsEnglish ? "Catalog unchanged (delta scan)." : "Katalog unverändert (Delta-Scan).");
+                ? UiLocalization.Format("SampleFactory_CatalogUpdated", total, ready)
+                : UiLocalization.Format("SampleFactory_CatalogNoChanges", total)
+            : UiLocalization.GetResource("SampleFactory_CatalogUnchanged");
         return new CatalogScanResult(changed, total, ready, msg, sw.Elapsed.TotalSeconds);
     }
 

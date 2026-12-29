@@ -111,7 +111,7 @@ internal sealed class WelcomeWindow : Window
         demoProjectBtn.Content = UiLocalization.GetResource("WelcomeWindow_OpenDemoProjectAudition");
 
         dontShowBox.Content = UiLocalization.GetResource("WelcomeWindow_DonTShowThis");
-        languageBtn.Content = UiLocalization.IsEnglish ? "Sprache: Deutsch" : "Language: English";
+        languageBtn.Content = UiLocalization.GetResource("WelcomeWindow_SwitchLanguageButton");
         hardwareBtn.Content = UiLocalization.GetResource("WelcomeWindow_AudioHardware");
         skipBtn.Content = UiLocalization.GetResource("WelcomeWindow_Skip");
 

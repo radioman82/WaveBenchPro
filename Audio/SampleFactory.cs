@@ -644,9 +644,9 @@ public static class SampleFactory
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException)
             {
-                // Non-standard path/UNC; skip drive space check rather than blocking.
+                AppDialog.TraceCatch(ex, "SampleFactory.DriveSpaceCheck");
             }
         }
 

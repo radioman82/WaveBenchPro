@@ -230,6 +230,6 @@ public static class Vst3InstrumentCatalog
             }).ToList();
             File.WriteAllText(path, JsonSerializer.Serialize(entries, new JsonSerializerOptions { WriteIndented = true }));
         }
-        catch { /* Cache ist best-effort */ }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3InstrumentCatalog.SaveCache"); }
     }
 }

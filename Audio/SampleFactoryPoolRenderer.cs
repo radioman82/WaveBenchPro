@@ -216,13 +216,11 @@ public static class SampleFactoryPoolRenderer
                 {
                     failedSlots++;
                     if (slotFailed == 0)
-                        errors.Add($"{slot.Role}/{slot.Selected!.PresetName}: {batchRes.Error ?? (UiLocalization.IsEnglish ? "no audible samples generated" : "keine hörbaren Samples erzeugt")}");
+                        errors.Add($"{slot.Role}/{slot.Selected!.PresetName}: {batchRes.Error ?? UiLocalization.GetResource("SampleFactory_NoAudibleSamples")}");
                 }
 
                 progress?.Report(new StyleRenderProgress("task_done", descriptor.Name, slot.Selected!.PresetName, slot.Role, baseDone + cursor, totalWavs,
-                    UiLocalization.IsEnglish
-                        ? $"{slot.Label}: {entries.Count}/{items.Count} samples ready"
-                        : $"{slot.Label}: {entries.Count}/{items.Count} Samples bereit"));
+                    UiLocalization.Format("SampleFactory_SlotSamplesReady", slot.Label, entries.Count, items.Count)));
             }
 
             doneWavs += jobRequests.Count;
@@ -299,7 +297,7 @@ public static class SampleFactoryPoolRenderer
         var res = await WaveBenchPro.Mcp.VstJobRunner.RunBatchAsync(batchReq, idleTimeoutMs: 60_000, cancellationToken: cancellationToken).ConfigureAwait(false);
         var first = res.Results.FirstOrDefault();
         if (first is null || !first.Success)
-            throw new InvalidOperationException(first?.Error ?? res.Error ?? (UiLocalization.IsEnglish ? "Preview failed." : "Vorhören fehlgeschlagen."));
+            throw new InvalidOperationException(first?.Error ?? res.Error ?? UiLocalization.GetResource("SampleFactory_PreviewFailed"));
         if (first.Silent || !File.Exists(previewWav))
             return null;
 

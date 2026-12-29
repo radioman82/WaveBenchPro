@@ -4131,4 +4131,52 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="VstPluginDialog_LoadFailedDebugHeader" xml:space="preserve">
     <value>VST3-Plugin konnte nicht geladen werden – Debug-Informationen</value>
   </data>
+  <data name="SampleFactory_NoAudibleSamples" xml:space="preserve">
+    <value>keine hörbaren Samples erzeugt</value>
+  </data>
+  <data name="SampleFactory_SlotSamplesReady" xml:space="preserve">
+    <value>{0}: {1}/{2} Samples bereit</value>
+  </data>
+  <data name="SampleFactory_CatalogPythonMissing" xml:space="preserve">
+    <value>Python 3.10+ nicht gefunden — bitte Python installieren und zum PATH hinzufügen. Vorhandener Katalog wird weiterverwendet.</value>
+  </data>
+  <data name="SampleFactory_CatalogPythonTooOld" xml:space="preserve">
+    <value>Python {0} ist zu alt (benötigt wird Python 3.10+) — vorhandener Katalog wird weiterverwendet.</value>
+  </data>
+  <data name="SampleFactory_CatalogStartFailed" xml:space="preserve">
+    <value>sf_catalog.py konnte nicht gestartet werden.</value>
+  </data>
+  <data name="SampleFactory_CatalogScanError" xml:space="preserve">
+    <value>Katalog-Scan Fehler: {0}</value>
+  </data>
+  <data name="SampleFactory_CatalogUpdated" xml:space="preserve">
+    <value>Katalog aktualisiert: {0:N0} Presets ({1:N0} renderbar).</value>
+  </data>
+  <data name="SampleFactory_CatalogNoChanges" xml:space="preserve">
+    <value>Keine Änderungen ({0:N0} Presets aktiv).</value>
+  </data>
+  <data name="SampleFactory_CatalogUnchanged" xml:space="preserve">
+    <value>Katalog unverändert (Delta-Scan).</value>
+  </data>
+  <data name="AboutDiagnostics_LanguageValue" xml:space="preserve">
+    <value>Deutsch (de)</value>
+  </data>
+  <data name="Settings_SamplePoolLabel" xml:space="preserve">
+    <value>SamplePool (Google Drive):</value>
+  </data>
+  <data name="Settings_AdditionalSampleFolders" xml:space="preserve">
+    <value>Weitere Sample-Ordner:</value>
+  </data>
+  <data name="Settings_AddFolderButton" xml:space="preserve">
+    <value>+ Ordner…</value>
+  </data>
+  <data name="Settings_RemoveFolderButton" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="Settings_AddSampleFolderTitle" xml:space="preserve">
+    <value>Zusätzliches Sample-Verzeichnis hinzufügen</value>
+  </data>
+  <data name="WelcomeWindow_SwitchLanguageButton" xml:space="preserve">
+    <value>Language: English</value>
+  </data>
 </root>

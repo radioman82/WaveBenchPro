@@ -222,7 +222,10 @@ public partial class App : Application
             System.IO.File.AppendAllText(path, sb.ToString());
             System.Diagnostics.Debug.WriteLine(sb.ToString());
         }
-        catch { }
+        catch (Exception logEx) when (logEx is System.IO.IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Crash log write failed: {logEx.Message}");
+        }
         return path;
     }
 }

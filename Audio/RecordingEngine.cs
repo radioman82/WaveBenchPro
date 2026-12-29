@@ -437,7 +437,7 @@ public sealed class RecordingEngine : IDisposable
             if (capture is ISpanRecordingCapture spanCapture) spanCapture.PacketAvailable -= OnPacket;
             else capture.DataAvailable -= OnDataAvailable;
             capture.RecordingStopped -= OnRecordingStopped;
-            try { capture.StopRecording(); } catch { /* Treiber bereits gestoppt */ }
+            try { capture.StopRecording(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "RecordingEngine.ReleaseCapture.Stop"); }
             capture.Dispose();
             capture = null;
         }
@@ -463,7 +463,7 @@ public sealed class RecordingEngine : IDisposable
         var path = recordingPath;
         recordingPath = null;
         if (path is null) return;
-        try { File.Delete(path); } catch { /* temporäre Datei beim nächsten Start nicht mehr verwenden */ }
+        try { File.Delete(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { AppDialog.TraceCatch(ex, "RecordingEngine.DiscardRecordingFile"); }
     }
 
     private void CloseWriter()

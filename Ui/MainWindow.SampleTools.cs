@@ -420,9 +420,9 @@ public partial class MainWindow
         }
 
         var projBox = AddDirRow(0, UiLocalization.GetResource("MainWindowSample_ProjectsFolder"), appSettings.ProjectsDirectory);
-        var driveBox = AddDirRow(1, UiLocalization.IsEnglish ? "SamplePool (Google Drive):" : "SamplePool (Google Drive):", appSettings.SampleLibrary?.SyncPath ?? string.Empty);
+        var driveBox = AddDirRow(1, UiLocalization.GetResource("Settings_SamplePoolLabel"), appSettings.SampleLibrary?.SyncPath ?? string.Empty);
 
-        var extraLbl = new TextBlock { Text = UiLocalization.IsEnglish ? "Additional sample folders:" : "Weitere Sample-Ordner:", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 8, 6) };
+        var extraLbl = new TextBlock { Text = UiLocalization.GetResource("Settings_AdditionalSampleFolders"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 8, 6) };
         var extraList = new ListBox
         {
             Height = 68,
@@ -434,11 +434,11 @@ public partial class MainWindow
         foreach (var dir in appSettings.AdditionalSampleDirectories ?? new List<string>())
             if (!string.IsNullOrWhiteSpace(dir)) extraList.Items.Add(dir);
         var extraBtns = new StackPanel { Margin = new Thickness(0, 6, 0, 6) };
-        var addExtra = new Button { Content = UiLocalization.IsEnglish ? "+ Folder…" : "+ Ordner…", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 0, 4) };
-        var remExtra = new Button { Content = UiLocalization.IsEnglish ? "Remove" : "Entfernen", Padding = new Thickness(10, 3, 10, 3) };
+        var addExtra = new Button { Content = UiLocalization.GetResource("Settings_AddFolderButton"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 0, 4) };
+        var remExtra = new Button { Content = UiLocalization.GetResource("Settings_RemoveFolderButton"), Padding = new Thickness(10, 3, 10, 3) };
         addExtra.Click += (_, _) =>
         {
-            var dlg = new OpenFolderDialog { Title = UiLocalization.IsEnglish ? "Add sample folder" : "Zusätzliches Sample-Verzeichnis hinzufügen" };
+            var dlg = new OpenFolderDialog { Title = UiLocalization.GetResource("Settings_AddSampleFolderTitle") };
             if (dlg.ShowDialog(win) == true &&
                 !extraList.Items.Cast<string>().Any(x => string.Equals(x, dlg.FolderName, StringComparison.OrdinalIgnoreCase)))
                 extraList.Items.Add(dlg.FolderName);

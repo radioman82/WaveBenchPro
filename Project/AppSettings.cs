@@ -64,7 +64,10 @@ public sealed class AppSettings
                 var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(p.Trim()));
                 if (seen.Add(full)) list.Add(full);
             }
-            catch { }
+            catch (Exception ex) when (ex is ArgumentException or PathTooLongException or NotSupportedException)
+            {
+                AppDialog.TraceCatch(ex, "AppSettings.GetAllSampleSearchRoots");
+            }
         }
         Add(SampleLibrary?.SyncPath);
         if (AdditionalSampleDirectories is not null)

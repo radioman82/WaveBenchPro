@@ -182,7 +182,7 @@ internal sealed partial class VstPluginDialog
     private async Task UpdateStateAsync()
     {
         try { currentState = await CaptureInstrumentStateAsync(); }
-        catch { /* Capture-Fehler darf die Regler-Interaktion nicht abbrechen. */ }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.UpdateStateAsync"); }
     }
 
 }

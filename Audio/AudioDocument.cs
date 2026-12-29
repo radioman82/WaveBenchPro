@@ -327,7 +327,7 @@ public sealed class AudioDocument : IDisposable
                 if (publish) PeakCacheReady?.Invoke(this, EventArgs.Empty);
             }
             catch (OperationCanceledException) { }
-            catch { /* Die sofortige Vorschau bleibt bei fehlerhaften Hintergrund-Scans nutzbar. */ }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioDocument.PeakCache"); }
             finally
             {
                 lock (peakCacheGate)
@@ -377,7 +377,7 @@ public sealed class AudioDocument : IDisposable
                     SpectrogramReady?.Invoke(this, EventArgs.Empty);
             }
             catch (OperationCanceledException) { }
-            catch { /* Das Spektrogramm ist optional; die Wellenform bleibt verfügbar. */ }
+            catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioDocument.Spectrogram"); }
             finally
             {
                 lock (spectrogramGate)
@@ -1218,7 +1218,7 @@ public sealed class AudioDocument : IDisposable
                 }
             }
         }
-        catch { /* Cleanup must never block an edit when temp storage is unavailable. */ }
+        catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioDocument.CleanupOrphanedSnapshots"); }
     }
 
     private AudioSnapshot CreateSnapshot(float[] audio) => new(snapshotWriter(audio));
@@ -1254,7 +1254,8 @@ public sealed class AudioDocument : IDisposable
 
     private static void TryDeleteSnapshot(AudioSnapshot snapshot)
     {
-        try { File.Delete(snapshot.Path); } catch { /* clean up temporary undo file later */ }
+        try { File.Delete(snapshot.Path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { AppDialog.TraceCatch(ex, "AudioDocument.TryDeleteSnapshot"); }
     }
 
     private void InvalidateSpectrogram()

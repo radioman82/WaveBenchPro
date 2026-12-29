@@ -848,7 +848,7 @@ namespace WaveBench.Mcp
                         channels = doc.Channels
                     });
                 }
-                catch { /* Ungültige Audiodatei überspringen */ }
+                catch (Exception ex) { AppDialog.TraceCatch(ex, "McpServer.ScanSamples.SkipInvalidFile"); }
             }
 
             return McpContent(JsonSerializer.Serialize(new { count = result.Count, current_project_bpm = _currentProject?.Bpm, files = result }, _jsonOptions));

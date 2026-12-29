@@ -179,7 +179,7 @@ internal sealed class AboutDiagnosticsWindow : Window
             $"Commit/Build:  {commit}",
             $"Runtime:       {RuntimeInformation.FrameworkDescription} ({RuntimeInformation.OSArchitecture})",
             $"OS:            {RuntimeInformation.OSDescription}",
-            $"{UiLocalization.GetResource("AboutDiagnostics_UILanguage")}:    {(UiLocalization.IsEnglish ? "English (en)" : "Deutsch (de)")}",
+            $"{UiLocalization.GetResource("AboutDiagnostics_UILanguage")}:    {UiLocalization.GetResource("AboutDiagnostics_LanguageValue")}",
             $"{UiLocalization.GetResource("AboutDiagnostics_AudioOutput")}: {output.Backend} ({output.DeviceId ?? UiLocalization.GetResource("AboutDiagnostics_WindowsDefault")})",
             $"{UiLocalization.GetResource("AboutDiagnostics_AudioInput")}: {input.Backend} ({input.DeviceId ?? UiLocalization.GetResource("AboutDiagnostics_WindowsDefault")})",
             $"crash.log:     {App.CrashLogPath} [{logState}]",
