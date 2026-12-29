@@ -149,7 +149,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, BuildFullErrorText($"Das VST3-Instrument '{descriptor.Name}' konnte nicht geladen werden.", ex), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, BuildFullErrorText(UiLocalization.Format("VstHosting_Error_LoadInstrument", descriptor.Name), ex), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
             HintText.Content = UiLocalization.GetResource("Ui_VST3InstrumentCouldNot_2");
             return;
         }
@@ -215,7 +215,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, BuildFullErrorText("Fehler beim Öffnen des VST3-Instruments.", exception));
+            AppDialog.ShowError(this, BuildFullErrorText(UiLocalization.GetResource("VstHosting_Error_OpenInstrumentGeneric"), exception));
         }
         finally
         {
@@ -272,7 +272,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, BuildFullErrorText($"Das VST3-Instrument '{descriptor.Name}' konnte nicht geöffnet werden.", ex), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, BuildFullErrorText(UiLocalization.Format("VstHosting_Error_OpenInstrumentNamed", descriptor.Name), ex), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
@@ -396,7 +396,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, BuildFullErrorText("Die Live-Instanz konnte vor dem Öffnen des Instruments nicht sicher freigegeben werden.", ex),
+            MessageBox.Show(this, BuildFullErrorText(UiLocalization.GetResource("VstHosting_Error_ReleaseLiveInstance"), ex),
                 "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
             return null;
         }
@@ -601,7 +601,7 @@ public partial class MainWindow
         {
             // A completed take remains a standalone document if adoption fails; never lose a performance.
             if (recorded is not null) { openDocuments.Add(recorded); recorded = null; RefreshFileList(); RefreshDocumentTabs(); }
-            MessageBox.Show(this, $"Liveaufnahme konnte nicht vollständig übernommen werden: {ex.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, UiLocalization.Format("VstHosting_Error_CommitLiveRecording", ex.Message), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -875,7 +875,7 @@ public partial class MainWindow
         catch (Exception exception)
         {
             StopPreview();
-            MessageBox.Show(this, $"Die Live-Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, UiLocalization.Format("VstHosting_Error_StartLivePreview", exception.Message), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -901,7 +901,7 @@ public partial class MainWindow
         catch (Exception exception)
         {
             StopPreview();
-            MessageBox.Show(this, $"Die Live-Vorschau konnte nicht gestartet werden.\n\n{exception.Message}", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, UiLocalization.Format("VstHosting_Error_StartLivePreview", exception.Message), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

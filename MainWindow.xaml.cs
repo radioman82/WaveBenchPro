@@ -448,9 +448,9 @@ public partial class MainWindow : Window
             // still owned by the process. An unconfirmed stop must keep the window live.
             var canClose = recorder.CanCloseWithRetainedCapture && !recorder.IsFinalizationPending;
             var message = canClose
-                ? "Der Treiber ist gestoppt. Seine Ressourcen bleiben bis zum Programmende gebunden."
-                : "Die Aufnahme ist noch nicht sicher beendet. Bitte das Programm geöffnet lassen.";
-            MessageBox.Show(this, $"{message}\n\n{error.Message}", "Aufnahme", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ? UiLocalization.GetResource("MainWindow_Dialog_DriverStoppedRetained")
+                : UiLocalization.GetResource("MainWindow_Dialog_RecordingNotSafeToClose");
+            MessageBox.Show(this, $"{message}\n\n{error.Message}", UiLocalization.GetResource("MainWindow_Dialog_RecordingTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return canClose;
         }
     }
@@ -998,7 +998,7 @@ public partial class MainWindow : Window
             ActivateLoadedProject(loaded); HintText.Content = UiLocalization.GetResource("Ui_ProjectRecoveredChangesNot");
         }
         catch (OperationCanceledException) { HintText.Content = UiLocalization.GetResource("Ui_RecoveryCancelled"); }
-        catch (Exception exception) { MessageBox.Show(this, exception.Message, "Projektwiederherstellung", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception exception) { MessageBox.Show(this, exception.Message, UiLocalization.GetResource("MainWindow_Dialog_ProjectRecoveryTitle"), MessageBoxButton.OK, MessageBoxImage.Error); }
     }
     private async Task<T> RunProjectIoAsync<T>(Func<CancellationToken, Task<T>> operation)
     {
@@ -1405,9 +1405,9 @@ public partial class MainWindow : Window
     {
         var issues = ProjectStorage.ValidateProjectMedia(multitrack);
         if (issues.Count == 0) return true;
-        var summary = string.Join("\n", issues.Take(8).Select(i => $"• Spur '{i.TrackName}', Clip {i.ClipIndex} ({i.ClipName}): {i.Reason}"));
-        var more = issues.Count > 8 ? $"\n… und {issues.Count - 8} weitere." : "";
-        MessageBox.Show(this, $"Export blockiert – Projektmedien sind unvollständig oder ungültig:\n\n{summary}{more}\n\nBitte fehlende/geänderte Quelldateien zuerst prüfen oder neu laden.", "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+        var summary = string.Join("\n", issues.Take(8).Select(i => UiLocalization.Format("MainWindow_Dialog_MediaIssueLine", i.TrackName, i.ClipIndex, i.ClipName, i.Reason)));
+        var more = issues.Count > 8 ? UiLocalization.Format("MainWindow_Dialog_MediaIssueMore", issues.Count - 8) : "";
+        MessageBox.Show(this, UiLocalization.Format("MainWindow_Dialog_ExportBlocked", summary, more), "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
         HintText.Content = UiLocalization.GetResource("Ui_ExportStoppedDueMissing");
         return false;
     }
@@ -1700,7 +1700,7 @@ public partial class MainWindow : Window
                 () => { if (Content is UIElement workspace) workspace.IsEnabled = true; },
                 () => { finished = true; progress.Close(); });
             if (preparationError is not null)
-                MessageBox.Show(this, $"Experimentelle Wiedergabe konnte nicht vorbereitet werden.\n\n{preparationError.Message}\n{preparationError.Data["PlaybackCleanupError"]}\n\nDie bisherige Engine kann unter Optionen gewählt werden.",
+                MessageBox.Show(this, UiLocalization.Format("MainWindow_Dialog_ExperimentalPlaybackFailed", preparationError.Message, preparationError.Data["PlaybackCleanupError"]),
                     "WaveBench Pro", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

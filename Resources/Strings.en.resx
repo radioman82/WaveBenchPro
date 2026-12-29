@@ -3818,4 +3818,176 @@ Insert as an empty clip anyway?</value>
   <data name="MainWindow_Project_SavedPrefix" xml:space="preserve">
     <value>Project saved: </value>
   </data>
+  <data name="MainWindow_Dialog_RecordingTitle" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="MainWindow_Dialog_ProjectRecoveryTitle" xml:space="preserve">
+    <value>Project Recovery</value>
+  </data>
+  <data name="MainWindow_Dialog_ExportBlocked" xml:space="preserve">
+    <value>Export blocked – project media is incomplete or invalid:
+
+{0}{1}
+
+Please check or relink missing/changed source files first.</value>
+  </data>
+  <data name="MainWindow_Dialog_MediaIssueLine" xml:space="preserve">
+    <value>• Track '{0}', Clip {1} ({2}): {3}</value>
+  </data>
+  <data name="MainWindow_Dialog_MediaIssueMore" xml:space="preserve">
+    <value>
+… and {0} more.</value>
+  </data>
+  <data name="MainWindow_Dialog_ExperimentalPlaybackFailed" xml:space="preserve">
+    <value>Experimental playback could not be prepared.
+
+{0}
+{1}
+
+The previous engine can be selected under Options.</value>
+  </data>
+  <data name="VstHosting_Error_LoadInstrument" xml:space="preserve">
+    <value>The VST3 instrument '{0}' could not be loaded.</value>
+  </data>
+  <data name="VstHosting_Error_OpenInstrumentGeneric" xml:space="preserve">
+    <value>Error opening VST3 instrument.</value>
+  </data>
+  <data name="VstHosting_Error_OpenInstrumentNamed" xml:space="preserve">
+    <value>The VST3 instrument '{0}' could not be opened.</value>
+  </data>
+  <data name="VstHosting_Error_ReleaseLiveInstance" xml:space="preserve">
+    <value>The live instance could not be released safely before opening the instrument.</value>
+  </data>
+  <data name="VstHosting_Error_CommitLiveRecording" xml:space="preserve">
+    <value>Live recording could not be fully applied: {0}</value>
+  </data>
+  <data name="VstHosting_Error_StartLivePreview" xml:space="preserve">
+    <value>Live preview could not be started.
+
+{0}</value>
+  </data>
+  <data name="Sequencer_Dialog_SplitClipTitle" xml:space="preserve">
+    <value>Split Clip</value>
+  </data>
+  <data name="Sequencer_Dialog_RenameClipTitle" xml:space="preserve">
+    <value>Rename Clip</value>
+  </data>
+  <data name="Sequencer_Dialog_RenameClipLabel" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Sequencer_Dialog_TrimEdgesTitle" xml:space="preserve">
+    <value>Trim Clip Edges</value>
+  </data>
+  <data name="Sequencer_Dialog_TrimEdgesLabel" xml:space="preserve">
+    <value>Source start; source end in samples (e.g. 0;48000)</value>
+  </data>
+  <data name="Sequencer_Dialog_TrimEdgesInvalid" xml:space="preserve">
+    <value>Please enter start and end as integer sample positions separated by ;.</value>
+  </data>
+  <data name="Sequencer_Dialog_CrossfadeTitle" xml:space="preserve">
+    <value>Crossfade Clips</value>
+  </data>
+  <data name="Sequencer_Dialog_CrossfadeLabel" xml:space="preserve">
+    <value>Overlap in ms; following clip will be positioned accordingly</value>
+  </data>
+  <data name="Sequencer_Dialog_MatchTempoTitle" xml:space="preserve">
+    <value>Match Tempo to Project</value>
+  </data>
+  <data name="Sequencer_Dialog_MatchTempoLabel" xml:space="preserve">
+    <value>Source tempo in BPM (manually confirmed)</value>
+  </data>
+  <data name="Sequencer_Dialog_MatchTempoInvalid" xml:space="preserve">
+    <value>Please enter a source tempo between 30 and 300 BPM.</value>
+  </data>
+  <data name="VstPluginDialog_MidiPreviewSilentConfirm" xml:space="preserve">
+    <value>MIDI preview is silent. Please check the loaded sound, MIDI port, and channel inside the instrument.
+Insert as an empty clip anyway?</value>
+  </data>
+  <data name="SampleFactory_Style_schlager_80er_Name" xml:space="preserve">
+    <value>Schlager (80s)</value>
+  </data>
+  <data name="SampleFactory_Style_eurodance_Name" xml:space="preserve">
+    <value>Eurodance (90s)</value>
+  </data>
+  <data name="SampleFactory_Style_italo_disco_Name" xml:space="preserve">
+    <value>Italo-Disco</value>
+  </data>
+  <data name="SampleFactory_Style_techno_Name" xml:space="preserve">
+    <value>Techno</value>
+  </data>
+  <data name="SampleFactory_Style_schlager_80er_Hint" xml:space="preserve">
+    <value>Catchy major or parallel minor harmonies, clear 4-on-the-floor structure, warm background pads, and bright synth-brass accents in the chorus.</value>
+  </data>
+  <data name="SampleFactory_Style_italo_disco_Hint" xml:space="preserve">
+    <value>Driving octave synth bass, sparkling arpeggio/pluck keys, dramatic 80s strings, and crisp synth-brass hooks.</value>
+  </data>
+  <data name="SampleFactory_Style_eurodance_Hint" xml:space="preserve">
+    <value>High tempo, punchy piano/organ stabs, tight offbeat bass, 4-on-the-floor kick (every beat!), and wide unison/rave leads.</value>
+  </data>
+  <data name="SampleFactory_Style_techno_Hint" xml:space="preserve">
+    <value>Hypnotic and stripped back: minor chord stabs, deep sub/acid basses, and dark atmospheric pads.</value>
+  </data>
+  <data name="SampleFactory_Role_schlager_80er_pad" xml:space="preserve">
+    <value>Warm Pad</value>
+  </data>
+  <data name="SampleFactory_Role_schlager_80er_strings" xml:space="preserve">
+    <value>80s Strings</value>
+  </data>
+  <data name="SampleFactory_Role_schlager_80er_brass" xml:space="preserve">
+    <value>Synth-Brass Stabs</value>
+  </data>
+  <data name="SampleFactory_Role_schlager_80er_epiano_bell" xml:space="preserve">
+    <value>E-Piano / Bells</value>
+  </data>
+  <data name="SampleFactory_Role_schlager_80er_bass" xml:space="preserve">
+    <value>Schlager Bass</value>
+  </data>
+  <data name="SampleFactory_Role_schlager_80er_lead" xml:space="preserve">
+    <value>Hook Melody Lead</value>
+  </data>
+  <data name="SampleFactory_Role_italo_disco_pad" xml:space="preserve">
+    <value>Synthwave / Italo Pad</value>
+  </data>
+  <data name="SampleFactory_Role_italo_disco_brass" xml:space="preserve">
+    <value>Italo Brass / Stab</value>
+  </data>
+  <data name="SampleFactory_Role_italo_disco_pluck" xml:space="preserve">
+    <value>Sparkling Pluck / Keys</value>
+  </data>
+  <data name="SampleFactory_Role_italo_disco_bass" xml:space="preserve">
+    <value>Octave Bass</value>
+  </data>
+  <data name="SampleFactory_Role_italo_disco_lead" xml:space="preserve">
+    <value>Italo Hook Lead</value>
+  </data>
+  <data name="SampleFactory_Role_eurodance_piano_organ" xml:space="preserve">
+    <value>90s Dance Piano / Organ</value>
+  </data>
+  <data name="SampleFactory_Role_eurodance_pad" xml:space="preserve">
+    <value>Wide Dance Pad</value>
+  </data>
+  <data name="SampleFactory_Role_eurodance_bass" xml:space="preserve">
+    <value>Offbeat Dance Bass</value>
+  </data>
+  <data name="SampleFactory_Role_eurodance_lead" xml:space="preserve">
+    <value>90s Hook Lead</value>
+  </data>
+  <data name="SampleFactory_Role_techno_stab" xml:space="preserve">
+    <value>Techno Chord Stab</value>
+  </data>
+  <data name="SampleFactory_Role_techno_acid_bass" xml:space="preserve">
+    <value>Acid / Techno Bass</value>
+  </data>
+  <data name="SampleFactory_Role_techno_dark_pad" xml:space="preserve">
+    <value>Dark Atmosphere</value>
+  </data>
+  <data name="SampleFactory_Role_techno_lead_arp" xml:space="preserve">
+    <value>Hypnotic Lead</value>
+  </data>
+  <data name="MainWindow_Dialog_DriverStoppedRetained" xml:space="preserve">
+    <value>The driver has stopped. Its resources remain bound until the program exits.</value>
+  </data>
+  <data name="MainWindow_Dialog_RecordingNotSafeToClose" xml:space="preserve">
+    <value>Recording has not stopped safely yet. Please keep the program open.</value>
+  </data>
 </root>

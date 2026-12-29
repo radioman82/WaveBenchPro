@@ -1058,7 +1058,7 @@ internal sealed class VstPluginDialog : Window
                     var samples = await RenderInstrumentSelectionAsync(pat);
                     if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
                     {
-                        var res = MessageBox.Show(this, "Die MIDI-Vorschau bleibt stumm. Bitte geladenen Sound sowie MIDI-Port und Kanal im Instrument prüfen.\nTrotzdem als leeren Clip einfügen?", "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                        var res = MessageBox.Show(this, UiLocalization.GetResource("VstPluginDialog_MidiPreviewSilentConfirm"), "WaveBench Pro", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                         if (res != MessageBoxResult.Yes) return;
                     }
 

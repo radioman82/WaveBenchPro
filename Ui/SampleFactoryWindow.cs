@@ -754,57 +754,23 @@ internal sealed partial class SampleFactoryWindow : Window
 
     private static string LocalizeStyleName(StyleBlueprint bp)
     {
-        if (!UiLocalization.IsEnglish) return bp.DisplayName;
-        return bp.StyleId.ToLowerInvariant() switch
-        {
-            "schlager_80er" => "Schlager (80s)",
-            "eurodance" => "Eurodance (90s)",
-            "italo_disco" => "Italo-Disco",
-            "techno" => "Techno",
-            _ => bp.DisplayName
-        };
+        var key = $"SampleFactory_Style_{bp.StyleId.ToLowerInvariant()}_Name";
+        var res = UiLocalization.GetResource(key, string.Empty);
+        return string.IsNullOrEmpty(res) ? bp.DisplayName : res;
     }
 
     private static string LocalizeStyleHint(StyleBlueprint bp)
     {
-        if (!UiLocalization.IsEnglish) return bp.ArrangementHint;
-        return bp.StyleId.ToLowerInvariant() switch
-        {
-            "schlager_80er" => "Catchy major or parallel minor harmonies, clear 4-on-the-floor structure, warm background pads, and bright synth-brass accents in the chorus.",
-            "italo_disco" => "Driving octave synth bass, sparkling arpeggio/pluck keys, dramatic 80s strings, and crisp synth-brass hooks.",
-            "eurodance" => "High tempo, punchy piano/organ stabs, tight offbeat bass, 4-on-the-floor kick (every beat!), and wide unison/rave leads.",
-            "techno" => "Hypnotic and stripped back: minor chord stabs, deep sub/acid basses, and dark atmospheric pads.",
-            _ => bp.ArrangementHint
-        };
+        var key = $"SampleFactory_Style_{bp.StyleId.ToLowerInvariant()}_Hint";
+        var res = UiLocalization.GetResource(key, string.Empty);
+        return string.IsNullOrEmpty(res) ? bp.ArrangementHint : res;
     }
 
     private static string LocalizeRoleLabel(string styleId, string role, string fallback)
     {
-        if (!UiLocalization.IsEnglish) return fallback;
-        return (styleId.ToLowerInvariant(), role.ToLowerInvariant()) switch
-        {
-            ("schlager_80er", "pad") => "Warm Pad",
-            ("schlager_80er", "strings") => "80s Strings",
-            ("schlager_80er", "brass") => "Synth-Brass Stabs",
-            ("schlager_80er", "epiano_bell") => "E-Piano / Bells",
-            ("schlager_80er", "bass") => "Schlager Bass",
-            ("schlager_80er", "lead") => "Hook Melody Lead",
-            ("italo_disco", "pad") => "Synthwave / Italo Pad",
-            ("italo_disco", "brass") => "Italo Brass / Stab",
-            ("italo_disco", "pluck") => "Sparkling Pluck / Keys",
-            ("italo_disco", "bass") => "Octave Bass",
-            ("italo_disco", "lead") => "Italo Hook Lead",
-            ("eurodance", "piano_organ") => "90s Dance Piano / Organ",
-            ("eurodance", "pad") => "Wide Dance Pad",
-            ("eurodance", "bass") => "Offbeat Dance Bass",
-            ("eurodance", "lead") => "90s Hook Lead",
-            ("techno", "stab") => "Techno Chord Stab",
-            ("techno", "acid_bass") => "Acid / Techno Bass",
-            ("techno", "dark_pad") => "Dark Atmosphere",
-            ("techno", "lead_arp") => "Hypnotic Lead",
-            (_, "pad") when fallback == "Fläche / Pad" => "Pad",
-            _ => fallback
-        };
+        var key = $"SampleFactory_Role_{styleId.ToLowerInvariant()}_{role.ToLowerInvariant()}";
+        var res = UiLocalization.GetResource(key, string.Empty);
+        return string.IsNullOrEmpty(res) ? fallback : res;
     }
 
     private void SetBusy(bool busy, bool indeterminate = false)

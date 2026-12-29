@@ -154,7 +154,7 @@ public sealed partial class SequencerView : UserControl
                 SelectTrack(track, track.Clips.FirstOrDefault(c => ReferenceEquals(c.Source, result.Documents[0])));
                 SetProject(currentProject); ProjectChanged?.Invoke();
             }
-            catch (Exception exception) { MessageBox.Show(Window.GetWindow(this), exception.Message, "Clip teilen"); }
+            catch (Exception exception) { MessageBox.Show(Window.GetWindow(this), exception.Message, UiLocalization.GetResource("Sequencer_Dialog_SplitClipTitle")); }
         };
         return command;
     }
@@ -1112,7 +1112,7 @@ public sealed partial class SequencerView : UserControl
                     var rename = new MenuItem { Header = "Umbenennen…" };
                     rename.Click += (_, _) =>
                     {
-                        var name = PromptClipValue("Clip umbenennen", "Name", editClip.DisplayName);
+                        var name = PromptClipValue(UiLocalization.GetResource("Sequencer_Dialog_RenameClipTitle"), UiLocalization.GetResource("Sequencer_Dialog_RenameClipLabel"), editClip.DisplayName);
                         if (string.IsNullOrWhiteSpace(name) || name.Length > 256) return;
                         editClip.Name = name.Trim(); Changed();
                     };
@@ -1141,14 +1141,14 @@ public sealed partial class SequencerView : UserControl
                     };
                     trim.Click += (_, _) =>
                     {
-                        var input = PromptClipValue("Clipränder trimmen", "Quellanfang; Quellende in Samples (z. B. 0;48000)",
+                        var input = PromptClipValue(UiLocalization.GetResource("Sequencer_Dialog_TrimEdgesTitle"), UiLocalization.GetResource("Sequencer_Dialog_TrimEdgesLabel"),
                             $"{editClip.SourceOffsetFrames};{editClip.SourceOffsetFrames + editClip.SourceFrameCount}");
                         if (input is null) return;
                         var values = input.Split(';');
                         if (values.Length != 2 || !long.TryParse(values[0].Trim(), out var from) || !long.TryParse(values[1].Trim(), out var to))
-                        { MessageBox.Show(Window.GetWindow(owner), "Bitte Anfang und Ende als ganze Samplezahlen, getrennt durch ; eingeben."); return; }
+                        { MessageBox.Show(Window.GetWindow(owner), UiLocalization.GetResource("Sequencer_Dialog_TrimEdgesInvalid")); return; }
                         try { ClipOperations.Execute(project, new("trim", editTrack.Id, editClip.Id, SourceOffset: from, SourceLength: checked(to - from))); Changed(); }
-                        catch (Exception error) { MessageBox.Show(Window.GetWindow(owner), error.Message, "Clipränder trimmen"); }
+                        catch (Exception error) { MessageBox.Show(Window.GetWindow(owner), error.Message, UiLocalization.GetResource("Sequencer_Dialog_TrimEdgesTitle")); }
                     };
                     menu.Items.Add(trim);
                     var crossfade = new MenuItem
@@ -1159,20 +1159,20 @@ public sealed partial class SequencerView : UserControl
                     };
                     crossfade.Click += (_, _) =>
                     {
-                        var input = PromptClipValue("Clips überblenden", "Überlappung in ms; Folgeclip wird dafür positioniert", "100");
+                        var input = PromptClipValue(UiLocalization.GetResource("Sequencer_Dialog_CrossfadeTitle"), UiLocalization.GetResource("Sequencer_Dialog_CrossfadeLabel"), "100");
                         if (input is null) return;
                         if (!double.TryParse(input.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var ms)) return;
                         try { ClipOperations.Execute(project, new("crossfade", editTrack.Id, editClip.Id, FadeOutMs: ms)); Changed(); }
-                        catch (Exception error) { MessageBox.Show(Window.GetWindow(owner), error.Message, "Clips überblenden"); }
+                        catch (Exception error) { MessageBox.Show(Window.GetWindow(owner), error.Message, UiLocalization.GetResource("Sequencer_Dialog_CrossfadeTitle")); }
                     };
                     menu.Items.Add(crossfade);
                     var tempoItem = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_MatchTempo"), IsEnabled = !editTrack.IsInstrumentTrack };
                     tempoItem.Click += (_, _) =>
                     {
-                        var input = PromptClipValue("Tempo an Projekt anpassen", "Quelltempo in BPM (manuell bestätigt)", "120");
+                        var input = PromptClipValue(UiLocalization.GetResource("Sequencer_Dialog_MatchTempoTitle"), UiLocalization.GetResource("Sequencer_Dialog_MatchTempoLabel"), "120");
                         if (input is null) return;
                         if (!double.TryParse(input.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var sourceBpm) || !double.IsFinite(sourceBpm) || sourceBpm is < 30 or > 300)
-                        { MessageBox.Show(Window.GetWindow(owner), "Bitte ein Quelltempo zwischen 30 und 300 BPM eingeben."); return; }
+                        { MessageBox.Show(Window.GetWindow(owner), UiLocalization.GetResource("Sequencer_Dialog_MatchTempoInvalid")); return; }
                         project.AdaptClipTempo(editTrack, editClip, sourceBpm, project.Bpm); Changed();
                     };
                     menu.Items.Add(tempoItem);
