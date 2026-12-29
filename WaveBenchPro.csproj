@@ -45,6 +45,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="workers\*.py" LogicalName="WaveBenchPro.workers.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="skills\**\*.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
