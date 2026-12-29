@@ -55,6 +55,10 @@ foreach ($matrixDoc in @("FUNCTION_MATRIX.md", "WORKFLOW_MATRIX.md", "STATE_MODE
     $matrixPath = Join-Path $publish "docs\$matrixDoc"
     if (Test-Path -LiteralPath $matrixPath) { Remove-Item -LiteralPath $matrixPath -Force }
 }
+foreach ($internalDir in @("internal")) {
+    $d = Join-Path $publish "docs\$internalDir"
+    if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+}
 foreach ($internalDoc in @("TODO.md", "Release-Checklist.md", "onboarding_verbesserungsbericht-de.md", "onboarding_verbesserungsbericht.md")) {
     $p = Join-Path $publish "docs\$internalDoc"
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }

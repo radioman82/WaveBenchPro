@@ -2,6 +2,8 @@
 
 SampleFactory turns your installed VST3 instruments and presets into style-ready sample pools and on-demand continuous MIDI tracks for WaveBench Pro and MCP clients (such as Hermes).
 
+> **Prerequisite (Catalog Scanner):** Delta-scanning VST3 presets requires **Python 3.10+** on `PATH` (`python` or `py`). Without Python, WaveBench Pro displays a warning and keeps any existing catalog unchanged.
+
 ## Storage & Architecture
 
 WaveBench Pro separates **audio assets** from **local metadata**:

@@ -1,7 +1,6 @@
-# WaveBench MCP Server – Tool Reference (37 Tools, development)
+# WaveBench MCP Server – Tool Reference (41 Tools)
 
-WaveBench Pro includes 37 MCP tools (31 core editing/project/VSTi tools plus the six filesystem-library tools below).
-development build. See [Sample library](SampleLibrary.md) for schemas, errors and safety.
+WaveBench Pro includes **41** MCP tools (31 core editing/project/VSTi tools, 6 filesystem-library tools, and 4 SampleFactory style-library / MIDI-track rendering tools). See [Sample library](SampleLibrary.md) for schemas, errors and safety.
 
 ## Configured sample library
 
@@ -17,7 +16,7 @@ remains required for compatibility, but generation then stages locally and retur
 `library_results` for the configured storage targets. Without the flag existing behavior
 is retained. Library actions never configure Hermes/9Router or access Google OAuth.
 
-The current development build exposes **37** JSON-RPC 2.0 tools over `stdio`
+The current release exposes **41** JSON-RPC 2.0 tools over `stdio`
 (`WaveBenchPro.exe --mcp`).
 
 ## Project & Track Management

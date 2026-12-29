@@ -29,7 +29,7 @@ Die Dokumentation umfasst inzwischen allgemeine Einstiegsanleitungen und eigene 
 
 ### Beobachtungen am vorhandenen MultitrackView-Screenshot
 
-Der Screenshot `docs/images/mult11.png` zeigt eine funktionsreiche, kompakte Arbeitsfläche. Das passt zu einer DAW, erzeugt für neue Nutzer aber eine hohe Informationsdichte. Im Screenshot scheinen außerdem Menüleiste und untere Statusanzeige unterschiedliche Sprachen zu verwenden. Das ist zunächst ein Prüfhinweis anhand des Screenshots — vor einer Änderung sollte verifiziert werden, ob dies auch in der aktuellen Anwendungsversion auftritt.
+Der ursprüngliche Screenshot der Multitrack-Ansicht (zwischenzeitlich entfernt) zeigte eine funktionsreiche, kompakte Arbeitsfläche. Das passt zu einer DAW, erzeugt für neue Nutzer aber eine hohe Informationsdichte. Im Screenshot schienen außerdem Menüleiste und untere Statusanzeige unterschiedliche Sprachen zu verwenden. Das ist zunächst ein Prüfhinweis anhand des Screenshots — vor einer Änderung sollte verifiziert werden, ob dies auch in der aktuellen Anwendungsversion auftritt.
 
 ## Empfehlungen
 

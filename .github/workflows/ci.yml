@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           $broken = @()
-          $files = @(Get-Item README.md, README.de.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, THIRD-PARTY-NOTICES.md) + (Get-ChildItem -Path docs -Filter *.md -Recurse)
+          $files = @(Get-Item README.md, README.de.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, THIRD-PARTY-NOTICES.md) + (Get-ChildItem -Path docs -Filter *.md -Recurse) + (Get-ChildItem -Path skills -Filter *.md -Recurse)
           foreach ($md in $files) {
             $dir = $md.DirectoryName
             $text = Get-Content -LiteralPath $md.FullName -Raw
