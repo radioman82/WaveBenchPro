@@ -19,8 +19,9 @@ Thank you for your interest in contributing to WaveBench Pro!
 4. Update `README.md`, `README.de.md`, `docs/UserGuide.md`, `docs/UserGuide-de.md`, and `CHANGELOG.md` if menus or user-facing behavior change.
 
 ## Language Policy
-- **Primary language:** All C# code, XML docstrings, inline comments, commit messages, pull requests, `CHANGELOG.md`, and primary `docs/*.md` files must be written in **English**.
-- **German translations:** Maintained as `README.de.md` and `docs/*-de.md` (e.g., `docs/UserGuide-de.md`, `docs/first_steps-de.md`, `docs/AI_SETUP-de.md`).
+- **Public API, UI, MCP, and primary docs:** Identifiers, public MCP tool/parameter descriptions (`Mcp/*.cs`), commit messages, pull requests, `CHANGELOG.md`, and primary `README.md` / `docs/*.md` files must be written in **English**. User-facing UI strings live in `Resources/Strings.resx` (German) and `Resources/Strings.en.resx` (English) with strict key parity enforced by `LocalizationTests`.
+- **Internal comments & XML docstrings:** **English is preferred** for new code; existing **German** inline comments and internal docstrings are accepted and do not need to be translated solely for style (no churn without functional reason).
+- **German documentation translations:** Maintained as `README.de.md` and `docs/*-de.md` (e.g., `docs/UserGuide-de.md`, `docs/first_steps-de.md`, `docs/AI_SETUP-de.md`).
 
 ## New Native Dependency
 
