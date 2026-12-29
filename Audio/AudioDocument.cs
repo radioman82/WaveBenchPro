@@ -87,8 +87,8 @@ public sealed class AudioDocument : IDisposable
         }
     }
     /// <summary>
-    /// Vollständige Samples für Bearbeitung und Export. Bei einer gestreamten WAV-Datei
-    /// wird erst beim expliziten Bearbeitungszugriff materialisiert.
+    /// Full sample buffer for editing and export. For a streamed WAV file,
+    /// materialization only happens on explicit editing access.
     /// </summary>
     public float[] Samples
     {
@@ -99,7 +99,7 @@ public sealed class AudioDocument : IDisposable
         }
         private set => samples = value;
     }
-    /// <summary>Kleine Anzeige-Repräsentation für die Wellenform; lädt keine ganze WAV-Datei.</summary>
+    /// <summary>Compact display representation for the waveform; does not load the entire WAV file.</summary>
     public float[] WaveformSamples => waveformSamples;
     public bool IsStreaming => streamingWavPath is not null;
     internal WaveformPeakCache? PeakCache { get; private set; }
@@ -141,7 +141,7 @@ public sealed class AudioDocument : IDisposable
         return new AudioDocument(sourcePath ?? string.Empty, samples, channels, sampleRate);
     }
 
-    /// <summary>Erzeugt ein leeres, bearbeitbares Dokument (z. B. für „Neue Audiodatei“).</summary>
+    /// <summary>Creates an empty editable document (e.g. for "New Audio File").</summary>
     public static AudioDocument CreateEmpty(int channels = 2, int sampleRate = 44100, string? sourcePath = null)
     {
         if (channels < 1) throw new ArgumentOutOfRangeException(nameof(channels));
@@ -227,7 +227,7 @@ public sealed class AudioDocument : IDisposable
         return new ArrayWaveProvider(Samples, boundedStart * Channels, boundedFrames * Channels, WaveFormat.CreateIeeeFloatWaveFormat(SampleRate, Channels));
     }
 
-    /// <summary>Materialisiert eine gestreamte Datei für einen destruktiven Bearbeitungsvorgang.</summary>
+    /// <summary>Materializes a streamed file for a destructive editing operation.</summary>
     public void EnsureMaterialized()
     {
         if (streamingWavPath is null) return;
@@ -568,7 +568,7 @@ public sealed class AudioDocument : IDisposable
     public void FadeIn(Selection? selection) => ApplyFade(selection, false);
     public void FadeOut(Selection? selection) => ApplyFade(selection, true);
 
-    /// <summary>Fügt am angegebenen Frame Stille in der gewünschten Dauer ein.</summary>
+    /// <summary>Inserts silence of the requested duration at the specified frame.</summary>
     public void InsertSilence(int frame, double durationSeconds)
     {
         if (!double.IsFinite(durationSeconds) || durationSeconds <= 0) return;
@@ -586,7 +586,7 @@ public sealed class AudioDocument : IDisposable
         Array.Clear(Samples, start, end - start);
     }
 
-    /// <summary>Kehrt die Polarität (Phase) der Auswahl oder gesamten Datei um.</summary>
+    /// <summary>Inverts the polarity (phase) of the selection or entire file.</summary>
     public void InvertPolarity(Selection? selection)
     {
         var (start, end) = GetRange(selection);
@@ -596,7 +596,7 @@ public sealed class AudioDocument : IDisposable
             Samples[i] = -Samples[i];
     }
 
-    /// <summary>Ordnet die Auswahl oder gesamte Datei zeitlich rückwärts an (pro Frame, Kanäle bleiben erhalten).</summary>
+    /// <summary>Reverses the selection or entire file in time (per frame, keeping channels aligned).</summary>
     public void Reverse(Selection? selection)
     {
         var frames = selection ?? new Selection(0, FrameCount);
@@ -744,7 +744,7 @@ public sealed class AudioDocument : IDisposable
         }
     }
 
-    /// <summary>Exportiert exakt den angegebenen Frame-Bereich, ohne das Dokument zu verändern.</summary>
+    /// <summary>Exports exactly the specified frame range without modifying the document.</summary>
     public void SaveRangeAsWave(string path, int startFrame, int frameCount, int bitsPerSample)
     {
         ValidateRange(startFrame, frameCount);
@@ -773,7 +773,7 @@ public sealed class AudioDocument : IDisposable
         }
     }
 
-    /// <summary>Sicherer MP3-Export über eine temporäre Datei (CBR, 32–320 kBit/s).</summary>
+    /// <summary>Atomic MP3 export via a temporary file (CBR, 32–320 kbit/s).</summary>
     public void SaveAsMp3(string path, int bitRate = 192)
     {
         ValidateBitRate(bitRate);
@@ -1016,10 +1016,10 @@ public sealed class AudioDocument : IDisposable
         writer.Write(data);
     }
 
-    /// <summary>Markiert das Dokument als geändert (z. B. neue, ungespeicherte Aufnahme oder Ausschnitt).</summary>
+    /// <summary>Marks the document as modified (e.g. new unsaved recording or selection).</summary>
     public void MarkModified() => IsModified = true;
 
-    /// <summary>Verschiebt die Quelldatei und hält Name, Quelle und Änderungsstatus des Dokuments synchron.</summary>
+    /// <summary>Moves the source file and keeps the document name, source, and dirty state in sync.</summary>
     public void RenameSourceFile(string newPath)
     {
         if (string.IsNullOrWhiteSpace(SourcePath) || !File.Exists(SourcePath))
@@ -1063,7 +1063,7 @@ public sealed class AudioDocument : IDisposable
             ConvertStreamingHistoryToSnapshots();
             // Nach „Speichern unter“ ist die WAV bereits als aktueller Schnittstand
             // gerendert. Die Segmentliste kann deshalb wieder auf diese neue Datei
-            // zeigen, statt weiter von der alten Quelldatei abzuhängen.
+            // point to the new location instead of still depending on the old source file.
             streamingWavPath = path;
             streamingSegments = streamingFrameCount == 0
                 ? []

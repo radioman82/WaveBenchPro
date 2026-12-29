@@ -29,7 +29,7 @@ internal static class ProjectFileFormat
 
     internal sealed record Marker(Guid Id, string Name, long Frame);
 
-    /// <summary>Persistierte UI-Zustände des Produkts: Loop-Bereich, Auswahl, Cursor, Zoom und Viewport.</summary>
+    /// <summary>Persisted UI state: loop range, selection, cursor, zoom, and viewport.</summary>
     internal sealed record View(
         long? SelectionStart = null, long? SelectionEnd = null, long? CursorFrame = null,
         double? VerticalZoom = null, long? ViewportStart = null, long? ViewportFrames = null,

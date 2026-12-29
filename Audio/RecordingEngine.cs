@@ -53,9 +53,9 @@ internal sealed class WaveFileRecordingSink : IRecordingSink
 }
 
 /// <summary>
-/// Nimmt über WASAPI vom gewählten Eingabegerät auf und liefert beim Stoppen
-/// ein formatfestes AudioSelectionData. Capture-Daten werden non-blocking in eine begrenzte Queue kopiert;
-/// UI-Abonnenten müssen selbst auf den Dispatcher marshallen.
+/// Records via WASAPI from the selected input device and returns fixed-format AudioSelectionData
+/// when stopped. Capture packets are copied non-blocking into a bounded queue;
+/// UI subscribers must marshal to the dispatcher themselves.
 /// </summary>
 public sealed class RecordingEngine : IDisposable
 {
@@ -202,7 +202,7 @@ public sealed class RecordingEngine : IDisposable
         }
     }
 
-    /// <summary>Beendet die Aufnahme und gibt die aufgezeichneten Samples zurück.</summary>
+    /// <summary>Stops recording and returns the captured samples.</summary>
     public AudioSelectionData? Finish()
     {
         if (!FinishCapture()) return null;
@@ -280,7 +280,7 @@ public sealed class RecordingEngine : IDisposable
         finally { DiscardRecordingFile(); }
     }
 
-    /// <summary>Verwirft die laufende Aufnahme ohne Samples zurückzugeben.</summary>
+    /// <summary>Discards the active recording without returning samples.</summary>
     public void Cancel()
     {
         if (!isRecording) return;
@@ -556,8 +556,8 @@ public sealed class RecordingEngine : IDisposable
         }
         catch
         {
-            // Falls der Wiederherstellungsordner nicht beschreibbar ist, den ursprünglichen
-            // Temp-Pfad als Rettung behalten und niemals durch Dispose automatisch löschen.
+            // If the recovery folder is not writable, keep the original temp path
+            // as a fallback and never auto-delete it in Dispose.
             return sourcePath;
         }
     }

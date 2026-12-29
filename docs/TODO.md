@@ -1,10 +1,10 @@
-# WaveBench Pro — TODO-Liste
+# WaveBench Pro — TODO List
 
 ## MultitrackView / UI
-- [ ] **Leerer Zustand in der MultitrackView (`MainWindow.xaml`):** Neben `Projekt öffnen` (`Open Project`), `Spur hinzufügen` (`Add Track`) und `Datei hinzufügen` (`Add File`) auch einen Button **`Neues Projekt`** (`New Project`) ergänzen.
+- [x] **Empty state in MultitrackView (`MainWindow.xaml`):** Shows **Open Project…** and **New Project…** directly (completed in `0.7.16`).
 
 ## Sample Factory *(tracked in GitHub Issues)*
-- [x] **Gezielte Preset-Auswahl statt automatischem Komplett-Scan** → [Issue #9](https://github.com/radioman82/WaveBenchPro/issues/9)
-- [x] **Oktav-/Register-Auswahl für Drums & Synth-Presets** → [Issue #10](https://github.com/radioman82/WaveBenchPro/issues/10)
-- [x] **Struktur- & UI-Bereinigung** (`SampleFactoryWindow` ≤ 500 Z./Datei & WPF-Entkopplung erledigt; Rest in [Issue #11](https://github.com/radioman82/WaveBenchPro/issues/11))
-- [x] **VST-Preset-Name bei Plugins mit internem Browser (z. B. Dexed/DX7)** → [Issue #12](https://github.com/radioman82/WaveBenchPro/issues/12)
+- [x] **Targeted single-preset selection without full ProgramList scan** → [Issue #9](https://github.com/radioman82/WaveBenchPro/issues/9)
+- [x] **Octave/register dropdown (C1–C4) for drums & synth presets** → [Issue #10](https://github.com/radioman82/WaveBenchPro/issues/10)
+- [x] **Structure & UI cleanup** (`SampleFactoryWindow` ≤ 500 lines/file & WPF decoupling completed; remaining modularization in [Issue #11](https://github.com/radioman82/WaveBenchPro/issues/11))
+- [x] **VST preset name lookup for plugins without `CurrentProgram` updates (e.g. Dexed/DX7)** → [Issue #12](https://github.com/radioman82/WaveBenchPro/issues/12)

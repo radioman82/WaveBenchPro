@@ -5,12 +5,12 @@ using System.Text;
 namespace WaveBenchPro;
 
 /// <summary>
-/// <see cref="IAudioSource"/> für RIFF/WAVE-Dateien (PCM 16/24/32 Bit, IEEE-Float 32/64 Bit,
-/// inkl. WAVEFORMATEXTENSIBLE). Der data-Chunk bleibt auf Disk: <see cref="ReadFrames"/>
-/// liest positionsunabhängig (RandomAccess.Read) nur den angeforderten Block und ist
-/// damit von parallelen Lesern aus RT-Audio- und Hintergrund-Threads aufrufbar.
-/// Auch WAV-Dateien &gt; 2 GB bleiben über long-Frame-Positionen ohne komplettes Laden nutzbar.
-/// Nicht unterstützt: komprimierte Formate (z. B. ADPCM, MPEG) und RF64.
+/// <see cref="IAudioSource"/> for RIFF/WAVE files (PCM 16/24/32-bit, IEEE float 32/64-bit,
+/// including WAVEFORMATEXTENSIBLE). The data chunk stays on disk: <see cref="ReadFrames"/>
+/// reads only the requested block position-independently (RandomAccess.Read) and is safe for
+/// concurrent readers from RT audio and background threads.
+/// WAV files &gt; 2 GB remain usable via long frame positions without loading the full file.
+/// Not supported: compressed formats (e.g. ADPCM, MPEG) and RF64.
 /// </summary>
 public sealed class WavFileAudioSource : IAudioSource
 {
@@ -18,7 +18,7 @@ public sealed class WavFileAudioSource : IAudioSource
     private const short FormatIeeeFloat = 3;
     private const short FormatExtensible = unchecked((short)0xFFFE);
 
-    /// <summary>Maximale Byte-Größe eines einzelnen Lese-/Dekodier-Schritts innerhalb von ReadFrames.</summary>
+    /// <summary>Maximum byte size of a single read/decode step inside ReadFrames.</summary>
     private const int MaxChunkBytes = 1024 * 1024;
 
     private readonly FileStream stream;
@@ -40,13 +40,13 @@ public sealed class WavFileAudioSource : IAudioSource
 
     /// <summary>
     /// Summe der bisher von Disk gelesenen Audiodaten-Bytes (nur data-Chunk, ohne Header).
-    /// Ermöglicht den Nachweis, dass nicht die komplette Datei geladen wird.
+    /// Allows proving that the entire file is not loaded into memory.
     /// </summary>
     internal long BytesReadFromDisk => Interlocked.Read(ref bytesReadFromDisk);
 
     public WavFileAudioSource(string path)
     {
-        // Der Hintergrund-Cache darf weder Löschen noch Umbenennen der Quelldatei blockieren.
+        // The background cache must never block deleting or renaming the source file.
         // FileOptions.Asynchronous enables true positioned reads (RandomAccess.Read)
         // so concurrent readers never share or disturb the stream position.
         stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.Asynchronous);
@@ -117,11 +117,11 @@ public sealed class WavFileAudioSource : IAudioSource
             else if (chunkId == 0x61746164) // 'data'
             {
                 dataOffset = chunkDataStart;
-                // tamaño kann bei defekten/streaming-WAVs 0xFFFFFFFF sein -> auf Dateigröße clampen
+                // Chunk size may be 0xFFFFFFFF for corrupt/streaming WAVs -> clamp to file length.
                 dataLength = Math.Min(chunkSize, riffEnd - chunkDataStart);
             }
 
-            // zum nächsten Chunk (ungerade Chunk-Größen sind um 1 Pad-Byte erweitert)
+            // Advance to next chunk (odd chunk sizes are padded by 1 byte).
             stream.Position = paddedChunkEnd;
         }
 
