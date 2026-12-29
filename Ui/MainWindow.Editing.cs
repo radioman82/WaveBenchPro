@@ -391,45 +391,63 @@ public partial class MainWindow
         UpdateTransportTime();
         if (MultitrackPanel.Visibility == Visibility.Visible)
         {
-            var range = Sequencer.GetPlaybackRange();
-            StartText.Content = range is { } r ? $"Start: {FormatTime(TimeSpan.FromSeconds(r.Start / (double)multitrack.SampleRate))}" : "Start: —";
-            EndText.Content = range is { } end ? $"Ende: {FormatTime(TimeSpan.FromSeconds((end.Start + end.Count) / (double)multitrack.SampleRate))}" : "Ende: —";
-            SelectionText.Content = range is { } length ? $"Dauer: {FormatTime(TimeSpan.FromSeconds(length.Count / (double)multitrack.SampleRate))}" : "Dauer: —";
-            if (range is { } loop)
-            {
-                var startBeat = loop.Start / (double)multitrack.FramesPerBeat;
-                var endBeat = (loop.Start + loop.Count) / (double)multitrack.FramesPerBeat;
-                var bStart = (int)(startBeat / 4) + 1;
-                var bEnd = (int)Math.Ceiling(endBeat / 4);
-                SampleText.Content = UiLocalization.Format("MainWindow_LoopBar", bStart, bEnd);
-            }
-            else
-            {
-                SampleText.Content = loopPlaybackEnabled ? UiLocalization.GetResource("Selection_LoopEntireSong") : UiLocalization.GetResource("Selection_LoopOff");
-            }
-            return;
+            documentsViewModel.UpdateMultitrackRangeDisplay(
+                Sequencer.GetPlaybackRange(),
+                multitrack.SampleRate,
+                multitrack.FramesPerBeat,
+                loopPlaybackEnabled,
+                (a, b) => UiLocalization.Format("MainWindow_LoopBar", a, b),
+                UiLocalization.GetResource("Selection_LoopEntireSong"),
+                UiLocalization.GetResource("Selection_LoopOff"),
+                UiLocalization.GetResource("Selection_StartEmpty"),
+                UiLocalization.GetResource("Selection_EndEmpty"),
+                UiLocalization.GetResource("Selection_DurationEmpty"),
+                s => UiLocalization.Format("Selection_StartValue", s),
+                e => UiLocalization.Format("Selection_EndValue", e),
+                d => UiLocalization.Format("Selection_DurationValue", d),
+                FormatTime);
         }
-        if (document is null || Waveform.GetSelection() is not Selection selection) { StartText.Content = UiLocalization.GetResource("Selection_StartEmpty"); EndText.Content = UiLocalization.GetResource("Selection_EndEmpty"); SelectionText.Content = UiLocalization.GetResource("Selection_DurationEmpty"); SampleText.Content = UiLocalization.Format("Selection_SamplesNone", Waveform.CursorSample.ToString("N0")); return; }
-        StartText.Content = UiLocalization.Format("Selection_StartValue", FormatTime(TimeSpan.FromSeconds(selection.StartSample / (double)document.SampleRate)));
-        EndText.Content = UiLocalization.Format("Selection_EndValue", FormatTime(TimeSpan.FromSeconds(selection.EndSample / (double)document.SampleRate)));
-        SelectionText.Content = UiLocalization.Format("Selection_DurationValue", FormatTime(TimeSpan.FromSeconds(selection.Length / (double)document.SampleRate)));
-        SampleText.Content = $"Samples: {selection.StartSample:N0} – {selection.EndSample:N0} ({selection.Length:N0})";
+        else
+        {
+            documentsViewModel.UpdateEditSelectionDisplay(
+                Waveform.GetSelection(),
+                Waveform.CursorSample,
+                UiLocalization.GetResource("Selection_StartEmpty"),
+                UiLocalization.GetResource("Selection_EndEmpty"),
+                UiLocalization.GetResource("Selection_DurationEmpty"),
+                c => UiLocalization.Format("Selection_SamplesNone", c),
+                s => UiLocalization.Format("Selection_StartValue", s),
+                e => UiLocalization.Format("Selection_EndValue", e),
+                d => UiLocalization.Format("Selection_DurationValue", d),
+                FormatTime);
+        }
+        StartText.Content = documentsViewModel.StartLabel;
+        EndText.Content = documentsViewModel.EndLabel;
+        SelectionText.Content = documentsViewModel.DurationLabel;
+        SampleText.Content = documentsViewModel.SampleLabel;
     }
 
     internal void UpdateUndoRedoState()
     {
         var ctx = CaptureEditingContext();
         var projectView = ctx.ActiveView == EditingViewKind.MultitrackView;
+        var undoTip = projectView
+            ? UiLocalization.GetResource("MainWindow_UndoProjectAction")
+            : UiLocalization.Format("MainWindowxa_UndoTooltip", document?.LastUndoDescription ?? UiLocalization.GetResource("MainWindowxa_NothingToUndo"));
+        var redoTip = projectView
+            ? UiLocalization.GetResource("MainWindow_RedoProjectAction")
+            : UiLocalization.Format("MainWindowxa_RedoTooltip", document?.LastRedoDescription ?? UiLocalization.GetResource("MainWindowxa_NothingToRedo"));
+        documentsViewModel.UpdateUndoRedoState(
+            ctx.CanExecute(EditingCommandKind.Undo),
+            ctx.CanExecute(EditingCommandKind.Redo),
+            undoTip,
+            redoTip);
         if (UndoButton is not null)
         {
-            UndoButton.IsEnabled = ctx.CanExecute(EditingCommandKind.Undo);
-            RedoButton.IsEnabled = ctx.CanExecute(EditingCommandKind.Redo);
-            UndoButton.ToolTip = projectView
-                ? UiLocalization.GetResource("MainWindow_UndoProjectAction")
-                : UiLocalization.Format("MainWindowxa_UndoTooltip", document?.LastUndoDescription ?? UiLocalization.GetResource("MainWindowxa_NothingToUndo"));
-            RedoButton.ToolTip = projectView
-                ? UiLocalization.GetResource("MainWindow_RedoProjectAction")
-                : UiLocalization.Format("MainWindowxa_RedoTooltip", document?.LastRedoDescription ?? UiLocalization.GetResource("MainWindowxa_NothingToRedo"));
+            UndoButton.IsEnabled = documentsViewModel.CanUndo;
+            RedoButton.IsEnabled = documentsViewModel.CanRedo;
+            UndoButton.ToolTip = documentsViewModel.UndoToolTip;
+            RedoButton.ToolTip = documentsViewModel.RedoToolTip;
         }
         if (projectView) return;
         if (document is null) { HintText.Content = UiLocalization.GetResource("MainWindow_NoFileLoaded"); return; }

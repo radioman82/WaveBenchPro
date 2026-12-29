@@ -21,9 +21,9 @@ public partial class MainWindow : Window
     private readonly RecordingSessionController recordingSession = new();
     private readonly VstCatalogController vstCatalog = new();
 
-    private AudioDocument? document { get => documentSession.ActiveDocument; set => documentSession.ActiveDocument = value; }
-    private List<AudioDocument> openDocuments => documentSession.OpenDocuments;
-    private int nextUntitledNumber { get => documentSession.NextUntitledNumber; set => documentSession.NextUntitledNumber = value; }
+    private AudioDocument? document { get => documentsViewModel.ActiveDocument; set => documentsViewModel.ActiveDocument = value; }
+    private List<AudioDocument> openDocuments => documentsViewModel.OpenDocuments;
+    private int nextUntitledNumber { get => documentsViewModel.NextUntitledNumber; set => documentsViewModel.NextUntitledNumber = value; }
     private bool isRefreshingFileList;
     private bool isActivatingDocument;
     private IWavePlayer? player { get => playbackSession.Player; set => playbackSession.Player = value; }
@@ -85,8 +85,8 @@ public partial class MainWindow : Window
     private bool recoverySaving;
     private Window? projectProgressOwner;
     private ClipEditSession? clipEditSession;
-    private Dictionary<AudioDocument, AudioDocument> independentCopies => documentSession.IndependentCopies;
-    private Dictionary<AudioDocument, Guid> documentRecoveryIds => documentSession.DocumentRecoveryIds;
+    private Dictionary<AudioDocument, AudioDocument> independentCopies => documentsViewModel.IndependentCopies;
+    private Dictionary<AudioDocument, Guid> documentRecoveryIds => documentsViewModel.DocumentRecoveryIds;
     private AudioDocument? clipSessionPreviousDocument;
     private double clipSessionVerticalOffset;
 
@@ -108,13 +108,14 @@ public partial class MainWindow : Window
     private readonly StatusReporter statusReporter = new();
     private readonly ProjectsService projectsService = new();
     private readonly WpfDialogService dialogService;
-    private readonly MainWindowViewModel viewModel;
+    private MainWindowViewModel viewModel = null!;
     private ProjectWorkspaceViewModel projectsViewModel => viewModel.Projects;
+    private DocumentSessionViewModel documentsViewModel => viewModel.Documents;
 
     public MainWindow()
     {
         dialogService = new WpfDialogService(() => this);
-        viewModel = new MainWindowViewModel(projectsService, statusReporter, dialogService);
+        viewModel = new MainWindowViewModel(projectsService, statusReporter, dialogService, documentSession);
         statusReporter.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(IStatusReporter.HintText))

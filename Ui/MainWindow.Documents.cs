@@ -155,16 +155,15 @@ public partial class MainWindow
     private void RefreshDocumentInfo()
     {
         RefreshEditingContext();
-        if (document is null)
-        {
-            DurationText.Text = UiLocalization.GetResource("MainWindow_Length000000");
-            FormatText.Text = UiLocalization.GetResource("MainWindow_RateChannels");
-            ViewRangeText.Text = "0:00.000 – 0:00.000";
-            return;
-        }
-        DurationText.Text = UiLocalization.Format("MainWindow_Length", FormatTime(document.Duration));
-        FormatText.Text = $"{document.SampleRate:N0} Hz · {ChannelText(document.Channels)} · 32-bit float";
-        ViewRangeText.Text = $"0:00.000 – {FormatTime(document.Duration)}";
+        documentsViewModel.UpdateDocumentInfo(
+            UiLocalization.GetResource("MainWindow_Length000000"),
+            UiLocalization.GetResource("MainWindow_RateChannels"),
+            len => UiLocalization.Format("MainWindow_Length", len),
+            FormatTime,
+            ChannelText);
+        DurationText.Text = documentsViewModel.DocumentLengthText;
+        FormatText.Text = documentsViewModel.DocumentFormatText;
+        ViewRangeText.Text = documentsViewModel.ViewRangeText;
     }
 
     private static void ReplaceItemsSource(System.Windows.Controls.ListBox list, System.Collections.IEnumerable source)
@@ -181,9 +180,9 @@ public partial class MainWindow
         itemsControl.ItemsSource = source;
     }
 
-    private readonly HashSet<AudioDocument> clipWorkflowDocuments = new();
+    private HashSet<AudioDocument> clipWorkflowDocuments => documentsViewModel.ClipWorkflowDocuments;
     private IReadOnlyList<AudioDocument> DisplayedDocuments => VisibleDocuments();
-    private readonly HashSet<AudioDocument> projectManagedDocuments = new();
+    private HashSet<AudioDocument> projectManagedDocuments => documentsViewModel.ProjectManagedDocuments;
 
     private void RefreshDocumentTabs()
     {

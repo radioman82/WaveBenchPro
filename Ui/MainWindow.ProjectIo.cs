@@ -174,24 +174,9 @@ public partial class MainWindow
     { Sequencer.CaptureProjectView(); multitrack.LoopPlaybackEnabled = loopPlaybackEnabled; multitrack.LoopStartFrame = loopStartFrame; multitrack.LoopFrameCount = loopFrameCount; }
     private void ResetOpenDocumentsForProject(IReadOnlyList<AudioDocument>? nextDocuments = null)
     {
-        var keep = nextDocuments is { Count: > 0 } ? new HashSet<AudioDocument>(nextDocuments) : new HashSet<AudioDocument>();
-        foreach (var oldDoc in openDocuments)
+        var active = documentsViewModel.ResetForProject(nextDocuments);
+        if (active is null)
         {
-            if (!keep.Contains(oldDoc))
-                oldDoc.Dispose();
-        }
-        openDocuments.Clear();
-        if (nextDocuments != null)
-        {
-            foreach (var doc in nextDocuments)
-            {
-                if (!openDocuments.Contains(doc))
-                    openDocuments.Add(doc);
-            }
-        }
-        if (openDocuments.Count == 0)
-        {
-            document = null;
             Waveform.SetAudio(Array.Empty<float>(), 1, 44100);
             RefreshDocumentTabs();
             StartText.Content = UiLocalization.GetResource("Selection_StartEmpty");
@@ -204,7 +189,7 @@ public partial class MainWindow
         }
         else
         {
-            ActivateDocument(openDocuments[0]);
+            ActivateDocument(active);
             RefreshDocumentTabs();
             RefreshFileList();
         }
