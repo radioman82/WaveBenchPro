@@ -11,10 +11,10 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: '10.0.x'
 
@@ -30,10 +30,24 @@ jobs:
           dotnet build WaveBench.Mcp/WaveBench.Mcp.csproj --configuration Release
 
       - name: Test Editor (excluding hardware/plugin probes)
-        run: dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --verbosity minimal
+        run: dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --collect:"XPlat Code Coverage" --results-directory TestResults/editor --verbosity minimal
 
       - name: Test MCP Server
-        run: dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release --blame-hang-timeout 30s --verbosity minimal
+        run: dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release --blame-hang-timeout 30s --collect:"XPlat Code Coverage" --results-directory TestResults/mcp --verbosity minimal
+
+      - name: Upload coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: code-coverage
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: ignore
+
+      - name: Check Python worker syntax
+        shell: pwsh
+        run: |
+          $py = if (Get-Command python -ErrorAction SilentlyContinue) { "python" } else { "py" }
+          & $py -m py_compile workers/sf_catalog.py workers/sf_worker.py workers/sf_midi_track_worker.py
 
       - name: Check Markdown relative links
         shell: pwsh
