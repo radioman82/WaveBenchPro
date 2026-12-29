@@ -4179,4 +4179,7 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="WelcomeWindow_SwitchLanguageButton" xml:space="preserve">
     <value>Language: English</value>
   </data>
+  <data name="Vst3Live_ProcessingFailed" xml:space="preserve">
+    <value>VST3-Live-Verarbeitung fehlgeschlagen: {0}</value>
+  </data>
 </root>

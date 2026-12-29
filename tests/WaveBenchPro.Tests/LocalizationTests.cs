@@ -68,7 +68,22 @@ public sealed class LocalizationTests
                          && (legacyHelper.IsMatch(x.Text) || hardcodedUiUmlaut.IsMatch(x.Text) || hardcodedCommonGermanUi.IsMatch(x.Text) || hardcodedDialogUmlaut.IsMatch(x.Text) || inlineIsEnglishTernary.IsMatch(x.Text))))
             .ToList();
 
-        violations.Should().BeEmpty("all UI strings must be loaded from .resx via UiLocalization.GetResource/Format with no legacy heuristic helpers");
+        var multilineViolations = csFiles
+            .SelectMany(f =>
+            {
+                var content = File.ReadAllText(f);
+                return inlineIsEnglishTernary.Matches(content)
+                    .Cast<Match>()
+                    .Select(m => new
+                    {
+                        File = Path.GetRelativePath(RepoRoot, f),
+                        Line = content.Take(m.Index).Count(c => c == '\n') + 1,
+                        Text = Regex.Replace(m.Value, @"\s+", " ")
+                    });
+            })
+            .ToList();
+
+        violations.Concat(multilineViolations).Should().BeEmpty("all UI strings must be loaded from .resx via UiLocalization.GetResource/Format with no legacy heuristic helpers");
     }
 
     [Fact]

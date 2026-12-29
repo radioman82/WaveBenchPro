@@ -4179,4 +4179,7 @@ Insert as an empty clip anyway?</value>
   <data name="WelcomeWindow_SwitchLanguageButton" xml:space="preserve">
     <value>Sprache: Deutsch</value>
   </data>
+  <data name="Vst3Live_ProcessingFailed" xml:space="preserve">
+    <value>VST3 live processing failed: {0}</value>
+  </data>
 </root>

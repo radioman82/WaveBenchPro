@@ -79,9 +79,7 @@ public static unsafe partial class Vst3MultiOutRenderer
             {
                 if (result != 0)
                     throw new InvalidOperationException(
-                        UiLocalization.IsEnglish
-                            ? $"VST3 live processing failed: 0x{result:X8}"
-                            : $"VST3-Live-Verarbeitung fehlgeschlagen: 0x{result:X8}");
+                        UiLocalization.Format("Vst3Live_ProcessingFailed", $"0x{result:X8}"));
             }
 
             private static void CheckOptional(int result, bool allowFalse = false)
