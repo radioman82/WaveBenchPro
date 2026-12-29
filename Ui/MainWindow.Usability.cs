@@ -32,8 +32,8 @@ public partial class MainWindow
         AllMuteButton.IsEnabled = AllSoloButton.IsEnabled = total > 0;
         AllMuteButton.IsChecked = muted == 0 ? false : muted == total ? true : null;
         AllSoloButton.IsChecked = solo == 0 ? false : solo == total ? true : null;
-        AllMuteButton.ToolTip = UiLocalization.Format("MainWindowUs_0def8347", muted, total);
-        AllSoloButton.ToolTip = UiLocalization.Format("MainWindowUs_59d56ae1", solo, total);
+        AllMuteButton.ToolTip = UiLocalization.Format("MainWindowUsability_ToggleMuteAllTracks", muted, total);
+        AllSoloButton.ToolTip = UiLocalization.Format("MainWindowUsability_ToggleSoloAllTracks", solo, total);
     }
     private long? pausedAudioFrame;
     private AudioDocument? pausedAudioDocument;

@@ -54,7 +54,7 @@ internal sealed class ProjectSaveAsDialog : Window
 
         var folderLabel = new TextBlock
         {
-            Text = UiLocalization.GetResource("ProjectSaveA_57080fdf"),
+            Text = UiLocalization.GetResource("ProjectSaveAs_Folder"),
             Margin = new Thickness(0, 0, 0, 4)
         };
         Grid.SetRow(folderLabel, 0);
@@ -65,7 +65,7 @@ internal sealed class ProjectSaveAsDialog : Window
         {
             Content = "↑",
             Width = 32,
-            ToolTip = UiLocalization.GetResource("ProjectSaveA_aacdf7ef"),
+            ToolTip = UiLocalization.GetResource("ProjectSaveAs_ParentFolder"),
             Margin = new Thickness(6, 0, 0, 0)
         };
         DockPanel.SetDock(upButton, Dock.Right);
@@ -73,7 +73,7 @@ internal sealed class ProjectSaveAsDialog : Window
 
         var refreshButton = new Button
         {
-            Content = UiLocalization.GetResource("ProjectSaveA_87c65f26"),
+            Content = UiLocalization.GetResource("ProjectSaveAs_Refresh"),
             MinWidth = 100,
             Margin = new Thickness(6, 0, 0, 0)
         };
@@ -87,7 +87,7 @@ internal sealed class ProjectSaveAsDialog : Window
 
         var entriesLabel = new TextBlock
         {
-            Text = UiLocalization.GetResource("ProjectSaveA_24a85c1b"),
+            Text = UiLocalization.GetResource("ProjectSaveAs_ExistingProjectsFolders"),
             Margin = new Thickness(0, 0, 0, 4)
         };
         Grid.SetRow(entriesLabel, 2);
@@ -99,7 +99,7 @@ internal sealed class ProjectSaveAsDialog : Window
 
         var nameLabel = new TextBlock
         {
-            Text = UiLocalization.GetResource("ProjectSaveA_e27e4f00"),
+            Text = UiLocalization.GetResource("ProjectSaveAs_FileName"),
             Margin = new Thickness(0, 0, 0, 4)
         };
         Grid.SetRow(nameLabel, 4);
@@ -112,7 +112,7 @@ internal sealed class ProjectSaveAsDialog : Window
         var infoStack = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
         infoStack.Children.Add(new TextBlock
         {
-            Text = UiLocalization.GetResource("ProjectSaveA_49702702"),
+            Text = UiLocalization.GetResource("ProjectSaveAs_SaveAsTypeWaveBench"),
             Foreground = TryFindResource("Muted") as Brush ?? Brushes.Gray
         });
         errorText = new TextBlock
@@ -133,14 +133,14 @@ internal sealed class ProjectSaveAsDialog : Window
         };
         var saveButton = new Button
         {
-            Content = UiLocalization.GetResource("ProjectSaveA_70b73bbc"),
+            Content = UiLocalization.GetResource("ProjectSaveAs_Save"),
             MinWidth = 110,
             Margin = new Thickness(4, 0, 0, 0),
             IsDefault = true
         };
         var cancelButton = new Button
         {
-            Content = UiLocalization.GetResource("ProjectSaveA_07af7cb3"),
+            Content = UiLocalization.GetResource("ProjectSaveAs_Cancel"),
             MinWidth = 100,
             Margin = new Thickness(8, 0, 0, 0),
             IsCancel = true
@@ -193,14 +193,14 @@ internal sealed class ProjectSaveAsDialog : Window
             var full = Path.GetFullPath(target);
             if (!Directory.Exists(full))
             {
-                errorText.Text = UiLocalization.GetResource("ProjectSaveA_f75248f6");
+                errorText.Text = UiLocalization.GetResource("ProjectSaveAs_TheTargetFolderDoes");
                 return;
             }
             currentDirectory = full;
             directoryBox.Text = full;
             RefreshEntries();
         }
-        catch (Exception exception) { errorText.Text = UiLocalization.GetResource("ProjectSaveA_07a59a58") + " " + exception.Message; }
+        catch (Exception exception) { errorText.Text = UiLocalization.GetResource("ProjectSaveAs_InvalidFolderPath") + " " + exception.Message; }
     }
 
     private void RefreshEntries()
@@ -222,24 +222,24 @@ internal sealed class ProjectSaveAsDialog : Window
         var directory = directoryBox.Text.Trim();
         if (!Directory.Exists(directory))
         {
-            errorText.Text = UiLocalization.GetResource("ProjectSaveA_f75248f6");
+            errorText.Text = UiLocalization.GetResource("ProjectSaveAs_TheTargetFolderDoes");
             return;
         }
         var name = nameBox.Text.Trim();
         if (name.Length == 0)
         {
-            errorText.Text = UiLocalization.GetResource("ProjectSaveA_e9c5dafe");
+            errorText.Text = UiLocalization.GetResource("ProjectSaveAs_PleaseSpecifyFileName");
             return;
         }
         if (!name.EndsWith(".wbproj", StringComparison.OrdinalIgnoreCase)) name += ".wbproj";
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            errorText.Text = UiLocalization.GetResource("ProjectSaveA_4ec48278");
+            errorText.Text = UiLocalization.GetResource("ProjectSaveAs_InvalidFileName");
             return;
         }
         string fullPath;
         try { fullPath = Path.GetFullPath(Path.Combine(directory, name)); }
-        catch (Exception exception) { errorText.Text = UiLocalization.GetResource("ProjectSaveA_4ec48278") + " " + exception.Message; return; }
+        catch (Exception exception) { errorText.Text = UiLocalization.GetResource("ProjectSaveAs_InvalidFileName") + " " + exception.Message; return; }
 
         if (File.Exists(fullPath) || Directory.Exists(fullPath))
         {
@@ -269,7 +269,7 @@ internal sealed class LocalizedOverwriteConfirmation : Window
     internal LocalizedOverwriteConfirmation(Window? owner, string fileName)
     {
         if (owner is not null) Owner = owner;
-        Title = UiLocalization.GetResource("ProjectSaveA_9153c1b5");
+        Title = UiLocalization.GetResource("ProjectSaveAs_SaveAs");
         Width = 460;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -278,7 +278,7 @@ internal sealed class LocalizedOverwriteConfirmation : Window
         var root = new StackPanel { Margin = new Thickness(20) };
         var message = new TextBlock
         {
-            Text = UiLocalization.Format("ProjectSaveA_6d647c75", fileName),
+            Text = UiLocalization.Format("ProjectSaveAs_AlreadyExistsDoYou", fileName),
             TextWrapping = TextWrapping.Wrap
         };
         root.Children.Add(message);
@@ -291,14 +291,14 @@ internal sealed class LocalizedOverwriteConfirmation : Window
         };
         var yes = new Button
         {
-            Content = UiLocalization.GetResource("ProjectSaveA_283c735c"),
+            Content = UiLocalization.GetResource("ProjectSaveAs_Yes"),
             MinWidth = 90,
             Margin = new Thickness(4, 0, 0, 0),
             IsDefault = true
         };
         var no = new Button
         {
-            Content = UiLocalization.GetResource("ProjectSaveA_70bb8137"),
+            Content = UiLocalization.GetResource("ProjectSaveAs_No"),
             MinWidth = 90,
             Margin = new Thickness(8, 0, 0, 0),
             IsCancel = true

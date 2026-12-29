@@ -12,21 +12,21 @@ internal sealed class InstrumentPickerWindow : Window
 
     internal InstrumentPickerWindow(IReadOnlyList<Vst3InstrumentDescriptor> instruments)
     {
-        Title = UiLocalization.GetResource("InstrumentPi_65e99a2f");
+        Title = UiLocalization.GetResource("InstrumentPicker_AddVSTInstruments");
         Width = 620; Height = 440; MinWidth = 580; MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new DockPanel { Margin = new Thickness(12) };
         var hint = new TextBlock
         {
-            Text = UiLocalization.GetResource("InstrumentPi_b4d0295c"),
+            Text = UiLocalization.GetResource("InstrumentPicker_SelectMultipleCtrlClick"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8)
         };
         DockPanel.SetDock(hint, Dock.Top); panel.Children.Add(hint);
         var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        var all = new Button { Content = UiLocalization.GetResource("InstrumentPi_e72d0dce"), IsEnabled = instruments.Count > 0 };
-        var ok = new Button { Content = UiLocalization.GetResource("InstrumentPi_73563848"), IsDefault = true };
-        var cancel = new Button { Content = UiLocalization.GetResource("InstrumentPi_07af7cb3"), IsCancel = true };
+        var all = new Button { Content = UiLocalization.GetResource("InstrumentPicker_AddAll"), IsEnabled = instruments.Count > 0 };
+        var ok = new Button { Content = UiLocalization.GetResource("InstrumentPicker_AddSelected"), IsDefault = true };
+        var cancel = new Button { Content = UiLocalization.GetResource("InstrumentPicker_Cancel"), IsCancel = true };
         foreach (var button in new[] { all, ok, cancel })
         {
             button.Margin = new Thickness(4); button.Padding = new Thickness(12, 4, 12, 4);

@@ -37,7 +37,7 @@ public partial class MainWindow
                 ? (selection.HasValue ? "Schleifenwiedergabe der Auswahl." : "Endlosschleife aktiv – Stopp beendet die Wiedergabe.")
                 : (selection.HasValue ? "Einmalige Wiedergabe der Auswahl." : "Wiedergabe ab Cursorposition.");
         }
-        catch (Exception exception) { StopPlayback(); AppDialog.ShowError(this, UiLocalization.Format("MainWindowPl_61cd42e1", exception.Message)); }
+        catch (Exception exception) { StopPlayback(); AppDialog.ShowError(this, UiLocalization.Format("MainWindowPlayback_PlaybackCouldNotStarted", exception.Message)); }
     }
 
     internal Func<int?, bool, IWavePlayer>? AudioOutputFactory { get; set; }

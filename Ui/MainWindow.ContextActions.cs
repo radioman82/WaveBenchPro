@@ -33,7 +33,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowCo_0865016f"));
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowContext_OpenFileDialog"));
         }
     }
 
@@ -94,7 +94,7 @@ public partial class MainWindow
             }
         }
         catch (OperationCanceledException) { HintText.Content = "Öffnen abgebrochen; Projekt unverändert."; }
-        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowCo_e1ae3cc9")); }
+        catch (Exception exception) { AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowContext_OpenInsertFile")); }
     }
 
     private async Task<bool> EnsureImportProjectAsync() => multitrackProjectPath is not null || multitrack.Tracks.Count > 0 ||
@@ -109,7 +109,7 @@ public partial class MainWindow
         Sequencer.SelectTrack(selectedTrack, selectedTrack.Clips.Last());
         Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
         RefreshFileList(); RefreshDocumentTabs();
-        HintText.Content = UiLocalization.Format("MainWindowCo_69f16bdd", sources.Count);
+        HintText.Content = UiLocalization.Format("MainWindowContext_AudioFileSInserted", sources.Count);
     }
 
     private IReadOnlyList<Vst3InstrumentDescriptor> ChooseInstruments()
@@ -117,8 +117,8 @@ public partial class MainWindow
         if (vstInstruments.Count == 0)
         {
             AppDialog.ShowInfo(this,
-                UiLocalization.GetResource("MainWindowCo_8f9fddf9"),
-                UiLocalization.GetResource("MainWindowCo_87996134"));
+                UiLocalization.GetResource("MainWindowContext_NoVST3InstrumentsCatalog"),
+                UiLocalization.GetResource("MainWindowContext_AddInstrument"));
             return Array.Empty<Vst3InstrumentDescriptor>();
         }
         var picker = new InstrumentPickerWindow(vstInstruments) { Owner = this, Background = Background, Foreground = Foreground };

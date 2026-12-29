@@ -59,7 +59,7 @@ internal sealed class SelectionDialog : Window
     {
         if (!TryParse(startBox.Text, out var start) || !TryParse(endBox.Text, out var end) || end <= start)
         {
-            AppDialog.ShowInfo(this, UiLocalization.GetResource("SelectionDia_ed7765a1"));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("SelectionDia_PleaseEnterValidRange"));
             return;
         }
         Result = new Selection(start, end);

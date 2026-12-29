@@ -35,7 +35,7 @@ public partial class MainWindow
         loopPlaybackEnabled = false; LoopButton.IsChecked = false;
         Sequencer.ClearPlaybackRange(); Sequencer.PositionSeconds = 0;
         RefreshMultitrack(); RefreshProjectsList(); RefreshRecentMenu();
-        HintText.Content = UiLocalization.GetResource("MainWindowSi_ca0d63e6");
+        HintText.Content = UiLocalization.GetResource("MainWindowSi_ProjectClosedIndependentOpen");
         return true;
     }
 

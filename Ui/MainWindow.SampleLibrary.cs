@@ -11,8 +11,8 @@ public partial class MainWindow
         var dialog = new SampleLibraryWindow(this, appSettings.SampleLibrary ?? new());
         if (dialog.ShowDialog() != true) return;
         var previous = appSettings.SampleLibrary ?? new();
-        try { appSettings.SampleLibrary = dialog.Result; appSettings.Save(); HintText.Content = UiLocalization.GetResource("MainWindowSa_bab8c5f7"); }
-        catch (Exception ex) { appSettings.SampleLibrary = previous; AppDialog.ShowWarning(this, ex.Message, UiLocalization.GetResource("MainWindowSa_d84799ae")); }
+        try { appSettings.SampleLibrary = dialog.Result; appSettings.Save(); HintText.Content = UiLocalization.GetResource("MainWindowSample_SampleLibrarySettingsSaved"); }
+        catch (Exception ex) { appSettings.SampleLibrary = previous; AppDialog.ShowWarning(this, ex.Message, UiLocalization.GetResource("MainWindowSample_SampleLibrary")); }
     }
 
     internal void AddLibraryPlaces(CommonItemDialog dialog)
@@ -34,7 +34,7 @@ public partial class MainWindow
         var saved = result.Targets.FirstOrDefault(t => t.Path is not null)?.Path ?? result.RecoveryPath;
         var errors = string.Join("; ", result.Targets.Where(t => t.Error is not null).Select(t => $"{t.Root}: {t.Error}"));
         return string.IsNullOrEmpty(errors)
-            ? UiLocalization.Format("MainWindowSa_a2f648b7", saved)
-            : UiLocalization.Format("MainWindowSa_3f247998", saved, errors);
+            ? UiLocalization.Format("MainWindowSample_SavedSampleLibrary", saved)
+            : UiLocalization.Format("MainWindowSample_SavedSampleLibraryNote", saved, errors);
     }
 }

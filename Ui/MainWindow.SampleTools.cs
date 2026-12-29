@@ -45,13 +45,13 @@ public partial class MainWindow
             }
             else
             {
-                AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSa_707f59a7"), UiLocalization.GetResource("MainWindowSa_8e2fc9a5"));
+                AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSample_PleaseOpenAudioFile"), UiLocalization.GetResource("MainWindowSample_AudioAnalysis"));
                 return;
             }
         }
         catch (Exception ex)
         {
-            AppDialog.ShowError(this, UiLocalization.Format("MainWindowSa_5851eb07", ex.Message), UiLocalization.GetResource("MainWindowSa_8e2fc9a5"));
+            AppDialog.ShowError(this, UiLocalization.Format("MainWindowSample_AudioAnalysisFailed", ex.Message), UiLocalization.GetResource("MainWindowSample_AudioAnalysis"));
             return;
         }
 
@@ -102,7 +102,7 @@ public partial class MainWindow
     {
         if (document is null || document.FrameCount == 0)
         {
-            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSa_aa9aff31"), UiLocalization.GetResource("MainWindowSa_782f8e17"));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSample_PleaseOpenAudioFile_2"), UiLocalization.GetResource("MainWindowSample_SampleDetection"));
             return;
         }
         if (MultitrackPanel.Visibility == Visibility.Visible)
@@ -114,7 +114,7 @@ public partial class MainWindow
         var detectedDownbeatMs = analysis.DownbeatFrame * 1000.0 / document.SampleRate;
         var win = new Window
         {
-            Title = UiLocalization.GetResource("MainWindowSa_5d20ede0"),
+            Title = UiLocalization.GetResource("MainWindowSample_AutoDetectSamples1"),
             Width = 430,
             Height = 330,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -126,35 +126,35 @@ public partial class MainWindow
         var panel = new StackPanel { Margin = new Thickness(12) };
         panel.Children.Add(new TextBlock
         {
-            Text = UiLocalization.Format("MainWindowSa_383c5534", analysis.Category, analysis.ValidationStatus, analysis.TempoConfidence, analysis.PhaseConfidence),
+            Text = UiLocalization.Format("MainWindowSample_CategoryValidationTempoConf", analysis.Category, analysis.ValidationStatus, analysis.TempoConfidence, analysis.PhaseConfidence),
             Foreground = new SolidColorBrush(Color.FromRgb(165, 214, 167)),
             Margin = new Thickness(0, 0, 0, 8)
         });
 
-        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_851a7341"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSample_BarLengthPerLoop"), Margin = new Thickness(0, 0, 0, 4) });
         var barsBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
-        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_df82d065"));
-        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_6883bdd9"));
-        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_a3993677"));
-        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_d91eaedd"));
-        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSa_c5f45155"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSample_Item1Bar"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSample_Item2Bars"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSample_Item4Bars"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSample_Item8Bars"));
+        barsBox.Items.Add(UiLocalization.GetResource("MainWindowSample_Item16Bars"));
         barsBox.SelectedIndex = 2;
         panel.Children.Add(barsBox);
 
-        panel.Children.Add(new TextBlock { Text = UiLocalization.Format("MainWindowSa_283dc71d", detectedBpm), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.Format("MainWindowSample_TempoBPMDetected", detectedBpm), Margin = new Thickness(0, 0, 0, 4) });
         var bpmBox = new TextBox { Text = detectedBpm.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(bpmBox);
 
-        panel.Children.Add(new TextBlock { Text = UiLocalization.Format("MainWindowSa_c7627375", detectedDownbeatMs), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.Format("MainWindowSample_DownbeatOffsetMsDetected", detectedDownbeatMs), Margin = new Thickness(0, 0, 0, 4) });
         var downbeatBox = new TextBox { Text = detectedDownbeatMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(downbeatBox);
 
-        var exportCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_bf79e9f1"), Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
+        var exportCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSample_AlsoExportDetectedLoops"), Foreground = Brushes.White, Margin = new Thickness(0, 2, 0, 12) };
         panel.Children.Add(exportCb);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSa_193b425e"), Width = 145, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSa_07af7cb3"), Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSample_DetectMark"), Width = 145, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSample_Cancel"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         panel.Children.Add(btns);
@@ -178,7 +178,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            AppDialog.ShowWarning(this, UiLocalization.Format("MainWindowSa_1001e150", ex.Message), UiLocalization.GetResource("MainWindowSa_782f8e17"));
+            AppDialog.ShowWarning(this, UiLocalization.Format("MainWindowSample_LoopExtractionFailed", ex.Message), UiLocalization.GetResource("MainWindowSample_SampleDetection"));
             return;
         }
 
@@ -190,23 +190,23 @@ public partial class MainWindow
             document.Markers.Add(new ProjectMarker(Guid.NewGuid(), $"L{i + 1} (T{barNum})", ext.DownbeatFrame));
         }
         var lastEndFrame = Math.Min(document.FrameCount, extractions[^1].DownbeatFrame + extractions[^1].ExpectedFrames);
-        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), UiLocalization.GetResource("MainWindowSa_920e9c46"), lastEndFrame));
+        document.Markers.Add(new ProjectMarker(Guid.NewGuid(), UiLocalization.GetResource("MainWindowSample_End"), lastEndFrame));
         Waveform.SetMarkers(document.Markers);
         Waveform.SetSelection((int)extractions[0].DownbeatFrame, (int)Math.Min(document.FrameCount, extractions[0].DownbeatFrame + extractions[0].ExpectedFrames));
 
         var validatedCount = extractions.Count(x => x.Validation.Status == LoopValidationStatus.Validated);
         if (validatedCount < extractions.Count)
         {
-            var firstIssue = extractions.FirstOrDefault(x => x.Validation.Status != LoopValidationStatus.Validated)?.Validation.Issues.FirstOrDefault() ?? UiLocalization.GetResource("MainWindowSa_98e98f67");
+            var firstIssue = extractions.FirstOrDefault(x => x.Validation.Status != LoopValidationStatus.Validated)?.Validation.Issues.FirstOrDefault() ?? UiLocalization.GetResource("MainWindowSample_SeeValidationStatus");
             AppDialog.ShowWarning(this,
-                UiLocalization.Format("MainWindowSa_6b7da3c1", validatedCount, extractions.Count, firstIssue),
-                UiLocalization.GetResource("MainWindowSa_d6391c25"));
+                UiLocalization.Format("MainWindowSample_OfLoopsValidatedNote", validatedCount, extractions.Count, firstIssue),
+                UiLocalization.GetResource("MainWindowSample_LoopValidation"));
         }
 
         if (exportCb.IsChecked == true)
         {
             var preferredDir = !string.IsNullOrWhiteSpace(appSettings.WavesDirectory) ? appSettings.WavesDirectory : appSettings.SamplesDirectory;
-            var targetDir = ResolveOrPromptFolder(preferredDir, UiLocalization.GetResource("MainWindowSa_624f2f73"));
+            var targetDir = ResolveOrPromptFolder(preferredDir, UiLocalization.GetResource("MainWindowSample_ChooseDestinationFolderSliced"));
             if (!string.IsNullOrWhiteSpace(targetDir))
             {
                 var baseName = Path.GetFileNameWithoutExtension(document.DisplayName);
@@ -219,14 +219,14 @@ public partial class MainWindow
                 }
             }
         }
-        HintText.Content = UiLocalization.Format("MainWindowSa_fb9e749e", extractions.Count, bars, bpm, validatedCount);
+        HintText.Content = UiLocalization.Format("MainWindowSample_LoopSectionSBars", extractions.Count, bars, bpm, validatedCount);
     }
 
     private void ProjectMetadata_Click(object sender, RoutedEventArgs e)
     {
         var win = new Window
         {
-            Title = UiLocalization.GetResource("MainWindowSa_a0389aef"),
+            Title = UiLocalization.GetResource("MainWindowSample_ProjectMetadata"),
             Width = 420,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -253,15 +253,15 @@ public partial class MainWindow
         }
 
         var md = multitrack.Metadata;
-        var titleBox = AddField(0, UiLocalization.GetResource("MainWindowSa_d60797e2"), md.Title);
-        var artistBox = AddField(1, UiLocalization.GetResource("MainWindowSa_8240cdca"), md.Artist);
+        var titleBox = AddField(0, UiLocalization.GetResource("MainWindowSample_Title"), md.Title);
+        var artistBox = AddField(1, UiLocalization.GetResource("MainWindowSample_Artist"), md.Artist);
         var albumBox = AddField(2, "Album:", md.Album);
         var genreBox = AddField(3, "Genre:", md.Genre);
-        var commentBox = AddField(4, UiLocalization.GetResource("MainWindowSa_481f5cdb"), md.Comment);
+        var commentBox = AddField(4, UiLocalization.GetResource("MainWindowSample_Comment"), md.Comment);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSa_70b73bbc"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSa_07af7cb3"), Width = 90, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSample_Save"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSample_Cancel"), Width = 90, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         Grid.SetRow(btns, 5); Grid.SetColumnSpan(btns, 2);
@@ -283,18 +283,18 @@ public partial class MainWindow
     {
         var openDlg = new OpenFileDialog
         {
-            Title = UiLocalization.GetResource("MainWindowSa_ff062f18"),
+            Title = UiLocalization.GetResource("MainWindowSample_SelectAudioFilesBatch"),
             Multiselect = true,
-            Filter = UiLocalization.GetResource("MainWindowSa_2f585435")
+            Filter = UiLocalization.GetResource("MainWindowSample_AudioFilesWavFlac")
         };
         if (openDlg.ShowDialog(this) != true || openDlg.FileNames.Length == 0) return;
 
-        var targetDir = ResolveOrPromptFolder(appSettings.WavesDirectory, UiLocalization.GetResource("MainWindowSa_8eff2f3b"));
+        var targetDir = ResolveOrPromptFolder(appSettings.WavesDirectory, UiLocalization.GetResource("MainWindowSample_ChooseDestinationFolderConverted"));
         if (string.IsNullOrWhiteSpace(targetDir)) return;
 
         var cfgWin = new Window
         {
-            Title = UiLocalization.Format("MainWindowSa_cbd8f3b2", openDlg.FileNames.Length),
+            Title = UiLocalization.Format("MainWindowSample_BatchConversionFiles", openDlg.FileNames.Length),
             Width = 380,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -306,7 +306,7 @@ public partial class MainWindow
             FontSize = 13
         };
         var panel = new StackPanel { Margin = new Thickness(14) };
-        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_efbf8b92"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSample_TargetFormat"), Margin = new Thickness(0, 0, 0, 4) });
         var fmtBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
         fmtBox.Items.Add(".wav");
 #if !BETA_PROFILE || COMPRESSED_AUDIO
@@ -318,22 +318,22 @@ public partial class MainWindow
         fmtBox.SelectedIndex = 0;
         panel.Children.Add(fmtBox);
 
-        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_f1fa8710"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindowSample_SampleRate"), Margin = new Thickness(0, 0, 0, 4) });
         var srBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8) };
-        srBox.Items.Add(UiLocalization.GetResource("MainWindowSa_f07df99a"));
+        srBox.Items.Add(UiLocalization.GetResource("MainWindowSample_KeepOriginal"));
         srBox.Items.Add("44100");
         srBox.Items.Add("48000");
         srBox.SelectedIndex = 0;
         panel.Children.Add(srBox);
 
-        var normCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_6c42a00d"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 4) };
-        var dcCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_eb63c83a"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 10) };
+        var normCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSample_Normalize098Peak"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 4) };
+        var dcCb = new CheckBox { Content = UiLocalization.GetResource("MainWindowSample_RemoveDCOffset"), Foreground = UiTheme.Brush("Text"), Margin = new Thickness(0, 2, 0, 10) };
         panel.Children.Add(normCb);
         panel.Children.Add(dcCb);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var startBtn = new Button { Content = UiLocalization.GetResource("MainWindowSa_a3262ed0"), Width = 100, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancelBtn = new Button { Content = UiLocalization.GetResource("MainWindowSa_07af7cb3"), Width = 90, IsCancel = true };
+        var startBtn = new Button { Content = UiLocalization.GetResource("MainWindowSample_Convert"), Width = 100, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancelBtn = new Button { Content = UiLocalization.GetResource("MainWindowSample_Cancel"), Width = 90, IsCancel = true };
         startBtn.Click += (_, _) => { cfgWin.DialogResult = true; cfgWin.Close(); };
         btns.Children.Add(startBtn); btns.Children.Add(cancelBtn);
         panel.Children.Add(btns);
@@ -347,7 +347,7 @@ public partial class MainWindow
             new Progress<(int Done, int Total, string File)>(p => HintText.Content = $"Konvertiere ({p.Done}/{p.Total}): {p.File}"));
         HintText.Content = $"Stapelkonvertierung abgeschlossen: {res.Succeeded} ok, {res.Failed} Fehler.";
         if (res.Errors.Count > 0)
-            AppDialog.ShowWarning(this, string.Join("\n", res.Errors.Take(10)), UiLocalization.GetResource("MainWindowSa_30d09c72"));
+            AppDialog.ShowWarning(this, string.Join("\n", res.Errors.Take(10)), UiLocalization.GetResource("MainWindowSample_BatchConversionNotes"));
     }
 
     private void SampleFactory_Click(object sender, RoutedEventArgs e)
@@ -355,7 +355,7 @@ public partial class MainWindow
         var instruments = Vst3InstrumentCatalog.LoadCache();
         if (instruments.Count == 0)
         {
-            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSa_020ce034"), "Sample Factory");
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowSample_NoVST3InstrumentsFound"), "Sample Factory");
             return;
         }
         var win = new SampleFactoryWindow(this, appSettings, instruments, multitrack.SampleRate, multitrack.Bpm);
@@ -379,14 +379,14 @@ public partial class MainWindow
     {
         var invalid = Path.GetInvalidFileNameChars();
         var clean = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
-        return string.IsNullOrWhiteSpace(clean) ? UiLocalization.GetResource("MainWindowSa_b34d612b") : clean;
+        return string.IsNullOrWhiteSpace(clean) ? UiLocalization.GetResource("MainWindowSample_Untitled") : clean;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         var win = new Window
         {
-            Title = UiLocalization.GetResource("MainWindowSa_991515bb"),
+            Title = UiLocalization.GetResource("MainWindowSample_Settings"),
             Width = 640,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -405,7 +405,7 @@ public partial class MainWindow
         {
             var tb = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 6, 8, 6) };
             var box = new TextBox { Text = current, Margin = new Thickness(0, 6, 8, 6) };
-            var btn = new Button { Content = UiLocalization.GetResource("MainWindowSa_b0654cd1"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 6) };
+            var btn = new Button { Content = UiLocalization.GetResource("MainWindowSample_Browse"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 6) };
             btn.Click += (_, _) =>
             {
                 var dlg = new OpenFolderDialog { Title = label.TrimEnd(':') };
@@ -419,7 +419,7 @@ public partial class MainWindow
             return box;
         }
 
-        var projBox = AddDirRow(0, UiLocalization.GetResource("MainWindowSa_580c9ac5"), appSettings.ProjectsDirectory);
+        var projBox = AddDirRow(0, UiLocalization.GetResource("MainWindowSample_ProjectsFolder"), appSettings.ProjectsDirectory);
         var driveBox = AddDirRow(1, UiLocalization.IsEnglish ? "SamplePool (Google Drive):" : "SamplePool (Google Drive):", appSettings.SampleLibrary?.SyncPath ?? string.Empty);
 
         var extraLbl = new TextBlock { Text = UiLocalization.IsEnglish ? "Additional sample folders:" : "Weitere Sample-Ordner:", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 8, 6) };
@@ -454,21 +454,21 @@ public partial class MainWindow
         Grid.SetRow(extraBtns, 2); Grid.SetColumn(extraBtns, 2);
         grid.Children.Add(extraLbl); grid.Children.Add(extraList); grid.Children.Add(extraBtns);
 
-        var cleanFiles = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_cedd725d"), IsChecked = appSettings.HideUnusedProjectFiles, Margin = new Thickness(0, 8, 0, 0) };
+        var cleanFiles = new CheckBox { Content = UiLocalization.GetResource("MainWindowSample_AutomaticallyHideUnusedProject"), IsChecked = appSettings.HideUnusedProjectFiles, Margin = new Thickness(0, 8, 0, 0) };
         Grid.SetRow(cleanFiles, 4); Grid.SetColumnSpan(cleanFiles, 3); grid.Children.Add(cleanFiles);
-        var blockCheck = new CheckBox { Content = UiLocalization.GetResource("MainWindowSa_b01f4dfa"), IsChecked = useExperimentalBlockPlayback, Margin = new Thickness(0, 8, 0, 0) };
+        var blockCheck = new CheckBox { Content = UiLocalization.GetResource("MainWindowSample_MultitrackBlockPlaybackExperimenta"), IsChecked = useExperimentalBlockPlayback, Margin = new Thickness(0, 8, 0, 0) };
         Grid.SetRow(blockCheck, 5); Grid.SetColumnSpan(blockCheck, 3); grid.Children.Add(blockCheck);
-        var bufferLabel = new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_22c182c8"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
+        var bufferLabel = new TextBlock { Text = UiLocalization.GetResource("MainWindowSample_PlaybackBuffer"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
         var bufferCombo = new ComboBox { Margin = new Thickness(0, 8, 8, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
-        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSa_fa2ced55"), Tag = 4 });
-        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSa_06185b25"), Tag = 8 });
-        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSa_19f8908e"), Tag = 16 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSample_Item4Blocks"), Tag = 4 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSample_Item8BlocksDefault"), Tag = 8 });
+        bufferCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("MainWindowSample_Item16Blocks"), Tag = 16 });
         bufferCombo.SelectedItem = bufferCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag is int val && val == blockBufferBlocks) ?? bufferCombo.Items[1];
         Grid.SetRow(bufferLabel, 6); Grid.SetColumn(bufferLabel, 0);
         Grid.SetRow(bufferCombo, 6); Grid.SetColumn(bufferCombo, 1); Grid.SetColumnSpan(bufferCombo, 2);
         grid.Children.Add(bufferLabel); grid.Children.Add(bufferCombo);
 
-        var langLabel = new TextBlock { Text = UiLocalization.GetResource("MainWindowSa_8c85f609"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
+        var langLabel = new TextBlock { Text = UiLocalization.GetResource("MainWindowSample_LanguageSprache"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 0) };
         var langCombo = new ComboBox { Margin = new Thickness(0, 8, 8, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
         langCombo.Items.Add(new ComboBoxItem { Content = "Deutsch", Tag = "de" });
         langCombo.Items.Add(new ComboBoxItem { Content = "English", Tag = "en" });
@@ -479,16 +479,16 @@ public partial class MainWindow
 
         string? scanRequest = null;
         var scans = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-        var scanEffects = new Button { Content = UiLocalization.GetResource("MainWindowSa_01aff719"), Margin = new Thickness(0, 0, 8, 0) };
-        var scanInstruments = new Button { Content = UiLocalization.GetResource("MainWindowSa_83d34b5c") };
+        var scanEffects = new Button { Content = UiLocalization.GetResource("MainWindowSample_ScanVST3Effects"), Margin = new Thickness(0, 0, 8, 0) };
+        var scanInstruments = new Button { Content = UiLocalization.GetResource("MainWindowSample_ScanVST3Instruments") };
         scanEffects.Click += (_, _) => { scanRequest = "effects"; win.DialogResult = true; };
         scanInstruments.Click += (_, _) => { scanRequest = "instruments"; win.DialogResult = true; };
         scans.Children.Add(scanEffects); scans.Children.Add(scanInstruments);
         Grid.SetRow(scans, 3); Grid.SetColumnSpan(scans, 3); grid.Children.Add(scans);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSa_70b73bbc"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSa_07af7cb3"), Width = 85, IsCancel = true };
+        var ok = new Button { Content = UiLocalization.GetResource("MainWindowSample_Save"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSample_Cancel"), Width = 85, IsCancel = true };
         ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
         btns.Children.Add(ok); btns.Children.Add(cancel);
         Grid.SetRow(btns, 8); Grid.SetColumnSpan(btns, 3);
@@ -516,7 +516,7 @@ public partial class MainWindow
         else
             appSettings.Save();
         RefreshFileList(); RefreshDocumentTabs(); RefreshProjectsList();
-        HintText.Content = UiLocalization.GetResource("MainWindowSa_070f2f92");
+        HintText.Content = UiLocalization.GetResource("MainWindowSample_SettingsSaved");
         if (scanRequest == "effects") ScanVst_Click(this, new RoutedEventArgs());
         else if (scanRequest == "instruments") ScanVsti_Click(this, new RoutedEventArgs());
     }

@@ -14,7 +14,7 @@ internal sealed class AboutDiagnosticsWindow : Window
     public AboutDiagnosticsWindow(Window? owner)
     {
         Owner = owner;
-        Title = AppDialog.FormatTitle(UiLocalization.GetResource("AboutDiagnos_fa729c4f"));
+        Title = AppDialog.FormatTitle(UiLocalization.GetResource("AboutDiagnostics_AboutDiagnostics"));
         Width = 640;
         MinWidth = 540;
         SizeToContent = SizeToContent.Height;
@@ -38,7 +38,7 @@ internal sealed class AboutDiagnosticsWindow : Window
         });
         header.Children.Add(new TextBlock
         {
-            Text = UiLocalization.GetResource("AboutDiagnos_d191cff1"),
+            Text = UiLocalization.GetResource("AboutDiagnostics_AudioEditorMultitrackSequencer"),
             Foreground = UiTheme.Brush("Muted"),
             Margin = new Thickness(0, 2, 0, 0)
         });
@@ -58,19 +58,19 @@ internal sealed class AboutDiagnosticsWindow : Window
         var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var copyBtn = new Button
         {
-            Content = UiLocalization.GetResource("AboutDiagnos_1426c049"),
+            Content = UiLocalization.GetResource("AboutDiagnostics_CopyDiagnostics"),
             Padding = new Thickness(10, 5, 10, 5),
             Margin = new Thickness(0, 0, 8, 0)
         };
         copyBtn.Click += (_, _) =>
         {
             Clipboard.SetText(BuildDiagnosticsSummary());
-            statusText.Text = UiLocalization.GetResource("AboutDiagnos_35887e0d");
+            statusText.Text = UiLocalization.GetResource("AboutDiagnostics_DiagnosticsCopiedClipboard");
         };
 
         var logBtn = new Button
         {
-            Content = UiLocalization.GetResource("AboutDiagnos_c74c679b"),
+            Content = UiLocalization.GetResource("AboutDiagnostics_OpenLogFolder"),
             Padding = new Thickness(10, 5, 10, 5),
             Margin = new Thickness(0, 0, 8, 0)
         };
@@ -83,7 +83,7 @@ internal sealed class AboutDiagnosticsWindow : Window
 
         var issueBtn = new Button
         {
-            Content = UiLocalization.GetResource("AboutDiagnos_bf11c7e9"),
+            Content = UiLocalization.GetResource("AboutDiagnostics_ReportIssueGitHub"),
             Padding = new Thickness(10, 5, 10, 5),
             Margin = new Thickness(0, 0, 8, 0)
         };
@@ -93,7 +93,7 @@ internal sealed class AboutDiagnosticsWindow : Window
         var licenseBtn = new Button
         {
             Name = "LicenseNoticesButton",
-            Content = UiLocalization.GetResource("AboutDiagnos_081afefd"),
+            Content = UiLocalization.GetResource("AboutDiagnostics_LicenseNotices"),
             Padding = new Thickness(10, 5, 10, 5),
             Margin = new Thickness(0, 0, 8, 0)
         };
@@ -103,20 +103,20 @@ internal sealed class AboutDiagnosticsWindow : Window
             if (Directory.Exists(licensesDir))
             {
                 Process.Start(new ProcessStartInfo("explorer.exe", $"\"{licensesDir}\"") { UseShellExecute = true });
-                statusText.Text = UiLocalization.Format("AboutDiagnos_0c24ca7e", licensesDir);
+                statusText.Text = UiLocalization.Format("AboutDiagnostics_OpenedLicenseFolder", licensesDir);
             }
             else
             {
                 AppDialog.ShowInfo(
                     this,
-                    UiLocalization.GetResource("AboutDiagnos_081afefd"),
+                    UiLocalization.GetResource("AboutDiagnostics_LicenseNotices"),
                     BuildEmbeddedLicenseNotice());
             }
         };
 
         var closeBtn = new Button
         {
-            Content = UiLocalization.GetResource("AboutDiagnos_44424b18"),
+            Content = UiLocalization.GetResource("AboutDiagnostics_Close"),
             Width = 95,
             Padding = new Thickness(10, 5, 10, 5),
             IsDefault = true,
@@ -165,13 +165,13 @@ internal sealed class AboutDiagnosticsWindow : Window
     {
         var fullVersion = BuildIdentity.InformationalVersion;
         var plusIndex = fullVersion.IndexOf('+');
-        var commit = plusIndex >= 0 && plusIndex + 1 < fullVersion.Length ? fullVersion[(plusIndex + 1)..] : UiLocalization.GetResource("AboutDiagnos_3d4dd8c5");
+        var commit = plusIndex >= 0 && plusIndex + 1 < fullVersion.Length ? fullVersion[(plusIndex + 1)..] : UiLocalization.GetResource("AboutDiagnostics_NotEmbedded");
         var output = AudioHardwareSettings.Output;
         var input = AudioHardwareSettings.Input;
         var logExists = File.Exists(App.CrashLogPath);
         var logState = logExists
-            ? UiLocalization.Format("AboutDiagnos_912968f7", new FileInfo(App.CrashLogPath).Length)
-            : UiLocalization.GetResource("AboutDiagnos_59fab601");
+            ? UiLocalization.Format("AboutDiagnostics_PresentBytes", new FileInfo(App.CrashLogPath).Length)
+            : UiLocalization.GetResource("AboutDiagnostics_NoCrashesLogged");
 
         return string.Join(Environment.NewLine,
         [
@@ -179,9 +179,9 @@ internal sealed class AboutDiagnosticsWindow : Window
             $"Commit/Build:  {commit}",
             $"Runtime:       {RuntimeInformation.FrameworkDescription} ({RuntimeInformation.OSArchitecture})",
             $"OS:            {RuntimeInformation.OSDescription}",
-            $"{UiLocalization.GetResource("AboutDiagnos_654f7258")}:    {(UiLocalization.IsEnglish ? "English (en)" : "Deutsch (de)")}",
-            $"{UiLocalization.GetResource("AboutDiagnos_548064a1")}: {output.Backend} ({output.DeviceId ?? UiLocalization.GetResource("AboutDiagnos_b7cb42c1")})",
-            $"{UiLocalization.GetResource("AboutDiagnos_febabc88")}: {input.Backend} ({input.DeviceId ?? UiLocalization.GetResource("AboutDiagnos_b7cb42c1")})",
+            $"{UiLocalization.GetResource("AboutDiagnostics_UILanguage")}:    {(UiLocalization.IsEnglish ? "English (en)" : "Deutsch (de)")}",
+            $"{UiLocalization.GetResource("AboutDiagnostics_AudioOutput")}: {output.Backend} ({output.DeviceId ?? UiLocalization.GetResource("AboutDiagnostics_WindowsDefault")})",
+            $"{UiLocalization.GetResource("AboutDiagnostics_AudioInput")}: {input.Backend} ({input.DeviceId ?? UiLocalization.GetResource("AboutDiagnostics_WindowsDefault")})",
             $"crash.log:     {App.CrashLogPath} [{logState}]",
             $"GitHub Issues: {App.GitHubIssuesUrl}"
         ]);
@@ -189,8 +189,8 @@ internal sealed class AboutDiagnosticsWindow : Window
 
     internal static string BuildEmbeddedLicenseNotice() => string.Join(Environment.NewLine,
     [
-        UiLocalization.GetResource("AboutDiagnos_17e3070c"),
-        UiLocalization.GetResource("AboutDiagnos_93e336f2"),
-        UiLocalization.Format("AboutDiagnos_6976fce9", App.GitHubIssuesUrl)
+        UiLocalization.GetResource("AboutDiagnostics_OwnCodeMITLicense"),
+        UiLocalization.GetResource("AboutDiagnostics_SidecarDLLsBesideWaveBenchPro"),
+        UiLocalization.Format("AboutDiagnostics_SourceArchivesWritten3", App.GitHubIssuesUrl)
     ]);
 }

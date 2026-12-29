@@ -151,12 +151,12 @@ public partial class MainWindow
             ImportDocuments(sources, null, CurrentInsertFrame);
             MultitrackView_Click(this, new RoutedEventArgs());
             HintText.Content = sources.Length == 1
-                ? UiLocalization.Format("MainWindowFi_72c97dfc", sources[0].DisplayName)
-                : UiLocalization.Format("MainWindowFi_7a4c1620", sources.Length);
+                ? UiLocalization.Format("MainWindowFile_AddedAsNewAudio", sources[0].DisplayName)
+                : UiLocalization.Format("MainWindowFile_AddedSelectedFilesAs", sources.Length);
         }
         catch (Exception exception)
         {
-            AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowFi_7f0a5bc1"));
+            AppDialog.ShowWarning(this, exception.Message, UiLocalization.GetResource("MainWindowFile_AddFilesMultitrackProject"));
         }
     }
 
@@ -166,14 +166,14 @@ public partial class MainWindow
     {
         if (document is not { FrameCount: > 0 } target)
         {
-            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowFi_cbad1b55"), UiLocalization.GetResource("MainWindowFi_5dbddeb5"));
+            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowFile_PleaseOpenAudioFile"), UiLocalization.GetResource("MainWindowFile_EditViewEffectChain"));
             return;
         }
         if (!pendingEditEffectChains.TryGetValue(target, out var slots))
             pendingEditEffectChains[target] = slots = new List<TrackEffectSlot>();
         slots.Add(TrackEffectSlot.ForVst(descriptor));
         RefreshVstEffectStatus();
-        HintText.Content = UiLocalization.Format("MainWindowFi_a3027a20", descriptor.DisplayName);
+        HintText.Content = UiLocalization.Format("MainWindowFile_AddedEditViewEffectChain", descriptor.DisplayName);
         if (openRack) OpenEditViewEffectRack();
     }
 
@@ -246,7 +246,7 @@ public partial class MainWindow
             HintText.Content = $"Effektkette in '{target.DisplayName}' gerendert: {renderedNames}. Undo macht den ganzen Schritt rückgängig; die Slots bleiben im Rack erhalten.";
         }
 
-        var window = new TrackEffectsWindow(this, UiLocalization.GetResource("MainWindowFi_29e06024") + target.DisplayName, effects,
+        var window = new TrackEffectsWindow(this, UiLocalization.GetResource("MainWindowFile_EditViewEffectChain_2") + target.DisplayName, effects,
             SetEffects, bypass, SetBypass, target.SampleRate, Publish,
             () =>
             {
@@ -296,16 +296,16 @@ public partial class MainWindow
         VstEffectStatusPanel.Visibility = Visibility.Visible;
         var pieces = new List<string>();
         if (document.AppliedEffectChains.Count > 0)
-            pieces.Add(UiLocalization.GetResource("MainWindowFi_f37c5f69") + string.Join(" | ", document.AppliedEffectChains));
+            pieces.Add(UiLocalization.GetResource("MainWindowFile_Rendered") + string.Join(" | ", document.AppliedEffectChains));
         if (pendingEditEffectChains.TryGetValue(document, out var pending) && pending.Count > 0 &&
             !EffectSlotsMatch(pending, document.LastAppliedEffectSlots))
-            pieces.Add(UiLocalization.GetResource("MainWindowFi_a2a08407") + string.Join(" → ", pending.Select(EffectSlotDisplayName)));
-        if (pieces.Count == 0) pieces.Add(UiLocalization.GetResource("MainWindowFi_0304fe85"));
+            pieces.Add(UiLocalization.GetResource("MainWindowFile_EffectChain") + string.Join(" → ", pending.Select(EffectSlotDisplayName)));
+        if (pieces.Count == 0) pieces.Add(UiLocalization.GetResource("MainWindowFile_NoEffectsApplied"));
         VstEffectStatusText.Text = string.Join("   •   ", pieces);
-        VstEffectStatusText.ToolTip = VstEffectStatusText.Text + UiLocalization.GetResource("MainWindowFi_7e06c460");
+        VstEffectStatusText.ToolTip = VstEffectStatusText.Text + UiLocalization.GetResource("MainWindowFile_ApplyRendersEntireEffect");
         EditEffectRackButton.Content = pendingEditEffectChains.TryGetValue(document, out var queuedEffects) && queuedEffects.Count > 0
-            ? UiLocalization.GetResource("MainWindowFi_f332afe1")
-            : UiLocalization.GetResource("MainWindowFi_f3657b01");
+            ? UiLocalization.GetResource("MainWindowFile_EditEffectChain")
+            : UiLocalization.GetResource("MainWindowFile_AddEffects");
     }
 
     private void UpdateFileTransferButton()

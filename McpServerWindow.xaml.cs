@@ -52,19 +52,19 @@ namespace WaveBenchPro
         private void CopyCommand_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(ExePathBox.Text);
-            SetStatus(UiLocalization.GetResource("McpServerWin_2f4fceca"));
+            SetStatus(UiLocalization.GetResource("McpServerWindow_CommandCopiedClipboard"));
         }
 
         private void CopyHermesCli_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(HermesCliBox.Text);
-            SetStatus(UiLocalization.GetResource("McpServerWin_a62e1965"));
+            SetStatus(UiLocalization.GetResource("McpServerWindow_HermesCLICommandCopied"));
         }
 
         private void CopyJson_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(JsonConfigBox.Text);
-            SetStatus(UiLocalization.GetResource("McpServerWin_e9ff14ce"));
+            SetStatus(UiLocalization.GetResource("McpServerWindow_JSONConfigurationCopiedClipboard"));
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

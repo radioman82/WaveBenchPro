@@ -71,7 +71,7 @@ public static class VstProgramQuery
                 !p.Name.StartsWith("MIDI Channel", StringComparison.OrdinalIgnoreCase));
 
             string? info = programs.Count == 0
-                ? UiLocalization.GetResource("VstProgramQu_108adc81")
+                ? UiLocalization.GetResource("VstProgramQu_ThisPluginExposesNo")
                 : null;
 
             return new VstProgramQueryResult(descriptor.Name, programs, presets, hasNamed, info);
@@ -83,7 +83,7 @@ public static class VstProgramQuery
                 Array.Empty<VstProgramInfo>(),
                 presets,
                 false,
-                UiLocalization.Format("VstProgramQu_de9ceea3", ex.Message));
+                UiLocalization.Format("VstProgramQu_CouldNotQueryProgram", ex.Message));
         }
     }
 }

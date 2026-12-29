@@ -26,8 +26,8 @@ public partial class MainWindow
         BrowserSplitterColumn.Width = new GridLength(visible ? 8 : 0);
         VstBrowser.Visibility = BrowserSplitter.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         BrowserToggleButton.ToolTip = visible
-            ? UiLocalization.GetResource("MainWindowRe_b19800e5")
-            : UiLocalization.GetResource("MainWindowRe_196b9c70");
+            ? UiLocalization.GetResource("MainWindowLayout_HideVSTBrowser")
+            : UiLocalization.GetResource("MainWindowLayout_ShowVSTBrowser");
         if (BrowserMenuItem is not null) BrowserMenuItem.IsChecked = visible;
         if (persist) SaveBrowserLayout();
     }
@@ -60,13 +60,13 @@ public partial class MainWindow
         var mutedBrush = TryFindResource("Muted") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Gray;
         var filteredInstruments = vstInstruments.Where(item => Match(item.DisplayName)).ToList();
         if (filteredInstruments.Count == 0 && query.Length == 0 && vstInstruments.Count == 0)
-            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowRe_592fb74f"), Foreground = mutedBrush } });
+            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowLayout_NotScannedYet"), Foreground = mutedBrush } });
         else
             ReplaceItemsSource(VstInstrumentsList, filteredInstruments);
 
         var filteredEffects = vstEffects.Where(item => Match(item.DisplayName)).ToList();
         if (filteredEffects.Count == 0 && query.Length == 0 && vstEffects.Count == 0)
-            ReplaceItemsSource(VstEffectsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowRe_592fb74f"), Foreground = mutedBrush } });
+            ReplaceItemsSource(VstEffectsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowLayout_NotScannedYet"), Foreground = mutedBrush } });
         else
             ReplaceItemsSource(VstEffectsList, filteredEffects);
     }
@@ -113,8 +113,8 @@ public partial class MainWindow
     private void ProjectsPlus_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
-        var create = new MenuItem { Header = UiLocalization.GetResource("MainWindowRe_5471cae2") }; create.Click += NewProject_Click;
-        var open = new MenuItem { Header = UiLocalization.GetResource("MainWindowRe_0a8adfcc") }; open.Click += OpenProject_Click;
+        var create = new MenuItem { Header = UiLocalization.GetResource("MainWindowLayout_NewMultitrackProject") }; create.Click += NewProject_Click;
+        var open = new MenuItem { Header = UiLocalization.GetResource("MainWindowLayout_OpenProject") }; open.Click += OpenProject_Click;
         menu.Items.Add(create); menu.Items.Add(open); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
     private void ProjectsMinus_Click(object sender, RoutedEventArgs e) =>
@@ -157,8 +157,8 @@ public partial class MainWindow
         if (used)
         {
             if (!(confirmed ?? AppDialog.ConfirmYesNo(this,
-                UiLocalization.GetResource("MainWindowRe_04b2c2c2"),
-                UiLocalization.GetResource("MainWindowRe_71e0c8e2")) == MessageBoxResult.Yes)) return false;
+                UiLocalization.GetResource("MainWindowLayout_ThisFileUsedProject"),
+                UiLocalization.GetResource("MainWindowLayout_RemoveProjectMedia")) == MessageBoxResult.Yes)) return false;
         }
         // Confirm save/discard before changing the project. Detach placements
         // first, then close the list entry; keep the source alive through Undo.
@@ -167,15 +167,15 @@ public partial class MainWindow
         if (!RequestCloseDocument(source, alreadyConfirmed: true)) return false;
         RefreshSidebar();
         HintText.Content = used
-            ? UiLocalization.GetResource("MainWindowRe_b88453b5")
-            : UiLocalization.GetResource("MainWindowRe_36b80464");
+            ? UiLocalization.GetResource("MainWindowLayout_PlacementsListEntryRemoved")
+            : UiLocalization.GetResource("MainWindowLayout_FileClosedOriginalFile");
         return true;
     }
     private void TracksPlus_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
-        var audio = new MenuItem { Header = UiLocalization.GetResource("MainWindowRe_bda65e59") }; audio.Click += AddTrack_Click;
-        var instrument = new MenuItem { Header = UiLocalization.GetResource("MainWindowRe_d99eb07d") }; instrument.Click += AddInstrument_Click;
+        var audio = new MenuItem { Header = UiLocalization.GetResource("MainWindowLayout_EmptyAudioTrack") }; audio.Click += AddTrack_Click;
+        var instrument = new MenuItem { Header = UiLocalization.GetResource("MainWindowLayout_InstrumentTrack") }; instrument.Click += AddInstrument_Click;
         menu.Items.Add(audio); menu.Items.Add(instrument); menu.PlacementTarget = (UIElement)sender; menu.IsOpen = true;
     }
     private void TracksMinus_Click(object sender, RoutedEventArgs e)
@@ -186,8 +186,8 @@ public partial class MainWindow
         if (track is null || clipEditSession is not null || !ProjectIoAvailable()) return false;
         if ((track.Clips.Count > 0 || track.IsInstrumentTrack || track.Effects.Length > 0) &&
             !(confirmed ?? AppDialog.ConfirmYesNo(this,
-                UiLocalization.Format("MainWindowRe_9beafdba", track.Name),
-                UiLocalization.GetResource("MainWindowRe_2c55b691")) == MessageBoxResult.Yes)) return false;
+                UiLocalization.Format("MainWindowLayout_RemoveTrackAlongIts", track.Name),
+                UiLocalization.GetResource("MainWindowLayout_RemoveTrack")) == MessageBoxResult.Yes)) return false;
         if (!await StopForProjectAsync()) return false;
         DisposeLiveTrackInstrument();
         projectWorkspace.ExecuteProject(new("remove_track", TargetId: id));
@@ -207,8 +207,8 @@ public partial class MainWindow
         { await AddInstrumentAsync(targetId, descriptor); return true; }
         if (!track.IsInstrumentTrack) { HintText.Content = "Instrumente bitte auf eine Instrumentenspur oder freie Fläche ziehen."; return false; }
         if (!(confirmed ?? AppDialog.ConfirmYesNo(this,
-                UiLocalization.Format("MainWindowRe_eed123a1", track.Name, descriptor.Name),
-                UiLocalization.GetResource("MainWindowRe_54d65011")) == MessageBoxResult.Yes)) return false;
+                UiLocalization.Format("MainWindowLayout_ReplaceInstrumentMIDIExisting", track.Name, descriptor.Name),
+                UiLocalization.GetResource("MainWindowLayout_SwitchInstrument")) == MessageBoxResult.Yes)) return false;
         if (!await StopForProjectAsync()) return false;
         DisposeLiveTrackInstrument();
         projectWorkspace.ExecuteProject(new("replace_instrument", TargetId: track.Id, Payload: new ProjectWorkspace.AssignInstrumentPayload(descriptor)));

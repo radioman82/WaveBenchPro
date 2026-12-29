@@ -72,12 +72,12 @@ public partial class MainWindow
         if (ProjectSavePortableMenuItem is not null) ProjectSavePortableMenuItem.IsEnabled = projectView;
 
         // Strg+S / Ctrl+S and Strg+Umschalt+S / Ctrl+Shift+S are context-sensitive in the application.
-        DocumentSaveMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMe_1f1d1d5c") : string.Empty;
-        ProjectSaveMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMe_1f1d1d5c") : string.Empty;
-        DocumentSaveAsMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMe_36402366") : string.Empty;
-        ProjectSaveAsMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMe_36402366") : string.Empty;
-        DocumentExportMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMe_98c415e6") : string.Empty;
-        ProjectMixdownExportMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMe_98c415e6") : string.Empty;
+        DocumentSaveMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMenu_CtrlS") : string.Empty;
+        ProjectSaveMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMenu_CtrlS") : string.Empty;
+        DocumentSaveAsMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMenu_CtrlShiftS") : string.Empty;
+        ProjectSaveAsMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMenu_CtrlShiftS") : string.Empty;
+        DocumentExportMenuItem.InputGestureText = hasDocument ? UiLocalization.GetResource("MainWindowMenu_CtrlE") : string.Empty;
+        ProjectMixdownExportMenuItem.InputGestureText = projectView ? UiLocalization.GetResource("MainWindowMenu_CtrlE") : string.Empty;
 
         var hasWaveSelection = !projectView && document is not null && Waveform.GetSelection() is not null;
         var hasProjectSelection = Sequencer.SelectedClips.Count > 0 || Sequencer.HasEditRangeSelection;
@@ -164,7 +164,7 @@ public partial class MainWindow
             appSettings = fresh;
         }
         ApplyUiLanguage();
-        HintText.Content = UiLocalization.GetResource("MainWindowMe_f4aa36ad");
+        HintText.Content = UiLocalization.GetResource("MainWindowMenu_UILanguageSwitchedEnglish");
     }
 
     internal void ApplyUiLanguage()
@@ -206,7 +206,7 @@ public partial class MainWindow
         if (LiveMidiCombo is not null)
         {
             foreach (var item in LiveMidiCombo.Items.OfType<ComboBoxItem>().Where(i => i.Tag is null))
-                item.Content = UiLocalization.GetResource("MainWindowMe_dba2ecf5");
+                item.Content = UiLocalization.GetResource("MainWindowMenu_MIDIOff");
         }
         if (HintText is not null)
         {
@@ -232,8 +232,8 @@ public partial class MainWindow
         {
             var visible = VstBrowser.Visibility == Visibility.Visible;
             BrowserToggleButton.ToolTip = visible
-                ? UiLocalization.GetResource("MainWindowMe_b19800e5")
-                : UiLocalization.GetResource("MainWindowMe_196b9c70");
+                ? UiLocalization.GetResource("MainWindowMenu_HideVSTBrowser")
+                : UiLocalization.GetResource("MainWindowMenu_ShowVSTBrowser");
         }
         Waveform?.InvalidateVisual();
     }
@@ -244,6 +244,6 @@ public partial class MainWindow
     {
         AppDialog.ShowInfo(this,
             UiLocalization.GetResource("MainWindowMe_QuickGuide"),
-            UiLocalization.GetResource("MainWindowMe_dad4b803"));
+            UiLocalization.GetResource("MainWindowMenu_QuickGuide"));
     }
 }

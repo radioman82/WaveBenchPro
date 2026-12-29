@@ -9,12 +9,12 @@ internal static class AudioSamplePicker
     {
         var dialog = new OpenFileDialog
         {
-            Title = UiLocalization.GetResource("AudioSampleP_630329e5"),
+            Title = UiLocalization.GetResource("AudioSamplePicker_InsertAudioSamplesInto"),
             Multiselect = true,
 #if BETA_PROFILE && !COMPRESSED_AUDIO
-            Filter = UiLocalization.GetResource("AudioSampleP_2dd2eaac"),
+            Filter = UiLocalization.GetResource("AudioSamplePicker_WAVSamplesWav"),
 #else
-            Filter = UiLocalization.GetResource("AudioSampleP_645b37c2"),
+            Filter = UiLocalization.GetResource("AudioSamplePicker_AudioSamplesWavFlac"),
 #endif
         };
         var directories = new[] { settings.SamplesDirectory, settings.WavesDirectory, settings.LastOpenedAudioDirectory }

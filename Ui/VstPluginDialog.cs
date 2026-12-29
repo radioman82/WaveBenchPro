@@ -242,16 +242,16 @@ internal sealed class VstPluginDialog : Window
             interactivePreview.Failed += ex =>
             {
                 StopInteractive();
-                if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDia_ac093f10", ex.Message);
+                if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDialog_PlaybackStopped", ex.Message);
             };
             if (InteractivePreviewRequested.Invoke(interactivePreview) != true)
-                throw new InvalidOperationException(UiLocalization.GetResource("VstPluginDia_290ed170"));
+                throw new InvalidOperationException(UiLocalization.GetResource("VstPluginDialog_AudioOutputCouldNot"));
             SetMidiInput();
         }
         catch (Exception ex)
         {
             StopInteractive();
-            if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDia_5a84152c", ex.Message);
+            if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDialog_NotReadyPlay", ex.Message);
         }
     }
 
@@ -262,14 +262,14 @@ internal sealed class VstPluginDialog : Window
             int? device = (midiDevices?.SelectedItem as ComboBoxItem)?.Tag as int?;
             interactivePreview?.SetInput(device);
             if (playStatus is not null) playStatus.Text = interactivePreview is null
-                ? UiLocalization.GetResource("VstPluginDia_5f6ed31a")
+                ? UiLocalization.GetResource("VstPluginDialog_PlayDisabled")
                 : device.HasValue
-                    ? UiLocalization.GetResource("VstPluginDia_1d5d3649")
-                    : UiLocalization.GetResource("VstPluginDia_84d5b5f5");
+                    ? UiLocalization.GetResource("VstPluginDialog_ReadyMIDIKeyboardPlugin")
+                    : UiLocalization.GetResource("VstPluginDialog_ReadyPluginKeysNo");
         }
         catch (Exception ex)
         {
-            if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDia_e2075d6d", ex.Message);
+            if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDialog_MIDIInputUnavailablePlugin", ex.Message);
         }
     }
 
@@ -278,15 +278,15 @@ internal sealed class VstPluginDialog : Window
         if (midiDevices is null) return;
         // Reset first so a removed device cannot leave held notes in the instrument.
         try { interactivePreview?.SetInput(null); }
-        catch (Exception ex) { if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDia_3a0b73ba", ex.Message); }
+        catch (Exception ex) { if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDialog_MIDIRelease", ex.Message); }
         midiDevices.Items.Clear();
         try
         {
             for (int i = 0; i < MidiIn.NumberOfDevices; i++)
                 midiDevices.Items.Add(new ComboBoxItem { Content = MidiIn.DeviceInfo(i).ProductName, Tag = i });
         }
-        catch (Exception ex) { if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDia_e17c398d", ex.Message); }
-        midiDevices.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_ab2f5464") });
+        catch (Exception ex) { if (playStatus is not null) playStatus.Text = UiLocalization.Format("VstPluginDialog_MIDIDeviceList", ex.Message); }
+        midiDevices.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_NoMIDIKeyboard") });
         midiDevices.SelectedIndex = preferredMidiDevice.HasValue
             ? midiDevices.Items.OfType<ComboBoxItem>().ToList().FindIndex(item => Equals(item.Tag, preferredMidiDevice.Value)) : 0;
         if (midiDevices.SelectedIndex < 0) midiDevices.SelectedIndex = midiDevices.Items.Count - 1;
@@ -352,7 +352,7 @@ internal sealed class VstPluginDialog : Window
         if (!isInstrument) return toolbar;
         return new Expander
         {
-            Header = UiLocalization.GetResource("VstPluginDia_e0106e60"),
+            Header = UiLocalization.GetResource("VstPluginDialog_NotePatternsRendering"),
             Content = toolbar,
             IsExpanded = !isEditingTrack,
             Margin = new Thickness(0, 6, 0, 0),
@@ -431,8 +431,8 @@ internal sealed class VstPluginDialog : Window
         var headerText = new TextBlock
         {
             Text = isInstrument
-                ? UiLocalization.Format("VstPluginDia_66d8b7e4", descriptor.DisplayName)
-                : UiLocalization.Format("VstPluginDia_d16eb57c", descriptor.DisplayName),
+                ? UiLocalization.Format("VstPluginDialog_Instrument", descriptor.DisplayName)
+                : UiLocalization.Format("VstPluginDialog_ApplySelectionEntireClip", descriptor.DisplayName),
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)Application.Current.FindResource("Text"),
             FontSize = 14,
@@ -533,7 +533,7 @@ internal sealed class VstPluginDialog : Window
 
             var noViewText = new TextBlock
             {
-                Text = UiLocalization.GetResource("VstPluginDia_2e687700"),
+                Text = UiLocalization.GetResource("VstPluginDialog_ThisPluginDoesNot"),
                 Foreground = Application.Current.TryFindResource("Muted") as Brush ?? Brushes.Gray,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -575,17 +575,17 @@ internal sealed class VstPluginDialog : Window
             topStack.Children.Insert(topStack.Children.IndexOf(patternSection), playBar);
             directPlayBox = new CheckBox
             {
-                Content = UiLocalization.GetResource("VstPluginDia_5ca40a4a"),
+                Content = UiLocalization.GetResource("VstPluginDialog_PreviewMIDI"),
                 IsChecked = true,
                 Foreground = Foreground,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 10, 0),
-                ToolTip = UiLocalization.GetResource("VstPluginDia_3e367467")
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_LivePreviewAuditioningSounds")
             };
             midiDevices = new ComboBox { MinWidth = 180, MaxWidth = 300, Margin = new Thickness(0, 0, 6, 0) };
             var refreshMidi = new Button { Content = "↻ MIDI", Margin = new Thickness(0, 0, 6, 0) };
-            var panic = new Button { Content = UiLocalization.GetResource("VstPluginDia_cbc25dbe"), Margin = new Thickness(0, 0, 6, 0) };
-            playStatus = new TextBlock { Foreground = (Brush)Application.Current.FindResource("Muted"), Text = UiLocalization.GetResource("VstPluginDia_e6564c22"), TextWrapping = TextWrapping.Wrap };
+            var panic = new Button { Content = UiLocalization.GetResource("VstPluginDialog_AllNotesOff"), Margin = new Thickness(0, 0, 6, 0) };
+            playStatus = new TextBlock { Foreground = (Brush)Application.Current.FindResource("Muted"), Text = UiLocalization.GetResource("VstPluginDialog_PreparingInstrument"), TextWrapping = TextWrapping.Wrap };
             playBar.Children.Add(directPlayBox); playBar.Children.Add(midiDevices);
             playBar.Children.Add(refreshMidi); playBar.Children.Add(panic);
             topStack.Children.Insert(topStack.Children.IndexOf(patternSection), playStatus);
@@ -595,7 +595,7 @@ internal sealed class VstPluginDialog : Window
             Loaded += (_, _) => StartInteractive();
             var patternLabel = new TextBlock
             {
-                Text = UiLocalization.GetResource("VstPluginDia_6444f913"),
+                Text = UiLocalization.GetResource("VstPluginDialog_Pattern"),
                 Foreground = Foreground,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -611,34 +611,34 @@ internal sealed class VstPluginDialog : Window
             };
 
             // Notenmuster-Kategorien
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_e3b54ac1"), Tag = InstrumentPattern.DrumHouse124Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_ce79c218"), Tag = InstrumentPattern.DrumItalo120Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_e2871f34"), Tag = InstrumentPattern.DrumTechno130Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_ca685f48"), Tag = InstrumentPattern.DrumHipHop90Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_67ff8776"), Tag = InstrumentPattern.Bassline120Bpm, IsSelected = true });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_5789f334"), Tag = InstrumentPattern.HouseBass124Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_8c21cbe7"), Tag = InstrumentPattern.AcidBass130Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_23eec1f9"), Tag = InstrumentPattern.WalkingBass110Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_6e3736f2"), Tag = InstrumentPattern.Sub808Bass });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_a4e6a4f6"), Tag = InstrumentPattern.ChordProgressionPop });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_bdd5c6af"), Tag = InstrumentPattern.ChordProgressionRetro });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_cb28a251"), Tag = InstrumentPattern.ChordProgressionJazz });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_beb25d40"), Tag = InstrumentPattern.ChordProgressionSoul });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_eabba751"), Tag = InstrumentPattern.EdmSawStabs });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_a92e9266"), Tag = InstrumentPattern.ChordCMajor });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_f4664faf"), Tag = InstrumentPattern.ChordAMinor });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_5a95e282"), Tag = InstrumentPattern.Arpeggio120Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_5c1beb82"), Tag = InstrumentPattern.TranceArp136Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_c44a7608"), Tag = InstrumentPattern.PluckMelody120Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_c2667e6c"), Tag = InstrumentPattern.LeadHookline120Bpm });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_050d8a75"), Tag = InstrumentPattern.PentatonicRiff });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_337bc8e3"), Tag = InstrumentPattern.OctaveRangeTest });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_51cd145f"), Tag = InstrumentPattern.NoteC1Sub });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_d8c85fab"), Tag = InstrumentPattern.NoteC2Bass });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_628544bc"), Tag = InstrumentPattern.NoteC3Mid });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_9086d652"), Tag = InstrumentPattern.NoteC4High });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_56bfb2f4"), Tag = InstrumentPattern.NoteC5Lead });
-            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDia_367f64a8"), Tag = InstrumentPattern.CustomNotes });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_DrumsHouseDisco2"), Tag = InstrumentPattern.DrumHouse124Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_DrumsItaloDisco2"), Tag = InstrumentPattern.DrumItalo120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_DrumsTechno16thHi"), Tag = InstrumentPattern.DrumTechno130Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_DrumsHipHopBoom"), Tag = InstrumentPattern.DrumHipHop90Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_BasslineGroove4Bars"), Tag = InstrumentPattern.Bassline120Bpm, IsSelected = true });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_HouseEDMBass4"), Tag = InstrumentPattern.HouseBass124Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_Acid303Groove2"), Tag = InstrumentPattern.AcidBass130Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_WalkingBassJazz4"), Tag = InstrumentPattern.WalkingBass110Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_Item808SubBass4"), Tag = InstrumentPattern.Sub808Bass });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_PopChordsAmF"), Tag = InstrumentPattern.ChordProgressionPop });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_RetroSynthwaveDmBb"), Tag = InstrumentPattern.ChordProgressionRetro });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_JazzChordsDm7G7"), Tag = InstrumentPattern.ChordProgressionJazz });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_NeoSoulFmaj7Em7"), Tag = InstrumentPattern.ChordProgressionSoul });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_EDMSuperSawStabs4"), Tag = InstrumentPattern.EdmSawStabs });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_ChordCMajor2"), Tag = InstrumentPattern.ChordCMajor });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_ChordMinor2Bars"), Tag = InstrumentPattern.ChordAMinor });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_ClassicArpeggio2Bars"), Tag = InstrumentPattern.Arpeggio120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_TranceUpliftingArp4"), Tag = InstrumentPattern.TranceArp136Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_PluckMelody2Bars"), Tag = InstrumentPattern.PluckMelody120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_LeadHookline2Bars"), Tag = InstrumentPattern.LeadHookline120Bpm });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_PentatonicRiff2Bars"), Tag = InstrumentPattern.PentatonicRiff });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_OctaveTestC1C5"), Tag = InstrumentPattern.OctaveRangeTest });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_SingleNoteC1Sub"), Tag = InstrumentPattern.NoteC1Sub });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_SingleNoteC2Bass"), Tag = InstrumentPattern.NoteC2Bass });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_SingleNoteC3Mid"), Tag = InstrumentPattern.NoteC3Mid });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_SingleNoteC4High"), Tag = InstrumentPattern.NoteC4High });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_SingleNoteC5Lead"), Tag = InstrumentPattern.NoteC5Lead });
+            patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_CustomNotePatternEnter"), Tag = InstrumentPattern.CustomNotes });
 
             var effectivePattern = initialPattern ?? (!string.IsNullOrWhiteSpace(initialCustomNotes) ? InstrumentPattern.CustomNotes : (InstrumentPattern?)null);
             if (effectivePattern.HasValue)
@@ -678,7 +678,7 @@ internal sealed class VstPluginDialog : Window
                 Foreground = Foreground,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
                 Text = !string.IsNullOrWhiteSpace(initialCustomNotes) ? initialCustomNotes : "Am F C G",
-                ToolTip = UiLocalization.GetResource("VstPluginDia_872b59a5"),
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_EnterNoteNamesE"),
                 Visibility = effectivePattern == InstrumentPattern.CustomNotes ? Visibility.Visible : Visibility.Collapsed
             };
 
@@ -705,7 +705,7 @@ internal sealed class VstPluginDialog : Window
                 Foreground = Foreground,
                 BorderBrush = (Brush)Application.Current.FindResource("Line"),
                 Margin = new Thickness(0, 0, 2, 0),
-                ToolTip = UiLocalization.GetResource("VstPluginDia_67b3dc57")
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_DecreaseTempoBy1")
             };
 
             var bpmBox = new TextBox
@@ -721,7 +721,7 @@ internal sealed class VstPluginDialog : Window
                 Foreground = Foreground,
                 BorderBrush = (Brush)Application.Current.FindResource("Line"),
                 Margin = new Thickness(0, 0, 2, 0),
-                ToolTip = UiLocalization.GetResource("VstPluginDia_fdb43416")
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_EnterCustomTempoBPM")
             };
 
             var plusBpm = new Button
@@ -737,12 +737,12 @@ internal sealed class VstPluginDialog : Window
                 Foreground = Foreground,
                 BorderBrush = (Brush)Application.Current.FindResource("Line"),
                 Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = UiLocalization.GetResource("VstPluginDia_78cbb184")
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_IncreaseTempoBy1")
             };
 
             var syncBpmBtn = new Button
             {
-                Content = UiLocalization.Format("VstPluginDia_87e0904c", Math.Round(projectBpm)),
+                Content = UiLocalization.Format("VstPluginDialog_ProjectBPM", Math.Round(projectBpm)),
                 Height = 28,
                 VerticalAlignment = VerticalAlignment.Center,
                 Padding = new Thickness(8, 0, 8, 0),
@@ -752,7 +752,7 @@ internal sealed class VstPluginDialog : Window
                 Foreground = Foreground,
                 BorderBrush = (Brush)Application.Current.FindResource("Line"),
                 Margin = new Thickness(0, 0, 8, 0),
-                ToolTip = UiLocalization.Format("VstPluginDia_6c712eb2", Math.Round(projectBpm))
+                ToolTip = UiLocalization.Format("VstPluginDialog_SyncTempoCurrentMultitrack", Math.Round(projectBpm))
             };
 
             bool isLivePlaying = false;
@@ -763,7 +763,7 @@ internal sealed class VstPluginDialog : Window
             async Task TriggerLivePreviewAsync()
             {
                 StopInteractive();
-                if (playStatus is not null) playStatus.Text = UiLocalization.GetResource("VstPluginDia_e0a002ee");
+                if (playStatus is not null) playStatus.Text = UiLocalization.GetResource("VstPluginDialog_PatternPreviewActiveStop");
                 if (plugin != null)
                 {
                     LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
@@ -784,7 +784,7 @@ internal sealed class VstPluginDialog : Window
                     if (previewSamples.Length > 0 && previewSamples.Max(Math.Abs) < 1e-6f)
                     {
                         setLiveBtnState?.Invoke(false);
-                        AppDialog.ShowInfo(this, UiLocalization.GetResource("VstPluginDia_e8b71be4"), UiLocalization.GetResource("VstPluginDia_df968561"));
+                        AppDialog.ShowInfo(this, UiLocalization.GetResource("VstPluginDialog_NoAudibleOutputSent"), UiLocalization.GetResource("VstPluginDialog_Preview"));
                         return;
                     }
                     LiveSamplesPreviewRequested?.Invoke(previewSamples, sampleRate);
@@ -821,7 +821,7 @@ internal sealed class VstPluginDialog : Window
 
             var liveBtn = new Button
             {
-                Content = UiLocalization.GetResource("VstPluginDia_033959e0"),
+                Content = UiLocalization.GetResource("VstPluginDialog_Preview_2"),
                 MinWidth = 110,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -830,12 +830,12 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
                 Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(52, 211, 153)),
-                ToolTip = UiLocalization.GetResource("VstPluginDia_a6560dc8")
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_PlaysNotePatternLive")
             };
 
             var volLabel = new TextBlock
             {
-                Text = UiLocalization.GetResource("VstPluginDia_0131e71f"),
+                Text = UiLocalization.GetResource("VstPluginDialog_Volume"),
                 Foreground = Foreground,
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -850,7 +850,7 @@ internal sealed class VstPluginDialog : Window
                 Height = 22,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = UiLocalization.GetResource("VstPluginDia_8b444630")
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_PreviewVolume20250")
             };
             var volText = new TextBlock
             {
@@ -875,13 +875,13 @@ internal sealed class VstPluginDialog : Window
                 isLivePlaying = playing;
                 if (playing)
                 {
-                    liveBtn.Content = UiLocalization.GetResource("VstPluginDia_cf031bda");
+                    liveBtn.Content = UiLocalization.GetResource("VstPluginDialog_Stop");
                     liveBtn.Background = new SolidColorBrush(Color.FromRgb(220, 38, 38));
                     liveBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(248, 113, 113));
                 }
                 else
                 {
-                    liveBtn.Content = UiLocalization.GetResource("VstPluginDia_033959e0");
+                    liveBtn.Content = UiLocalization.GetResource("VstPluginDialog_Preview_2");
                     liveBtn.Background = new SolidColorBrush(Color.FromRgb(16, 185, 129));
                     liveBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(52, 211, 153));
                 }
@@ -922,7 +922,7 @@ internal sealed class VstPluginDialog : Window
                 LivePreviewRequested?.Invoke(null, GetSelectedPattern(), null, currentBpm);
                 StartInteractive();
             };
-            directPlayBox.Unchecked += (_, _) => { StopInteractive(); if (playStatus is not null) playStatus.Text = UiLocalization.GetResource("VstPluginDia_5f6ed31a"); };
+            directPlayBox.Unchecked += (_, _) => { StopInteractive(); if (playStatus is not null) playStatus.Text = UiLocalization.GetResource("VstPluginDialog_PlayDisabled"); };
             setLiveBtnState = UpdateLiveButton;
             if (plugin == null && multiOutSession == null)
             {
@@ -954,7 +954,7 @@ internal sealed class VstPluginDialog : Window
 
             var multitrackBtn = new Button
             {
-                Content = isEditingTrack ? UiLocalization.GetResource("VstPluginDia_80fd846d") : UiLocalization.GetResource("VstPluginDia_45791fcf"),
+                Content = isEditingTrack ? UiLocalization.GetResource("VstPluginDialog_ApplyPatternAsClip") : UiLocalization.GetResource("VstPluginDialog_InsertPatternIntoMultitrack"),
                 MinWidth = isEditingTrack ? 185 : 195,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -965,8 +965,8 @@ internal sealed class VstPluginDialog : Window
                 Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(96, 165, 250)),
                 ToolTip = isEditingTrack
-                    ? UiLocalization.GetResource("VstPluginDia_9c4760a0")
-                    : UiLocalization.GetResource("VstPluginDia_87002201")
+                    ? UiLocalization.GetResource("VstPluginDialog_RendersUpdatedSoundUpdates")
+                    : UiLocalization.GetResource("VstPluginDialog_RendersSelectedPatternAdds")
             };
             float[] RenderInstrumentSelection(InstrumentPattern pat)
             {
@@ -1011,7 +1011,7 @@ internal sealed class VstPluginDialog : Window
                     var samples = await RenderInstrumentSelectionAsync(pat);
                     if (samples.Length > 0 && samples.Max(Math.Abs) < 1e-6f)
                     {
-                        var res = AppDialog.ConfirmYesNo(this, UiLocalization.GetResource("VstPluginDia_0f4c5edb"), null, MessageBoxImage.Warning);
+                        var res = AppDialog.ConfirmYesNo(this, UiLocalization.GetResource("VstPluginDialog_MIDIPreviewSilentPlease"), null, MessageBoxImage.Warning);
                         if (res != MessageBoxResult.Yes) return;
                     }
 
@@ -1024,13 +1024,13 @@ internal sealed class VstPluginDialog : Window
                 }
                 catch (Exception ex)
                 {
-                    AppDialog.ShowError(this, UiLocalization.Format("VstPluginDia_7517de52", ex.Message), "VST3");
+                    AppDialog.ShowError(this, UiLocalization.Format("VstPluginDialog_RenderingFailed", ex.Message), "VST3");
                 }
             };
 
             var editViewBtn = new Button
             {
-                Content = UiLocalization.GetResource("VstPluginDia_6d15db31"),
+                Content = UiLocalization.GetResource("VstPluginDialog_OpenEditView"),
                 MinWidth = 145,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -1040,7 +1040,7 @@ internal sealed class VstPluginDialog : Window
                 Background = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
                 Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
-                ToolTip = UiLocalization.GetResource("VstPluginDia_82cf8a6e")
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_RendersSelectedPatternOpens")
             };
             editViewBtn.Click += async (_, _) =>
             {
@@ -1071,7 +1071,7 @@ internal sealed class VstPluginDialog : Window
                 }
                 catch (Exception ex)
                 {
-                    AppDialog.ShowError(this, UiLocalization.Format("VstPluginDia_7517de52", ex.Message));
+                    AppDialog.ShowError(this, UiLocalization.Format("VstPluginDialog_RenderingFailed", ex.Message));
                 }
             };
 
@@ -1079,7 +1079,7 @@ internal sealed class VstPluginDialog : Window
             {
                 var presetLabel = new TextBlock
                 {
-                    Text = UiLocalization.GetResource("VstPluginDia_74c88125"),
+                    Text = UiLocalization.GetResource("VstPluginDialog_Sound"),
                     Foreground = Foreground,
                     FontSize = 11,
                     VerticalAlignment = VerticalAlignment.Center,
@@ -1092,7 +1092,7 @@ internal sealed class VstPluginDialog : Window
                     Margin = new Thickness(0, 0, 8, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                     FontSize = 11,
-                    ToolTip = UiLocalization.GetResource("VstPluginDia_206f6387")
+                    ToolTip = UiLocalization.GetResource("VstPluginDialog_SwitchPluginPresetDirectly")
                 };
                 var programs = programSnapshot.Programs;
                 for (var idx = 0; idx < programs.Count; idx++)
@@ -1140,7 +1140,7 @@ internal sealed class VstPluginDialog : Window
             {
                 var savePresetBtn = new Button
                 {
-                    Content = UiLocalization.GetResource("VstPluginDia_26b9520e"),
+                    Content = UiLocalization.GetResource("VstPluginDialog_SaveVstpreset"),
                     MinWidth = 135,
                     Height = 32,
                     Padding = new Thickness(12, 0, 12, 0),
@@ -1150,7 +1150,7 @@ internal sealed class VstPluginDialog : Window
                     Background = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
                     Foreground = Brushes.White,
                     BorderBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
-                    ToolTip = UiLocalization.GetResource("VstPluginDia_ac4f53ac")
+                    ToolTip = UiLocalization.GetResource("VstPluginDialog_SavesCurrentPluginSound")
                 };
                 savePresetBtn.Click += async (_, _) =>
                 {
@@ -1179,7 +1179,7 @@ internal sealed class VstPluginDialog : Window
                         System.IO.Directory.CreateDirectory(presetDir);
                         var dlg = new Microsoft.Win32.SaveFileDialog
                         {
-                            Title = UiLocalization.GetResource("VstPluginDia_75919c5b"),
+                            Title = UiLocalization.GetResource("VstPluginDialog_SaveVST3Preset"),
                             Filter = "VST3 Preset (*.vstpreset)|*.vstpreset",
                             InitialDirectory = presetDir,
                             FileName = $"{pluginSlug}_{presetSlug}.vstpreset"
@@ -1189,7 +1189,7 @@ internal sealed class VstPluginDialog : Window
                             await pluginAccess.Post(() => plugin!.SavePreset(dlg.FileName));
                         AppDialog.ShowInfo(
                             this,
-                            UiLocalization.Format("VstPluginDia_c7e19adb", dlg.FileName),
+                            UiLocalization.Format("VstPluginDialog_PresetSaved", dlg.FileName),
                             descriptor.Name);
                     }
                     catch (Exception ex)
@@ -1201,7 +1201,7 @@ internal sealed class VstPluginDialog : Window
             }
             if (isEditingTrack) footerActions.Children.Add(new TextBlock
             {
-                Text = UiLocalization.GetResource("VstPluginDia_836baba7"),
+                Text = UiLocalization.GetResource("VstPluginDialog_SoundPresetSavedTrack"),
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = Foreground,
                 TextWrapping = TextWrapping.Wrap,
@@ -1220,13 +1220,13 @@ internal sealed class VstPluginDialog : Window
                 FontWeight = FontWeights.Bold,
                 Background = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
                 Foreground = Brushes.White,
-                ToolTip = UiLocalization.GetResource("VstPluginDia_19e2e925")
+                ToolTip = UiLocalization.GetResource("VstPluginDialog_LoopsSelectionThroughPlugin")
             };
             liveBtn.Click += (_, _) => LivePreviewRequested?.Invoke(plugin, InstrumentPattern.Bassline120Bpm, null, currentBpm);
 
             var okBtn = new Button
             {
-                Content = UiLocalization.GetResource("VstPluginDia_b18093c4"),
+                Content = UiLocalization.GetResource("VstPluginDialog_Apply"),
                 IsDefault = true,
                 MinWidth = 95,
                 Height = 32,
@@ -1243,7 +1243,7 @@ internal sealed class VstPluginDialog : Window
 
         var closeBtn = new Button
         {
-            Content = isInstrument ? UiLocalization.GetResource("VstPluginDia_44424b18") : UiLocalization.GetResource("VstPluginDia_07af7cb3"),
+            Content = isInstrument ? UiLocalization.GetResource("VstPluginDialog_Close") : UiLocalization.GetResource("VstPluginDialog_Cancel"),
             Tag = "plugin-close",
             IsCancel = true,
             MinWidth = 90,

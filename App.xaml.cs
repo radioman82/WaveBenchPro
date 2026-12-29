@@ -59,8 +59,8 @@ public partial class App : Application
                 return;
             }
             var answer = MessageBox.Show(
-                UiLocalization.Format("Appxaml_d3329fdf", args.Exception.Message, logPath, GitHubIssuesUrl),
-                AppDialog.FormatTitle(UiLocalization.GetResource("Appxaml_47306e41")),
+                UiLocalization.Format("App_AnUnexpectedErrorOccurred", args.Exception.Message, logPath, GitHubIssuesUrl),
+                AppDialog.FormatTitle(UiLocalization.GetResource("App_UnexpectedError")),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Error);
             args.Handled = answer == MessageBoxResult.Yes;

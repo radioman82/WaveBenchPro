@@ -20,7 +20,7 @@ internal static class ProjectStorage
         try
         {
             var caseOnly = string.Equals(source, target, StringComparison.OrdinalIgnoreCase);
-            if (!caseOnly && (File.Exists(target) || Directory.Exists(target))) throw new IOException(UiLocalization.GetResource("ProjectStora_ef55998e"));
+            if (!caseOnly && (File.Exists(target) || Directory.Exists(target))) throw new IOException(UiLocalization.GetResource("ProjectStorage_AProjectThisName"));
             var bytes = await File.ReadAllBytesAsync(source, token).ConfigureAwait(false);
             var manifest = ProjectFileFormat.Parse(bytes);
             var renamed = ProjectFileFormat.Serialize(manifest with { Name = Path.GetFileNameWithoutExtension(target) });

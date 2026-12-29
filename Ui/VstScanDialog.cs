@@ -145,9 +145,9 @@ internal sealed class VstScanDialog : Window
 
     private string PluginNoun => target switch
     {
-        ScanTarget.Instruments => UiLocalization.GetResource("VstScanDialo_25ed8bd5"),
-        ScanTarget.Both => UiLocalization.GetResource("VstScanDialo_fe9e6e92"),
-        _ => UiLocalization.GetResource("VstScanDialo_95399112")
+        ScanTarget.Instruments => UiLocalization.GetResource("VstScanDialog_VST3Instruments"),
+        ScanTarget.Both => UiLocalization.GetResource("VstScanDialog_VST3Plugins"),
+        _ => UiLocalization.GetResource("VstScanDialog_VST3Effects")
     };
 
     public IReadOnlyList<Vst3PluginDescriptorBase>? Result { get; private set; }
@@ -158,9 +158,9 @@ internal sealed class VstScanDialog : Window
         Owner = owner;
         Title = target switch
         {
-            ScanTarget.Instruments => UiLocalization.GetResource("VstScanDialo_3c5b25c8"),
-            ScanTarget.Both => UiLocalization.GetResource("VstScanDialo_cab09647"),
-            _ => UiLocalization.GetResource("VstScanDialo_10afeba1")
+            ScanTarget.Instruments => UiLocalization.GetResource("VstScanDialog_ScanVST3InstrumentsSelect"),
+            ScanTarget.Both => UiLocalization.GetResource("VstScanDialog_ScanVST3PluginsSelect"),
+            _ => UiLocalization.GetResource("VstScanDialog_ScanVST3EffectsSelect")
         };
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Width = 780;
@@ -177,7 +177,7 @@ internal sealed class VstScanDialog : Window
 
         var header = new TextBlock
         {
-            Text = UiLocalization.Format("VstScanDialo_14345c9d", PluginNoun),
+            Text = UiLocalization.Format("VstScanDialog_ExpandCheckFoldersScan", PluginNoun),
             TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)(Application.Current.TryFindResource("Muted") ?? Brushes.Gray),
             Margin = new Thickness(0, 0, 0, 8)
@@ -192,11 +192,11 @@ internal sealed class VstScanDialog : Window
         bottom.Children.Add(statusText);
         bottom.Children.Add(progressBar);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        scanButton = new Button { Content = UiLocalization.GetResource("VstScanDialo_58981e84"), IsDefault = true, MinWidth = 190, Margin = new Thickness(0, 0, 8, 0) };
+        scanButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_ScanSelectedFolders"), IsDefault = true, MinWidth = 190, Margin = new Thickness(0, 0, 8, 0) };
         scanButton.Click += async (_, _) => await RunScanAsync();
-        takeButton = new Button { Content = UiLocalization.GetResource("VstScanDialo_35408d1c"), MinWidth = 170, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
+        takeButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_ApplyChecked"), MinWidth = 170, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
         takeButton.Click += (_, _) => TakeSelected();
-        var closeButton = new Button { Content = UiLocalization.GetResource("VstScanDialo_44424b18"), IsCancel = true, MinWidth = 90 };
+        var closeButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_Close"), IsCancel = true, MinWidth = 90 };
         closeButton.Click += (_, _) => { CancelScan(); Close(); };
         buttons.Children.Add(scanButton);
         buttons.Children.Add(takeButton);
@@ -214,7 +214,7 @@ internal sealed class VstScanDialog : Window
 
         // Links: Ordnerbaum
         var leftPanel = new DockPanel();
-        var leftHeader = new TextBlock { Text = UiLocalization.GetResource("VstScanDialo_adfefd71"), FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) };
+        var leftHeader = new TextBlock { Text = UiLocalization.GetResource("VstScanDialog_Folders"), FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) };
         DockPanel.SetDock(leftHeader, Dock.Top);
         leftPanel.Children.Add(leftHeader);
         tree = new TreeView
@@ -234,12 +234,12 @@ internal sealed class VstScanDialog : Window
         // Rechts: Ergebnisse
         var rightPanel = new DockPanel();
         var rightHeaderPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-        var rightHeader = new TextBlock { Text = UiLocalization.Format("VstScanDialo_7a8fdcb6", PluginNoun), FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+        var rightHeader = new TextBlock { Text = UiLocalization.Format("VstScanDialog_Found", PluginNoun), FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
         rightHeaderPanel.Children.Add(rightHeader);
         var selectBtnStack = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var selectAllBtn = new Button { Content = UiLocalization.GetResource("VstScanDialo_4c7a986f"), MinWidth = 50, Margin = new Thickness(0, 0, 4, 0), FontSize = 11 };
+        var selectAllBtn = new Button { Content = UiLocalization.GetResource("VstScanDialog_All"), MinWidth = 50, Margin = new Thickness(0, 0, 4, 0), FontSize = 11 };
         selectAllBtn.Click += (_, _) => { foreach (var r in resultEntries) r.IsTaken = true; };
-        var selectNoneBtn = new Button { Content = UiLocalization.GetResource("VstScanDialo_3ce60e74"), MinWidth = 50, FontSize = 11 };
+        var selectNoneBtn = new Button { Content = UiLocalization.GetResource("VstScanDialog_None"), MinWidth = 50, FontSize = 11 };
         selectNoneBtn.Click += (_, _) => { foreach (var r in resultEntries) r.IsTaken = false; };
         selectBtnStack.Children.Add(selectAllBtn);
         selectBtnStack.Children.Add(selectNoneBtn);
@@ -274,7 +274,7 @@ internal sealed class VstScanDialog : Window
         Content = rootPanel;
 
         LoadDriveRoots();
-        statusText.Text = UiLocalization.GetResource("VstScanDialo_487daf9e");
+        statusText.Text = UiLocalization.GetResource("VstScanDialog_ExpandDrivesFoldersCheck");
     }
 
     private DataTemplate CreateNodeTemplate()
@@ -346,7 +346,7 @@ internal sealed class VstScanDialog : Window
         var selected = GetSelectedPaths();
         if (selected.Count == 0)
         {
-            statusText.Text = UiLocalization.GetResource("VstScanDialo_ddcb84d6");
+            statusText.Text = UiLocalization.GetResource("VstScanDialog_PleaseCheckAtLeast");
             return;
         }
         CancelScan();
@@ -358,7 +358,7 @@ internal sealed class VstScanDialog : Window
         progressBar.Minimum = 0;
         progressBar.Maximum = 100;
         progressBar.Value = 0;
-        statusText.Text = UiLocalization.Format("VstScanDialo_b1626f7d", selected.Count, string.Join(", ", selected.Select(s => Truncate(s, 40))));
+        statusText.Text = UiLocalization.Format("VstScanDialog_ScanningFolderS", selected.Count, string.Join(", ", selected.Select(s => Truncate(s, 40))));
         var progress = new Progress<Vst3ScanProgress>(p =>
         {
             if (p.Total > 0)
@@ -366,13 +366,13 @@ internal sealed class VstScanDialog : Window
                 // Prüfphase: echter Fortschritt 0–100 % über alle gefundenen Dateien
                 var pct = (int)Math.Clamp(p.Examined * 100.0 / p.Total, 0, 100);
                 progressBar.Value = pct;
-                statusText.Text = UiLocalization.Format("VstScanDialo_5832a40a", p.Phase, p.Examined, p.Total, pct, p.Found, Truncate(p.CurrentPath, 80));
+                statusText.Text = UiLocalization.Format("VstScanDialog_FilesCheckedFound", p.Phase, p.Examined, p.Total, pct, p.Found, Truncate(p.CurrentPath, 80));
             }
             else
             {
                 // Durchsuchphase: examenbasierter Balken + aktueller Ordner
                 progressBar.IsIndeterminate = true;
-                statusText.Text = UiLocalization.Format("VstScanDialo_464af39d", p.Phase, p.Examined, p.Found, Truncate(p.CurrentPath, 90));
+                statusText.Text = UiLocalization.Format("VstScanDialog_CheckedFolderSFound", p.Phase, p.Examined, p.Found, Truncate(p.CurrentPath, 90));
             }
         });
         try
@@ -401,21 +401,21 @@ internal sealed class VstScanDialog : Window
             progressBar.IsIndeterminate = false;
             progressBar.Value = 100;
             statusText.Text = found.Count == 0
-                ? UiLocalization.Format("VstScanDialo_55c7d34d", PluginNoun, selected.Count)
-                : UiLocalization.Format("VstScanDialo_be5ca49b", found.Count, selected.Count);
+                ? UiLocalization.Format("VstScanDialog_DoneNoFoundFolder", PluginNoun, selected.Count)
+                : UiLocalization.Format("VstScanDialog_DoneFoundFolderS", found.Count, selected.Count);
             takeButton.IsEnabled = found.Count > 0;
         }
         catch (OperationCanceledException)
         {
             progressBar.IsIndeterminate = false;
             progressBar.Value = 0;
-            statusText.Text = UiLocalization.GetResource("VstScanDialo_dcc29cf3");
+            statusText.Text = UiLocalization.GetResource("VstScanDialog_ScanCancelled");
         }
         catch (Exception ex)
         {
             progressBar.IsIndeterminate = false;
             progressBar.Value = 0;
-            statusText.Text = UiLocalization.Format("VstScanDialo_b529b470", ex.Message);
+            statusText.Text = UiLocalization.Format("VstScanDialog_Error", ex.Message);
         }
         finally
         {
@@ -430,7 +430,7 @@ internal sealed class VstScanDialog : Window
         var taken = resultEntries.Where(e => e.IsTaken).Select(e => e.Descriptor).ToList();
         if (taken.Count == 0)
         {
-            statusText.Text = UiLocalization.GetResource("VstScanDialo_d7d99923");
+            statusText.Text = UiLocalization.GetResource("VstScanDialog_PleaseCheckAtLeast_2");
             return;
         }
 

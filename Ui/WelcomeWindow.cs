@@ -101,19 +101,19 @@ internal sealed class WelcomeWindow : Window
 
     private void ApplyTexts()
     {
-        Title = UiLocalization.GetResource("WelcomeWindo_66d0c5ce");
-        titleText.Text = UiLocalization.GetResource("WelcomeWindo_66d0c5ce");
-        subtitleText.Text = UiLocalization.GetResource("WelcomeWindo_b39c42bd");
+        Title = UiLocalization.GetResource("WelcomeWindow_WelcomeWaveBenchPro");
+        titleText.Text = UiLocalization.GetResource("WelcomeWindow_WelcomeWaveBenchPro");
+        subtitleText.Text = UiLocalization.GetResource("WelcomeWindow_ChooseHowStartAudio");
 
-        openAudioBtn.Content = UiLocalization.GetResource("WelcomeWindo_c81d5fbe");
-        newProjectBtn.Content = UiLocalization.GetResource("WelcomeWindo_2244413e");
-        openProjectBtn.Content = UiLocalization.GetResource("WelcomeWindo_cda3d049");
-        demoProjectBtn.Content = UiLocalization.GetResource("WelcomeWindo_2bc2f2bf");
+        openAudioBtn.Content = UiLocalization.GetResource("WelcomeWindow_EditAudioFileOpen");
+        newProjectBtn.Content = UiLocalization.GetResource("WelcomeWindow_NewMultitrackProjectStart");
+        openProjectBtn.Content = UiLocalization.GetResource("WelcomeWindow_OpenProjectLoadExisting");
+        demoProjectBtn.Content = UiLocalization.GetResource("WelcomeWindow_OpenDemoProjectAudition");
 
-        dontShowBox.Content = UiLocalization.GetResource("WelcomeWindo_8e284eb3");
+        dontShowBox.Content = UiLocalization.GetResource("WelcomeWindow_DonTShowThis");
         languageBtn.Content = UiLocalization.IsEnglish ? "Sprache: Deutsch" : "Language: English";
-        hardwareBtn.Content = UiLocalization.GetResource("WelcomeWindo_66abc059");
-        skipBtn.Content = UiLocalization.GetResource("WelcomeWindo_3af1d9e8");
+        hardwareBtn.Content = UiLocalization.GetResource("WelcomeWindow_AudioHardware");
+        skipBtn.Content = UiLocalization.GetResource("WelcomeWindow_Skip");
 
         AutomationProperties.SetName(openAudioBtn, openAudioBtn.Content.ToString());
         AutomationProperties.SetName(newProjectBtn, newProjectBtn.Content.ToString());
