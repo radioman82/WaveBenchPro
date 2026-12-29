@@ -30,24 +30,24 @@ jobs:
           dotnet build WaveBench.Mcp/WaveBench.Mcp.csproj --configuration Release
 
       - name: Test Editor (excluding hardware/plugin probes)
-        run: dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --collect:"XPlat Code Coverage" --results-directory TestResults/editor --verbosity minimal
+        run: dotnet test tests/WaveBenchPro.Tests/WaveBenchPro.Tests.csproj --configuration Release --filter "Category!=Hardware" --blame-hang-timeout 30s --collect:"Code Coverage;Format=Cobertura" --results-directory TestResults/editor --verbosity minimal
 
       - name: Test MCP Server
-        run: dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release --blame-hang-timeout 30s --collect:"XPlat Code Coverage" --results-directory TestResults/mcp --verbosity minimal
+        run: dotnet test tests/WaveBench.Mcp.Tests/WaveBench.Mcp.Tests.csproj --configuration Release --blame-hang-timeout 30s --collect:"Code Coverage;Format=Cobertura" --results-directory TestResults/mcp --verbosity minimal
 
       - name: Upload coverage artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: code-coverage
-          path: TestResults/**/coverage.cobertura.xml
+          path: TestResults/**/*.cobertura.xml
           if-no-files-found: ignore
 
       - name: Publish coverage summary
         if: always()
         shell: pwsh
         run: |
-          $files = Get-ChildItem -Path TestResults -Filter coverage.cobertura.xml -Recurse -ErrorAction SilentlyContinue
+          $files = Get-ChildItem -Path TestResults -Filter *.cobertura.xml -Recurse -ErrorAction SilentlyContinue
           if (-not $files) {
             "No coverage reports found." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
             exit 0
@@ -56,34 +56,40 @@ jobs:
           foreach ($f in $files) {
             $suite = if ($f.FullName -match 'editor') { 'Editor' } elseif ($f.FullName -match 'mcp') { 'MCP' } else { $f.Directory.Name }
             [xml]$xml = Get-Content -LiteralPath $f.FullName -Raw
-            $lr = [math]::Round([double]$xml.coverage.'line-rate' * 100, 1)
-            $br = [math]::Round([double]$xml.coverage.'branch-rate' * 100, 1)
-            $summary += "| **$suite (Total)** | $lr% | $br% | $($xml.coverage.'lines-covered') / $($xml.coverage.'lines-valid') |"
-            $classes = @($xml.coverage.packages.package.classes.class)
-            foreach ($area in @(
-              @{ Name = 'Project/'; Pattern = '^Project[\\/]' },
-              @{ Name = 'Mcp/'; Pattern = '^Mcp[\\/]' },
-              @{ Name = 'Ui/ViewModels/'; Pattern = '^Ui[\\/]ViewModels[\\/]' },
-              @{ Name = 'Audio/SampleFactory*'; Pattern = '^Audio[\\/]SampleFactory' }
-            )) {
-              $matched = @($classes | Where-Object { $_.filename -match $area.Pattern })
-              if ($matched.Count -eq 0) { continue }
-              $covered = 0; $total = 0; $bCovered = 0; $bTotal = 0
-              foreach ($c in $matched) {
+            $appPkgs = @($xml.coverage.packages.package | Where-Object { $_.name -match '^WaveBench(Pro|\.Mcp)(\.dll)?$' })
+            if ($appPkgs.Count -eq 0) { continue }
+            $appClasses = @($appPkgs | ForEach-Object { $_.classes.class })
+            function Measure-Lines($classes) {
+              $cov = 0; $tot = 0; $bCov = 0; $bTot = 0
+              foreach ($c in $classes) {
                 foreach ($line in @($c.lines.line)) {
-                  $total++
-                  if ([int]$line.hits -gt 0) { $covered++ }
+                  if (-not $line) { continue }
+                  $tot++
+                  if ([int]$line.hits -gt 0) { $cov++ }
                   if ($line.branch -eq 'true' -and $line.'condition-coverage' -match '\((\d+)/(\d+)\)') {
-                    $bCovered += [int]$Matches[1]; $bTotal += [int]$Matches[2]
+                    $bCov += [int]$Matches[1]; $bTot += [int]$Matches[2]
                   }
                 }
               }
-              $areaLr = if ($total -gt 0) { [math]::Round(($covered / $total) * 100, 1) } else { 0 }
-              $areaBr = if ($bTotal -gt 0) { [math]::Round(($bCovered / $bTotal) * 100, 1) } else { 0 }
-              $summary += "| $suite · ``$($area.Name)`` | $areaLr% | $areaBr% | $covered / $total |"
+              $lr = if ($tot -gt 0) { [math]::Round(($cov / $tot) * 100, 1) } else { 0 }
+              $br = if ($bTot -gt 0) { [math]::Round(($bCov / $bTot) * 100, 1) } else { 0 }
+              return @{ LineRate = $lr; BranchRate = $br; Covered = $cov; Total = $tot }
+            }
+            $totM = Measure-Lines $appClasses
+            $summary += "| **$suite (App)** | $($totM.LineRate)% | $($totM.BranchRate)% | $($totM.Covered) / $($totM.Total) |"
+            foreach ($area in @(
+              @{ Name = 'Project/'; Pattern = '[/\\]Project[/\\]' },
+              @{ Name = 'Mcp/'; Pattern = '[/\\]Mcp[/\\]' },
+              @{ Name = 'Ui/ViewModels/'; Pattern = '[/\\]Ui[/\\]ViewModels[/\\]' },
+              @{ Name = 'Audio/SampleFactory*'; Pattern = '[/\\]Audio[/\\]SampleFactory' }
+            )) {
+              $matched = @($appClasses | Where-Object { $_.filename -match $area.Pattern })
+              if ($matched.Count -eq 0) { continue }
+              $m = Measure-Lines $matched
+              $summary += "| $suite · ``$($area.Name)`` | $($m.LineRate)% | $($m.BranchRate)% | $($m.Covered) / $($m.Total) |"
             }
           }
-          $summary += "", "_Baseline metrics published per run; threshold gate to be added once stable baseline is confirmed._"
+          $summary += "", "_Measured natively via Microsoft Code Coverage (Cobertura)._"
           ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           $summary | ForEach-Object { Write-Host $_ }
 
