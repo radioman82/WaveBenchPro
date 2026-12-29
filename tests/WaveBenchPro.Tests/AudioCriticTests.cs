@@ -86,12 +86,32 @@ public sealed class AudioCriticTests
     }
 
     [Fact]
-    public void EurodanceFourOnTheFloor_PassesWithHighScore()
+    public void EurodanceFourOnTheFloor_KickOnlyFailsBalance_WithHiHatPasses()
     {
-        var samples = MakeFourOnTheFloorKick(136, 4.0);
-        var report = AudioCritic.Evaluate(samples, 2, SampleRate,
+        var kickOnly = MakeFourOnTheFloorKick(136, 4.0);
+        var muddy = AudioCritic.Evaluate(kickOnly, 2, SampleRate,
             new AudioCriticRequest(Mode: "drums_stem", TargetGenre: "90s eurodance", TargetBpm: 136));
+        muddy.Dsp.FourOnTheFloorScore.Should().BeGreaterThanOrEqualTo(0.70);
+        muddy.Pass.Should().BeFalse("a kick-only stem without mid/high snare/hat presence must fail balance check");
+        muddy.Issues.Should().Contain(i => i.Contains("sub-heavy", StringComparison.OrdinalIgnoreCase) || i.Contains("mid/high", StringComparison.OrdinalIgnoreCase));
 
+        // Scale kick down to realistic mixing headroom and layer offbeat hi-hats on beats 0.5, 1.5, 2.5, 3.5.
+        var balanced = (float[])kickOnly.Clone();
+        for (int i = 0; i < balanced.Length; i++) balanced[i] *= 0.55f;
+        var hat = MakeNoiseHiHat(0.22);
+        double beatSec = 60.0 / 136.0;
+        for (int b = 0; (b + 0.5) * beatSec < 4.0; b++)
+        {
+            int start = (int)((b + 0.5) * beatSec * SampleRate);
+            for (int i = 0; i < hat.Length / 2 && start + i < balanced.Length / 2; i++)
+            {
+                balanced[(start + i) * 2] = Math.Clamp(balanced[(start + i) * 2] + hat[i * 2] * 1.1f, -0.95f, 0.95f);
+                balanced[(start + i) * 2 + 1] = Math.Clamp(balanced[(start + i) * 2 + 1] + hat[i * 2 + 1] * 1.1f, -0.95f, 0.95f);
+            }
+        }
+
+        var report = AudioCritic.Evaluate(balanced, 2, SampleRate,
+            new AudioCriticRequest(Mode: "drums_stem", TargetGenre: "90s eurodance", TargetBpm: 136));
         report.Pass.Should().BeTrue();
         report.Dsp.FourOnTheFloorScore.Should().BeGreaterThanOrEqualTo(0.70);
         report.Issues.Should().BeEmpty();

@@ -78,6 +78,9 @@ public static class AudioCritic
     public const double KickSubMinRatio = 0.30;
     public const double HatHighMinRatio = 0.20;
     public const double SnareMidHighMinRatio = 0.35;
+    public const double StemMaxSubRatio = 0.80;
+    public const double StemMinMidHighRatio = 0.12;
+    public const double MasterMaxSubRatio = 0.82;
     public const double ClapForbiddenMargin = 0.05;
 
     public static string ComputeFileSha256(string filePath)
@@ -91,6 +94,7 @@ public static class AudioCritic
         var reqTags = string.Join("|", (request.RequiredTags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal));
         var forbTags = string.Join("|", (request.ForbiddenTags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal));
         var payload = string.Join("\n",
+            "dsp-v2",
             audioFileSha256,
             (request.Mode ?? "master").Trim().ToLowerInvariant(),
             (request.ExpectedRole ?? string.Empty).Trim().ToLowerInvariant(),
@@ -235,6 +239,20 @@ public static class AudioCritic
                 issues.Add($"four_on_the_floor_score too low ({score:0.00} < {FourOnTheFloorPassThreshold:0.00}).");
                 actions.Add("Swap drum kit/samples for a canonical 909/electronic kick and place kicks on beats 1, 2, 3, and 4.");
             }
+            if (!dsp.IsSilent)
+            {
+                var b = dsp.BandEnergyRatio;
+                if (b.Sub20To120Hz > StemMaxSubRatio)
+                {
+                    issues.Add($"Drum stem is overly sub-heavy/muddy (sub_20_120hz {b.Sub20To120Hz:0.00} > {StemMaxSubRatio:0.00}).");
+                    actions.Add("Lower kick level or replace drum kit with punchier studio samples containing clear clap/snare and hi-hat presence.");
+                }
+                if (b.Mid250To2000Hz + b.High6000To16000Hz < StemMinMidHighRatio)
+                {
+                    issues.Add($"Drum stem lacks mid/high presence ({b.Mid250To2000Hz + b.High6000To16000Hz:0.00} < {StemMinMidHighRatio:0.00}).");
+                    actions.Add("Raise snare/clap and offbeat hi-hats or swap dull samples for brighter electronic drums.");
+                }
+            }
         }
         else if (mode is "master" or "music_stem")
         {
@@ -247,6 +265,20 @@ public static class AudioCritic
                 {
                     issues.Add($"Estimated tempo ({est:0.1} BPM) deviates from target ({request.TargetBpm.Value:0.1} BPM).");
                     actions.Add("Check clip duration scaling / project BPM and re-align tempo grid.");
+                }
+            }
+            if (!dsp.IsSilent && mode == "master")
+            {
+                var b = dsp.BandEnergyRatio;
+                if (b.Sub20To120Hz > MasterMaxSubRatio)
+                {
+                    issues.Add($"Master mix is overly sub-heavy/muddy (sub_20_120hz {b.Sub20To120Hz:0.00} > {MasterMaxSubRatio:0.00}).");
+                    actions.Add("Reduce kick/bass sub-energy or add high-pass filtering and brighter upper-mid/high layers.");
+                }
+                if (b.Mid250To2000Hz + b.High6000To16000Hz < StemMinMidHighRatio)
+                {
+                    issues.Add($"Master mix lacks mid/high clarity ({b.Mid250To2000Hz + b.High6000To16000Hz:0.00} < {StemMinMidHighRatio:0.00}).");
+                    actions.Add("Increase presence of snare/clap, hi-hats, stabs, and lead relative to kick/bass.");
                 }
             }
         }
@@ -359,7 +391,9 @@ public static class AudioCritic
             mono = padded;
         }
 
-        int hop = Math.Max(fftSize / 2, mono.Length / 16);
+        // Sample up to 256 evenly spaced FFT windows (avoiding periodic bias against offbeat hits on long tracks).
+        int hop = Math.Max(fftSize / 2, (mono.Length - fftSize) / 256);
+        if (hop <= 0) hop = fftSize;
         double subE = 0, midE = 0, highE = 0, totalE = 0;
         var re = new double[fftSize];
         var im = new double[fftSize];
