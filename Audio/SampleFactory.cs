@@ -66,7 +66,9 @@ public sealed record SampleFactoryManifestEntry(
     string? Register = null,
     int? Bars = null,
     string? AudioHash = null,
-    string[]? Tags = null);
+    string[]? Tags = null,
+    string? CriticStatus = null,
+    string[]? CriticIssues = null);
 
 internal interface ISampleRenderTarget : IDisposable
 {
@@ -199,6 +201,26 @@ public sealed record SampleSearchHit(
 public static partial class SampleFactory
 {
     public const int DefaultMaxFilesPerBatch = 500;
+
+    /// <summary>
+    /// Evaluates a rendered one-shot via Stage-1 <see cref="AudioCritic"/> DSP rules.
+    /// Failed candidates receive status <c>review</c> instead of automatic promotion into production kits.
+    /// </summary>
+    public static (string Status, string[] Issues) EvaluateOneShotWithCritic(
+        float[] samples,
+        int channels,
+        int sampleRate,
+        string? expectedRole,
+        ClapCritiqueResult? clap = null)
+    {
+        var report = AudioCritic.Evaluate(
+            samples,
+            channels,
+            sampleRate,
+            new AudioCriticRequest(Mode: "oneshot", ExpectedRole: expectedRole),
+            clap);
+        return (report.Pass ? "accepted" : "review", report.Issues.ToArray());
+    }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

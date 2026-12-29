@@ -1,6 +1,6 @@
-# WaveBench MCP Server – Tool Reference (41 Tools)
+# WaveBench MCP Server – Tool Reference (42 Tools)
 
-WaveBench Pro includes **41** MCP tools (31 core editing/project/VSTi tools, 6 filesystem-library tools, and 4 SampleFactory style-library / MIDI-track rendering tools). See [Sample library](SampleLibrary.md) for schemas, errors and safety.
+WaveBench Pro includes **42** MCP tools (32 core editing/project/VSTi/Audio-Critic tools, 6 filesystem-library tools, and 4 SampleFactory style-library / MIDI-track rendering tools). See [Sample library](SampleLibrary.md) for schemas, errors and safety.
 
 ## Configured sample library
 
@@ -49,6 +49,7 @@ The current release exposes **41** JSON-RPC 2.0 tools over `stdio`
 ## Analysis, Mixing, Playback & Knowledge
 - `scan_samples` — Scans a directory for audio files and metadata (duration, BPM hint, sample rate).
 - `analyze_audio` — Technical audio analysis (peak dBFS, RMS dBFS, clipping count, spectral bands/centroid, stereo correlation, tempo estimate with confidence).
+- `critique_audio` — Audio-Critic pipeline combining Stage-1 pure C# DSP checks (hygiene, spectral bands, `four_on_the_floor_score`, role plausibility) with optional Stage-2 local CLAP zero-shot tagging (`required_tags` vs. `forbidden_tags`, run `scripts/Setup-AudioCritic.ps1` once) and SHA-256 caching.
 - `render_mixdown` — Renders the active multitrack project offline to 32-bit float stereo WAV.
 - `play_project` — Starts or stops playback in GUI foreground mode.
 - `get_music_skill` — Loads external genre or production Markdown skills from `skills/music/` (e.g. `italo-disco`, `schlager-discofox`, `synthwave`, `pop`, `house`, `techno`, `hip-hop`, `sound-design-drums`, `arrangement-mixing`, `sample-assembly`).

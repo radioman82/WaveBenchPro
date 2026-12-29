@@ -163,7 +163,7 @@ namespace WaveBench.Mcp.Tests
                 "set_track_effects", "save_project", "render_mixdown", "play_project", "get_project_summary",
                 "list_instruments", "get_instrument_details", "render_instrument_clip",
                 "open_project", "update_track", "edit_clip", "checkpoint_project",
-                "analyze_audio", "import_midi", "export_midi",
+                "analyze_audio", "critique_audio", "import_midi", "export_midi",
                 "smart_edit_audio", "sample_factory_batch", "search_samples", "get_music_skill", "evaluate_mix_quality",
                 "audition_instrument_presets", "list_vst_effects", "audition_effect", "set_master_effects",
                 "get_track_midi_notes", "list_curated_presets", "load_vst_preset",
@@ -191,6 +191,45 @@ namespace WaveBench.Mcp.Tests
             using var doc = await ToolAsync(server, "add_track", new { name = "Drums" });
             Assert.True(IsError(doc.RootElement));
             Assert.Contains("create_project", Text(doc.RootElement));
+        }
+
+        [Fact]
+        public async Task CritiqueAudio_HandlesMissingFileAndEvaluatesValidWav()
+        {
+            using var server = new McpServer();
+            using var missing = await ToolAsync(server, "critique_audio", new { audio_path = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.wav") });
+            Assert.False(IsError(missing.RootElement));
+            using var missingPayload = JsonDocument.Parse(Text(missing.RootElement));
+            Assert.False(missingPayload.RootElement.GetProperty("pass").GetBoolean());
+
+            var tempWav = Path.Combine(Path.GetTempPath(), $"wb-critic-test-{Guid.NewGuid():N}.wav");
+            try
+            {
+                const int sr = 44100;
+                var samples = new float[sr];
+                for (int i = 0; i < sr / 2; i++)
+                {
+                    double t = i / (double)sr;
+                    float s = (float)(0.8 * Math.Exp(-t * 14.0) * Math.Sin(2.0 * Math.PI * 60.0 * t));
+                    samples[i * 2] = s;
+                    samples[i * 2 + 1] = s;
+                }
+                using (var audio = WaveBenchPro.AudioDocument.FromSamples(samples, 2, sr, "kick.wav"))
+                    audio.SaveAsWave(tempWav);
+
+                using var first = await ToolAsync(server, "critique_audio", new { audio_path = tempWav, mode = "oneshot", expected_role = "kick" });
+                Assert.False(IsError(first.RootElement));
+                using var p1 = JsonDocument.Parse(Text(first.RootElement));
+                Assert.True(p1.RootElement.GetProperty("pass").GetBoolean());
+
+                using var second = await ToolAsync(server, "critique_audio", new { audio_path = tempWav, mode = "oneshot", expected_role = "kick" });
+                using var p2 = JsonDocument.Parse(Text(second.RootElement));
+                Assert.True(p2.RootElement.GetProperty("cache_hit").GetBoolean());
+            }
+            finally
+            {
+                if (File.Exists(tempWav)) File.Delete(tempWav);
+            }
         }
 
         [Fact]
@@ -334,7 +373,7 @@ namespace WaveBench.Mcp.Tests
             using var server = new McpServer();
             using var listDoc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
             var tools = listDoc.RootElement.GetProperty("result").GetProperty("tools");
-            Assert.Equal(41, tools.GetArrayLength());
+            Assert.Equal(42, tools.GetArrayLength());
 
             var sample = Sample("loop.wav");
             await ToolAsync(server, "create_project", new { name = "P1To4", bpm = 122.0 });

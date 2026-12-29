@@ -17,3 +17,10 @@ Custom UTF-8 `.md` files can be added here. For a template and instructions on c
 - `sound-design-drums` ([sound-design-drums.md](sound-design-drums.md)) — FM, analog synthesis & drum design
 - `arrangement-mixing` ([arrangement-mixing.md](arrangement-mixing.md)) — Arrangement, mixing & quality control
 - `sample-assembly` ([sample-assembly.md](sample-assembly.md)) — Song assembly from categorized SampleFactory libraries & MIDI hooks
+
+## Audio-Critic Feedback Loop (`critique_audio`)
+When producing tracks with an MCP client (e.g. Hermes):
+1. Export both the **isolated drum stem** (`render_mixdown(only_track_name="drums", ...)`) and the **master mix**.
+2. Call `critique_audio` with `mode="drums_stem"` / `"master"`, `target_genre`, `target_bpm`, `required_tags`, and `forbidden_tags` (optional Stage-2 local CLAP runs automatically when `scripts/Setup-AudioCritic.ps1` has been executed).
+3. If `pass` is `false`, apply the returned `suggested_actions` (swap drum kit/preset, remove off-style percussion, fix 4-on-the-floor placement) and re-render.
+4. **Iteration cap:** Stop after at most **2–3 fix iterations** and present a concise status report if issues remain.

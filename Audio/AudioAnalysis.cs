@@ -368,7 +368,7 @@ public static class AudioAnalysis
         return den > 1e-12 ? num / den : 0;
     }
 
-    private static void Fft(double[] re, double[] im)
+    internal static void Fft(double[] re, double[] im)
     {
         var n = re.Length;
         for (int i = 1, j = 0; i < n; i++)

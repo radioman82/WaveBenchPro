@@ -306,16 +306,32 @@ namespace WaveBench.Mcp
 
             var sampleRate = _currentProject!.SampleRate;
             var snapshot = _currentProject.Snapshot();
+            string? onlyTrackName = args.TryGetProperty("only_track_name", out var otn) && !string.IsNullOrWhiteSpace(otn.GetString())
+                ? otn.GetString()!.Trim()
+                : null;
+            if (onlyTrackName is not null)
+            {
+                var needles = onlyTrackName.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var matchedAny = false;
+                foreach (var track in snapshot.Tracks)
+                {
+                    var isMatch = needles.Any(n => track.Name.Contains(n, StringComparison.OrdinalIgnoreCase));
+                    track.Muted = !isMatch;
+                    if (isMatch) matchedAny = true;
+                }
+                if (!matchedAny)
+                    throw new KeyNotFoundException($"No track matching only_track_name '{onlyTrackName}' found in project.");
+            }
             var audioSeconds = snapshot.Tracks.Count == 0
                 ? 0.0
                 : snapshot.Tracks.Max(t => t.Clips.Count == 0 ? 0.0 : t.Clips.Max(c => (c.StartFrame + c.SourceFrameCount * c.DurationScale * sampleRate / c.Source.SampleRate) / (double)sampleRate));
 
             await Task.Run(() => BlockMixdownRenderer.WriteWave(snapshot, outputPath, CancellationToken.None));
 
-            // Optional invisible style mastering pass (LUFS target + -1.0 dBFS ceiling limiter).
+            // Optional invisible style mastering pass (skipped for isolated stems unless explicitly requested).
             double? targetLufs = args.TryGetProperty("target_lufs", out var tl) && tl.ValueKind == JsonValueKind.Number
                 ? tl.GetDouble()
-                : _activeStyleMixProfile?.TargetLufs;
+                : (onlyTrackName is null ? _activeStyleMixProfile?.TargetLufs : null);
             double ceilingDb = args.TryGetProperty("limiter_ceiling_db", out var lc) && lc.ValueKind == JsonValueKind.Number
                 ? lc.GetDouble()
                 : _activeStyleMixProfile?.LimiterCeilingDb ?? -1.0;

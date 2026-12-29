@@ -131,11 +131,14 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "render_mixdown",
-                            description = "Renders the active project offline to a WAV file (32-bit float stereo).",
+                            description = "Renders the active project offline to a WAV file (32-bit float stereo). Pass only_track_name to export an isolated stem (e.g. 'drums.wav') without modifying the project.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    output_path = new { type = "string", description = "Zielpfad (z.B. C:/mixdown.wav)" }
+                                    output_path = new { type = "string", description = "Output path (e.g. C:/mixdown.wav)" },
+                                    only_track_name = new { type = "string", description = "Optional track name substring filter to export an isolated stem without mutating the project" },
+                                    target_lufs = new { type = "number", description = "Optional mastering target LUFS" },
+                                    limiter_ceiling_db = new { type = "number", description = "Optional limiter ceiling in dBFS (default -1.0)" }
                                 },
                                 required = new[] { "output_path" }
                             }
@@ -298,7 +301,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "analyze_audio",
-                            description = "Technische Audio-Analyse (Peak, RMS, Clipping, Stereobild, Spektrum, Signal-BPM & Tonart mit Konfidenz).",
+                            description = "Technical audio analysis (peak, RMS, clipping, stereo image, spectrum, signal BPM and key with confidence).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -306,6 +309,24 @@ namespace WaveBench.Mcp
                                     track_index = new { type = "integer", description = "Track index for target='track'" },
                                     path = new { type = "string", description = "File path for target='file'" }
                                 }
+                            }
+                        },
+                        new {
+                            name = "critique_audio",
+                            description = "Audio-Critic pipeline combining Stage-1 deterministic DSP checks (hygiene, spectral bands, four_on_the_floor_score, role plausibility) with optional Stage-2 local CLAP zero-shot tagging and SHA-256 caching.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    audio_path = new { type = "string", description = "Path to WAV/MP3/FLAC/OGG/Opus file to critique" },
+                                    mode = new { type = "string", @enum = new[] { "oneshot", "drums_stem", "music_stem", "master" }, @default = "master" },
+                                    expected_role = new { type = "string", description = "Expected role for oneshot/drum checks (e.g. kick, snare, clap, hat_closed, hat_open, eurodance_drums)" },
+                                    target_genre = new { type = "string", description = "Optional target genre (e.g. '90s eurodance')" },
+                                    target_bpm = new { type = "number", description = "Optional target tempo in BPM" },
+                                    required_tags = new { type = "array", items = new { type = "string" }, description = "Expected semantic tags for CLAP scoring" },
+                                    forbidden_tags = new { type = "array", items = new { type = "string" }, description = "Excluded semantic tags that trigger failure when dominant" },
+                                    enable_audio_llm = new { type = "boolean", @default = false, description = "Optional Stage-3 cloud Audio-LLM check (disabled by default)" }
+                                },
+                                required = new[] { "audio_path" }
                             }
                         },
                         new {
@@ -317,7 +338,7 @@ namespace WaveBench.Mcp
                                     path = new { type = "string", description = "Path to the .mid file" },
                                     instrument_name = new { type = "string", description = "Optional VST3 instrument for direct rendering" },
                                     track_name = new { type = "string", description = "Optional track name" },
-                                    start_bar = new { type = "number", description = "Start-Takt (1-basiert)", @default = 1.0 }
+                                    start_bar = new { type = "number", description = "Start bar (1-based)", @default = 1.0 }
                                 },
                                 required = new[] { "path" }
                             }
@@ -328,7 +349,7 @@ namespace WaveBench.Mcp
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
-                                    path = new { type = "string", description = "Zielpfad (.mid)" },
+                                    path = new { type = "string", description = "Output path (.mid)" },
                                     track_index = new { type = "integer", description = "Optional track index with stored MIDI data" },
                                     bpm = new { type = "number", description = "Tempo in BPM", @default = 120.0 }
                                 },

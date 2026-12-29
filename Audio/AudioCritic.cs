@@ -1,0 +1,529 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace WaveBenchPro;
+
+public sealed record BandEnergyRatios(
+    double Sub20To120Hz,
+    double Mid250To2000Hz,
+    double High6000To16000Hz);
+
+public sealed record AudioCriticDspResult(
+    double DurationSec,
+    int SampleRate,
+    double PeakDbfs,
+    double RmsDbfs,
+    double Lufs,
+    bool Clipping,
+    bool HasNanOrInf,
+    bool IsSilent,
+    bool TailCut,
+    double? EstimatedBpm,
+    double? FourOnTheFloorScore,
+    double SpectralCentroidHz,
+    BandEnergyRatios BandEnergyRatio);
+
+public sealed record ClapTagMatch(string Tag, double Score);
+
+public sealed record ClapCritiqueResult(
+    bool Available,
+    string? Model,
+    string? Device,
+    IReadOnlyList<ClapTagMatch> TopMatches,
+    IReadOnlyList<string> ForbiddenHits,
+    double? RequiredScoreAvg,
+    double? ForbiddenScoreAvg,
+    string? Reason = null,
+    string? SetupHint = null)
+{
+    public static ClapCritiqueResult Unavailable(string reason, string? setupHint = null) =>
+        new(false, null, null, Array.Empty<ClapTagMatch>(), Array.Empty<string>(), null, null, reason, setupHint);
+}
+
+public sealed record AudioCriticRequest(
+    string Mode = "master",
+    string? ExpectedRole = null,
+    string? TargetGenre = null,
+    double? TargetBpm = null,
+    IReadOnlyList<string>? RequiredTags = null,
+    IReadOnlyList<string>? ForbiddenTags = null,
+    bool EnableAudioLlm = false);
+
+public sealed record AudioCriticReport(
+    bool Pass,
+    double Confidence,
+    string Mode,
+    string? ExpectedRole,
+    string? TargetGenre,
+    AudioCriticDspResult Dsp,
+    ClapCritiqueResult Clap,
+    IReadOnlyList<string> Issues,
+    IReadOnlyList<string> SuggestedActions,
+    bool CacheHit = false,
+    bool AudioLlmEnabled = false,
+    string? AudioLlmNote = null);
+
+/// <summary>
+/// Pure C# Stage-1 DSP audio critic (hygiene, spectral bands, 4-on-the-floor rhythm alignment,
+/// role plausibility) plus merger for optional Stage-2 CLAP semantic scores.
+/// </summary>
+public static class AudioCritic
+{
+    public const double FourOnTheFloorPassThreshold = 0.70;
+    public const double KickSubMinRatio = 0.30;
+    public const double HatHighMinRatio = 0.20;
+    public const double SnareMidHighMinRatio = 0.35;
+    public const double ClapForbiddenMargin = 0.05;
+
+    public static string ComputeFileSha256(string filePath)
+    {
+        using var stream = File.OpenRead(filePath);
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+    }
+
+    public static string ComputeCacheKey(string audioFileSha256, AudioCriticRequest request, string clapModelId)
+    {
+        var reqTags = string.Join("|", (request.RequiredTags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal));
+        var forbTags = string.Join("|", (request.ForbiddenTags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal));
+        var payload = string.Join("\n",
+            audioFileSha256,
+            (request.Mode ?? "master").Trim().ToLowerInvariant(),
+            (request.ExpectedRole ?? string.Empty).Trim().ToLowerInvariant(),
+            (request.TargetGenre ?? string.Empty).Trim().ToLowerInvariant(),
+            request.TargetBpm?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            reqTags,
+            forbTags,
+            clapModelId ?? string.Empty);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
+    }
+
+    public static AudioCriticDspResult AnalyzeDsp(float[] samples, int channels, int sampleRate, double? targetBpm = null)
+    {
+        ArgumentNullException.ThrowIfNull(samples);
+        if (channels <= 0) throw new ArgumentOutOfRangeException(nameof(channels));
+        if (sampleRate <= 0) throw new ArgumentOutOfRangeException(nameof(sampleRate));
+
+        bool hasNanOrInf = false;
+        double peak = 0;
+        double sumSq = 0;
+        var safeSamples = samples;
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float v = samples[i];
+            if (!float.IsFinite(v))
+            {
+                hasNanOrInf = true;
+                if (ReferenceEquals(safeSamples, samples)) safeSamples = (float[])samples.Clone();
+                safeSamples[i] = 0f;
+                continue;
+            }
+            double abs = Math.Abs(v);
+            if (abs > peak) peak = abs;
+            sumSq += abs * abs;
+        }
+
+        int frames = safeSamples.Length / channels;
+        double duration = frames / (double)sampleRate;
+        if (frames == 0)
+        {
+            return new AudioCriticDspResult(
+                0, sampleRate, -120, -120, -120,
+                Clipping: false, HasNanOrInf: hasNanOrInf, IsSilent: true, TailCut: false,
+                EstimatedBpm: null, FourOnTheFloorScore: null, SpectralCentroidHz: 0,
+                BandEnergyRatio: new BandEnergyRatios(0, 0, 0));
+        }
+
+        var analysis = AudioAnalysis.Analyze(safeSamples, channels, sampleRate);
+        var mono = AudioAnalysis.DownmixToMono(safeSamples, channels, frames);
+        var stereo = channels == 2 ? safeSamples : BuildStereoForLufs(mono);
+        double lufs = StyleMixDsp.EstimateIntegratedLufs(stereo, sampleRate);
+        if (!double.IsFinite(lufs)) lufs = -120;
+
+        bool isSilent = analysis.RmsDbfs < SampleGate.SilenceThresholdDbfs || peak <= 1e-6;
+        bool clipping = analysis.ClippingSamples > 0 || peak >= SampleGate.ClippingThresholdLinear;
+        bool tailCut = DetectTailCut(mono, sampleRate, analysis.PeakDbfs);
+        var bands = ComputeBandRatios(mono, sampleRate);
+        double bpmForGrid = targetBpm is > 30 and < 300 ? targetBpm.Value : (analysis.EstimatedBpm ?? 120.0);
+        double? fourOnFloor = duration >= 1.2 && !isSilent
+            ? ComputeFourOnTheFloorScore(mono, sampleRate, bpmForGrid)
+            : null;
+
+        return new AudioCriticDspResult(
+            DurationSec: Math.Round(duration, 3),
+            SampleRate: sampleRate,
+            PeakDbfs: double.IsFinite(analysis.PeakDbfs) ? Math.Round(analysis.PeakDbfs, 2) : -120,
+            RmsDbfs: double.IsFinite(analysis.RmsDbfs) ? Math.Round(analysis.RmsDbfs, 2) : -120,
+            Lufs: Math.Round(lufs, 2),
+            Clipping: clipping,
+            HasNanOrInf: hasNanOrInf,
+            IsSilent: isSilent,
+            TailCut: tailCut,
+            EstimatedBpm: analysis.EstimatedBpm,
+            FourOnTheFloorScore: fourOnFloor.HasValue ? Math.Round(fourOnFloor.Value, 3) : null,
+            SpectralCentroidHz: Math.Round(analysis.SpectralCentroidHz, 1),
+            BandEnergyRatio: bands);
+    }
+
+    public static AudioCriticReport Evaluate(
+        float[] samples,
+        int channels,
+        int sampleRate,
+        AudioCriticRequest request,
+        ClapCritiqueResult? clap = null)
+    {
+        var dsp = AnalyzeDsp(samples, channels, sampleRate, request.TargetBpm);
+        return BuildReport(dsp, request, clap ?? ClapCritiqueResult.Unavailable("CLAP stage not executed."));
+    }
+
+    public static AudioCriticReport BuildReport(
+        AudioCriticDspResult dsp,
+        AudioCriticRequest request,
+        ClapCritiqueResult clap)
+    {
+        var mode = (request.Mode ?? "master").Trim().ToLowerInvariant();
+        var role = request.ExpectedRole?.Trim().ToLowerInvariant();
+        var genre = request.TargetGenre?.Trim().ToLowerInvariant() ?? string.Empty;
+        var reqTags = request.RequiredTags ?? Array.Empty<string>();
+
+        var issues = new List<string>();
+        var actions = new List<string>();
+
+        // Universal hygiene checks
+        if (dsp.HasNanOrInf)
+        {
+            issues.Add("Audio contains NaN or Infinity samples.");
+            actions.Add("Check plugin/DSP chain for unstable filters or invalid state and re-render.");
+        }
+        if (dsp.IsSilent || dsp.DurationSec <= 0.01)
+        {
+            issues.Add($"Audio is silent or empty (RMS {dsp.RmsDbfs:0.0} dBFS).");
+            actions.Add("Verify instrument preset, MIDI notes, gain, and mute state before re-rendering.");
+        }
+        if (dsp.Clipping)
+        {
+            issues.Add($"Audio clips at full scale (peak {dsp.PeakDbfs:0.2} dBFS).");
+            actions.Add("Reduce clip/track gain or lower limiter ceiling below -1.0 dBFS.");
+        }
+
+        if (mode == "oneshot")
+        {
+            if (dsp.TailCut)
+            {
+                issues.Add("One-shot tail appears abruptly cut off at the end.");
+                actions.Add("Increase render tail length or apply a short fade-out (15–30 ms).");
+            }
+            EvaluateOneShotRole(dsp, role, issues, actions);
+        }
+        else if (mode == "drums_stem")
+        {
+            bool expectsFourOnFloor =
+                genre.Contains("eurodance", StringComparison.Ordinal) ||
+                genre.Contains("house", StringComparison.Ordinal) ||
+                genre.Contains("techno", StringComparison.Ordinal) ||
+                genre.Contains("trance", StringComparison.Ordinal) ||
+                (role?.Contains("eurodance", StringComparison.Ordinal) == true) ||
+                reqTags.Any(t => t.Contains("four on the floor", StringComparison.OrdinalIgnoreCase) ||
+                                 t.Contains("4 on the floor", StringComparison.OrdinalIgnoreCase));
+
+            if (expectsFourOnFloor && dsp.FourOnTheFloorScore is { } score && score < FourOnTheFloorPassThreshold)
+            {
+                issues.Add($"four_on_the_floor_score too low ({score:0.00} < {FourOnTheFloorPassThreshold:0.00}).");
+                actions.Add("Swap drum kit/samples for a canonical 909/electronic kick and place kicks on beats 1, 2, 3, and 4.");
+            }
+        }
+        else if (mode is "master" or "music_stem")
+        {
+            if (request.TargetBpm is > 30 and < 300 && dsp.EstimatedBpm is { } est && !dsp.IsSilent)
+            {
+                double diff = Math.Min(
+                    Math.Abs(est - request.TargetBpm.Value),
+                    Math.Min(Math.Abs(est * 2.0 - request.TargetBpm.Value), Math.Abs(est * 0.5 - request.TargetBpm.Value)));
+                if (diff > 6.0)
+                {
+                    issues.Add($"Estimated tempo ({est:0.1} BPM) deviates from target ({request.TargetBpm.Value:0.1} BPM).");
+                    actions.Add("Check clip duration scaling / project BPM and re-align tempo grid.");
+                }
+            }
+        }
+
+        // Stage-2 CLAP semantic merge
+        if (clap.Available)
+        {
+            if (clap.ForbiddenHits.Count > 0)
+            {
+                issues.Add($"Forbidden tags dominate: {string.Join(", ", clap.ForbiddenHits)}.");
+                actions.Add("Replace offending sample/preset or remove out-of-style percussion/instruments.");
+            }
+            if (clap.RequiredScoreAvg.HasValue && clap.ForbiddenScoreAvg.HasValue &&
+                clap.ForbiddenScoreAvg.Value > clap.RequiredScoreAvg.Value + ClapForbiddenMargin &&
+                clap.ForbiddenHits.Count == 0)
+            {
+                issues.Add($"Forbidden tag similarity ({clap.ForbiddenScoreAvg.Value:0.00}) exceeds required tags ({clap.RequiredScoreAvg.Value:0.00}).");
+                actions.Add("Swap preset/kit toward target style characteristics.");
+            }
+        }
+
+        bool pass = issues.Count == 0;
+        double confidence = ComputeConfidence(dsp, clap, pass);
+        string? llmNote = request.EnableAudioLlm
+            ? "Stage-3 cloud Audio-LLM adapter is optional (M5) and not yet configured; evaluated using Stage-1 DSP + Stage-2 CLAP."
+            : null;
+
+        return new AudioCriticReport(
+            Pass: pass,
+            Confidence: Math.Round(confidence, 2),
+            Mode: mode,
+            ExpectedRole: request.ExpectedRole,
+            TargetGenre: request.TargetGenre,
+            Dsp: dsp,
+            Clap: clap,
+            Issues: issues,
+            SuggestedActions: actions.Distinct(StringComparer.Ordinal).ToList(),
+            AudioLlmEnabled: request.EnableAudioLlm,
+            AudioLlmNote: llmNote);
+    }
+
+    private static void EvaluateOneShotRole(AudioCriticDspResult dsp, string? role, List<string> issues, List<string> actions)
+    {
+        if (string.IsNullOrWhiteSpace(role) || dsp.IsSilent) return;
+        var b = dsp.BandEnergyRatio;
+        if (role is "kick" or "bd" or "bassdrum")
+        {
+            if (b.Sub20To120Hz < KickSubMinRatio)
+            {
+                issues.Add($"Role 'kick' lacks low-end energy (sub_20_120hz {b.Sub20To120Hz:0.00} < {KickSubMinRatio:0.00}).");
+                actions.Add("Reassign role or replace sample with a punchy low-end kick (e.g., 909 kick).");
+            }
+        }
+        else if (role is "hat_closed" or "hat_open" or "hihat_closed" or "hihat_open" or "hh" or "crash" or "ride")
+        {
+            if (b.High6000To16000Hz < HatHighMinRatio)
+            {
+                issues.Add($"Role '{role}' lacks high-frequency energy (high_6000_16000hz {b.High6000To16000Hz:0.00} < {HatHighMinRatio:0.00}).");
+                actions.Add("Replace sample with a bright hi-hat/cymbal or adjust role assignment.");
+            }
+        }
+        else if (role is "snare" or "clap" or "sd")
+        {
+            if (b.Mid250To2000Hz + b.High6000To16000Hz < SnareMidHighMinRatio)
+            {
+                issues.Add($"Role '{role}' lacks mid/high snap energy ({b.Mid250To2000Hz + b.High6000To16000Hz:0.00} < {SnareMidHighMinRatio:0.00}).");
+                actions.Add("Replace sample with a snappier snare/clap or review role mapping.");
+            }
+        }
+    }
+
+    private static double ComputeConfidence(AudioCriticDspResult dsp, ClapCritiqueResult clap, bool pass)
+    {
+        if (dsp.HasNanOrInf || dsp.IsSilent) return 0.98;
+        double conf = clap.Available ? 0.78 : 0.65;
+        if (clap.Available && clap.RequiredScoreAvg.HasValue && clap.ForbiddenScoreAvg.HasValue)
+        {
+            double gap = Math.Abs(clap.RequiredScoreAvg.Value - clap.ForbiddenScoreAvg.Value);
+            conf = Math.Clamp(0.65 + gap * 0.9, 0.55, 0.98);
+        }
+        else if (dsp.FourOnTheFloorScore is { } fotf)
+        {
+            double dist = Math.Abs(fotf - FourOnTheFloorPassThreshold);
+            conf = Math.Clamp(0.60 + dist * 0.75, 0.55, 0.95);
+        }
+        if (!pass && conf < 0.70) conf = 0.72;
+        return conf;
+    }
+
+    private static bool DetectTailCut(float[] mono, int sampleRate, double peakDbfs)
+    {
+        int tailFrames = Math.Max(1, Math.Min(mono.Length / 4, (int)(sampleRate * 0.010)));
+        if (mono.Length < tailFrames * 4) return false;
+        double sumSq = 0;
+        for (int i = mono.Length - tailFrames; i < mono.Length; i++)
+            sumSq += (double)mono[i] * mono[i];
+        double tailRms = Math.Sqrt(sumSq / tailFrames);
+        double tailDb = tailRms > 1e-12 ? 20.0 * Math.Log10(tailRms) : -120.0;
+        return tailDb > -18.0 && tailDb > peakDbfs - 14.0;
+    }
+
+    private static BandEnergyRatios ComputeBandRatios(float[] mono, int sampleRate)
+    {
+        int fftSize = 2048;
+        if (mono.Length < fftSize)
+        {
+            // Zero-pad short one-shots cleanly into a single 2048-point FFT frame.
+            var padded = new float[fftSize];
+            Array.Copy(mono, padded, mono.Length);
+            mono = padded;
+        }
+
+        int hop = Math.Max(fftSize / 2, mono.Length / 16);
+        double subE = 0, midE = 0, highE = 0, totalE = 0;
+        var re = new double[fftSize];
+        var im = new double[fftSize];
+
+        for (int offset = 0; offset + fftSize <= mono.Length; offset += hop)
+        {
+            for (int i = 0; i < fftSize; i++)
+            {
+                double win = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (fftSize - 1)));
+                re[i] = mono[offset + i] * win;
+                im[i] = 0;
+            }
+            AudioAnalysis.Fft(re, im);
+
+            int half = fftSize / 2;
+            for (int bin = 1; bin < half; bin++)
+            {
+                double freq = bin * (double)sampleRate / fftSize;
+                double e = re[bin] * re[bin] + im[bin] * im[bin];
+                totalE += e;
+                if (freq >= 20.0 && freq <= 120.0) subE += e;
+                if (freq >= 250.0 && freq <= 2000.0) midE += e;
+                if (freq >= 6000.0 && freq <= 16000.0) highE += e;
+            }
+        }
+
+        if (totalE <= 1e-24) return new BandEnergyRatios(0, 0, 0);
+        return new BandEnergyRatios(
+            Math.Round(subE / totalE, 4),
+            Math.Round(midE / totalE, 4),
+            Math.Round(highE / totalE, 4));
+    }
+
+    public static double ComputeFourOnTheFloorScore(float[] mono, int sampleRate, double bpm)
+    {
+        if (mono.Length == 0 || sampleRate <= 0 || bpm <= 0) return 0;
+
+        // Isolate kick band (~40–130 Hz) using cascaded one-pole HPF + LPF.
+        double hpAlpha = Math.Exp(-2.0 * Math.PI * 40.0 / sampleRate);
+        double lpAlpha = 1.0 - Math.Exp(-2.0 * Math.PI * 130.0 / sampleRate);
+        double hpPrevIn = 0, hpPrevOut = 0, lp1 = 0, lp2 = 0;
+
+        int hop = Math.Max(1, sampleRate / 100); // 10 ms envelope frames
+        int envLen = mono.Length / hop;
+        if (envLen < 50) return 0;
+
+        var env = new double[envLen];
+        for (int i = 0; i < envLen; i++)
+        {
+            double sumSq = 0;
+            int start = i * hop;
+            for (int j = 0; j < hop; j++)
+            {
+                double x = mono[start + j];
+                double hp = hpAlpha * (hpPrevOut + x - hpPrevIn);
+                hpPrevIn = x;
+                hpPrevOut = hp;
+                lp1 += lpAlpha * (hp - lp1);
+                lp2 += lpAlpha * (lp1 - lp2);
+                sumSq += lp2 * lp2;
+            }
+            env[i] = Math.Sqrt(sumSq / hop);
+        }
+
+        // Half-wave rectified onset flux highlights distinct kick attacks over sustained bass pads.
+        var onset = new double[envLen];
+        for (int i = 1; i < envLen; i++)
+            onset[i] = Math.Max(0, env[i] - env[i - 1] * 0.85);
+
+        double beatFrames = 60.0 / bpm * 100.0;
+        if (beatFrames < 10) return 0;
+
+        double bestScore = 0;
+        int phaseSteps = Math.Min(32, Math.Max(8, (int)Math.Round(beatFrames)));
+        int window = Math.Max(3, (int)Math.Round(beatFrames * 0.12));
+
+        for (int p = 0; p < phaseSteps; p++)
+        {
+            double phase = p * (beatFrames / phaseSteps);
+            double onBeatSum = 0;
+            int onBeatCount = 0;
+            double offBeatSum = 0;
+            int offBeatCount = 0;
+            int beatsHit = 0;
+            double maxBeatPeak = 0;
+
+            var beatPeaks = new List<double>();
+            for (int b = 0; ; b++)
+            {
+                int center = (int)Math.Round(phase + b * beatFrames);
+                if (center >= envLen) break;
+                double peakOn = 0;
+                for (int k = Math.Max(0, center - window); k <= Math.Min(envLen - 1, center + window); k++)
+                    if (onset[k] > peakOn) peakOn = onset[k];
+                beatPeaks.Add(peakOn);
+                onBeatSum += peakOn;
+                onBeatCount++;
+                if (peakOn > maxBeatPeak) maxBeatPeak = peakOn;
+
+                int offCenter = (int)Math.Round(phase + (b + 0.5) * beatFrames);
+                if (offCenter < envLen)
+                {
+                    double peakOff = 0;
+                    for (int k = Math.Max(0, offCenter - window); k <= Math.Min(envLen - 1, offCenter + window); k++)
+                        if (onset[k] > peakOff) peakOff = onset[k];
+                    offBeatSum += peakOff;
+                    offBeatCount++;
+                }
+            }
+
+            if (onBeatCount < 2 || maxBeatPeak <= 1e-6) continue;
+            double hitThresh = maxBeatPeak * 0.35;
+            beatsHit = beatPeaks.Count(x => x >= hitThresh);
+            double hitRate = beatsHit / (double)onBeatCount;
+            double onAvg = onBeatSum / onBeatCount;
+            double offAvg = offBeatCount > 0 ? offBeatSum / offBeatCount : 0;
+            double contrast = onAvg / (onAvg + offAvg + 1e-9);
+
+            // Combine hit consistency on every quarter note with dominance over off-beats.
+            double score = Math.Clamp(hitRate * 0.55 + Math.Clamp((contrast - 0.35) / 0.55, 0.0, 1.0) * 0.45, 0.0, 1.0);
+            if (score > bestScore) bestScore = score;
+        }
+
+        return bestScore;
+    }
+
+    private static float[] BuildStereoForLufs(float[] mono)
+    {
+        var stereo = new float[mono.Length * 2];
+        for (int i = 0; i < mono.Length; i++)
+        {
+            stereo[i * 2] = mono[i];
+            stereo[i * 2 + 1] = mono[i];
+        }
+        return stereo;
+    }
+
+    public static void SaveCacheEntry(string cachePath, AudioCriticReport report)
+    {
+        var dir = Path.GetDirectoryName(cachePath);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        var json = JsonSerializer.Serialize(report with { CacheHit = false }, new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+            WriteIndented = true
+        });
+        File.WriteAllText(cachePath, json, Encoding.UTF8);
+    }
+
+    public static AudioCriticReport? TryLoadCacheEntry(string cachePath)
+    {
+        if (!File.Exists(cachePath)) return null;
+        try
+        {
+            var json = File.ReadAllText(cachePath, Encoding.UTF8);
+            var report = JsonSerializer.Deserialize<AudioCriticReport>(json, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+            });
+            return report is null ? null : report with { CacheHit = true };
+        }
+        catch (Exception ex) when (ex is IOException or JsonException)
+        {
+            return null;
+        }
+    }
+}

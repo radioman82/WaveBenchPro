@@ -46,6 +46,7 @@ namespace WaveBench.Mcp
         {
             foreach (var doc in _loadedDocuments.Values) doc.Dispose();
             _loadedDocuments.Clear();
+            _audioCriticRunner.Dispose();
             _clipWorkspace.Dispose();
             GC.SuppressFinalize(this);
         }
@@ -157,6 +158,7 @@ namespace WaveBench.Mcp
                     "edit_clip" => await ToolEditClipAsync(call.Arguments),
                     "checkpoint_project" => await ToolCheckpointProjectAsync(call.Arguments),
                     "analyze_audio" => ToolAnalyzeAudio(call.Arguments),
+                    "critique_audio" => await ToolCritiqueAudioAsync(call.Arguments),
                     "import_midi" => await ToolImportMidi(call.Arguments),
                     "export_midi" => ToolExportMidi(call.Arguments),
                     "smart_edit_audio" => ToolSmartEditAudio(call.Arguments),
