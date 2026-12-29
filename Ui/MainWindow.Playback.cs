@@ -167,7 +167,7 @@ public partial class MainWindow
     private void StopPlayback()
     {
         var retryError = hardwareLifetime.Retry();
-        if (retryError is not null) HardwareStatusText.Text = "Audiofreigabe: " + retryError.GetBaseException().Message;
+        if (retryError is not null) HardwareStatusText.Text = UiLocalization.Format("Playback_AudioRelease_Prefix", retryError.GetBaseException().Message);
         var retiringBlockPlayback = blockPlayback;
         playbackPreparationVersion++;
         blockPreparationCancellation?.Cancel();
@@ -191,7 +191,7 @@ public partial class MainWindow
         Sequencer.PositionSeconds = 0;
         Waveform.SetPlaybackCursor(null);
         if (!recorder.IsRecording) ResetLevel();
-        HintText.Content = hardwareLifetime.HasPending ? "Audiogerät wird noch nicht sicher freigegeben. Neustart gesperrt." : "Wiedergabe gestoppt.";
+        HintText.Content = hardwareLifetime.HasPending ? UiLocalization.GetResource("Playback_StopPendingRestartBlocked") : UiLocalization.GetResource("Status_PlaybackStopped");
         if (isMidiTrackRecording) _ = FinishMidiTrackRecordingAsync();
     }
 
@@ -241,7 +241,7 @@ public partial class MainWindow
                 recorder.LevelsChanged -= Recorder_LevelChanged;
                 Sequencer.SetRecordingTrack(null);
                 RecordButton.Content = "●";
-                RecordButton.ToolTip = "Aufnahme starten/stoppen (Strg+R)";
+                RecordButton.ToolTip = UiLocalization.GetResource("Ui_StartStopRecordingCtrl");
                 ResetLevel();
                 if (finished is not { } recorded || recorded.Samples.Length == 0)
                 {
@@ -255,7 +255,7 @@ public partial class MainWindow
                 if (targetDocument is null)
                 {
                     var recordedDocument = AudioDocument.FromSamples(recorded.Samples, recorded.Channels, recorded.SampleRate);
-                    recordedDocument.DisplayName = $"Aufnahme {nextUntitledNumber++}";
+                    recordedDocument.DisplayName = UiLocalization.Format("Playback_RecordingNamePrefix", nextUntitledNumber++);
                     recordedDocument.MarkModified();
                     openDocuments.Add(recordedDocument);
                     if (recordingProjectId == multitrack.Id)
@@ -305,11 +305,11 @@ public partial class MainWindow
             recorder.LevelsChanged += Recorder_LevelChanged;
             recorder.Start(AudioHardwareSettings.InputDeviceId);
             Sequencer.SetRecordingTrack(recordingTrackId);
-            HardwareStatusText.Text = recorder.HardwareStatus?.ToString() ?? "Aufnahme aktiv";
+            HardwareStatusText.Text = recorder.HardwareStatus?.ToString() ?? UiLocalization.GetResource("Playback_RecordingActiveStatus");
             RecordButton.Content = "■";
-            RecordButton.ToolTip = "Aufnahme stoppen (Strg+R)";
+            RecordButton.ToolTip = UiLocalization.GetResource("Playback_StopRecordingCtrl");
             HintText.Content = UiLocalization.Format("Playback_RecordingActiveFormat", recorder.CaptureFormat?.SampleRate, recorder.CaptureFormat?.Channels)
-                + (AudioHardwareSettings.MonitorInput ? " · ASIO-Monitoring aktiv" : "…");
+                + (AudioHardwareSettings.MonitorInput ? UiLocalization.GetResource("Playback_AsioMonitoringSuffix") : "…");
         }
         catch (Exception exception)
         {
@@ -323,7 +323,7 @@ public partial class MainWindow
             recorder.LevelsChanged -= Recorder_LevelChanged;
             RecordButton.Content = "●";
             ResetLevel();
-            var operation = wasStoppingRecording ? "Die Aufnahme konnte nicht abgeschlossen werden." : "Die Aufnahme konnte nicht gestartet werden.";
+            var operation = wasStoppingRecording ? UiLocalization.GetResource("Playback_RecordingFinishFailed") : UiLocalization.GetResource("Playback_RecordingStartFailed");
             AppDialog.ShowError(this, $"{operation}\n\n{exception.Message}");
         }
     }
@@ -368,7 +368,7 @@ public partial class MainWindow
         playbackMeter = meteredProvider;
         playbackProvider = meteredProvider;
         player.Init(meteredProvider);
-        HardwareStatusText.Text = (player as IAudioPlayback)?.Status.ToString() ?? "Wiedergabe aktiv";
+        HardwareStatusText.Text = (player as IAudioPlayback)?.Status.ToString() ?? UiLocalization.GetResource("Playback_PlayingActiveStatus");
         player.PlaybackStopped += Player_PlaybackStopped;
         playbackClock.Restart();
         player.Play();
@@ -390,7 +390,7 @@ public partial class MainWindow
             if (hardwareLifetime.Retire(oldPlayer, oldProvider) is { } error)
             {
                 AudioHardwareSettings.RequireReselection(AudioDirection.Output);
-                HardwareStatusText.Text = "Fehler bei der Audiofreigabe: " + error.GetBaseException().Message;
+                HardwareStatusText.Text = UiLocalization.Format("MainWindow_AudioRelease_Error", error.GetBaseException().Message);
             }
         }
         else oldProvider?.Dispose();
@@ -407,7 +407,7 @@ public partial class MainWindow
         if (hardwareLifetime.Retire(oldPlayer, null) is { } error)
         {
             AudioHardwareSettings.RequireReselection(AudioDirection.Output);
-            HardwareStatusText.Text = "Vorschau noch nicht sicher freigegeben: " + error.GetBaseException().Message;
+            HardwareStatusText.Text = UiLocalization.Format("Playback_PreviewReleasePending", error.GetBaseException().Message);
             if (hardwareLifetime.HasPending) throw new InvalidOperationException(HardwareStatusText.Text, error);
         }
     }

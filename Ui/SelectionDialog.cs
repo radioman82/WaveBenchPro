@@ -39,14 +39,14 @@ internal sealed class SelectionDialog : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         AddRow(grid, 0, "Start", startBox);
-        AddRow(grid, 1, "Ende", endBox);
+        AddRow(grid, 1, UiLocalization.GetResource("SelectionDialog_EndLabel"), endBox);
 
-        var note = new TextBlock { Text = "Format: Minuten:Sekunden.Millisekunden", Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 3, 0, 12) };
+        var note = new TextBlock { Text = UiLocalization.GetResource("SelectionDialog_FormatNote"), Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 3, 0, 12) };
         Grid.SetRow(note, 2); Grid.SetColumn(note, 1); grid.Children.Add(note);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var ok = new Button { Content = UiLocalization.GetResource("SampleFactory_Apply"), IsDefault = true, MinWidth = 105, Margin = new Thickness(0, 0, 8, 0) };
         ok.Click += Ok_Click;
-        var cancel = new Button { Content = "Abbrechen", IsCancel = true, MinWidth = 95 };
+        var cancel = new Button { Content = UiLocalization.GetResource("Common_Cancel"), IsCancel = true, MinWidth = 95 };
         cancel.Click += (_, _) => DialogResult = false;
         buttons.Children.Add(ok); buttons.Children.Add(cancel);
         Grid.SetRow(buttons, 3); Grid.SetColumnSpan(buttons, 2); grid.Children.Add(buttons);

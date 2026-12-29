@@ -56,6 +56,7 @@ public sealed class LocalizationTests
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase));
 
         var hardcodedUiUmlaut = new Regex(@"\b(?:Content|Header|Title|ToolTip|Text)\s*=\s*\$?""[^""]*[äöüÄÖÜß]", RegexOptions.Compiled);
+        var hardcodedCommonGermanUi = new Regex(@"\b(?:Content|Header|Title|ToolTip|Text)\s*=\s*\$?""[^""]*(?:\b(?:Abbrechen|Wiedergabe|Aufnahme|Projektdatei|Mixdown erstellen|Umbenennen|Kopieren|Ausschneiden|Clipfarbe|Originaltempo|Noch nicht gescannt|Loop-Bereich|Ganzer Song)\b|\b(?:Ende|Dauer):)", RegexOptions.Compiled);
         var hardcodedDialogUmlaut = new Regex(@"\b(?:MessageBox\.Show|AppDialog\.Show\w*|PromptClipValue)\s*\([^;]*[äöüÄÖÜß]", RegexOptions.Compiled);
         var legacyHelper = new Regex(@"\b(?:UiLocalization\.T\s*\(|ApplyControl\s*\(|TranslateStatusText\b|TranslateDynamicStatusText\b|StatusPrefixesEn\b|HookStatusTranslation\b|MenuHeadersEn\b|static\s+string\s+T\s*\()", RegexOptions.Compiled);
 
@@ -63,7 +64,7 @@ public sealed class LocalizationTests
             .SelectMany(f => File.ReadAllLines(f)
                 .Select((line, idx) => new { File = Path.GetRelativePath(RepoRoot, f), Line = idx + 1, Text = line })
                 .Where(x => !x.Text.TrimStart().StartsWith("//", StringComparison.Ordinal)
-                         && (legacyHelper.IsMatch(x.Text) || hardcodedUiUmlaut.IsMatch(x.Text) || hardcodedDialogUmlaut.IsMatch(x.Text))))
+                         && (legacyHelper.IsMatch(x.Text) || hardcodedUiUmlaut.IsMatch(x.Text) || hardcodedCommonGermanUi.IsMatch(x.Text) || hardcodedDialogUmlaut.IsMatch(x.Text))))
             .ToList();
 
         violations.Should().BeEmpty("all UI strings must be loaded from .resx via UiLocalization.GetResource/Format with no legacy heuristic helpers");

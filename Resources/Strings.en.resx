@@ -3990,4 +3990,145 @@ Insert as an empty clip anyway?</value>
   <data name="MainWindow_Dialog_RecordingNotSafeToClose" xml:space="preserve">
     <value>Recording has not stopped safely yet. Please keep the program open.</value>
   </data>
+  <data name="Selection_StartEmpty" xml:space="preserve">
+    <value>Start: —</value>
+  </data>
+  <data name="Selection_EndEmpty" xml:space="preserve">
+    <value>End: —</value>
+  </data>
+  <data name="Selection_DurationEmpty" xml:space="preserve">
+    <value>Duration: —</value>
+  </data>
+  <data name="Selection_SamplesEmpty" xml:space="preserve">
+    <value>Samples: —</value>
+  </data>
+  <data name="Selection_SamplesNone" xml:space="preserve">
+    <value>Samples: {0} · no selection</value>
+  </data>
+  <data name="Selection_StartValue" xml:space="preserve">
+    <value>Start: {0}</value>
+  </data>
+  <data name="Selection_EndValue" xml:space="preserve">
+    <value>End: {0}</value>
+  </data>
+  <data name="Selection_DurationValue" xml:space="preserve">
+    <value>Duration: {0}</value>
+  </data>
+  <data name="Selection_LoopEntireSong" xml:space="preserve">
+    <value>⟳ Loop: Entire Song</value>
+  </data>
+  <data name="Selection_LoopOff" xml:space="preserve">
+    <value>Loop: Off</value>
+  </data>
+  <data name="MainWindow_ProjectFile_Title" xml:space="preserve">
+    <value>Project File</value>
+  </data>
+  <data name="MainWindow_ProjectFile_Processing" xml:space="preserve">
+    <value>Processing project and sources…</value>
+  </data>
+  <data name="MainWindow_Mixdown_ProgressTitle" xml:space="preserve">
+    <value>Create Mixdown</value>
+  </data>
+  <data name="MainWindow_PreparePlayback_Title" xml:space="preserve">
+    <value>Preparing Playback</value>
+  </data>
+  <data name="MainWindow_PreparePlayback_Text" xml:space="preserve">
+    <value>Preparing multitrack audio and effects…</value>
+  </data>
+  <data name="Playback_AudioRelease_Prefix" xml:space="preserve">
+    <value>Audio release: {0}</value>
+  </data>
+  <data name="Playback_StopPendingRestartBlocked" xml:space="preserve">
+    <value>Audio device has not released safely yet. Restart blocked.</value>
+  </data>
+  <data name="Playback_StopRecordingCtrl" xml:space="preserve">
+    <value>Stop recording (Ctrl+R)</value>
+  </data>
+  <data name="Playback_RecordingNamePrefix" xml:space="preserve">
+    <value>Recording {0}</value>
+  </data>
+  <data name="Playback_RecordingActiveStatus" xml:space="preserve">
+    <value>Recording active</value>
+  </data>
+  <data name="Playback_AsioMonitoringSuffix" xml:space="preserve">
+    <value> · ASIO monitoring active</value>
+  </data>
+  <data name="Playback_RecordingFinishFailed" xml:space="preserve">
+    <value>The recording could not be completed.</value>
+  </data>
+  <data name="Playback_RecordingStartFailed" xml:space="preserve">
+    <value>The recording could not be started.</value>
+  </data>
+  <data name="Playback_PlayingActiveStatus" xml:space="preserve">
+    <value>Playback active</value>
+  </data>
+  <data name="Playback_PreviewReleasePending" xml:space="preserve">
+    <value>Preview has not released safely yet: {0}</value>
+  </data>
+  <data name="MainWindow_Vst_EditFailed" xml:space="preserve">
+    <value>Failed to edit the VST3 instrument.</value>
+  </data>
+  <data name="SelectionDialog_EndLabel" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="SelectionDialog_FormatNote" xml:space="preserve">
+    <value>Format: minutes:seconds.milliseconds</value>
+  </data>
+  <data name="Sequencer_Clip_EditInEditView" xml:space="preserve">
+    <value>Edit in EditView</value>
+  </data>
+  <data name="Sequencer_Clip_ColorMenu" xml:space="preserve">
+    <value>Clip Color</value>
+  </data>
+  <data name="Sequencer_Clip_ColorDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Sequencer_Clip_ColorTeal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="Sequencer_Clip_ColorBlue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Sequencer_Clip_ColorYellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="Sequencer_Clip_ColorViolet" xml:space="preserve">
+    <value>Violet</value>
+  </data>
+  <data name="Sequencer_Clip_ColorRed" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="Sequencer_Clip_RemoveMultipleKeepOriginals" xml:space="preserve">
+    <value>Remove selected clips (keep originals)</value>
+  </data>
+  <data name="Sequencer_Clip_RemoveSingleKeepOriginal" xml:space="preserve">
+    <value>Remove clip (keep original file)</value>
+  </data>
+  <data name="Sequencer_Clip_TrimEdgesToolTip" xml:space="preserve">
+    <value>Source start and end in samples; hidden material remains recoverable. No time-stretching.</value>
+  </data>
+  <data name="Sequencer_Clip_FollowProjectTempo" xml:space="preserve">
+    <value>Stretch with project tempo</value>
+  </data>
+  <data name="Sequencer_Clip_RestoreOriginalTempo" xml:space="preserve">
+    <value>Restore original tempo</value>
+  </data>
+  <data name="Sequencer_Clip_EditVstInstrument" xml:space="preserve">
+    <value>Edit VST instrument…</value>
+  </data>
+  <data name="Sequencer_Clip_SetLoopToClip" xml:space="preserve">
+    <value>Set loop to '{0}'</value>
+  </data>
+  <data name="Sequencer_Clip_Repeat4x" xml:space="preserve">
+    <value>Repeat clip 4× (+3)</value>
+  </data>
+  <data name="Sequencer_Clip_RepeatPattern4x" xml:space="preserve">
+    <value>Repeat selection as bar pattern 4×</value>
+  </data>
+  <data name="Sequencer_Clip_ClearLoopRange" xml:space="preserve">
+    <value>✕ Clear loop range</value>
+  </data>
+  <data name="VstPluginDialog_LoadFailedDebugHeader" xml:space="preserve">
+    <value>VST3 plugin could not be loaded — Debug Information</value>
+  </data>
 </root>

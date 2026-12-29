@@ -117,7 +117,7 @@ public sealed partial class SequencerView : UserControl
         var target = clip;
         var item = new MenuItem
         {
-            Header = "In EditView bearbeiten",
+            Header = UiLocalization.GetResource("Sequencer_Clip_EditInEditView"),
             IsEnabled = project?.Tracks.Contains(track) == true && target is not null,
             ToolTip = UiLocalization.GetResource("Sequencer_Clip_EditToolTip")
         };
@@ -1109,7 +1109,7 @@ public sealed partial class SequencerView : UserControl
                     var editTrack = project.Tracks[row];
                     var editClip = clickedClip;
                     void Changed() { owner.ClipEditStarting?.Invoke(); owner.SetProject(project); owner.ProjectChanged?.Invoke(); }
-                    var rename = new MenuItem { Header = "Umbenennen…" };
+                    var rename = new MenuItem { Header = UiLocalization.GetResource("Ui_Rename") };
                     rename.Click += (_, _) =>
                     {
                         var name = PromptClipValue(UiLocalization.GetResource("Sequencer_Dialog_RenameClipTitle"), UiLocalization.GetResource("Sequencer_Dialog_RenameClipLabel"), editClip.DisplayName);
@@ -1117,27 +1117,35 @@ public sealed partial class SequencerView : UserControl
                         editClip.Name = name.Trim(); Changed();
                     };
                     menu.Items.Add(rename);
-                    var colors = new MenuItem { Header = "Clipfarbe" };
-                    foreach (var color in new[] { ("Standard", (string?)null), ("Türkis", "#4CBFB0"), ("Blau", "#6799D7"), ("Gelb", "#CFAE61"), ("Violett", "#AB84C2"), ("Rot", "#DB7777") })
+                    var colors = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_ColorMenu") };
+                    foreach (var color in new[]
+                    {
+                        (UiLocalization.GetResource("Sequencer_Clip_ColorDefault"), (string?)null),
+                        (UiLocalization.GetResource("Sequencer_Clip_ColorTeal"), "#4CBFB0"),
+                        (UiLocalization.GetResource("Sequencer_Clip_ColorBlue"), "#6799D7"),
+                        (UiLocalization.GetResource("Sequencer_Clip_ColorYellow"), "#CFAE61"),
+                        (UiLocalization.GetResource("Sequencer_Clip_ColorViolet"), "#AB84C2"),
+                        (UiLocalization.GetResource("Sequencer_Clip_ColorRed"), "#DB7777")
+                    })
                     {
                         var colorItem = new MenuItem { Header = color.Item1, IsCheckable = true, IsChecked = editClip.ColorHex == color.Item2 };
                         colorItem.Click += (_, _) => { editClip.ColorHex = color.Item2; Changed(); };
                         colors.Items.Add(colorItem);
                     }
                     menu.Items.Add(colors);
-                    var copyItem = new MenuItem { Header = "Kopieren" };
+                    var copyItem = new MenuItem { Header = UiLocalization.GetResource("Ui_Copy") };
                     copyItem.Click += (_, _) => owner.CopySelectedClip();
                     menu.Items.Add(copyItem);
-                    var cutItem = new MenuItem { Header = "Ausschneiden" };
+                    var cutItem = new MenuItem { Header = UiLocalization.GetResource("Ui_Cut") };
                     cutItem.Click += (_, _) => owner.CopySelectedClip(cut: true);
                     menu.Items.Add(cutItem);
-                    var deleteItem = new MenuItem { Header = owner.SelectedClips.Count > 1 ? "Ausgewählte Clips entfernen (Originale behalten)" : "Clip entfernen (Originaldatei behalten)" };
+                    var deleteItem = new MenuItem { Header = UiLocalization.GetResource(owner.SelectedClips.Count > 1 ? "Sequencer_Clip_RemoveMultipleKeepOriginals" : "Sequencer_Clip_RemoveSingleKeepOriginal") };
                     deleteItem.Click += (_, _) => { if (owner.DeleteSelectedClip()) Changed(); };
                     menu.Items.Add(deleteItem);
                     var trim = new MenuItem
                     {
                         Header = UiLocalization.GetResource("Sequencer_Clip_TrimEdges"),
-                        ToolTip = "Quellanfang und -ende in Samples; ausgeblendetes Material bleibt wiederherstellbar. Kein Zeitdehnen."
+                        ToolTip = UiLocalization.GetResource("Sequencer_Clip_TrimEdgesToolTip")
                     };
                     trim.Click += (_, _) =>
                     {
@@ -1178,7 +1186,7 @@ public sealed partial class SequencerView : UserControl
                     menu.Items.Add(tempoItem);
                     var followTempo = new MenuItem
                     {
-                        Header = "Mit Projekttempo dehnen",
+                        Header = UiLocalization.GetResource("Sequencer_Clip_FollowProjectTempo"),
                         IsCheckable = true,
                         IsChecked = editClip.FollowProjectTempo,
                         IsEnabled = editClip.SourceBpm.HasValue && !editTrack.IsInstrumentTrack,
@@ -1191,14 +1199,14 @@ public sealed partial class SequencerView : UserControl
                         Changed();
                     };
                     menu.Items.Add(followTempo);
-                    var originalTempo = new MenuItem { Header = "Originaltempo wiederherstellen", IsEnabled = editClip.DurationScale != 1 };
+                    var originalTempo = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_RestoreOriginalTempo"), IsEnabled = editClip.DurationScale != 1 };
                     originalTempo.Click += (_, _) => { editClip.DurationScale = 1; editClip.FollowProjectTempo = false; editClip.SourceBpm = null; editClip.TargetBpm = null; Changed(); };
                     menu.Items.Add(originalTempo);
                     menu.Items.Add(new Separator());
                     if (row >= 0 && row < project.Tracks.Count && project.Tracks[row].IsInstrumentTrack)
                     {
                         var targetTrack = project.Tracks[row];
-                        var itemVst = new MenuItem { Header = "VST-Instrument bearbeiten…" };
+                        var itemVst = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_EditVstInstrument") };
                         itemVst.Click += (_, _) => owner.InstrumentRequested?.Invoke(targetTrack);
                         menu.Items.Add(itemVst);
                     }
@@ -1207,7 +1215,7 @@ public sealed partial class SequencerView : UserControl
                     var durFrames = clickedClip.SourceFrameCount * clickedClip.DurationScale * project.SampleRate / clickedClip.Source.SampleRate;
                     var clipEndBeat = clipStartBeat + durFrames / project.FramesPerBeat;
 
-                    var itemClipLoop = new MenuItem { Header = $"Loop auf '{clickedClip.Source.DisplayName}' setzen" };
+                    var itemClipLoop = new MenuItem { Header = UiLocalization.Format("Sequencer_Clip_SetLoopToClip", clickedClip.Source.DisplayName) };
                     itemClipLoop.Click += (_, _) => owner.SetPlaybackRangeBeats(Math.Round(clipStartBeat), Math.Round(clipEndBeat));
                     menu.Items.Add(itemClipLoop);
 
@@ -1223,7 +1231,7 @@ public sealed partial class SequencerView : UserControl
                     };
                     menu.Items.Add(itemDup1);
 
-                    var itemDup4 = new MenuItem { Header = "Clip 4× wiederholen (+3)" };
+                    var itemDup4 = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_Repeat4x") };
                     itemDup4.Click += (_, _) =>
                     {
                         owner.ClipEditStarting?.Invoke();
@@ -1232,7 +1240,7 @@ public sealed partial class SequencerView : UserControl
                         owner.ProjectChanged?.Invoke();
                     };
                     menu.Items.Add(itemDup4);
-                    var repeatPattern = new MenuItem { Header = "Auswahl als Taktmuster 4× wiederholen" };
+                    var repeatPattern = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_RepeatPattern4x") };
                     repeatPattern.Click += (_, _) => owner.RepeatSelectedPattern(3);
                     menu.Items.Add(repeatPattern);
 
@@ -1277,7 +1285,7 @@ public sealed partial class SequencerView : UserControl
 
                 if (owner.rangeAnchor != null)
                 {
-                    var itemClear = new MenuItem { Header = "✕ Loop-Bereich aufheben" };
+                    var itemClear = new MenuItem { Header = UiLocalization.GetResource("Sequencer_Clip_ClearLoopRange") };
                     itemClear.Click += (_, _) => owner.ClearPlaybackRange();
                     menu.Items.Add(itemClear);
                 }
@@ -1591,7 +1599,7 @@ public sealed partial class SequencerView : UserControl
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             var ok = new Button { Content = UiLocalization.GetResource("SampleFactory_Apply"), IsDefault = true, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (_, _) => win.DialogResult = true;
-            buttons.Children.Add(ok); buttons.Children.Add(new Button { Content = "Abbrechen", IsCancel = true, Padding = new Thickness(8, 3, 8, 3) });
+            buttons.Children.Add(ok); buttons.Children.Add(new Button { Content = UiLocalization.GetResource("Common_Cancel"), IsCancel = true, Padding = new Thickness(8, 3, 8, 3) });
             panel.Children.Add(buttons); win.Content = panel;
             return win.ShowDialog() == true ? input.Text : null;
         }
@@ -1630,7 +1638,7 @@ public sealed partial class SequencerView : UserControl
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             var ok = new Button { Content = "OK", Width = 75, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-            var cancel = new Button { Content = "Abbrechen", Width = 85, IsCancel = true };
+            var cancel = new Button { Content = UiLocalization.GetResource("Common_Cancel"), Width = 85, IsCancel = true };
             ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
             btns.Children.Add(ok); btns.Children.Add(cancel);
             Grid.SetRow(btns, 3); Grid.SetColumnSpan(btns, 2);

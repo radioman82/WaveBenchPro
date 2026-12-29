@@ -912,10 +912,10 @@ public partial class MainWindow : Window
             document = null;
             Waveform.SetAudio(Array.Empty<float>(), 1, 44100);
             RefreshDocumentTabs();
-            StartText.Content = "Start: —";
-            EndText.Content = "Ende: —";
-            SelectionText.Content = "Dauer: —";
-            SampleText.Content = "Samples: —";
+            StartText.Content = UiLocalization.GetResource("Selection_StartEmpty");
+            EndText.Content = UiLocalization.GetResource("Selection_EndEmpty");
+            SelectionText.Content = UiLocalization.GetResource("Selection_DurationEmpty");
+            SampleText.Content = UiLocalization.GetResource("Selection_SamplesEmpty");
             RefreshDocumentInfo();
             RefreshFileList();
             UpdateUndoRedoState();
@@ -1003,10 +1003,10 @@ public partial class MainWindow : Window
     private async Task<T> RunProjectIoAsync<T>(Func<CancellationToken, Task<T>> operation)
     {
         using var cancellation = new CancellationTokenSource();
-        var progress = new Window { Owner = this, Title = "Projektdatei", Width = 390, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize };
-        var content = new StackPanel { Margin = new Thickness(18) }; content.Children.Add(new TextBlock { Text = "Projekt und Quellen werden verarbeitet …" });
+        var progress = new Window { Owner = this, Title = UiLocalization.GetResource("MainWindow_ProjectFile_Title"), Width = 390, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize };
+        var content = new StackPanel { Margin = new Thickness(18) }; content.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindow_ProjectFile_Processing") });
         content.Children.Add(new ProgressBar { IsIndeterminate = true, Height = 16, Margin = new Thickness(0, 12, 0, 12) });
-        var cancel = new Button { Content = "Abbrechen" }; cancel.Click += (_, _) => { cancellation.Cancel(); cancel.IsEnabled = false; }; content.Children.Add(cancel); progress.Content = content;
+        var cancel = new Button { Content = UiLocalization.GetResource("Common_Cancel") }; cancel.Click += (_, _) => { cancellation.Cancel(); cancel.IsEnabled = false; }; content.Children.Add(cancel); progress.Content = content;
         var finished = false; progress.Closing += (_, args) => { if (!finished) { cancellation.Cancel(); args.Cancel = true; cancel.IsEnabled = false; } };
         IsEnabled = false; projectProgressOwner = progress; progress.Show();
         try { return await operation(cancellation.Token); }
@@ -1456,11 +1456,11 @@ public partial class MainWindow : Window
         StopPlayback();
         using var cancellation = new CancellationTokenSource();
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 18, Margin = new Thickness(16) };
-        var cancel = new Button { Content = "Abbrechen", Width = 110, Margin = new Thickness(16) };
+        var cancel = new Button { Content = UiLocalization.GetResource("Common_Cancel"), Width = 110, Margin = new Thickness(16) };
         var panel = new StackPanel();
         panel.Children.Add(bar);
         panel.Children.Add(cancel);
-        var progressWindow = new Window { Title = "Mixdown erstellen", Owner = this, Width = 360, Height = 150, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, Content = panel };
+        var progressWindow = new Window { Title = UiLocalization.GetResource("MainWindow_Mixdown_ProgressTitle"), Owner = this, Width = 360, Height = 150, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, Content = panel };
         cancel.Click += (_, _) => { cancel.IsEnabled = false; cancellation.Cancel(); };
         var finished = false;
         progressWindow.Closing += (_, args) => { if (!finished) { args.Cancel = true; cancellation.Cancel(); cancel.IsEnabled = false; } };
@@ -1625,14 +1625,14 @@ public partial class MainWindow : Window
         blockPreparationCancellation = cancellation;
         PreparedMultitrackSession? session = null;
         PreparedMultitrackPlayback? prepared = null;
-        var cancel = new Button { Content = "Abbrechen", Margin = new Thickness(12), MinWidth = 100 };
+        var cancel = new Button { Content = UiLocalization.GetResource("Common_Cancel"), Margin = new Thickness(12), MinWidth = 100 };
         var panel = new StackPanel();
-        panel.Children.Add(new TextBlock { Text = "Mehrspur-Audio und Effekte werden vorbereitet…", Margin = new Thickness(12) });
+        panel.Children.Add(new TextBlock { Text = UiLocalization.GetResource("MainWindow_PreparePlayback_Text"), Margin = new Thickness(12) });
         panel.Children.Add(cancel);
         var progress = new Window
         {
             Owner = this,
-            Title = "Wiedergabe vorbereiten",
+            Title = UiLocalization.GetResource("MainWindow_PreparePlayback_Title"),
             Content = panel,
             SizeToContent = SizeToContent.WidthAndHeight,
             ResizeMode = ResizeMode.NoResize,
@@ -2235,10 +2235,10 @@ public partial class MainWindow : Window
             document = null;
             Waveform.SetAudio(Array.Empty<float>(), 1, 44100);
             RefreshDocumentTabs();
-            StartText.Content = "Start: —";
-            EndText.Content = "Ende: —";
-            SelectionText.Content = "Dauer: —";
-            SampleText.Content = "Samples: —";
+            StartText.Content = UiLocalization.GetResource("Selection_StartEmpty");
+            EndText.Content = UiLocalization.GetResource("Selection_EndEmpty");
+            SelectionText.Content = UiLocalization.GetResource("Selection_DurationEmpty");
+            SampleText.Content = UiLocalization.GetResource("Selection_SamplesEmpty");
             RefreshDocumentInfo();
             RefreshFileList();
             UpdateUndoRedoState();
@@ -2887,14 +2887,14 @@ public partial class MainWindow : Window
             }
             else
             {
-                SampleText.Content = loopPlaybackEnabled ? "⟳ Loop: Ganzer Song" : "Loop: Aus";
+                SampleText.Content = loopPlaybackEnabled ? UiLocalization.GetResource("Selection_LoopEntireSong") : UiLocalization.GetResource("Selection_LoopOff");
             }
             return;
         }
-        if (document is null || Waveform.GetSelection() is not Selection selection) { StartText.Content = "Start: —"; EndText.Content = "Ende: —"; SelectionText.Content = "Dauer: —"; SampleText.Content = $"Samples: {Waveform.CursorSample:N0} · keine Auswahl"; return; }
-        StartText.Content = $"Start: {FormatTime(TimeSpan.FromSeconds(selection.StartSample / (double)document.SampleRate))}";
-        EndText.Content = $"Ende: {FormatTime(TimeSpan.FromSeconds(selection.EndSample / (double)document.SampleRate))}";
-        SelectionText.Content = $"Dauer: {FormatTime(TimeSpan.FromSeconds(selection.Length / (double)document.SampleRate))}";
+        if (document is null || Waveform.GetSelection() is not Selection selection) { StartText.Content = UiLocalization.GetResource("Selection_StartEmpty"); EndText.Content = UiLocalization.GetResource("Selection_EndEmpty"); SelectionText.Content = UiLocalization.GetResource("Selection_DurationEmpty"); SampleText.Content = UiLocalization.Format("Selection_SamplesNone", Waveform.CursorSample.ToString("N0")); return; }
+        StartText.Content = UiLocalization.Format("Selection_StartValue", FormatTime(TimeSpan.FromSeconds(selection.StartSample / (double)document.SampleRate)));
+        EndText.Content = UiLocalization.Format("Selection_EndValue", FormatTime(TimeSpan.FromSeconds(selection.EndSample / (double)document.SampleRate)));
+        SelectionText.Content = UiLocalization.Format("Selection_DurationValue", FormatTime(TimeSpan.FromSeconds(selection.Length / (double)document.SampleRate)));
         SampleText.Content = $"Samples: {selection.StartSample:N0} – {selection.EndSample:N0} ({selection.Length:N0})";
     }
 

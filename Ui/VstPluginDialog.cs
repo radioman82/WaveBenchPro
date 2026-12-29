@@ -1278,7 +1278,7 @@ internal sealed class VstPluginDialog : Window
 
         var header = new TextBlock
         {
-            Text = "VST3-Plugin konnte nicht geladen werden – Debug-Informationen",
+            Text = UiLocalization.GetResource("VstPluginDialog_LoadFailedDebugHeader"),
             FontWeight = FontWeights.Bold,
             Foreground = Application.Current.TryFindResource("Muted") as Brush ?? Brushes.Gray,
             Margin = new Thickness(0, 0, 0, 8)

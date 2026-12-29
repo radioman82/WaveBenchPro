@@ -123,7 +123,7 @@ public partial class MainWindow
         }
         else
         {
-            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = "Noch nicht gescannt", Foreground = (Brush)FindResource("Muted") } });
+            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowLayout_NotScannedYet"), Foreground = (Brush)FindResource("Muted") } });
         }
         HintText.Content = UiLocalization.Format("MainWindow_Vst_RemovedFromList", descriptor.DisplayName);
     }
@@ -351,7 +351,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            AppDialog.ShowError(this, BuildFullErrorText("Fehler beim Bearbeiten des VST3-Instruments.", exception));
+            AppDialog.ShowError(this, BuildFullErrorText(UiLocalization.GetResource("MainWindow_Vst_EditFailed"), exception));
         }
         finally
         {
@@ -559,7 +559,7 @@ public partial class MainWindow
         Sequencer.SetRecordingTrack(null);
         LiveMidiCombo.IsEnabled = true;
         RecordButton.Content = "●";
-        RecordButton.ToolTip = "Aufnahme starten/stoppen (Strg+R)";
+        RecordButton.ToolTip = UiLocalization.GetResource("Ui_StartStopRecordingCtrl");
         var target = midiRecordTrack ?? selectedTrack;
         midiRecordTrack = null;
         var take = liveTrackPreview?.DetachAudioRecording() ?? midiAudioTake;
