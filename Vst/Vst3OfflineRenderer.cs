@@ -298,7 +298,19 @@ public static class Vst3OfflineRenderer
         int currentFrame = 0;
         var block = new float[512];
 
-        // Warm up plugin DSP for 2 silent blocks before frame 0 so the first note attacks cleanly.
+        // Warm up plugin DSP for 2 silent blocks with transport STOPPED at bar 1 beat 1
+        // so internal sequencers do not start rolling before frame 0.
+        var stoppedCtx = new Vst3MusicalContext
+        {
+            IsPlaying = false,
+            ProjectTimeSamples = 0,
+            ProjectTimeMusic = 0.0,
+            BarPositionMusic = 0.0,
+            Tempo = effectiveBpm,
+            TimeSigNumerator = 4,
+            TimeSigDenominator = 4
+        };
+        plugin.SetMusicalContext(in stoppedCtx);
         midiInst.Read(block.AsSpan(0, block.Length));
         midiInst.Read(block.AsSpan(0, block.Length));
 

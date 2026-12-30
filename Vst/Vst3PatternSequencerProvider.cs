@@ -302,6 +302,17 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         lock (pluginLock)
         {
             try { plugin.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
+            var stoppedCtx = new Vst3MusicalContext
+            {
+                IsPlaying = false,
+                ProjectTimeSamples = 0,
+                ProjectTimeMusic = 0.0,
+                BarPositionMusic = 0.0,
+                Tempo = bpm,
+                TimeSigNumerator = 4,
+                TimeSigDenominator = 4
+            };
+            try { plugin.SetMusicalContext(in stoppedCtx); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.Stop.SetMusicalContext"); }
             activeNoteOffs.Clear();
             loopPositionFrames = 0;
             transportPositionFrames = 0;
