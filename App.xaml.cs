@@ -194,9 +194,9 @@ public partial class App : Application
         guiWindow.Show();
     }
 
-    internal static string LogCrash(string kind, Exception ex)
+    internal static string LogCrash(string kind, Exception ex, string? pathOverride = null)
     {
-        var path = CrashLogPath;
+        var path = pathOverride ?? CrashLogPath;
         var dir = System.IO.Path.GetDirectoryName(path)!;
         try
         {
