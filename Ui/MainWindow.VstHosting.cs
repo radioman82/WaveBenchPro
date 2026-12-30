@@ -26,7 +26,14 @@ public partial class MainWindow
         try
         {
             var dialog = new VstScanDialog(this, ScanTarget.Effects);
-            if (dialog.ShowDialog() != true) { isScanningVst = false; return; }
+            var ok = dialog.ShowDialog() == true;
+            if (dialog.CatalogChanged)
+            {
+                var updated = Vst3EffectCatalog.LoadCache();
+                vstBrowserViewModel.Effects = updated;
+                HintText.Content = UiLocalization.Format("MainWindow_Vst_EffectsAvailable", updated.Count);
+            }
+            if (!ok) return;
             if (dialog.Result is { Count: > 0 } plugins)
             {
                 var effects = plugins.OfType<Vst3EffectDescriptor>().ToList();
@@ -60,7 +67,14 @@ public partial class MainWindow
         try
         {
             var dialog = new VstScanDialog(this, ScanTarget.Instruments);
-            if (dialog.ShowDialog() != true) { isScanningVsti = false; return; }
+            var ok = dialog.ShowDialog() == true;
+            if (dialog.CatalogChanged)
+            {
+                var updated = Vst3InstrumentCatalog.LoadCache();
+                vstBrowserViewModel.Instruments = updated;
+                HintText.Content = UiLocalization.Format("MainWindow_Vst_InstrumentsAvailable", updated.Count);
+            }
+            if (!ok) return;
             if (dialog.Result is { Count: > 0 } plugins)
             {
                 var instruments = plugins.OfType<Vst3InstrumentDescriptor>().ToList();
@@ -96,31 +110,6 @@ public partial class MainWindow
         }
         else
             AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowVst_PleaseSelectInstrumentFrom"));
-    }
-
-    private void VstInstrumentsList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key != System.Windows.Input.Key.Delete) return;
-        e.Handled = true;
-        RemoveVsti_Click(sender, new RoutedEventArgs());
-    }
-
-    private void RemoveVsti_Click(object sender, RoutedEventArgs e)
-    {
-        if (VstInstrumentsList.SelectedItem is not Vst3InstrumentDescriptor descriptor)
-        {
-            AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowVst_PleaseSelectInstrumentFrom"));
-            return;
-        }
-        var removedIndex = VstInstrumentsList.SelectedIndex;
-        vstBrowserViewModel.RemoveInstrument(
-            descriptor,
-            list => Vst3InstrumentCatalog.SaveCache(list.ToList()),
-            name => UiLocalization.Format("MainWindow_Vst_RemovedFromList", name));
-        RefreshBrowserFilter();
-        var visibleCount = VstInstrumentsList.Items.OfType<Vst3InstrumentDescriptor>().Count();
-        if (visibleCount > 0)
-            VstInstrumentsList.SelectedIndex = Math.Clamp(removedIndex, 0, visibleCount - 1);
     }
 
     private void VstInstrumentsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

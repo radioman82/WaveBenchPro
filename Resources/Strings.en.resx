@@ -4188,13 +4188,13 @@ Insert as an empty clip anyway?</value>
   <data name="Recording_SelectMidiInputFirst" xml:space="preserve">
     <value>Please select a MIDI input at the top before recording and press R again.</value>
   </data>
-  <data name="MainWindow_Browser_RemoveInstrument" xml:space="preserve">
-    <value>Remove</value>
+  <data name="VstScanDialog_RemoveChecked" xml:space="preserve">
+    <value>Remove Checked</value>
   </data>
-  <data name="MainWindow_Browser_RemoveInstrumentTip" xml:space="preserve">
-    <value>Remove selected VST3 instrument from list (Del)</value>
+  <data name="VstScanDialog_RemovedCount" xml:space="preserve">
+    <value>{0} {1} removed from catalog.</value>
   </data>
-  <data name="MainWindow_Browser_RemoveInstrumentMenu" xml:space="preserve">
-    <value>Remove from list</value>
+  <data name="VstScanDialog_SavedCount" xml:space="preserve">
+    <value>{0} saved {1} loaded. Check entries and click 'Remove Checked' to remove — or scan folders on the left.</value>
   </data>
 </root>

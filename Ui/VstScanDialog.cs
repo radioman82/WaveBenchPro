@@ -137,11 +137,15 @@ internal sealed class VstScanDialog : Window
     private readonly ProgressBar progressBar;
     private readonly Button scanButton;
     private readonly Button takeButton;
+    private readonly Button removeButton;
     private readonly ListView resultList;
     private readonly ObservableCollection<ScanFolderNode> roots = new();
     private readonly ObservableCollection<VstResultEntry> resultEntries = new();
     private readonly ScanTarget target;
     private CancellationTokenSource? cts;
+    private bool showingScanResults;
+
+    public bool CatalogChanged { get; private set; }
 
     private string PluginNoun => target switch
     {
@@ -192,14 +196,17 @@ internal sealed class VstScanDialog : Window
         bottom.Children.Add(statusText);
         bottom.Children.Add(progressBar);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        scanButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_ScanSelectedFolders"), IsDefault = true, MinWidth = 190, Margin = new Thickness(0, 0, 8, 0) };
+        scanButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_ScanSelectedFolders"), IsDefault = true, MinWidth = 175, Margin = new Thickness(0, 0, 8, 0) };
         scanButton.Click += async (_, _) => await RunScanAsync();
-        takeButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_ApplyChecked"), MinWidth = 170, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
+        takeButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_ApplyChecked"), MinWidth = 140, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
         takeButton.Click += (_, _) => TakeSelected();
-        var closeButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_Close"), IsCancel = true, MinWidth = 90 };
+        removeButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_RemoveChecked"), MinWidth = 140, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
+        removeButton.Click += (_, _) => RemoveSelected();
+        var closeButton = new Button { Content = UiLocalization.GetResource("VstScanDialog_Close"), IsCancel = true, MinWidth = 85 };
         closeButton.Click += (_, _) => { CancelScan(); Close(); };
         buttons.Children.Add(scanButton);
         buttons.Children.Add(takeButton);
+        buttons.Children.Add(removeButton);
         buttons.Children.Add(closeButton);
         bottom.Children.Add(buttons);
         DockPanel.SetDock(bottom, Dock.Bottom);
@@ -274,7 +281,24 @@ internal sealed class VstScanDialog : Window
         Content = rootPanel;
 
         LoadDriveRoots();
-        statusText.Text = UiLocalization.GetResource("VstScanDialog_ExpandDrivesFoldersCheck");
+        LoadSavedCatalogEntries();
+    }
+
+    private void LoadSavedCatalogEntries()
+    {
+        showingScanResults = false;
+        resultEntries.Clear();
+        if (target is ScanTarget.Effects or ScanTarget.Both)
+            foreach (var fx in Vst3EffectCatalog.LoadCache())
+                resultEntries.Add(new VstResultEntry(fx) { IsTaken = false });
+        if (target is ScanTarget.Instruments or ScanTarget.Both)
+            foreach (var inst in Vst3InstrumentCatalog.LoadCache())
+                resultEntries.Add(new VstResultEntry(inst) { IsTaken = false });
+
+        removeButton.IsEnabled = resultEntries.Count > 0;
+        statusText.Text = resultEntries.Count > 0
+            ? UiLocalization.Format("VstScanDialog_SavedCount", resultEntries.Count, PluginNoun)
+            : UiLocalization.GetResource("VstScanDialog_ExpandDrivesFoldersCheck");
     }
 
     private DataTemplate CreateNodeTemplate()
@@ -353,6 +377,7 @@ internal sealed class VstScanDialog : Window
         cts = new CancellationTokenSource();
         scanButton.IsEnabled = false;
         takeButton.IsEnabled = false;
+        removeButton.IsEnabled = false;
         resultEntries.Clear();
         progressBar.IsIndeterminate = false;
         progressBar.Minimum = 0;
@@ -403,7 +428,9 @@ internal sealed class VstScanDialog : Window
             statusText.Text = found.Count == 0
                 ? UiLocalization.Format("VstScanDialog_DoneNoFoundFolder", PluginNoun, selected.Count)
                 : UiLocalization.Format("VstScanDialog_DoneFoundFolderS", found.Count, selected.Count);
+            showingScanResults = true;
             takeButton.IsEnabled = found.Count > 0;
+            removeButton.IsEnabled = found.Count > 0;
         }
         catch (OperationCanceledException)
         {
@@ -462,6 +489,46 @@ internal sealed class VstScanDialog : Window
         Result = taken;
         DialogResult = true;
         Close();
+    }
+
+    private void RemoveSelected()
+    {
+        var toRemove = resultEntries.Where(e => e.IsTaken).ToList();
+        if (toRemove.Count == 0)
+        {
+            statusText.Text = UiLocalization.GetResource("VstScanDialog_PleaseCheckAtLeast_2");
+            return;
+        }
+
+        var removeEffectKeys = toRemove.Select(e => e.Descriptor).OfType<Vst3EffectDescriptor>()
+            .Select(d => d.Path + "|" + d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var removeInstrumentKeys = toRemove.Select(e => e.Descriptor).OfType<Vst3InstrumentDescriptor>()
+            .Select(d => d.Path + "|" + d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (target is ScanTarget.Effects or ScanTarget.Both && removeEffectKeys.Count > 0)
+        {
+            var remaining = Vst3EffectCatalog.LoadCache()
+                .Where(d => !removeEffectKeys.Contains(d.Path + "|" + d.Name))
+                .ToList();
+            Vst3EffectCatalog.SaveCache(remaining);
+            CatalogChanged = true;
+        }
+
+        if (target is ScanTarget.Instruments or ScanTarget.Both && removeInstrumentKeys.Count > 0)
+        {
+            var remaining = Vst3InstrumentCatalog.LoadCache()
+                .Where(d => !removeInstrumentKeys.Contains(d.Path + "|" + d.Name))
+                .ToList();
+            Vst3InstrumentCatalog.SaveCache(remaining);
+            CatalogChanged = true;
+        }
+
+        foreach (var entry in toRemove)
+            resultEntries.Remove(entry);
+
+        removeButton.IsEnabled = resultEntries.Count > 0;
+        takeButton.IsEnabled = showingScanResults && resultEntries.Count > 0;
+        statusText.Text = UiLocalization.Format("VstScanDialog_RemovedCount", toRemove.Count, PluginNoun);
     }
 
     private void CancelScan() => cts?.Cancel();

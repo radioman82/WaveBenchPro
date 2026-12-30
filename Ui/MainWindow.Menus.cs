@@ -174,7 +174,6 @@ public partial class MainWindow
         if (TryFindResource("WaveformContextMenu") is ContextMenu waveformMenu) UiLocalization.ApplyToMenuItems(waveformMenu);
         if (FileList?.ContextMenu is ContextMenu fileMenu) UiLocalization.ApplyToMenuItems(fileMenu);
         if (ProjectsList?.ContextMenu is ContextMenu projMenu) UiLocalization.ApplyToMenuItems(projMenu);
-        if (VstInstrumentsList?.ContextMenu is ContextMenu vstiMenu) UiLocalization.ApplyToMenuItems(vstiMenu);
 
         if (GermanLanguageMenuItem is not null) GermanLanguageMenuItem.IsChecked = !UiLocalization.IsEnglish;
         if (EnglishLanguageMenuItem is not null) EnglishLanguageMenuItem.IsChecked = UiLocalization.IsEnglish;
@@ -193,7 +192,6 @@ public partial class MainWindow
         UiLocalization.ApplyControlResource(InstrumentCategory, "MainWindow_Browser_Instruments");
         UiLocalization.ApplyControlResource(EffectCategory, "MainWindow_Browser_Effects");
         UiLocalization.ApplyControlResource(BrowserChooseInstrumentButton, "MainWindow_Browser_ChooseInstrument");
-        UiLocalization.ApplyControlResource(BrowserRemoveInstrumentButton, "MainWindow_Browser_RemoveInstrument", "MainWindow_Browser_RemoveInstrumentTip");
         UiLocalization.ApplyControlResource(ClipApplyButton, "MainWindow_Clip_Apply");
         UiLocalization.ApplyControlResource(ClipDiscardButton, "MainWindow_Clip_Discard");
         UiLocalization.ApplyControlResource(EditEmptyTitleText, "MainWindow_EditEmpty_Title");
