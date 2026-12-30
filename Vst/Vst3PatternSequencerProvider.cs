@@ -31,6 +31,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     private double bpm;
     private long loopFrames;
     private long loopPositionFrames;
+    private long transportPositionFrames;
     private int nextNoteIndex;
     private readonly List<(long OffFrame, int Pitch)> activeNoteOffs = new();
     private float smoothPeak = 0.5f;
@@ -58,6 +59,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         this.notes = notes?.OrderBy(n => n.StartSeconds).ToList() ?? new List<MidiNoteEvent>();
         this.loopFrames = Math.Max(this.sampleRate / 2, (long)(this.sampleRate * Math.Max(0.5f, durationSeconds)));
         this.loopPositionFrames = 0;
+        this.transportPositionFrames = 0;
         this.nextNoteIndex = 0;
 
         if (uiDispatcher is not null)
@@ -84,6 +86,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 bpm = newBpm.Value;
             loopFrames = Math.Max(sampleRate / 2, (long)(sampleRate * Math.Max(0.5f, newDurationSeconds)));
             loopPositionFrames = 0;
+            transportPositionFrames = 0;
             nextNoteIndex = 0;
             smoothPeak = 0.5f;
         }
@@ -152,7 +155,10 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 // Schleifen-Ende erreicht? Zurück zum Anfang
                 if (loopPositionFrames >= loopFrames)
                 {
-                    try { plugin.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
+                    if (notes.Count > 0)
+                    {
+                        try { plugin.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
+                    }
                     activeNoteOffs.Clear();
                     loopPositionFrames = 0;
                     nextNoteIndex = 0;
@@ -208,12 +214,14 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 var framesToRead = (int)Math.Min(framesNeeded - framesGenerated, framesUntilNextEvent);
                 framesToRead = Math.Min(framesToRead, 256); // Kurze Puffergrößen für sofortige GUI-Reaktion
 
-                // Keep host transport advancing so plugins with internal sequencers/arps run in sync.
-                double musicBeats = (loopPositionFrames / (double)sampleRate) * (bpm / 60.0);
+                // Keep host transport advancing monotonically in PluginTransport mode (no notes),
+                // or loop-locked when driving external MIDI notes, so internal sequencers never stutter.
+                long ctxSamples = notes.Count == 0 ? transportPositionFrames : loopPositionFrames;
+                double musicBeats = (ctxSamples / (double)sampleRate) * (bpm / 60.0);
                 var ctx = new Vst3MusicalContext
                 {
                     IsPlaying = true,
-                    ProjectTimeSamples = loopPositionFrames,
+                    ProjectTimeSamples = ctxSamples,
                     ProjectTimeMusic = musicBeats,
                     BarPositionMusic = Math.Floor(musicBeats / 4.0) * 4.0,
                     Tempo = bpm,
@@ -271,6 +279,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 var framesRead = samplesRead / 2;
                 framesGenerated += framesRead;
                 loopPositionFrames += framesRead;
+                transportPositionFrames += framesRead;
             }
         }
 
@@ -295,6 +304,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
             try { plugin.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
             activeNoteOffs.Clear();
             loopPositionFrames = 0;
+            transportPositionFrames = 0;
             nextNoteIndex = 0;
             smoothPeak = 0.5f;
         }

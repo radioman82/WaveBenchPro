@@ -20,4 +20,32 @@ public sealed class Vst3PluginTransportTests
         notes160.Should().BeEmpty();
         dur160.Should().BeApproximately(6.0f, 0.01f);
     }
+
+    [Fact]
+    public void ExtractSeamlessLoop_ReturnsExactLengthAndBlendsSeamWithTail()
+    {
+        const int loopFrames = 1000;
+        const int xfadeFrames = 64;
+        var twoPass = new float[(loopFrames * 2 + xfadeFrames) * 2];
+
+        // Pass 1 = 0.0; Pass 2 = +0.8; Overrun tail (pass 3 start) = -0.8.
+        for (int i = 0; i < loopFrames; i++)
+        {
+            twoPass[(loopFrames + i) * 2] = 0.8f;
+            twoPass[(loopFrames + i) * 2 + 1] = 0.8f;
+        }
+        for (int i = 0; i < xfadeFrames; i++)
+        {
+            twoPass[(loopFrames * 2 + i) * 2] = -0.8f;
+            twoPass[(loopFrames * 2 + i) * 2 + 1] = -0.8f;
+        }
+
+        var loop = Vst3OfflineRenderer.ExtractSeamlessLoop(twoPass, loopFrames, xfadeFrames);
+        loop.Length.Should().Be(loopFrames * 2);
+        // First sample matches tail (-0.8) so wrap from end -> start is continuous; mid-loop stays +0.8.
+        loop[0].Should().BeApproximately(-0.8f, 0.001f);
+        loop[(xfadeFrames / 2) * 2].Should().BeApproximately(0.0f, 0.05f);
+        loop[xfadeFrames * 2].Should().BeApproximately(0.8f, 0.001f);
+        loop[(loopFrames - 1) * 2].Should().BeApproximately(0.8f, 0.001f);
+    }
 }

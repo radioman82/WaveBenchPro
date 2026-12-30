@@ -437,6 +437,15 @@ internal sealed partial class VstPluginDialog
             var targetNotes = pat == InstrumentPattern.CustomNotes
                 ? Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var dur)
                 : Vst3OfflineRenderer.GetPatternNotes(pat, currentBpm, out dur);
+            if (pat == InstrumentPattern.PluginTransport)
+            {
+                var loopFrames = Math.Max(sampleRate / 2, (int)Math.Round(dur * sampleRate));
+                var xfadeFrames = Math.Clamp(sampleRate / 350, 32, Math.Min(256, loopFrames / 16));
+                var full = multiOutSession!.Render(sampleRate, currentBpm, Array.Empty<MidiNoteEvent>(), loopFrames * 2 + xfadeFrames, midiChannel: 0);
+                var loop = Vst3OfflineRenderer.ExtractSeamlessLoop(full, loopFrames, xfadeFrames);
+                Vst3OfflineRenderer.NormalizePeak(loop, 0.95f);
+                return loop;
+            }
             return multiOutSession!.Render(sampleRate, currentBpm, targetNotes, dur + 1.0f);
         }
 

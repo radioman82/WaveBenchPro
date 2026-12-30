@@ -153,8 +153,63 @@ public static class Vst3OfflineRenderer
     /// </summary>
     public static float[] RenderInstrumentPattern(Vst3Plugin plugin, int sampleRate, InstrumentPattern pattern, double bpm)
     {
+        if (pattern == InstrumentPattern.PluginTransport)
+            return RenderSeamlessTransportLoop(plugin, sampleRate, bpm, bars: 4, normalize: true);
         var notes = GetPatternNotes(pattern, bpm, out var duration);
         return RenderInstrumentNotes(plugin, sampleRate, notes, duration, normalize: true, bpm: bpm);
+    }
+
+    /// <summary>
+    /// Captures a host-synced internal plugin sequencer/arpeggiator as a seamless loop:
+    /// renders 1 warm-up pass + 1 capture pass + a short wrap tail with continuous advancing
+    /// VST3 host transport (no MIDI notes, no jump between passes), then slices exactly
+    /// <paramref name="bars"/> bars and crossfades the loop seam for click-free repetition.
+    /// </summary>
+    public static float[] RenderSeamlessTransportLoop(Vst3Plugin plugin, int sampleRate, double bpm, int bars = 4, bool normalize = true)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
+        var effectiveBpm = bpm > 0 && double.IsFinite(bpm) ? bpm : 120.0;
+        var effectiveBars = Math.Clamp(bars, 1, 16);
+        var loopFrames = Math.Max(rate / 2, (int)Math.Round((effectiveBars * 4.0 * 60.0 / effectiveBpm) * rate));
+        var crossfadeFrames = Math.Clamp(rate / 350, 32, Math.Min(256, loopFrames / 16));
+        var totalFrames = checked(loopFrames * 2 + crossfadeFrames);
+
+        var full = RenderInstrumentNotes(plugin, rate, Array.Empty<MidiNoteEvent>(), (float)totalFrames / rate, normalize: false, bpm: effectiveBpm);
+        var result = ExtractSeamlessLoop(full, loopFrames, crossfadeFrames);
+        if (normalize) NormalizePeak(result, 0.95f);
+        return result;
+    }
+
+    /// <summary>
+    /// Extracts the second pass (exact <paramref name="loopFrames"/> stereo frames) from a
+    /// two-pass pre-roll buffer and applies a raised-cosine crossfade between the overrun
+    /// tail and the loop head so the seam repeats cleanly without clicks.
+    /// </summary>
+    internal static float[] ExtractSeamlessLoop(float[] twoPassStereo, int loopFrames, int crossfadeFrames)
+    {
+        ArgumentNullException.ThrowIfNull(twoPassStereo);
+        if (loopFrames <= 0) return Array.Empty<float>();
+        var result = new float[loopFrames * 2];
+        var passStart = loopFrames * 2;
+        if (twoPassStereo.Length <= passStart) return result;
+
+        var copyLen = Math.Min(result.Length, twoPassStereo.Length - passStart);
+        Array.Copy(twoPassStereo, passStart, result, 0, copyLen);
+
+        var tailStart = passStart + result.Length;
+        var availableTailFrames = Math.Max(0, (twoPassStereo.Length - tailStart) / 2);
+        var fadeFrames = Math.Min(Math.Min(crossfadeFrames, availableTailFrames), loopFrames / 2);
+        for (int i = 0; i < fadeFrames; i++)
+        {
+            // Raised cosine from 0 -> 1 blends the natural tail into the start of the loop.
+            float alpha = 0.5f * (1.0f - MathF.Cos(MathF.PI * i / Math.Max(1, fadeFrames)));
+            int dstL = i * 2;
+            int tailL = tailStart + i * 2;
+            result[dstL] = twoPassStereo[tailL] * (1.0f - alpha) + result[dstL] * alpha;
+            result[dstL + 1] = twoPassStereo[tailL + 1] * (1.0f - alpha) + result[dstL + 1] * alpha;
+        }
+        return result;
     }
 
     /// <summary>
