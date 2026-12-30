@@ -1757,6 +1757,11 @@ Launch command:
   <data name="McpServerWindow_JSONConfigurationCopiedClipboard" xml:space="preserve">
     <value>JSON configuration copied to clipboard!</value>
   </data>
+  <data name="McpServerWindow_ToolsInfo" xml:space="preserve">
+    <value>WaveBench provides {0} tools: including projects, audio analysis, samples, sample library, VST3 instruments, effects, Audio-Critic, and mixdown.
+Music styles are stored as editable Markdown files in skills/music next to the EXE. AI clients can list and load them via get_music_skill. Custom .md files are supported.
+Details and examples: docs/AI_SETUP.md and docs/McpTools.md in the program folder.</value>
+  </data>
   <data name="NativeEffects_Gentle3DB" xml:space="preserve">
     <value>Gentle (-3 dB)</value>
   </data>

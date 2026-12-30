@@ -1,19 +1,19 @@
 # Skill: House
 
-## 1. Tempo & Taktart
-- **Taktart:** 4/4
-- **Typisches Tempo:** 120–128 BPM (Deep/Classic meist 120–124 BPM; Tech House 125–128 BPM)
+## 1. Tempo & Time Signature
+- **Time Signature:** 4/4
+- **Typical Tempo:** 120–128 BPM (deep/classic typically 120–124 BPM; tech house 125–128 BPM)
 
-## 2. Harmonik & Tonarten
-- Moll-7/9-Akkorde (`m7`, `m9`) und Parallelverschiebungen für klassischen House-Vibe; Pentatonik für Bass-Grooves.
+## 2. Harmony & Keys
+- Minor 7th/9th chords (`m7`, `m9`) and parallel chord shifts for classic house character; pentatonic phrasing for bass grooves.
 
 ## 3. Bassline & Groove
-- **Drums:** Konsequente 4-on-the-floor-Kick, knackige Clap auf 2 und 4, offene Hi-Hat auf Offbeats, leichter 16tel-Swing (54–58 %).
-- **Bass:** Synkopierter Sub-/Organ-/FM-Bass, der zwischen den Kick-Schlägen atmet.
+- **Drums:** Steady four-on-the-floor kick, crisp clap on beats 2 and 4, open hi-hat on the offbeats, light 16th-note swing (54–58%).
+- **Bass:** Syncopated sub, organ, or FM bass breathing between kick hits.
 
-## 4. Klangrollen & Arrangement
-- **Stabs & Piano:** Rhythmische House-Piano- oder Chord-Stabs mit Raum/Delay.
-- **Arrangement:** DJ-freundliche 16-/32-Takt-Blöcke mit schrittweisem Layering, Filter-Sweeps und klaren Drops.
+## 4. Roles & Arrangement
+- **Stabs & Piano:** Rhythmic house piano or chord stabs with subtle room/delay.
+- **Arrangement:** DJ-friendly 16-/32-bar blocks with gradual layering, filter sweeps, and clear drops.
 
-## 5. Typische Fehler vermeiden
-- Zu schwacher Low-End-Zusammenhalt zwischen Kick (50–80 Hz) und Bass (40–120 Hz).
+## 5. Common Pitfalls to Avoid
+- Weak low-end glue between the kick (50–80 Hz) and bass (40–120 Hz).

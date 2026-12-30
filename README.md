@@ -111,7 +111,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
   - EditView uses a multi-level Undo/Redo stack (`UndoHistoryManager`) with no fixed step count limit, bounded only by available memory and disk space.
   - Live VST3 instruments and plugin editors run **in-process**—an unstable third-party plugin can crash or hang the application.
   - Portable executables are **unsigned** (`Authenticode: false`), so Windows SmartScreen may show a warning on first launch.
-  - Unpacked package size is ~168 MiB (~176 MB decimal; self-contained `WaveBenchPro.exe` with built-in `--mcp` mode, plus replaceable LGPL/BSD codec sidecar DLLs).
+  - Unpacked package size is ~176 MiB (~184 MB decimal; compressed ZIP ~79 MiB / ~82 MB — self-contained `WaveBenchPro.exe` with built-in `--mcp` mode, replaceable LGPL/BSD codec sidecar DLLs, docs, and bundled LGPL source archives).
 
 ---
 

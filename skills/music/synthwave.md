@@ -1,25 +1,25 @@
 # Skill: Synthwave
 
-## 1. Tempo & Taktart
-- **Taktart:** 4/4 (oder Half-Time-Feel)
-- **Typisches Tempo:** 84–118 BPM (Outrun/Driving meist 100–118 BPM; Dreamwave 84–96 BPM)
+## 1. Tempo & Time Signature
+- **Time Signature:** 4/4 (or half-time feel)
+- **Typical Tempo:** 84–118 BPM (outrun/driving typically 100–118 BPM; dreamwave 84–96 BPM)
 
-## 2. Harmonik & Tonarten
-- Bevorzugt **Moll-Tonarten** (A-Moll, D-Moll, E-Moll, C-Moll) mit nostalgischer 80er-Kinoästhetik.
-- Typische Kadenzen: `i – VI – VII – i`, `i – iv – VI – V`, `VI – VII – i – i`.
+## 2. Harmony & Keys
+- Favors **minor keys** (A minor, D minor, E minor, C minor) with nostalgic 80s cinematic character.
+- Typical progressions: `i – VI – VII – i`, `i – iv – VI – V`, `VI – VII – i – i`.
 
 ## 3. Bassline & Groove
-- **Bass:** Durchgehender 16tel- oder 8tel-Sawtooth-Bass (analog gefiltert, leichte Sättigung).
+- **Bass:** Driving 16th- or 8th-note sawtooth bass (analog-filtered with light saturation).
 - **Drums:**
-  - **Kick:** Kräftiger Punch um 60 Hz, klarer Attack.
-  - **Snare:** Klassische 80er-**Gated-Reverb-Snare** auf 2 und 4.
-  - **Tom-Fills:** Große, hallige E-Drum-Toms vor Übergängen.
+  - **Kick:** Punchy body around 60 Hz with crisp attack.
+  - **Snare:** Classic 80s **gated-reverb snare** on beats 2 and 4.
+  - **Tom Fills:** Big, reverberant electronic toms leading into transitions.
 
-## 4. Klangrollen & Arrangement
-- **Pads & Strings:** Breite Chorus-Analog-Pads (Juno-/Prophet-Charakter).
-- **Arpeggio:** Sequenzierte 16tel-Arps mit Filter-Automation.
-- **Lead:** Warmer Saw-/Square-Lead mit Portamento und Stereo-Delay.
+## 4. Roles & Arrangement
+- **Pads & Strings:** Wide chorus-drenched analog pads (Juno/Prophet character).
+- **Arpeggio:** Sequenced 16th-note arps with gradual filter automation.
+- **Lead:** Warm saw/square lead with portamento and stereo delay.
 
-## 5. Typische Fehler vermeiden
-- Übersteuerter Gated-Reverb, der den gesamten Mittenbereich zukleistert.
-- Fehlende Filterbewegung über 8–16 Takte.
+## 5. Common Pitfalls to Avoid
+- Overbearing gated reverb swamping the entire midrange.
+- Static filter settings across 8–16 bar sections.

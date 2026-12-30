@@ -1,5 +1,7 @@
 # Function Matrix — WaveBench Pro
 
+> **Historical Snapshot (2026-12-19 — Pre-MVVM):** Execution paths below reflect the pre-B-05 `MainWindow.Commands.cs` layout prior to extracting `Ui/ViewModels/` and `Ui/Services/IProjectSession.cs`. For the current architecture, see [Architecture.md](Architecture.md).
+
 | Command ID | Action | Context | Target | Input Paths | CanExecute Condition | Execution Path | History / Undo | Persistence |
 |---|---|---|---|---|---|---|---|---|
 | `Undo` | Undo last edit | EditView / MultitrackView | Active `AudioDocument` / `ProjectWorkspace` | Menu, Toolbar, `Ctrl+Z` | `CanUndoAudio` / `CanUndoProject` | `ExecuteEditingCommand(Undo)` → `Undo_Click` | Pops audio/project stack | Dirty flag |

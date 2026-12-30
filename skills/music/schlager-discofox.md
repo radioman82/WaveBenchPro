@@ -1,29 +1,29 @@
 # Skill: Schlager & Discofox
 
-## 1. Tempo & Taktart
-- **Taktart:** 4/4
-- **Typisches Tempo:** 124–134 BPM (klassischer Discofox meist 126–130 BPM; moderner Pop-Schlager bis 134 BPM)
+## 1. Tempo & Time Signature
+- **Time Signature:** 4/4
+- **Typical Tempo:** 124–134 BPM (classic Discofox typically 126–130 BPM; modern pop-Schlager up to 134 BPM)
 
-## 2. Harmonik & Tonarten
-- Überwiegend **Dur-Tonarten** (C-Dur, G-Dur, F-Dur, D-Dur, A-Dur) oder eingängiges Parallel-Moll im Pre-Chorus.
-- Typische 4-Takt-Kadenzen:
-  - `I – V – vi – IV` (z. B. C – G – Am – F)
-  - `I – IV – V – I` (z. B. C – F – G – C)
-  - `vi – IV – I – V` (z. B. Am – F – C – G)
-- Klarer **Tonartwechsel (+1 oder +2 Halbtöne)** im letzten Refrain als klassisches Steigerungsmittel.
+## 2. Harmony & Keys
+- Predominantly **major keys** (C, G, F, D, A major) or a catchy relative minor in the pre-chorus.
+- Typical 4-bar progressions:
+  - `I – V – vi – IV` (e.g., C – G – Am – F)
+  - `I – IV – V – I` (e.g., C – F – G – C)
+  - `vi – IV – I – V` (e.g., Am – F – C – G)
+- Classic **key modulation (+1 or +2 semitones)** in the final chorus as a lift.
 
 ## 3. Bassline & Groove
-- **Discofox-Bass:** Treibender Offbeat- oder 8tel-Bass (Grundton – Quinte – Oktave), sauber auf den Beat verzahnt.
+- **Discofox Bass:** Driving offbeat or 8th-note bass (root – fifth – octave), tightly locked to the beat.
 - **Drums:**
-  - **Kick:** Präsente 4-on-the-floor-Viertel mit warmem Kick-Körper (60–90 Hz) und klarem Klick.
-  - **Snare / Clap:** Auf Beat 2 und 4, oft geschichtet mit Tambourine/Shaker.
-  - **Hi-Hats:** Klare Offbeat-Open-Hat auf den „Und“-Zählzeiten für Tanzbarkeit.
+  - **Kick:** Prominent four-on-the-floor quarters with a warm body (60–90 Hz) and clear click.
+  - **Snare / Clap:** On beats 2 and 4, often layered with tambourine/shaker.
+  - **Hi-Hats:** Clear offbeat open hat on the "and" counts for danceability.
 
-## 4. Klangrollen & Arrangement
-- **Akkordeon / Brass / Piano:** Rhythmische Offbeat-Chords oder markante Refrain-Einwürfe.
-- **Lead / Hook:** Sehr eingängige, direkt mitsingbare Melodie mit klarem Call-and-Response.
-- **Arrangement:** Kurzes Hook-Intro (4–8 Takte) → Strophe (16) → Pre-Chorus (8) → Refrain (16) → Strophe 2 → Refrain → Bridge/Modulation → Final-Refrain.
+## 4. Roles & Arrangement
+- **Accordion / Brass / Piano:** Rhythmic offbeat chords or punchy chorus stabs.
+- **Lead / Hook:** Immediately singable melody with clear call-and-response phrasing.
+- **Arrangement:** Short hook intro (4–8 bars) → Verse (16) → Pre-Chorus (8) → Chorus (16) → Verse 2 → Chorus → Bridge/Modulation → Final Chorus.
 
-## 5. Typische Fehler vermeiden
-- Zu dunkler oder überkomprimierter Mix ohne Luft in den Höhen (8–12 kHz).
-- Unruhige Rhythmik, die den geraden Discofox-Tanzschritt stört.
+## 5. Common Pitfalls to Avoid
+- Dark or over-compressed mix lacking air in the highs (8–12 kHz).
+- Cluttered rhythm patterns that fight the straight Discofox dance pulse.

@@ -22,7 +22,7 @@ Overview of all documentation files in `docs/`. User guides marked `-de` are Ger
 - [ErrorHandling.md](ErrorHandling.md) — Structured diagnostics and empty-`catch` guard policy
 - [Localization.md](Localization.md) — `.resx` conventions, semantic keys, and `LocalizationTests` guards
 - [VstPluginThreadDesign.md](VstPluginThreadDesign.md) — Strict VST3 plugin thread access design
-- [Vst3ThreadVerification.md](Vst3ThreadVerification.md) — Source verification of NAudio.Vst3 3.4.0 thread assumptions (German engineering note)
+- [Vst3ThreadVerification.md](Vst3ThreadVerification.md) — Source verification of NAudio.Vst3 3.4.0 thread assumptions
 - [HardwareValidationProtocol.md](HardwareValidationProtocol.md) — Repeatable manual checklist for WASAPI/ASIO, device loss, recording abort, and live plugin hangs
 
 ## Releases, Compliance & Native Codecs
@@ -37,7 +37,7 @@ Overview of all documentation files in `docs/`. User guides marked `-de` are Ger
 - [media/CREDITS.md](media/CREDITS.md) — Media credits and trademark disclaimer
 
 > **Repository-only docs (excluded from portable release ZIPs):**
-> The following engineering/process files live in the GitHub repository only and are stripped by `scripts/Publish-Portable.ps1` during packaging:
+> The following engineering/process files live in the GitHub repository only and are stripped by `scripts/Publish-Portable.ps1` during packaging (the 3 matrix/model files are marked as historical pre-MVVM snapshots):
 > [FUNCTION_MATRIX.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/FUNCTION_MATRIX.md) ·
 > [WORKFLOW_MATRIX.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/WORKFLOW_MATRIX.md) ·
 > [STATE_MODEL.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/STATE_MODEL.md) ·

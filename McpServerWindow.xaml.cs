@@ -15,13 +15,9 @@ namespace WaveBenchPro
         {
             InitializeComponent();
             UiLocalization.ApplyDialogEn(this);
-            if (UiLocalization.IsEnglish)
-            {
-                ToolsInfoText.Text =
-                    "WaveBench provides 42 tools: including projects, audio analysis, samples, sample library, VST3 instruments, effects, Audio-Critic, and mixdown.\n" +
-                    "Music styles are stored as editable Markdown files in skills/music next to the EXE. AI clients can list and load them via get_music_skill. Custom .md files are supported.\n" +
-                    "Details and examples: docs/AI_SETUP.md and docs/McpTools.md in the program folder.";
-            }
+            ToolsInfoText.Text = UiLocalization.Format(
+                "McpServerWindow_ToolsInfo",
+                WaveBench.Mcp.McpServer.GetRegisteredToolCount());
 
             var resolved = WaveBenchPro.Mcp.McpClientInstaller.ResolveServerCommand();
             _actualPath = resolved.Command;

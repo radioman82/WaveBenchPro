@@ -13,6 +13,8 @@ namespace WaveBench.Mcp
 {
     public partial class McpServer
     {
+        public static int GetRegisteredToolCount() => BuildToolDefinitions().Length;
+
         private JsonRpcResponse HandleToolsList(JsonRpcRequest request)
         {
             return new JsonRpcResponse
@@ -20,7 +22,14 @@ namespace WaveBench.Mcp
                 Id = request.Id,
                 Result = new
                 {
-                    tools = new object[]
+                    tools = BuildToolDefinitions()
+                }
+            };
+        }
+
+        private static object[] BuildToolDefinitions()
+        {
+            return new object[]
                     {
                         LibraryToolSchema("get_library_status"),
                         LibraryToolSchema("search_library"),
@@ -651,9 +660,7 @@ namespace WaveBench.Mcp
                                 required = new[] { "style_id", "role", "track_name", "total_beats", "notes" }
                             }
                         }
-                    }
-                }
-            };
+                    };
         }
     }
 }

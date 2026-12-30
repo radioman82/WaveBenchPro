@@ -1,18 +1,18 @@
 # Skill: Hip-Hop
 
-## 1. Tempo & Taktart
-- **Taktart:** 4/4
-- **Typisches Tempo:** 78–98 BPM (Boom-Bap 84–94 BPM; moderner Half-Time/Trap 130–150 BPM gefühlt als 65–75 BPM)
+## 1. Tempo & Time Signature
+- **Time Signature:** 4/4
+- **Typical Tempo:** 78–98 BPM (boom-bap 84–94 BPM; modern half-time/trap 130–150 BPM felt as 65–75 BPM)
 
-## 2. Harmonik & Tonarten
-- Moll-Tonarten mit Jazz-/Soul-Voicings (`m7`, `m9`, `dim7`) oder düsteren 2-Akkord-Ostinati.
+## 2. Harmony & Keys
+- Minor keys with jazz/soul voicings (`m7`, `m9`, `dim7`) or dark two-chord ostinati.
 
 ## 3. Bassline & Groove
-- **Drums:** Schwerer Kick-Groove mit Synkopen, markante Snare/Clap auf Beat 3 (Half-Time) oder 2 & 4 (Boom-Bap), lebendige Hi-Hat-Variationen.
-- **Bass:** Warmer 808-Sub-Bass oder E-Bass, exakt auf die Kick-Transienten abgestimmt.
+- **Drums:** Heavy syncopated kick groove, punchy snare/clap on beat 3 (half-time) or beats 2 & 4 (boom-bap), expressive hi-hat variations.
+- **Bass:** Warm 808 sub-bass or electric bass tightly locked to the kick transients.
 
-## 4. Klangrollen & Arrangement
-- **Fokus:** Viel Raum und Dynamik im Arrangement (wenige, aber charakterstarke Elemente: Drums + Bass + 1–2 Melodie-/Sample-Layer).
+## 4. Roles & Arrangement
+- **Focus:** Generous space and dynamics in the arrangement (few, characterful layers: drums + bass + 1–2 melodic/sample layers).
 
-## 5. Typische Fehler vermeiden
-- Überladene Melodien oder kollidierende Sub-Frequenzen zwischen Kick und 808.
+## 5. Common Pitfalls to Avoid
+- Overcrowded melodies or clashing sub frequencies between kick and 808.

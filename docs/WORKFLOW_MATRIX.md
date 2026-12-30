@@ -1,5 +1,7 @@
 # Workflow Matrix — WaveBench Pro
 
+> **Historical Snapshot (2026-12-19 — Pre-MVVM):** Entry points and dialog flows below predate the B-05 MVVM split (`Ui/ViewModels/`), `VstScanDialog` Add/Remove Selected, and `PluginTransport`. For current user workflows see [UserGuide.md](UserGuide.md); for architecture see [Architecture.md](Architecture.md).
+
 | Workflow | Entry | Steps | Cancel / Error Path | Exit / View Sync |
 |---|---|---|---|---|
 | **Open & Edit Audio** | `File → Open` / `Ctrl+O` | Load file → `WaveformView` → Select → Effect / Cut / Paste → Undo/Redo → `Save` / `Export` | Cancel dialog leaves active doc untouched; invalid file shows `AppDialog.ShowWarning` | `RefreshAfterEdit` updates waveform, tabs, undo state |

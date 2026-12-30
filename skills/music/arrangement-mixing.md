@@ -1,16 +1,16 @@
-# Skill: Arrangement, Mixing & Qualitätskontrolle
+# Skill: Arrangement, Mixing & Quality Control
 
-## 1. Arrangement & Dynamikbogen
-- Alle 8 bis 16 Takte ein klares Ereignis setzen (Element hinzu/weg, Fill, Filterfahrt, Akkordvariation).
-- Maximal 3–4 gleichzeitige Hauptrollen im Vordergrund (z. B. Drums, Bass, Harmonie/Pad, Lead/Hook).
+## 1. Arrangement & Dynamic Arc
+- Place a clear structural event every 8 to 16 bars (add/remove an element, drum fill, filter sweep, chord variation).
+- Keep at most 3–4 simultaneous foreground roles (e.g., drums, bass, harmony/pad, lead/hook).
 
-## 2. Mixing-Grundregeln
-- **Gain Staging:** Einzelspuren mit ausreichend Headroom mischen; Summe vor Limiter bei ca. `-6` bis `-3 dBFS` Peak.
-- **Frequenztrennung:** Hochpassfilter auf nicht-tiefe Spuren (Pads, Leads, Hats ab 100–250 Hz); Bass und Kick zeitlich/spektral abstimmen.
-- **Panorama:** Sub-Bass, Kick, Snare-Kern und Haupt-Lead zentral; Percussion, Arps, Pads und Effekte gestaffelt im Stereobild.
+## 2. Mixing Fundamentals
+- **Gain Staging:** Leave ample headroom on individual tracks; target a master pre-limiter peak around `-6` to `-3 dBFS`.
+- **Frequency Separation:** High-pass non-bass tracks (pads, leads, hats from 100–250 Hz); align kick and bass rhythmically and spectrally.
+- **Stereo Image:** Keep sub-bass, kick, snare core, and main lead centered; spread percussion, arps, pads, and effects across the stereo field.
 
-## 3. Technische Qualitätskontrolle (via `analyze_audio` & `evaluate_mix_quality`)
-- **Kein Clipping:** `clipping_samples == 0` und `peak_dbfs < -0.3 dBFS`.
-- **Ausgewogene Lautheit:** Genre-typischer RMS (meist `-16` bis `-9 dBFS`).
-- **Monokompatibilität:** Positive Stereokorrelation (`stereo_correlation > 0.2`), keine starken Auslöschungen.
-- **Hörbewertung:** Technische Messwerte ersetzen kein menschliches Hörurteil zu Groove, Hook und Stiltreue (`CreativeQualityControl`).
+## 3. Technical Quality Control (via `analyze_audio`, `critique_audio` & `evaluate_mix_quality`)
+- **No Clipping:** `clipping_samples == 0` and `peak_dbfs < -0.3 dBFS`.
+- **Balanced Loudness:** Genre-appropriate RMS (typically `-16` to `-9 dBFS`).
+- **Mono Compatibility:** Positive stereo correlation (`stereo_correlation > 0.2`) without severe phase cancellation.
+- **Listening Review:** Technical metrics never replace human listening judgment on groove, hook, and style authenticity.

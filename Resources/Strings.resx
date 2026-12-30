@@ -1757,6 +1757,11 @@ Startbefehl:
   <data name="McpServerWindow_JSONConfigurationCopiedClipboard" xml:space="preserve">
     <value>JSON-Konfiguration in Zwischenablage kopiert!</value>
   </data>
+  <data name="McpServerWindow_ToolsInfo" xml:space="preserve">
+    <value>WaveBench stellt {0} Werkzeuge bereit: unter anderem für Projekte, Audioanalyse, Samples, Samplebibliothek, VST3-Instrumente, Effekte, Audio-Critic und Mixdown.
+Musik-Stile liegen als bearbeitbare Markdown-Dateien in skills/music neben der EXE. Mit get_music_skill kann der KI-Client sie auflisten und laden. Eigene .md-Dateien sind möglich.
+Einzelheiten und Beispiele: docs/AI_SETUP-de.md und docs/McpTools.md im Programmordner.</value>
+  </data>
   <data name="NativeEffects_Gentle3DB" xml:space="preserve">
     <value>Sanft (-3 dB)</value>
   </data>

@@ -111,7 +111,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
   - Die EditView nutzt einen mehrstufigen Undo/Redo-Stack (`UndoHistoryManager`) ohne feste Schrittbegrenzung; begrenzt wird er nur durch freien Arbeitsspeicher und Festplattenplatz.
   - Live-VST3-Instrumente und Plugin-Editoren laufen **im selben Prozess** — ein fehlerhaftes Drittanbieter-Plugin kann WaveBench zum Absturz bringen.
   - Die portablen EXE-Dateien sind **unsigniert** (`Authenticode: false`), daher kann Windows SmartScreen beim ersten Start eine Warnung anzeigen.
-  - Entpackte Paketgröße ca. 168 MiB (~176 MB dezimal; Self-Contained `WaveBenchPro.exe` inkl. `--mcp`-Modus sowie austauschbare LGPL-/BSD-Codec-Sidecar-DLLs).
+  - Entpackte Paketgröße ca. 176 MiB (ca. 184 MB dezimal; Download-ZIP ca. 79 MiB / ca. 82 MB — Self-Contained `WaveBenchPro.exe` inkl. `--mcp`-Modus, austauschbare LGPL-/BSD-Codec-Sidecar-DLLs, Doku und gebündelte LGPL-Quellarchive).
 
 ---
 
