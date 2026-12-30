@@ -17,6 +17,8 @@ namespace WaveBenchPro;
 
 internal sealed partial class VstPluginDialog
 {
+    private int? lastRequestedProgramIndex;
+
     private void AddPresetCombo(WrapPanel toolbar, ProgramSnapshot? programSnapshot)
     {
         if (programSnapshot is not null && programSnapshot.Programs.Count > 1)
@@ -55,6 +57,7 @@ internal sealed partial class VstPluginDialog
                     // ausschloss den RT-Pfad nicht — echter nativer Race).
                     // (Increment 6: unerreichbare lock(plugin)-Rückfallebene entfernt —
                     // die Combo existiert nur bei vorhandenem pluginAccess.)
+                    lastRequestedProgramIndex = progIdx;
                     UiAsyncRunner.FireAndForget(() => pluginAccess.Post(() =>
                     {
                         try { plugin!.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.ProgramChange.AllNotesOff"); }
@@ -95,11 +98,14 @@ internal sealed partial class VstPluginDialog
                     // unerreichbare lock(plugin)-Rückfallebenen entfernt).
                     string? activeProgramName = pluginAccess is not null
                         ? await pluginAccess.Post(() =>
-                            plugin!.ProgramLists.Count > 0 &&
-                            plugin.CurrentProgram >= 0 &&
-                            plugin.CurrentProgram < plugin.ProgramLists[0].Programs.Count
-                                ? plugin.ProgramLists[0].Programs[plugin.CurrentProgram]
-                                : null)
+                        {
+                            var firstList = plugin!.ProgramLists.Count > 0 ? plugin.ProgramLists[0].Programs : null;
+                            return VstProgramQuery.ResolveActiveProgramName(
+                                firstList,
+                                plugin.CurrentProgram,
+                                () => plugin.SaveState(),
+                                lastRequestedProgramIndex);
+                        })
                         : null;
                     var presetSlug = !string.IsNullOrWhiteSpace(activeProgramName)
                         ? SampleFactory.SanitizeSlug(activeProgramName, "Preset")

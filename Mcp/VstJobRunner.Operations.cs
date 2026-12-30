@@ -332,6 +332,12 @@ internal static partial class VstJobRunner
                 !p.name.StartsWith("ProgramChange", StringComparison.OrdinalIgnoreCase) &&
                 !p.name.StartsWith("MIDI Channel", StringComparison.OrdinalIgnoreCase)));
 
+            var firstList = plugin.ProgramLists.Count > 0 ? plugin.ProgramLists[0].Programs : null;
+            var resolvedProgramName = VstProgramQuery.ResolveActiveProgramName(
+                firstList,
+                plugin.CurrentProgram,
+                () => plugin.SaveState());
+
             var payload = new
             {
                 name = req.PluginName,
@@ -345,6 +351,7 @@ internal static partial class VstJobRunner
                 supports_program_change = plugin.SupportsProgramChange,
                 has_named_vst3_programs = hasNamedPrograms,
                 current_program = plugin.CurrentProgram,
+                resolved_current_program_name = resolvedProgramName,
                 program_lists = programLists,
                 vstpresets = discoveredPresets.Select(p => new { p.Name, p.Category, p.Path }).ToArray(),
                 total_parameters = plugin.Parameters.Count,

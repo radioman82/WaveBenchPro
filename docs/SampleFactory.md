@@ -73,7 +73,7 @@ For expressive musical roles (`bass`, `pad`, `strings`, `brass`, `piano_organ`, 
 ## Known Limits & Experimental Status
 
 - **BetaProfile Flag:** Portable releases are built with `-p:BetaProfile=true` (`BETA_PROFILE` define); SampleFactory remains marked **Experimental** in both the UI header (`SampleFactory (Experimental)`) and documentation.
-- **Preset Resolution:** Named preset discovery relies on VST3 `ProgramLists`, standard `.vstpreset` files, or Arturia's local `db.db3`. Plugins that do not expose or update `CurrentProgram` (e.g. certain DX7/Dexed setups) may fall back to the active patch state or require manual preset saving.
+- **Preset Resolution:** Named preset discovery relies on VST3 `ProgramLists`, standard `.vstpreset` files, or Arturia's local `db.db3`. For plugins that do not update `CurrentProgram` (e.g. certain DX7/Dexed setups), `VstProgramQuery.ResolveActiveProgramName` inspects embedded XML/JSON metadata in the saved state chunk and tracks the last requested program index; opaque binary formats still fall back to the active list entry or manual preset naming.
 - **Heuristic Classification & Mixing:** Auto-assigned drum roles and `mix_profile` DSP defaults (`StyleMixDsp`) are heuristics, not guaranteed club-ready mixes — results vary substantially by plugin, register, and source material.
 - **Third-Party Stability:** Live editors and preview hosts run in-process; unstable VST3 plugins can hang or crash their process (offline batch, Key-Map, and MIDI-track renders run in isolated child processes to contain crashes).
 - **Audio Layer Decoupling:** `Audio/SampleFactory*.cs`, `Audio/SampleRoleMatrix.cs`, and `Audio/StyleMixDsp.cs` carry no WPF/UI-layer dependencies (`SampleFactoryDecouplingTests`).
