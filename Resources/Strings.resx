@@ -4197,4 +4197,13 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="VstScanDialog_SavedCount" xml:space="preserve">
     <value>{0} gespeicherte {1} geladen. Zum Entfernen auswählen und „Auswahl entfernen“ klicken – oder links Ordner scannen.</value>
   </data>
+  <data name="SampleFactory_LoadVstPreset" xml:space="preserve">
+    <value>.vstpreset-Datei laden…</value>
+  </data>
+  <data name="SampleFactory_SelectInstrumentForPreset" xml:space="preserve">
+    <value>VST3-Instrument für dieses Preset auswählen</value>
+  </data>
+  <data name="SampleFactory_ExternalPresetFilter" xml:space="preserve">
+    <value>VST3-Preset (*.vstpreset)|*.vstpreset</value>
+  </data>
 </root>

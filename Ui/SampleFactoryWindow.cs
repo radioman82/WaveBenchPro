@@ -345,6 +345,53 @@ internal sealed partial class SampleFactoryWindow : Window
         if (!busy) RefreshSlotTable();
     }
 
+    private SlotCandidate? PickExternalVstPresetCandidate(Window owner, string role, string? preferredSynth)
+    {
+        var openDlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = UiLocalization.GetResource("SampleFactory_LoadVstPreset"),
+            Filter = UiLocalization.GetResource("SampleFactory_ExternalPresetFilter"),
+            CheckFileExists = true
+        };
+        if (openDlg.ShowDialog(owner) != true) return null;
+
+        var instruments = Vst3InstrumentCatalog.LoadCache();
+        if (instruments.Count == 0)
+        {
+            AppDialog.ShowInfo(owner, UiLocalization.GetResource("MainWindowVst_PleaseSelectInstrumentFrom"), Title);
+            return null;
+        }
+
+        var chosen = instruments.FirstOrDefault(i => string.Equals(i.Name, preferredSynth, StringComparison.OrdinalIgnoreCase)) ?? instruments[0];
+        var picker = new Window
+        {
+            Owner = owner,
+            Title = UiLocalization.GetResource("SampleFactory_SelectInstrumentForPreset"),
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Background = UiTheme.Brush("Surface"),
+            Foreground = UiTheme.Brush("Text")
+        };
+        var panel = new StackPanel { Margin = new Thickness(14) };
+        panel.Children.Add(new TextBlock { Text = System.IO.Path.GetFileName(openDlg.FileName), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+        var combo = new ComboBox { ItemsSource = instruments, DisplayMemberPath = nameof(Vst3InstrumentDescriptor.DisplayName), SelectedItem = chosen, Margin = new Thickness(0, 0, 0, 12) };
+        panel.Children.Add(combo);
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var ok = new Button { Content = UiLocalization.GetResource("SampleFactory_Apply"), Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancel = new Button { Content = UiLocalization.GetResource("SampleFactory_Cancel_2"), Padding = new Thickness(12, 4, 12, 4), IsCancel = true };
+        ok.Click += (_, _) => picker.DialogResult = true;
+        btns.Children.Add(ok);
+        btns.Children.Add(cancel);
+        panel.Children.Add(btns);
+        picker.Content = panel;
+        if (picker.ShowDialog() != true || combo.SelectedItem is not Vst3InstrumentDescriptor selectedInstrument)
+            return null;
+
+        return SampleFactoryMatcher.CreateExternalPresetCandidate(selectedInstrument, openDlg.FileName, role);
+    }
+
     private sealed record StyleListItem(StyleBlueprint Blueprint, string Badge, bool IsReady, bool HasSuggestions);
 
     private sealed record SlotRowView(

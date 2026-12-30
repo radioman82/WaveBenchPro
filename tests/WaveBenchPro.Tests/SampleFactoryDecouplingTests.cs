@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using NAudio.Vst3;
 using Xunit;
 
 namespace WaveBenchPro.Tests;
@@ -74,5 +75,38 @@ public sealed class SampleFactoryDecouplingTests
         peakAfter.Should().BeLessThanOrEqualTo(-0.99);
         double.IsFinite(lufsBefore).Should().BeTrue();
         double.IsFinite(lufsAfter).Should().BeTrue();
+    }
+
+    [Fact]
+    public void CreateExternalPresetCandidate_ValidatesExtensionAndBuildsLockedSlotCandidate()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), $"wb-ext-preset-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmpDir);
+        try
+        {
+            var instrument = new Vst3InstrumentDescriptor("TestSynth", "Vendor", @"C:\VST3\TestSynth.vst3",
+                new Vst3ClassInfo("C1", "TestSynth", "Audio Module Class", "Instrument", "Vendor", "1.0.0", "VST 3.7"), "Instrument");
+            var presetPath = Path.Combine(tmpDir, "MyEuroLead.vstpreset");
+            File.WriteAllBytes(presetPath, [1, 2, 3, 4]);
+
+            var candidate = SampleFactoryMatcher.CreateExternalPresetCandidate(instrument, presetPath, "lead");
+            candidate.Source.Should().Be("external_file");
+            candidate.PresetName.Should().Be("MyEuroLead");
+            candidate.Instrument.Should().Be("TestSynth");
+            candidate.LocalPresetPath.Should().Be(Path.GetFullPath(presetPath));
+            candidate.PresetId.Should().StartWith("ext:");
+
+            var badExt = Path.Combine(tmpDir, "wrong.txt");
+            File.WriteAllText(badExt, "nope");
+            Action badExtCall = () => SampleFactoryMatcher.CreateExternalPresetCandidate(instrument, badExt, "lead");
+            badExtCall.Should().Throw<ArgumentException>();
+
+            Action missingCall = () => SampleFactoryMatcher.CreateExternalPresetCandidate(instrument, Path.Combine(tmpDir, "missing.vstpreset"), "lead");
+            missingCall.Should().Throw<FileNotFoundException>();
+        }
+        finally
+        {
+            Directory.Delete(tmpDir, recursive: true);
+        }
     }
 }

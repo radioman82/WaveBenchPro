@@ -210,6 +210,39 @@ public static class SampleFactoryMatcher
         manifest.UpdatedUtc = DateTime.UtcNow;
     }
 
+    public static SlotCandidate CreateExternalPresetCandidate(
+        Vst3InstrumentDescriptor instrument,
+        string presetPath,
+        string role)
+    {
+        ArgumentNullException.ThrowIfNull(instrument);
+        if (string.IsNullOrWhiteSpace(presetPath))
+            throw new ArgumentException("Preset file path is required.", nameof(presetPath));
+        var fullPath = System.IO.Path.GetFullPath(presetPath);
+        if (!System.IO.File.Exists(fullPath))
+            throw new System.IO.FileNotFoundException($"Preset file not found: {fullPath}", fullPath);
+        if (!fullPath.EndsWith(".vstpreset", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Only .vstpreset files are supported.", nameof(presetPath));
+
+        var hashBytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(fullPath.ToLowerInvariant()));
+        var idSuffix = Convert.ToHexString(hashBytes)[..12].ToLowerInvariant();
+        return new SlotCandidate
+        {
+            PresetId = $"ext:{idSuffix}",
+            Instrument = instrument.Name,
+            PresetName = System.IO.Path.GetFileNameWithoutExtension(fullPath),
+            Type = role,
+            Subtype = "external",
+            Bank = "External",
+            Comment = "External .vstpreset file (user-selected)",
+            RecommendedMode = "single_notes",
+            Vst3Path = instrument.Path,
+            LocalPresetPath = fullPath,
+            Source = "external_file",
+            Score = 100
+        };
+    }
+
     public static (int Ready, int Missing, bool HasSuggestions) ComputeStyleStatus(
         StyleBlueprint blueprint,
         StyleManifest manifest)

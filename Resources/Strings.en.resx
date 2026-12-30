@@ -4197,4 +4197,13 @@ Insert as an empty clip anyway?</value>
   <data name="VstScanDialog_SavedCount" xml:space="preserve">
     <value>{0} saved {1} loaded. Check entries and click 'Remove Selected' to remove — or scan folders on the left.</value>
   </data>
+  <data name="SampleFactory_LoadVstPreset" xml:space="preserve">
+    <value>Load .vstpreset file…</value>
+  </data>
+  <data name="SampleFactory_SelectInstrumentForPreset" xml:space="preserve">
+    <value>Select VST3 instrument for this preset</value>
+  </data>
+  <data name="SampleFactory_ExternalPresetFilter" xml:space="preserve">
+    <value>VST3 Preset (*.vstpreset)|*.vstpreset</value>
+  </data>
 </root>

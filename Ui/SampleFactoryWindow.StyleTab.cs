@@ -295,11 +295,6 @@ internal sealed partial class SampleFactoryWindow
         var bp = SelectedStyle;
         var row = SelectedSlotRow;
         if (bp is null || row is null || !manifests.TryGetValue(bp.StyleId, out var manifest)) return;
-        if (row.Slot.Alternatives.Count == 0)
-        {
-            AppDialog.ShowInfo(this, UiLocalization.GetResource("SampleFactory_NoAlternativePresetsAvailable"), Title);
-            return;
-        }
 
         var dlg = new Window
         {
@@ -313,13 +308,19 @@ internal sealed partial class SampleFactoryWindow
         };
 
         var dock = new DockPanel { Margin = new Thickness(14) };
-        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
-        DockPanel.SetDock(btns, Dock.Bottom);
-        var okBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_Apply"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var btnBar = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        DockPanel.SetDock(btnBar, Dock.Bottom);
+        var loadFileBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_LoadVstPreset"), Padding = new Thickness(12, 5, 12, 5) };
+        DockPanel.SetDock(loadFileBtn, Dock.Left);
+        btnBar.Children.Add(loadFileBtn);
+
+        var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var okBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_Apply"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsDefault = true, IsEnabled = row.Slot.Alternatives.Count > 0 };
         var cancelBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_Cancel_2"), Padding = new Thickness(12, 5, 12, 5), IsCancel = true };
         btns.Children.Add(okBtn);
         btns.Children.Add(cancelBtn);
-        dock.Children.Add(btns);
+        btnBar.Children.Add(btns);
+        dock.Children.Add(btnBar);
 
         var list = new ListView
         {
@@ -334,9 +335,21 @@ internal sealed partial class SampleFactoryWindow
         gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_Comment"), Width = 290, DisplayMemberBinding = new Binding(nameof(SlotCandidate.Comment)) });
         list.View = gv;
         list.ItemsSource = row.Slot.Alternatives;
-        list.SelectedIndex = 0;
+        if (row.Slot.Alternatives.Count > 0) list.SelectedIndex = 0;
         dock.Children.Add(list);
         dlg.Content = dock;
+
+        loadFileBtn.Click += (_, _) =>
+        {
+            var external = PickExternalVstPresetCandidate(dlg, row.Slot.Role, row.Synth);
+            if (external is null) return;
+            SampleFactoryMatcher.ApplySlotAlternative(bp, manifest, row.Slot.Role, external);
+            SampleFactoryWorkspace.SaveManifest(manifest);
+            RefreshStyleList(bp.StyleId);
+            RefreshSlotTable();
+            statusText.Text = UiLocalization.Format("SampleFactory_Switched", row.RoleLabel, external.Instrument, external.PresetName);
+            dlg.DialogResult = true;
+        };
 
         okBtn.Click += (_, _) =>
         {
