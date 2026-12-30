@@ -240,13 +240,36 @@ public static unsafe partial class Vst3MultiOutRenderer
     [GeneratedComClass]
     internal sealed partial class HostApp : IHostApplication
     {
+        private readonly StrategyBasedComWrappers cw;
+        internal HostApp(StrategyBasedComWrappers cw)
+        {
+            this.cw = cw;
+        }
         public int GetName(IntPtr name)
         {
             var s = "WaveBenchPro\0".ToCharArray();
             Marshal.Copy(s, 0, name, s.Length);
             return 0;
         }
-        public int CreateInstance(in Guid cid, in Guid iid, out IntPtr obj) { obj = IntPtr.Zero; return unchecked((int)0x80004002); }
+        public int CreateInstance(in Guid cid, in Guid iid, out IntPtr obj)
+        {
+            object? created = null;
+            if (cid == IidIMessage || iid == IidIMessage)
+                created = new VstMessage(cw);
+            else if (cid == IidIAttributeList || iid == IidIAttributeList)
+                created = new VstAttributeList();
+
+            if (created is not null)
+            {
+                var unk = cw.GetOrCreateComInterfaceForObject(created, CreateComInterfaceFlags.None);
+                var targetIid = iid;
+                int hr = Marshal.QueryInterface(unk, in targetIid, out obj);
+                Vst3Com.Release(unk);
+                return hr;
+            }
+            obj = IntPtr.Zero;
+            return unchecked((int)0x80004002);
+        }
     }
 
     [GeneratedComInterface]
@@ -671,7 +694,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                 throw new InvalidOperationException($"CreateInstance fehlgeschlagen: 0x{hr:X8}");
             }
 
-            var host = new HostApp();
+            var host = new HostApp(cw);
             var hostUnk = cw.GetOrCreateComInterfaceForObject(host, CreateComInterfaceFlags.None);
             var iidHost = new Guid("58E595CC-DB2D-4969-8B6A-AF8C36A664E5");
             var hostPtr = Vst3Com.QueryInterface(hostUnk, in iidHost);
@@ -768,7 +791,13 @@ public static unsafe partial class Vst3MultiOutRenderer
 
             var cachedInfo = new MultiOutInfo(outBuses, evInBuses, names);
             InspectCache.TryAdd($"{vst3Path}|{classId ?? string.Empty}", cachedInfo);
-            return new MultiOutSession(mod, factoryRaw, compRaw, procRaw, ctrlRaw, viewRaw, compCpRaw, ctrlCpRaw, host, compHandler, paramChanges, cw, outBuses, inBuses, evInBuses, names, outArrs, inArrs);
+            var session = new MultiOutSession(mod, factoryRaw, compRaw, procRaw, ctrlRaw, viewRaw, compCpRaw, ctrlCpRaw, host, compHandler, paramChanges, cw, outBuses, inBuses, evInBuses, names, outArrs, inArrs);
+            if (ctrlRaw != IntPtr.Zero && ctrlRaw != compRaw)
+            {
+                try { session.SyncComponentStateToController(); }
+                catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Open.SyncState"); }
+            }
+            return session;
         }
 
         public float[] Render(int sampleRate, double bpm, IReadOnlyList<MidiNoteEvent> notes, float totalDurationSeconds)

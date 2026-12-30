@@ -83,6 +83,13 @@ public static unsafe partial class Vst3MultiOutRenderer
             var controller = _ctrlRaw != IntPtr.Zero ? TransferState(_ctrlRaw, 7, optional: true) : Array.Empty<byte>();
             return EncodeState(component, controller);
         }
+        internal void SyncComponentStateToController()
+        {
+            if (_ctrlRaw == IntPtr.Zero || _ctrlRaw == _compRaw) return;
+            var component = TransferState(_compRaw, 13);
+            if (component.Length > 0)
+                TransferState(_ctrlRaw, 5, component, optional: true);
+        }
         public void LoadState(byte[] state)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
