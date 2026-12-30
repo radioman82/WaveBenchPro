@@ -213,6 +213,44 @@ public static class Vst3OfflineRenderer
     }
 
     /// <summary>
+    /// Parses a plugin parameter display value (e.g. "138.0 BPM", "128,5 bpm", "90") into a valid tempo (30..300 BPM).
+    /// </summary>
+    internal static bool TryParseTempoBpm(string? displayValue, out double bpm)
+    {
+        bpm = 120.0;
+        if (string.IsNullOrWhiteSpace(displayValue)) return false;
+        var match = System.Text.RegularExpressions.Regex.Match(displayValue.Trim(), @"\d+(?:[.,]\d+)?");
+        if (!match.Success) return false;
+        var normalized = match.Value.Replace(',', '.');
+        if (!double.TryParse(normalized, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+            return false;
+        if (!double.IsFinite(parsed) || parsed is < 30.0 or > 300.0)
+            return false;
+        bpm = parsed;
+        return true;
+    }
+
+    /// <summary>
+    /// Reads a plugin's standard exposed "Tempo" or "BPM" parameter (vendor-neutral).
+    /// </summary>
+    internal static bool TryReadPluginTempoBpm(Vst3Plugin plugin, out double bpm)
+    {
+        bpm = 120.0;
+        if (plugin is null) return false;
+        foreach (var param in plugin.Parameters)
+        {
+            var title = param.Title?.Trim();
+            if (string.Equals(title, "Tempo", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(title, "BPM", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryParseTempoBpm(param.DisplayValue, out bpm))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
     /// Wärmt ein VST3-Plugin nach dem Laden eines Presets/States mit stillen Audio-Blöcken auf,
     /// damit interne DSP-Puffer und Preset-Parameter vollständig übernommen werden.
     /// </summary>

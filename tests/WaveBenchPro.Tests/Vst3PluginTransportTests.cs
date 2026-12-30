@@ -48,4 +48,21 @@ public sealed class Vst3PluginTransportTests
         loop[xfadeFrames * 2].Should().BeApproximately(0.8f, 0.001f);
         loop[(loopFrames - 1) * 2].Should().BeApproximately(0.8f, 0.001f);
     }
+
+    [Theory]
+    [InlineData("138.0 BPM", true, 138.0)]
+    [InlineData("130 BPM", true, 130.0)]
+    [InlineData("128,5 bpm", true, 128.5)]
+    [InlineData("90", true, 90.0)]
+    [InlineData("12 BPM", false, 120.0)]
+    [InlineData("999 BPM", false, 120.0)]
+    [InlineData("Off", false, 120.0)]
+    [InlineData("", false, 120.0)]
+    [InlineData(null, false, 120.0)]
+    public void TryParseTempoBpm_ParsesValidPluginTempoStrings(string? raw, bool expectedOk, double expectedBpm)
+    {
+        var ok = Vst3OfflineRenderer.TryParseTempoBpm(raw, out var bpm);
+        ok.Should().Be(expectedOk);
+        if (expectedOk) bpm.Should().BeApproximately(expectedBpm, 0.001);
+    }
 }

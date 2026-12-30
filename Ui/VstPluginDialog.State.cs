@@ -18,6 +18,7 @@ namespace WaveBenchPro;
 internal sealed partial class VstPluginDialog
 {
     private int? lastRequestedProgramIndex;
+    private Action<double>? syncBpmFromPlugin;
 
     private void AddPresetCombo(WrapPanel toolbar, ProgramSnapshot? programSnapshot)
     {
@@ -69,6 +70,11 @@ internal sealed partial class VstPluginDialog
                                 progParam.NormalizedValue = Math.Clamp(progIdx / (double)(pl.Programs.Count - 1), 0.0, 1.0);
                         }
                         plugin!.SendProgramChange(progIdx, 0);
+                        if (SelectedPattern == InstrumentPattern.PluginTransport &&
+                            Vst3OfflineRenderer.TryReadPluginTempoBpm(plugin, out var pluginBpm))
+                        {
+                            _ = Dispatcher.InvokeAsync(() => syncBpmFromPlugin?.Invoke(pluginBpm));
+                        }
                     }), "VstPresetChange", this);
                 }
             };

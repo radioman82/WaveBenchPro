@@ -250,10 +250,24 @@ internal sealed partial class VstPluginDialog
             newBpm = Math.Clamp(Math.Round(newBpm), 30, 300);
             currentBpm = newBpm;
             bpmBox.Text = newBpm.ToString();
+            SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
             if (isLivePlaying)
             {
                 TriggerLivePreview();
             }
+        }
+        syncBpmFromPlugin = SetBpm;
+
+        void SyncBpmFromPluginIfAvailable()
+        {
+            if (pluginAccess is null || plugin is null) return;
+            UiAsyncRunner.FireAndForget(async () =>
+            {
+                var found = await pluginAccess.Post(() =>
+                    Vst3OfflineRenderer.TryReadPluginTempoBpm(plugin, out var tempo) ? (double?)tempo : null);
+                if (found.HasValue)
+                    _ = Dispatcher.InvokeAsync(() => SetBpm(found.Value));
+            }, "VstSyncPluginTempo", this);
         }
 
         minusBpm.Click += (_, _) => SetBpm(currentBpm - 1);
@@ -387,13 +401,16 @@ internal sealed partial class VstPluginDialog
 
         patternCombo.SelectionChanged += (_, _) =>
         {
-            var isCustom = GetSelectedPattern() == InstrumentPattern.CustomNotes;
+            var selected = GetSelectedPattern();
+            var isCustom = selected == InstrumentPattern.CustomNotes;
             customNotesBox.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
-            SelectedPattern = GetSelectedPattern();
+            SelectedPattern = selected;
             SelectedPatternName = $"{GetPatternTitle()} ({Math.Round(currentBpm)} BPM)";
+            if (selected == InstrumentPattern.PluginTransport)
+                SyncBpmFromPluginIfAvailable();
             if (isLivePlaying)
             {
-                LivePreviewRequested?.Invoke(plugin, GetSelectedPattern(), customNotesBox.Text, currentBpm);
+                LivePreviewRequested?.Invoke(plugin, selected, customNotesBox.Text, currentBpm);
             }
         };
 

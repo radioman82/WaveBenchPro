@@ -168,6 +168,25 @@ public partial class MainWindow
             {
                 if (dialog.InsertIntoMultitrack)
                 {
+                    if (multitrack.Tracks.Count == 0 &&
+                        dialog.SelectedPattern == InstrumentPattern.PluginTransport &&
+                        dialog.CurrentBpm is >= 30 and <= 300 &&
+                        Math.Abs(multitrack.Bpm - dialog.CurrentBpm) > 0.05)
+                    {
+                        var bpmInput = Math.Round(dialog.CurrentBpm).ToString("0", System.Globalization.CultureInfo.CurrentCulture);
+                        if (tracksViewModel.TryApplyBpm(
+                                multitrack,
+                                bpmInput,
+                                System.Globalization.CultureInfo.CurrentCulture,
+                                StopPlayback,
+                                out var formattedBpm,
+                                UiLocalization.GetResource("Ui_PleaseEnterBPMAs"),
+                                UiLocalization.GetResource("Ui_BPMMustBetween30"),
+                                bpm => UiLocalization.Format("MainWindow_Grid_BpmSet", bpm)) == BpmApplyStatus.Applied)
+                        {
+                            BpmText.Text = formattedBpm;
+                        }
+                    }
                     var newTrack = multitrack.AddEmptyTrack();
                     newTrack.Name = $"{descriptor.Name} ({dialog.SelectedPatternName})";
                     newTrack.Instrument = descriptor;
