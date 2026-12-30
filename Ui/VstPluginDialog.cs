@@ -104,12 +104,13 @@ internal sealed partial class VstPluginDialog : Window
 
         try
         {
-            // Keep the proven realtime-host compatibility route for Stage-73 and
-            // actual multi-output instruments. Don't open a disposable editor
-            // session when the module is already known to require the bus host.
+            // Keep the proven realtime-host compatibility route for plugins known to
+            // crash natively on the NAudio path (e.g. Stage-73 V). Other multi-out
+            // plugins try NAudio first so preset/program switching and live preview
+            // behave identically to single-bus plugins (e.g. Knight9000, WAVESTATION);
+            // plugins rejecting stereo fall back to MultiOutSession in the catch block.
             if (descriptor is Vst3InstrumentDescriptor instrumentDescriptor &&
-                (VstInstrumentHosting.RequiresRealtimeBusHost(instrumentDescriptor) ||
-                 Vst3MultiOutRenderer.Inspect(descriptor.Path, descriptor.ClassInfo.ClassId).AudioOutputBuses > 1))
+                VstInstrumentHosting.RequiresRealtimeBusHost(instrumentDescriptor))
             {
                 multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
             }

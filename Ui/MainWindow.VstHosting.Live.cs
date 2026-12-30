@@ -119,8 +119,7 @@ public partial class MainWindow
         {
             var rate = multitrack.SampleRate > 0 ? multitrack.SampleRate : 44100;
             IMidiInstrument instrument;
-            if (VstInstrumentHosting.RequiresRealtimeBusHost(desc) ||
-                Vst3MultiOutRenderer.Inspect(desc.Path, desc.ClassInfo.ClassId).AudioOutputBuses > 1)
+            if (VstInstrumentHosting.RequiresRealtimeBusHost(desc))
             {
                 liveTrackMultiOut = Vst3MultiOutRenderer.OpenSession(desc.Path, desc.ClassInfo.ClassId);
                 if (selectedTrack.InstrumentState is { Length: > 0 } st) liveTrackMultiOut.LoadState(st);
@@ -128,15 +127,28 @@ public partial class MainWindow
             }
             else
             {
-                var liveModule = Vst3ModulePool.GetOrLoad(desc.Path);
-                var classInfo = Vst3EffectCatalog.ResolveClassInfo(liveModule, desc.ClassInfo.ClassId);
-                liveTrackPlugin = liveModule.CreatePlugin(classInfo, rate, 512);
-                liveTrackAccess = new VstPluginAccess($"VstLiveTrack-{desc.Name}");
-                // Striktes B (Increment 3): LoadState über den Plugin-Thread (Konstruktionsphase,
-                // der Thread ist idle → sync-wait ist sofort fertig).
-                if (selectedTrack.InstrumentState is { Length: > 0 } st)
-                    liveTrackAccess.Post(() => liveTrackPlugin.LoadState(st)).GetAwaiter().GetResult();
-                instrument = new Vst3MidiInstrument(liveTrackPlugin);
+                try
+                {
+                    var liveModule = Vst3ModulePool.GetOrLoad(desc.Path);
+                    var classInfo = Vst3EffectCatalog.ResolveClassInfo(liveModule, desc.ClassInfo.ClassId);
+                    liveTrackPlugin = liveModule.CreatePlugin(classInfo, rate, 512);
+                    liveTrackAccess = new VstPluginAccess($"VstLiveTrack-{desc.Name}");
+                    // Striktes B (Increment 3): LoadState über den Plugin-Thread (Konstruktionsphase,
+                    // der Thread ist idle → sync-wait ist sofort fertig).
+                    if (selectedTrack.InstrumentState is { Length: > 0 } st)
+                        liveTrackAccess.Post(() => liveTrackPlugin.LoadState(st)).GetAwaiter().GetResult();
+                    instrument = new Vst3MidiInstrument(liveTrackPlugin);
+                }
+                catch (Exception ex) when (Vst3MultiOutRenderer.IsMultiOutBusError(ex))
+                {
+                    try { liveTrackPlugin?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "ArmLiveTrack.FallbackDisposePlugin"); }
+                    liveTrackPlugin = null;
+                    try { liveTrackAccess?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "ArmLiveTrack.FallbackDisposeAccess"); }
+                    liveTrackAccess = null;
+                    liveTrackMultiOut = Vst3MultiOutRenderer.OpenSession(desc.Path, desc.ClassInfo.ClassId);
+                    if (selectedTrack.InstrumentState is { Length: > 0 } st) liveTrackMultiOut.LoadState(st);
+                    instrument = liveTrackMultiOut.CreateLiveInstrument(rate, multitrack.Bpm);
+                }
             }
             liveTrackPreview = new InteractiveVstPreview(instrument, Dispatcher, liveTrackAccess?.SyncGate)
             { MonitorTrack = selectedTrack, MonitorProject = multitrack };

@@ -61,6 +61,13 @@ internal sealed partial class VstPluginDialog
                     UiAsyncRunner.FireAndForget(() => pluginAccess.Post(() =>
                     {
                         try { plugin!.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.ProgramChange.AllNotesOff"); }
+                        if (plugin!.ProgramLists.Count > 0)
+                        {
+                            var pl = plugin.ProgramLists[0];
+                            var progParam = plugin.Parameters.FirstOrDefault(p => p.Id == unchecked((uint)pl.Id));
+                            if (progParam is not null && !progParam.IsReadOnly && pl.Programs.Count > 1)
+                                progParam.NormalizedValue = Math.Clamp(progIdx / (double)(pl.Programs.Count - 1), 0.0, 1.0);
+                        }
                         plugin!.SendProgramChange(progIdx, 0);
                     }), "VstPresetChange", this);
                 }
