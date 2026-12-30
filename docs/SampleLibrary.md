@@ -1,152 +1,111 @@
-# Sample Library — Development Status
+# Sample Library
 
-See the [User Guide](UserGuide.md) and [Bedienungsanleitung](UserGuide-de.md) for the current package documentation.
+See the [User Guide](UserGuide.md) and [German User Guide](UserGuide-de.md) for general workflow documentation, and [McpTools.md](McpTools.md) for the complete MCP tool reference.
 
-## Bedienung / operation
+## Configuration and Operation
 
-**Werkzeuge → Samplebibliothek…** öffnet die kompakte Einstellung. Einen vorhandenen
-lokalen Bibliotheksordner wählen, optional einen Drive-/NAS-/OneDrive-/Dropbox-Ordner,
-Bibliothek aktivieren und Speicherziel Lokal/Synchronisationsordner/Beide einstellen.
-Cachepfad ist optional; die Transfergrenze ist in MiB je Datei angegeben.
-**Pfade prüfen** meldet Dateisystem-Erreichbarkeit, keine Cloud-Bestätigung.
-**Speichern** hält die Einstellungen für GUI und MCP in derselben Benutzerkonfiguration.
-Keine Anmeldung/Zugangsdaten werden in WaveBench gespeichert.
+Open **Tools → Sample Library…** to configure the shared sample library settings used by both the GUI and MCP server:
 
-Für isolierte Paketprüfungen kann der gestartete Prozess `WAVEBENCH_SETTINGS_PATH`
-auf eine separate JSON-Datei setzen. Ohne diese Variable gilt der normale
-Benutzer-Einstellungsordner. Die Paketprüfung verändert damit keine produktiven Einstellungen.
+1. Select an existing **local root** directory and optionally a **filesystem sync root** (e.g., Drive, NAS, OneDrive, or Dropbox folder).
+2. Enable the library and choose the save destination: **Local**, **Sync folder**, or **Both**.
+3. Optionally set a custom cache path and a per-file transfer size limit (in MiB).
+4. Click **Check Paths** to verify filesystem reachability (this checks local filesystem access only; cloud provider sync status remains unknown).
+5. Click **Save** to persist the settings into the shared user configuration. No cloud account or credentials are stored in WaveBench Pro.
 
-In English: open **Tools → Sample Library…**, choose
-an existing local root and optional filesystem sync root, enable the library and choose
-Local/Sync folder/Both. Save persists the same settings for GUI and MCP. Reachable
-means filesystem-accessible; provider synchronization remains unknown. No cloud account
-is required.
+For isolated testing, set `WAVEBENCH_SETTINGS_PATH` to a separate JSON file before starting the process so production settings stay untouched.
 
-Die konfigurierten Wurzeln erscheinen als Orte in den Öffnen-/Speichern-/Exportdialogen.
-Audio aus diesen Wurzeln wird vor dem kontextbezogenen Öffnen/Import vollständig lokal
-bereitgestellt; Multitrack, Strg+O und Explorer-Drops verwenden den gemeinsamen Import.
-Ein Projekt wird niemals automatisch in die Bibliothek verschoben.
+Configured roots appear as quick-access locations in open/save/export dialogs. Audio opened or imported from these roots is materialized locally first; Multitrack drag-and-drop, `Ctrl+O`, and Explorer drops all use the same import path. Projects are never moved into the library automatically.
 
-**Sample Factory...** bietet eine ausdrückliche Bibliotheksübernahme. Bei Aktivierung
-rendert sie zuerst unter der lokalen Bibliothek und stellt anschließend die Dateien
-in den gewählten Zielen bereit. **Exportieren...** bietet für WAV ein entsprechendes,
-standardmäßig ausgeschaltetes Kontrollkästchen. Normale Exporte bleiben eigenständige
-Dateien. In English: explicitly tick the library option in Sample Factory or WAV Export
-to copy outputs to the configured library destinations. No automatic upload of every
-recording, plugin or preset takes place.
+Both **Sample Factory…** and WAV **Export…** provide an explicit library copy option (off by default). Normal exports remain standalone files, and no recording, plugin, or preset is uploaded automatically.
 
-Lokale Medien unter `Available` sind dauerhaft und können von Projekten referenziert
-werden. **Transfer-Cache leeren** löscht nur eigene, nicht aktiv gesperrte Transferreste;
-keine Bibliothek, keine Aufnahmen, keine Undo-Medien und keine dauerhaften Projektquellen.
-Portable Projekte weiterhin mit dem bestehenden portablen Speichern einschließlich
-Assets sichern. Bibliotheksdateien werden nicht automatisch gelöscht.
+Locally materialized media under `Available/` is durable and can be referenced directly by projects. **Clear Transfer Cache** removes only inactive transfer leftovers owned by WaveBench Pro—it never deletes library assets, recordings, undo media, or durable project sources. Use **Save Portable Project…** when transferring a project with all its audio assets.
 
-## Dateistruktur und Integrität
+## Directory Layout and Integrity
 
-Vorhandene Verzeichnisse werden nicht umgebaut. Erzeugte Dateien verwenden:
+Existing folders are left untouched. Generated and indexed assets use the following relative paths:
 
-| Relativer Pfad | Inhalt |
+| Relative path | Contents |
 |---|---|
-| `Samples/Imported/<sha256>.wav` | Inhaltsadressierte validierte WAVs |
-| `Knowledge/InstrumentCatalog/<sha256>.json` | Metadaten v1 pro Inhalt |
-| `Knowledge/Metadata/<uuid>.json` | Neue Version einer Kategorie-/Tagkorrektur |
-| `Knowledge/Experience/<uuid>.json` | Getrenntes ausdrückliches Betreiberfeedback |
-| `DrumKits/*.json` | Kits mit stabilen Sample-IDs und offenen Rollen |
-| `Knowledge/MusicStyles/*` | Getrennte Stilregeln, keine automatische Modellschulung |
-| `Recovery/*.wav` | Vollständige lokale Kopien für Wiederholung/Fehlerrettung |
-| `Available/<sha256>.wav` | Dauerhaft lokal bereitgestellte Projektmedien |
-| `Generated/<uuid>` | Lokale Factory-Ergebnisse vor Bibliotheksübernahme |
+| `Samples/Imported/<sha256>.wav` | Content-addressed validated WAV files |
+| `Knowledge/InstrumentCatalog/<sha256>.json` | Technical metadata record (schema v1) per content hash |
+| `Knowledge/Metadata/<uuid>.json` | Versioned category and tag updates |
+| `Knowledge/Experience/<uuid>.json` | Explicit operator ratings and feedback records |
+| `DrumKits/*.json` | Drum kits referencing stable sample IDs and missing roles |
+| `Knowledge/MusicStyles/*` | Style rule JSON files (no automatic model training) |
+| `Recovery/*.wav` | Full local recovery copies for retry/error handling |
+| `Available/<sha256>.wav` | Durably materialized local project media |
+| `Generated/<uuid>` | Local Sample Factory staging output prior to library copy |
 
-Samples/Bass, Drums, Synths, Vocals, Effects, Instruments, Loops und Exports können
-als vorhandene Struktur eingebunden bleiben; der Rebuild verschiebt keine WAVs.
-Die stabile Inhalts-ID ist SHA-256. Identische Ziele schreiben nicht doppelt.
-Bestehender gleicher Inhalt wird wiederverwendet; anderer Zielinhalt führt zu CONFLICT.
-Neue Zielkopien werden im Zielordner temporär geschrieben, validiert und ohne
-Überschreiben umbenannt. JSON-Grundeinträge sind unveränderlich; Korrekturen und Feedback
-werden als neue Dateien angelegt. Parallele Änderungen gehen dadurch nicht still verloren.
-Verzeichnis-Umbenennungen sind vom Dateisystem abhängig; keine universelle Crashgarantie.
+Existing subdirectories such as `Samples/Bass`, `Drums`, `Synths`, `Vocals`, `Effects`, `Instruments`, `Loops`, and `Exports` remain supported in place; rebuilding the index never moves WAV files.
 
-Katalogschema v1: `id`, `relativePath`, `sha256`, `format`, `bitsPerSample`, `sampleRate`,
-`channels`, `durationSeconds`, `category`, `styles[]`, `bpm`, `key`, `origin`, `license`,
-`source`, `analysis`, `schemaVersion`. Unbekannte Werte sind `null` bzw. `unknown`.
-`source` kann die Factory-Provenienz oder Plugin-/Preset-/Notenparameter des Drum-Piloten
-enthalten. Automatische Messungen ändern keine Betreiberbewertungen.
-JSON-Beispiel, gekürzt:
+Content identity is based on SHA-256. Identical targets are reused without duplication, whereas differing content at the same destination returns `CONFLICT`. New files are written to a temporary file in the destination folder, validated, and moved into place without overwriting existing content. Base catalog records are immutable; tag updates and operator feedback are appended as new files to avoid silent lost updates.
+
+### Catalog Schema v1
+
+Fields: `id`, `relativePath`, `sha256`, `format`, `bitsPerSample`, `sampleRate`, `channels`, `durationSeconds`, `category`, `styles[]`, `bpm`, `key`, `origin`, `license`, `source`, `analysis`, `schemaVersion`. Unknown values are stored as `null` or `"unknown"`. Technical measurements never overwrite operator ratings.
 
 ```json
-{"id":"<sha256>","relativePath":"Samples/Drums/kick.wav","sha256":"<sha256>",
- "format":"WAV","bitsPerSample":24,"sampleRate":48000,"channels":2,
- "durationSeconds":0.6,"category":"kick","styles":["italo-disco"],
- "bpm":null,"key":null,"origin":"unknown","license":"unknown","schemaVersion":1}
+{
+  "id": "<sha256>",
+  "relativePath": "Samples/Drums/kick.wav",
+  "sha256": "<sha256>",
+  "format": "WAV",
+  "bitsPerSample": 24,
+  "sampleRate": 48000,
+  "channels": 2,
+  "durationSeconds": 0.6,
+  "category": "kick",
+  "styles": ["italo-disco"],
+  "bpm": null,
+  "key": null,
+  "origin": "unknown",
+  "license": "unknown",
+  "schemaVersion": 1
+}
 ```
 
-Ein Kit enthält `id`, `style`, `roles` (Rolle → Sample-ID oder null), `missing_roles`
-und optional `alternatives`, `gain`, `pan`, `velocity_recommendation`, `choke_groups`.
-Ein Stil enthält `id`, `kit_id`, Tempoempfehlung und Rhythmus-/Klangregeln.
-Bewertungen: Sample-ID, Stil, -5 bis +5, Kommentar, Rolle, UTC-Datum. Suchergebnisse
-liefern die Feedbackereignisse und priorisieren bewertete Samples. Unbestätigte Pilotkits
-werden ausdrücklich als unvollständig geführt.
+A drum kit record contains `id`, `style`, `roles` (role to sample ID or `null`), `missing_roles`, and optional `alternatives`, `gain`, `pan`, `velocity_recommendation`, and `choke_groups`. Operator ratings store `sample_id`, `style`, `rating` (`-5` to `+5`), `comment`, `role`, and a UTC timestamp. Search results include feedback records and prioritize positively rated samples.
 
-## MCP-Schemata und Beispiele
+## MCP Schemas and Examples
 
-`tools/list` der tatsächlich verwendeten EXE ist maßgeblich (aktuell 33 Werkzeuge: 27 Kernwerkzeuge plus 6 Bibliothek-Werkzeuge).
-dieser Entwicklungsstand: 33 Tools. Bibliotheksoperationen lesen die konfigurierten
-Wurzeln und begrenzen relative Pfade darauf. Traversal, absolute Quellpfade, ADS und
-Symlinks/Junctions werden abgewiesen. Cloud-Platzhalter dürfen normale Datei-I/O zur
-Bereitstellung verwenden. Keine Drive-API und keine Hermes-/9Router-Konfigurationsänderung.
+The live `tools/list` output of `WaveBenchPro.exe --mcp` is authoritative (**42 tools total**: 32 core editing/project/VSTi/Audio-Critic tools, 6 library tools, and 4 SampleFactory style-library/MIDI-track tools).
 
-| Tool | Parameter |
+All library operations are restricted to configured roots. Path traversal, absolute source paths, alternate data streams (ADS), and symlinks/junctions are rejected.
+
+| Tool | Parameters |
 |---|---|
-| `get_library_status` | keine; enabled, roots/reachable/error, destination, cache; Synchronisierung unknown |
-| `search_library` | optional category, style, text, min_bpm, max_bpm; rebuild bool und root local/sync zum expliziten Indexaufbau |
-| `load_library_sample` | id erforderlich; optional insert_into_project=false, track_index (0-basiert, bei Einfügen erforderlich), start_bar (1-basiert) |
-| `save_library_sample` | root und relative_path erforderlich; optional category, style, origin, license |
-| `get_library_kit` | optionale id; sonst Kit-/Stilübersicht |
-| `update_library_metadata` | id erforderlich; optional category, tags[]; bei rating (-5..5) operator_confirmed=true erforderlich, optional style/comment/role |
+| `get_library_status` | none; returns `enabled`, root reachability/errors, destination, cache status, and `synchronization: "unknown"` |
+| `search_library` | optional `category`, `style`, `text`, `min_bpm`, `max_bpm`; `rebuild` (bool) and `root` (`local` / `sync`) to explicitly index WAVs |
+| `load_library_sample` | required `id`; optional `insert_into_project` (`false`), `track_index` (0-based, required when inserting), `start_bar` (1-based) |
+| `save_library_sample` | required `root`, `relative_path`; optional `category`, `style`, `origin`, `license` |
+| `get_library_kit` | optional `id`; omit to list all kits and styles |
+| `update_library_metadata` | required `id`; optional `category`, `tags[]`; ratings (`-5`..`5`) require `operator_confirmed: true` with optional `style`, `comment`, `role` |
 
 ```json
 {"name":"search_library","arguments":{"category":"kick","style":"italo-disco"}}
 {"name":"search_library","arguments":{"rebuild":true,"root":"local"}}
 {"name":"load_library_sample","arguments":{"id":"<id>","insert_into_project":true,"track_index":0,"start_bar":1}}
 {"name":"save_library_sample","arguments":{"root":"local","relative_path":"Generated/new.wav","category":"kick","license":"unknown"}}
-{"name":"update_library_metadata","arguments":{"id":"<id>","style":"house","rating":4,"comment":"Betreiber: passt","operator_confirmed":true}}
+{"name":"update_library_metadata","arguments":{"id":"<id>","style":"house","rating":4,"comment":"Operator approved","operator_confirmed":true}}
 {"name":"get_library_kit","arguments":{"id":"pilot-italo-disco"}}
 ```
 
-Nur tatsächlich vom Betreiber geäußertes Feedback darf als solches eingetragen werden.
-Tags/Kategorien können unabhängig davon ergänzt werden. Feedback und Tagkorrekturen
-werden zuerst dauerhaft lokal gespeichert und entsprechend dem konfigurierten
-Speicherziel atomar im Synchronisationsordner bereitgestellt. Teilerfolge werden
-je Ziel gemeldet; eine abgeschlossene Cloud-Synchronisierung wird nicht behauptet.
+Only genuine operator feedback may be saved with `operator_confirmed: true`. Tags and category updates can be stored independently. Updates are persisted locally first and atomically copied to the sync root when configured; partial target outcomes are reported individually.
 
-## Sample Factory 2.0 (Inventar, Eimer, Qualitätsgates & Suche)
+## Sample Factory 2.0 (Inventory, Buckets, Quality Gates & Search)
 
-- **Preset-Inventar (`%LOCALAPPDATA%\WaveBenchPro\preset_inventory.json`):** Automatischer Scan über `Werkzeuge → Sample Factory…` (bzw. MCP `sample_factory_batch` mit `action: "inventory"`) probt VST3-Programme und `.vstpreset`-Dateien isoliert über `--vst-job` (inkl. Register-Probe C2/C3/C5). Plugins ohne Programme/Presets werden als `unsupported` geführt; abgestürzte Worker markieren nur das betroffene Instrument als `failed`.
-- **6 kanonische Eimer (`SampleBuckets`):** `Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums` — abgeleitet aus der gemessenen Audio-Klassifikation (`VstAudioProbe`), nicht aus Plugin-Namen.
-- **Erweiterte Manifest-Felder (`sample_manifest.json`):** Optional und abwärtskompatibel: `bucket`, `programName`, `programIndex`, `presetPath`, `presetHash`, `register`, `bars`, `audioHash`, `tags[]`.
-- **Qualitätsgates & `rejected.json`:** `SampleGate` verwirft Stille (`< -50 dBFS`), Clipping, DC-Offset, zu kurze Dateien, Einzelimpuls-Spikes, Duplikate (per Audio-SHA-256) sowie fehlerhafte Loop-Nähte (nur bei Loop-Rollen; `Drums`/`OneShot` ausgenommen) und protokolliert sie mit Messwerten in `rejected.json`.
-- **Kompakt-Index & Suche:** Beim Schreiben von `sample_manifest.json` entsteht automatisch `sample_index.json` (Zähler nach Eimer, Instrument, Tonart, BPM-Bereich). Das MCP-Tool `search_samples` durchsucht das Manifest nach `bucket`, `key`, `register`, `bars`, `min_bpm`/`max_bpm`, `text`, `limit` und `random_seed`.
-`sample_factory_batch` verwendet optional `use_library=true`; Ausgabe enthält pro
-Datei `library_results`. Bestehende `scan_samples`, `analyze_audio`, `add_clip` und
-`get_music_skill` bleiben nutzbar. Musik zuerst in Bibliothek und Kits suchen; neue
-Renderings erst bei Bedarf. Zusätzliche Sequencer-Oberfläche ist nicht erforderlich.
+- **Preset Inventory (`%LOCALAPPDATA%\WaveBenchPro\preset_inventory.json`):** Running a scan via **Tools → Sample Factory…** (or MCP `sample_factory_batch` with `action: "inventory"`) probes VST3 programs and `.vstpreset` files in isolated `--vst-job` workers (including `C2`/`C3`/`C5` register checks). Plugins without exposed programs/presets are marked `unsupported`; crashed workers mark only that instrument `failed`.
+- **Six Canonical Buckets (`SampleBuckets`):** `Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums` — assigned from measured audio classification (`VstAudioProbe`) rather than plugin names.
+- **Extended Manifest Fields (`sample_manifest.json`):** Optional, backwards-compatible fields: `bucket`, `programName`, `programIndex`, `presetPath`, `presetHash`, `register`, `bars`, `audioHash`, `tags[]`.
+- **Quality Gates & `rejected.json`:** `SampleGate` rejects silence (`< -50 dBFS`), clipping, DC offset, overly short files, single-impulse spikes, audio SHA-256 duplicates, and invalid loop seams (loop roles only; `Drums`/`OneShot` exempt), logging measurements to `rejected.json`.
+- **Compact Index & Search:** Writing `sample_manifest.json` automatically generates `sample_index.json` (counts by bucket, instrument, key, and BPM range). The `search_samples` MCP tool filters entries by `bucket`, `key`, `register`, `bars`, `min_bpm`/`max_bpm`, `text`, `limit`, and `random_seed`.
 
-## Fehler und verbleibende Abnahme
+`sample_factory_batch` accepts `use_library: true` to stage locally first and return per-file `library_results`.
 
-Fehler erscheinen im vorhandenen MCP-Fehlerformat `isError=true`, Text mit Prefix.
-Wichtige Codes: LIBRARY_DISABLED, ROOT_NOT_CONFIGURED, ROOT_UNAVAILABLE, INVALID_ROOT,
-INVALID_PATH, UNSAFE_LINK, INVALID_AUDIO, INCOMPLETE_FILE, HASH_MISMATCH, CONFLICT,
-CACHE_LIMIT, SAMPLE_UNAVAILABLE, SAMPLE_NOT_FOUND und OPERATOR_FEEDBACK_REQUIRED.
-Bei Speichern gelten `saved_local`, `provided_for_sync_unconfirmed`, `same_target`,
-`failed` oder `cancelled` getrennt je Ziel. `RecoveryPath` erlaubt erneute Übernahme.
-Nach begonnener Übernahme bleibt die vollständige lokale Kopie auch bei Teilerfolg.
-Ein Fehler vor vollständiger Quellkopie verändert die Originaldatei nicht.
+## Error Codes and Validation Limits
 
-Automatisiert geprüft: lokale Ordner, simuliertes nicht erreichbares Syncziel,
-Hashkonflikt, Duplikat, Abbruch, Cache-Lock, portable Projekte und Feedback-Neustart.
-Dies ist keine echte Drive-Desktop-Abnahme. Gespiegelte/gestreamte Online-only-Dateien,
-Provider-Abmeldung, langsame Synchronisation bei Aufnahme/Wiedergabe, echter Platzmangel
-und Windows-Dialoge müssen praktisch geprüft werden. Keine bestätigte Cloud-Synchronisation.
-Die Dateisystemenumeration überspringt Reparse-Verzeichnisse konservativ; Dateien in
-solchen Drive-Verzeichnissen gegebenenfalls direkt auswählen statt Rebuild voraussetzen.
-Die Transfergrenze gilt pro Datei, nicht als globales Festplattenkontingent.
+Errors use the standard MCP format (`isError: true` with a prefixed code): `LIBRARY_DISABLED`, `ROOT_NOT_CONFIGURED`, `ROOT_UNAVAILABLE`, `INVALID_ROOT`, `INVALID_PATH`, `UNSAFE_LINK`, `INVALID_AUDIO`, `INCOMPLETE_FILE`, `HASH_MISMATCH`, `CONFLICT`, `CACHE_LIMIT`, `SAMPLE_UNAVAILABLE`, `SAMPLE_NOT_FOUND`, and `OPERATOR_FEEDBACK_REQUIRED`.
+
+Save operations report `saved_local`, `provided_for_sync_unconfirmed`, `same_target`, `failed`, or `cancelled` independently per destination. `RecoveryPath` preserves the full local copy for retries on partial failure, and failures before staging completes leave the source file unchanged.
+
+Automated tests cover local roots, simulated unreachable sync roots, hash conflicts, duplicates, cancellation, cache locking, portable projects, and feedback reload across restarts. Full cloud-provider desktop validation (mirrored/online-only placeholders, slow sync during playback/recording, real disk exhaustion, and Windows shell dialogs) still requires manual testing on the target environment. Filesystem enumeration conservatively skips reparse directories; select files inside such directories directly when needed. The transfer limit applies per file rather than as a global disk quota.

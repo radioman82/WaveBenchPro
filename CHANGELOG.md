@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+Changes on `main` since `v0.7.17` (not yet packaged as a GitHub Release):
+
+- **VST3 Multi-Out & Plugin Sequencer Support:**
+  - Added universal `PluginTransport` pattern (`Plugin Sequencer (Host Transport, no MIDI notes)`) with 2-pass seamless loop capture, raised-cosine seam crossfade, advancing host musical context, and automatic `Tempo`/`BPM` parameter sync into the dialog and empty multitrack projects.
+  - Fixed `IComponentHandler` and `IParameterChanges` COM GUIDs, forwarded GUI `PerformEdit` changes during `Process()`, implemented `IMessage`/`IAttributeList` with initial state sync in `MultiOutSession`, and preferred `NAudio.Vst3` for stereo-capable multi-out plugins (`Knight9000`, `WAVESTATION`).
+  - Added generic patch name lookup fallback for plugins that do not update `CurrentProgram` (Issue #12).
+- **Audio-Critic (`critique_audio`):**
+  - Added pure C# Stage-1 DSP checks (hygiene, spectral bands, `four_on_the_floor_score`, role plausibility) with optional isolated Stage-2 local CLAP worker (`tools/audio-critic/clap_worker.py`, `scripts/Setup-AudioCritic.ps1`) and NVIDIA GPU auto-detection.
+- **Architecture & MCP Hardening:**
+  - Completed B-05 MVVM refactor with WPF-free ViewModels (`Ui/ViewModels/`), `IDialogService`, `IStatusReporter`, and `IProjectSession`.
+  - Unified MCP project, track, clip, effect, and instrument-preset mutations onto `ProjectWorkspace.ExecuteProject` with rollback and guard tests.
+  - Replaced Python preset catalog scanning with pure C# `WinSqliteReader` (`winsqlite3.dll`); isolated vendor-specific adapters under `Vendors/`.
+  - Split `McpServer`, `SampleFactory`, and `VstJobRunner` (Issue #11) into cohesive partial files.
+- **SampleFactory & VST Management:**
+  - Added `Load .vstpreset file…` option in SampleFactory's alternative picker (Issue #9) and `C1–C4` octave/register dropdown per slot (Issue #10).
+  - Simplified `VstScanDialog` with `Add Selected` / `Remove Selected` for both instruments and effects and removed duplicate scan buttons from Settings.
+- **Tests, CI, Docs & Packaging:**
+  - Added crash log rotation & MCP config backup roundtrip tests (Issue #2), corrupt-parser tests, Hardware test tags, SHA-pinned GitHub Actions, Cobertura coverage summary with floors, and HTML `href`/`src` link checking.
+  - Restructured `README.md` / `README.de.md`, renamed screenshots, moved dev launcher to `scripts/Start-WaveBenchPro.cmd`, added `.zip.sha256` release checksum output, unified MCP tool counts (`42`) and English tool descriptions, fixed `UserGuide*`, `first_steps*`, `Architecture.md`, and `SampleLibrary.md`, added `docs/README.md`, and removed all link-gate exceptions from `scripts/Publish-Portable.ps1`.
+
 ## 0.7.17 — 2026-12-29 — SampleFactory Multi-Kit & MIDI Track Rendering, Release Packaging Gate, Structured Diagnostics, Unified Localization & B2 Refactor
 
 - **SampleFactory & MIDI-Track Rendering (`docs/SampleFactory.md`):**

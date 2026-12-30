@@ -31,11 +31,11 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 
 ## Quickstart & Download
 
-1. Download `WaveBenchPro-<version>-win-x64.zip` (and its `.sha256` checksum file) from [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
+1. Download `WaveBenchPro-<version>-win-x64.zip` and its checksum file (`WaveBenchPro-<version>-win-x64.zip.sha256` from v0.7.18 onward, or `SHA256SUMS.txt` in v0.7.17) from [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases).
 2. Optional checksum verification in PowerShell:
    ```powershell
    Get-FileHash .\WaveBenchPro-<version>-win-x64.zip -Algorithm SHA256
-   Get-Content .\WaveBenchPro-<version>-win-x64.zip.sha256
+   Get-Content .\SHA256SUMS.txt   # or .\WaveBenchPro-<version>-win-x64.zip.sha256
    ```
 3. Extract the ZIP into a writable folder and run `WaveBenchPro.exe`.
    - Portable executables are **unsigned** (`Authenticode: false`), so Windows SmartScreen may show a warning on first launch.
@@ -58,7 +58,7 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 ### 1. EditView — Single-File Audio Editing
 - **Waveform & Spectrogram:** Zoom horizontally and vertically, inspect frequencies in the spectrogram, and navigate with markers.
 - **Precise Cutting & Selection:** Cut, copy, paste, delete, split at cursor, trim to selection, insert silence, or set exact selection boundaries.
-- **Built-in & VST3 Effects:** Apply single effects (`Effects` menu: `Amplitude`, `Filters`, `Dynamics`) or open the combined effect chain via **`Effects…`** (`Effect Chain (Built-in & VST3)…`) with preview and single-step Undo/Redo.
+- **Built-in & VST3 Effects:** Apply single effects (`Effects` menu: `Amplitude`, `Filters`, `Dynamics`) or open the combined effect chain via **`Effects…`** (`Effect Chain (Built-in & VST3)…`) with preview and multi-level Undo/Redo (each applied chain is one Undo step).
 - **Clip Editing from Multitrack:** Double-clicking a clip in MultitrackView opens an isolated working copy in EditView; returning applies the edit back to that placement while keeping the original source file untouched.
 
 ![WaveBench Pro EditView](docs/images/editview.png)
@@ -108,10 +108,10 @@ WaveBench Pro combines a single-file waveform editor (**EditView**) with a multi
 - **Python Runtime:** **Not required** for the main application, MCP server, or Stage-1 DSP audio checks. Only the **optional** Stage-2 semantic audio tagger (`tools/audio-critic/`) uses an isolated Python virtual environment with CLAP model weights installed via `scripts/Setup-AudioCritic.ps1`.
 - **Known Limits:**
   - Clip editing in EditView is bounded to **128 MiB** of working audio (approx. **5.8 min** at 48 kHz or **6.3 min** at 44.1 kHz, 32-bit float stereo); 64-bit **RF64** (>4 GB WAV) is not supported.
-  - EditView currently provides **single-step Undo/Redo** (not multi-level history).
+  - EditView uses a multi-level Undo/Redo stack (`UndoHistoryManager`) with no fixed step count limit, bounded only by available memory and disk space.
   - Live VST3 instruments and plugin editors run **in-process**—an unstable third-party plugin can crash or hang the application.
   - Portable executables are **unsigned** (`Authenticode: false`), so Windows SmartScreen may show a warning on first launch.
-  - Unpacked package size is ~171 MiB (self-contained `WaveBenchPro.exe` with built-in `--mcp` mode, plus replaceable LGPL/BSD codec sidecar DLLs).
+  - Unpacked package size is ~168 MiB (~176 MB decimal; self-contained `WaveBenchPro.exe` with built-in `--mcp` mode, plus replaceable LGPL/BSD codec sidecar DLLs).
 
 ---
 

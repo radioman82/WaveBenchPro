@@ -3,7 +3,7 @@
 Thank you for your interest in contributing to WaveBench Pro!
 
 ## Reporting Issues
-- Use the [Bug Report](.github/ISSUE_TEMPLATE/bug_report.yml) or [Feature Request](.github/ISSUE_TEMPLATE/feature_request.yml) template.
+- Use the [Bug Report](https://github.com/radioman82/WaveBenchPro/blob/main/.github/ISSUE_TEMPLATE/bug_report.yml) or [Feature Request](https://github.com/radioman82/WaveBenchPro/blob/main/.github/ISSUE_TEMPLATE/feature_request.yml) template.
 - Include the WaveBench Pro version, steps to reproduce, and (if applicable) `%LOCALAPPDATA%\WaveBenchPro\crash.log` without private file paths.
 
 ## Pull Requests & Branch Hygiene

@@ -68,8 +68,6 @@ Nutze die **EditView**, um einzelne Audiodateien zu prüfen, zu schneiden, zu be
 
 ## 3. MultitrackView — Arrangieren, Aufnehmen & Mischen
 
-![WaveBench Pro Sample Factory](images/samplefactory-overview.png)
-
 Nutze die **MultitrackView**, um Audioclips zu arrangieren, VST3-Instrumente zu spielen und aufzunehmen sowie Spuren abzumischen.
 
 ### Projektkopf & Spursteuerung
@@ -78,24 +76,41 @@ Nutze die **MultitrackView**, um Audioclips zu arrangieren, VST3-Instrumente zu 
 - **Spur-Buttons (unten links):** `+ Spur` fügt eine leere Audiospur hinzu oder öffnet die Instrumentenauswahl; `− Spur` entfernt die ausgewählte Spur.
 - **Spurkopf-Bedienelemente:** Jede Spur bietet Wiedergabe (`▶`), Entfernen (`×`), Stumm (`M`), Solo (`S`), Aufnahmebereitschaft (`R`), Quantisieren (`Q` — Linksklick richtet auf `1/16` aus, Rechtsklick wählt `1/4`, `1/8`, `1/16` oder `1/32` mit Undo-Unterstützung), Instrumentenwahl (bei Instrumentenspuren), `FX`-Button (Spur-Effektkette) sowie Lautstärke- und Panorama-Regler.
 
-### Clips arrangieren & aufnehmen
+### Clips arrangieren, Plugin-Sequencer & aufnehmen
 - **Audio platzieren:** Ziehe Audiodateien aus der Spalte `Dateien` auf eine vorhandene Spur oder in den freien Bereich darunter, um eine neue Spur anzulegen.
 - **Clip-Bearbeitung:** Ziehe Clips am Taktraster entlang, wähle mehrere Clips mit `Strg` zum gemeinsamen Verschieben/Kopieren/Einfügen, teile am Cursor oder wiederhole Muster über das Clip-Kontextmenü.
+- **Plugin-Sequencer (Host-Transport):** Für VST3-Drum-Machines, Grooveboxen oder Arpeggiatoren mit eigenem Sequencer gibt es im Instrumentendialog die Option **Plugin-Sequencer (Host-Transport, ohne MIDI-Noten)**. Sie nimmt nahtlose 2-Pass-Loops auf; wenn ein Plugin einen `Tempo`/`BPM`-Parameter anbietet, synchronisiert WaveBench Pro das Tempo automatisch (inkl. Übernahme in leere Mehrspurprojekte).
 - **Live-MIDI- & Audioaufnahme:** Schalte eine Spur scharf (`R`) oder wähle eine Instrumentenspur und dein Keyboard unter `MIDI-Eingang`. Drücke `●` (`Strg+R`), um aufzunehmen; die Wellenform wächst live auf der Timeline mit, und Audio, MIDI-Noten sowie Plugin-Zustand werden im Projekt gespeichert.
 
 ---
 
-## 4. KI- / MCP-Anbindung (optional)
+## 4. SampleFactory (Experimentell)
 
-WaveBench Pro arbeitet vollständig eigenständig ohne KI. Wenn ein KI-Assistent Projekte prüfen oder aufbauen soll, steht der integrierte **MCP-Server** (`WaveBench.Mcp.exe`) zur Verfügung.
+> **Experimentelle Funktion:** SampleFactory ist experimentell. Preset-Zuordnung, Rollen-Klassifikation und Mix-Profile basieren auf Heuristiken; die Ausgabequalität hängt stark vom jeweiligen Drittanbieter-VST3-Plugin ab.
 
-1. Öffne **Werkzeuge → KI / MCP-Server** und wähle deinen Client (**Hermes**, **Codex**, **Antigravity**, **Claude Desktop** oder **Claude Code**), oder öffne **Erweiterte Einstellungen und Befehle…**, um den Startbefehl manuell zu kopieren.
-2. Je nach Arbeitsweise kann sich der Assistent mit einem sichtbaren WaveBench-Fenster verbinden oder im Hintergrund direkt an `.wbproj`-Dateien arbeiten.
-3. Optionale Stilvorlagen und Musik-Regeln liegen unter `skills/music/`. Details zur Einrichtung stehen in [AI_SETUP-de.md](AI_SETUP-de.md), die vollständige Werkzeugliste in [McpTools.md](McpTools.md).
+![WaveBench Pro SampleFactory](images/samplefactory-overview.png)
+
+Öffne **Werkzeuge → Sample Factory…**, um gescannte VST3-Presets in stilbezogene Sample-Pools zu überführen:
+
+- **Stil-Bibliotheken:** Wähle eine Stilvorlage (z. B. *Schlager (80er)*, *Italo-Disco*, *Eurodance (90er)*, *Techno* oder eigene Stile), höre Vorschläge vor, lade über **Alternative wählen…** bei Bedarf eine externe `.vstpreset`-Datei, wähle die Oktave/Lage pro Slot (`C1–C4`) und baue nur fehlende Samples in deinen konfigurierten `SamplePool`.
+- **Key-Map & Multi-Kit-Drums:** Extrahiert chromatische 73-Tasten-Snapshots (`C1–C7`) aus Multi-Sound-VST3-Plugins in eindeutige `kit_YYYYMMDD_HHmmss`-Ordner, lässt Rollen (`kick`, `snare`, `clap`, `hihat_closed`, `hihat_open`, `crash`, …) prüfen und speichert separate stilgeformte Kits samt `kits_index.json`.
+- **On-Demand-MIDI-Rendering & Mastering:** Über MCP rendert `render_midi_track` durchgehende Synth-Spuren mit den `mix_profile`-Standardwerten; `render_mixdown` unterstützt K-gewichtetes LUFS-Mastering mit weichem Limiter.
+- **Details:** Siehe [SampleFactory.md](SampleFactory.md).
 
 ---
 
-## 5. Vollständige Menüreferenz
+## 5. KI- / MCP-Anbindung (optional)
+
+WaveBench Pro arbeitet vollständig eigenständig ohne KI. Wenn ein KI-Assistent Projekte prüfen oder aufbauen soll, steht der direkt in `WaveBenchPro.exe --mcp` integrierte **MCP-Server** bereit (ausschließlich lokales `stdio`, kein Netzwerkport).
+
+1. Öffne **Werkzeuge → KI / MCP-Server** und wähle deinen Client (**Hermes**, **Codex**, **Antigravity**, **Claude Desktop** oder **Claude Code**), oder öffne **Erweiterte Einstellungen und Befehle…**, um den Startbefehl manuell zu kopieren.
+2. `WaveBenchPro.exe --mcp` startet **standardmäßig headless**; `--show-ui` öffnet ein neues sichtbares Studio-Fenster für diese MCP-Sitzung. Eine Verbindung zu einem **bereits geöffneten** WaveBench-Pro-Fenster wird **nicht** unterstützt.
+3. Optionale Stilvorlagen und Musik-Regeln liegen unter `skills/music/`. Das integrierte Werkzeug `critique_audio` (**Audio-Critic**) führt standardmäßig reine C#-DSP-Prüfungen (Stage 1) aus und unterstützt optional einen lokalen Stage-2-CLAP-Worker (`scripts/Setup-AudioCritic.ps1`).
+4. Details zur Einrichtung stehen in [AI_SETUP-de.md](AI_SETUP-de.md), die vollständige Liste der 42 Werkzeuge in [McpTools.md](McpTools.md).
+
+---
+
+## 6. Vollständige Menüreferenz
 
 ### Datei
 - **Audiodokument → Neue Audiodatei** (`Strg+N`): Erstellt ein neues leeres Stereo-Audiodokument in der EditView.
@@ -198,7 +213,7 @@ In der **MultitrackView** wechselt das Menü auf Mehrspur-Befehle:
 
 ---
 
-## 6. Tastenkürzel
+## 7. Tastenkürzel
 
 | Tastenkürzel | Aktion |
 |---|---|

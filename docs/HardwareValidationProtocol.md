@@ -22,4 +22,4 @@ This repeatable manual checklist covers failure modes that automated CI tests (w
 
 ## Scope Note
 
-Automated unit, parser, localization, error-handling, and MCP transaction tests run on every push via GitHub Actions CI ([TEST_MATRIX.md](TEST_MATRIX.md)). Passing this checklist establishes compatibility only for the tested system and driver combination.
+Automated unit, parser, localization, error-handling, and MCP transaction tests run on every push via GitHub Actions CI ([TEST_MATRIX.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/TEST_MATRIX.md)). Passing this checklist establishes compatibility only for the tested system and driver combination.

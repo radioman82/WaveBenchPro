@@ -16,7 +16,7 @@ remains required for compatibility, but generation then stages locally and retur
 `library_results` for the configured storage targets. Without the flag existing behavior
 is retained. Library actions never configure Hermes/9Router or access Google OAuth.
 
-The current release exposes **41** JSON-RPC 2.0 tools over `stdio`
+The current release exposes **42** JSON-RPC 2.0 tools over `stdio`
 (`WaveBenchPro.exe --mcp`).
 
 ## Project & Track Management

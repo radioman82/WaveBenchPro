@@ -50,14 +50,14 @@ Stable endpoint IDs/driver names and modes persist independently for input/outpu
 
 ## Build and packaging
 
-The application version is defined in [WaveBenchPro.csproj](../WaveBenchPro.csproj). global.json pins the SDK; packages.lock.json pins application dependency resolution.
+The application version is defined in [Directory.Build.props](https://github.com/radioman82/WaveBenchPro/blob/main/Directory.Build.props). `global.json` pins the SDK; `packages.lock.json` pins application dependency resolution.
 
 ```powershell
-dotnet restore .\WaveBenchPro.csproj --locked-mode
-dotnet test .\tests\WaveBenchPro.Tests\WaveBenchPro.Tests.csproj
-dotnet test .\tests\WaveBench.Mcp.Tests\WaveBench.Mcp.Tests.csproj
-dotnet build .\WaveBenchPro.csproj -c Release --no-restore
-powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Portable.ps1
+dotnet restore .\WaveBenchPro.sln --locked-mode
+dotnet test .\tests\WaveBenchPro.Tests\WaveBenchPro.Tests.csproj -c Release --no-restore --filter "Category!=Hardware"
+dotnet test .\tests\WaveBench.Mcp.Tests\WaveBench.Mcp.Tests.csproj -c Release --no-restore
+dotnet build .\WaveBenchPro.sln -c Release --no-restore
+pwsh -File .\scripts\Publish-Portable.ps1
 ```
 
 The script requires a clean committed source tree, performs locked restore/self-contained win-x64 Release publish into a fresh ignored directory, copies public instructions/notices, creates a ZIP and computes SHA256SUMS.txt. It packages the single `WaveBenchPro.exe` binary (which also hosts `--mcp` and `--vst-job` modes) with embedded version and source commit. BUILD.json records source identity and binary hashes. It rejects existing directories rather than deleting them. Extract the complete ZIP, keeping the files together.
@@ -79,3 +79,11 @@ AudioWorkingCopy writes isolated float WAVs in blocks; ClipEditSession validates
 ClipOperations supplies shared clip validation/mutation semantics to the sequencer and MCP edit_clip; ProjectWorkspace owns their history. ProjectStorage is the common atomic persistence path. InstrumentAudioVersions explicitly preserves the previous track as a muted version or replaces its audio only after confirmation; missing instrument descriptors remain serializable.
 
 All MCP project, track, clip, effect, and instrument-preset mutations route through the unified `ProjectWorkspace.ExecuteProject` transaction contract (including exact sub-beat `place_clip`, atomic `place_clips_batch`, and `apply_instrument_preset` with pre-validation and snapshot rollback), guarded by `ViewModelArchitectureTests`. Music skills are readable Markdown instructions; they do not automatically train a model or save user feedback. More persistent musical learning and autonomous production remain development goals.
+
+## Modular architecture & boundaries
+
+- **MVVM ViewModels (`Ui/ViewModels/`):** Presentation state and commands for project workspace, document session, playback, track list, recording, VST browser, and workspace layout live in WPF-free ViewModels decoupled via `IDialogService` and `IStatusReporter`.
+- **Session abstraction (`Ui/Services/IProjectSession.cs`):** `McpServer` and UI services interact with the active project through `IProjectSession` instead of referencing `MainWindow` directly.
+- **Vendor adapters (`Vendors/`):** Pure C# vendor-neutral adapter registry (`VendorRegistry.cs`) and isolated plugin-specific adapters (e.g., `Vendors/Arturia/`), kept out of `Audio/`, `Vst/`, and `Project/` (no bundled third-party binaries or DLLs).
+- **Native SQLite reader (`Audio/WinSqlite.cs`):** `WinSqliteReader` reads vendor preset databases read-only via Windows built-in `winsqlite3.dll`, removing any Python dependency from catalog scanning.
+- **Audio-Critic (`Audio/AudioCritic.cs` + optional `tools/audio-critic/clap_worker.py`):** Stage-1 deterministic DSP analysis runs purely in C#. Optional Stage-2 zero-shot semantic tagging runs in an isolated Python JSONL worker (`UseShellExecute = false`, `ArgumentList`) only after explicit setup via `scripts/Setup-AudioCritic.ps1`.

@@ -31,11 +31,11 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 
 ## Schnellstart & Download
 
-1. Lade `WaveBenchPro-<version>-win-x64.zip` (samt `.sha256`-Prüfsumme) von [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) herunter.
+1. Lade `WaveBenchPro-<version>-win-x64.zip` und die zugehörige Prüfsummendatei (`WaveBenchPro-<version>-win-x64.zip.sha256` ab v0.7.18 bzw. `SHA256SUMS.txt` in v0.7.17) von [GitHub Releases](https://github.com/radioman82/WaveBenchPro/releases) herunter.
 2. Optionale Prüfsummenkontrolle in PowerShell:
    ```powershell
    Get-FileHash .\WaveBenchPro-<version>-win-x64.zip -Algorithm SHA256
-   Get-Content .\WaveBenchPro-<version>-win-x64.zip.sha256
+   Get-Content .\SHA256SUMS.txt   # bzw. .\WaveBenchPro-<version>-win-x64.zip.sha256
    ```
 3. Entpacke das Archiv in einen beschreibbaren Ordner und starte `WaveBenchPro.exe`.
    - Die portablen EXE-Dateien sind **unsigniert** (`Authenticode: false`), daher kann Windows SmartScreen beim ersten Start eine Warnung anzeigen.
@@ -58,7 +58,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 ### 1. EditView — Einzelspur-Audiobearbeitung
 - **Wellenform & Spektrogramm:** Horizontal und vertikal zoomen, Frequenzen im Spektrogramm prüfen und mit Markern navigieren.
 - **Präziser Schnitt & Auswahl:** Ausschneiden, Kopieren, Einfügen, Löschen, am Cursor teilen, auf Auswahl kürzen, Stille einfügen oder Start-/Endpunkte exakt eingeben.
-- **Eingebaute & VST3-Effekte:** Direkte Einzeleffekte über `Effekte` (`Amplitude`, `Filter`, `Dynamik`) anwenden oder über **`Effekte…`** (`Effektkette (Native & VST3)…`) eine kombinierte Effektkette mit Vorhörfunktion in einem Undo-Schritt rendern.
+- **Eingebaute & VST3-Effekte:** Direkte Einzeleffekte über `Effekte` (`Amplitude`, `Filter`, `Dynamik`) anwenden oder über **`Effekte…`** (`Effektkette (Native & VST3)…`) eine kombinierte Effektkette mit Vorhörfunktion rendern (jede übernommene Kette ist ein einzelner Schritt im mehrstufigen Undo/Redo-Verlauf).
 - **Clipbearbeitung aus der Mehrspur:** Ein Doppelklick auf einen Clip in der MultitrackView öffnet eine isolierte Arbeitskopie in der EditView; beim Zurückwechseln wird die Änderung nur in dieser Platzierung übernommen, während die Originaldatei unverändert bleibt.
 
 ![WaveBench Pro EditView](docs/images/editview.png)
@@ -108,10 +108,10 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 - **Python-Laufzeit:** Für Haupt-App, MCP-Server und Stage-1-DSP-Analysen wird **kein Python** benötigt. Nur der **optionale** Stage-2-Audio-Critic (`tools/audio-critic/`) nutzt bei expliziter Einrichtung via `scripts/Setup-AudioCritic.ps1` eine isolierte Python-Umgebung mit CLAP-Modellgewichten.
 - **Bekannte Grenzen:**
   - Die Clipbearbeitung in der EditView ist auf **128 MiB** Arbeitsaudio begrenzt (ca. **5,8 min** bei 48 kHz bzw. **6,3 min** bei 44,1 kHz, 32-Bit-Float Stereo); 64-Bit-**RF64** (>4 GB WAV) wird nicht unterstützt.
-  - Die EditView unterstützt derzeit **einstufiges Undo/Redo** (kein mehrstufiger Verlauf).
+  - Die EditView nutzt einen mehrstufigen Undo/Redo-Stack (`UndoHistoryManager`) ohne feste Schrittbegrenzung; begrenzt wird er nur durch freien Arbeitsspeicher und Festplattenplatz.
   - Live-VST3-Instrumente und Plugin-Editoren laufen **im selben Prozess** — ein fehlerhaftes Drittanbieter-Plugin kann WaveBench zum Absturz bringen.
   - Die portablen EXE-Dateien sind **unsigniert** (`Authenticode: false`), daher kann Windows SmartScreen beim ersten Start eine Warnung anzeigen.
-  - Entpackte Paketgröße ca. 171 MiB (Self-Contained `WaveBenchPro.exe` inkl. `--mcp`-Modus sowie austauschbare LGPL-/BSD-Codec-Sidecar-DLLs).
+  - Entpackte Paketgröße ca. 168 MiB (~176 MB dezimal; Self-Contained `WaveBenchPro.exe` inkl. `--mcp`-Modus sowie austauschbare LGPL-/BSD-Codec-Sidecar-DLLs).
 
 ---
 

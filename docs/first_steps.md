@@ -21,7 +21,7 @@
 1. Create a project from **Project → New/Open → New Multitrack Project…**.
 2. Import audio with **File → Audio Document → Open…** while MultitrackView is active, or drag a file from the Files sidebar onto the timeline. Audio files become clips on tracks.
 3. Press **Play** to audition. Drag clips to arrange them; use the track **M** and **S** buttons to mute or solo.
-4. Save with **Project → Save Project → Save Project** (`Ctrl+S`). For a project you can move to another computer, use **Save Project Portably…** so its media is copied into the project folder.
+4. Save with **Project → Save Project → Save Project** (`Ctrl+S`). For a project you can move to another computer, use **Save Portable Project…** so its media is copied into the project folder.
 
 ## 4. Edit a sound
 
@@ -31,7 +31,7 @@
 
 ## 5. Export your mix
 
-In MultitrackView, choose **Project → Mixdown Export…**, select a destination and format (WAV, MP3, FLAC, OGG Vorbis, or Opus), then export. Reopen or play the exported file to check it before sharing.
+In MultitrackView, choose **Project → Export Mixdown…**, select a destination and format (WAV, MP3, FLAC, OGG Vorbis, or Opus), then export. Reopen or play the exported file to check it before sharing.
 
 ## Optional: instruments and AI
 

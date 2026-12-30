@@ -109,7 +109,7 @@ jobs:
             exit 1
           }
 
-      - name: Check Markdown relative links
+      - name: Check Markdown and HTML relative links
         shell: pwsh
         run: |
           $broken = @()
@@ -117,9 +117,11 @@ jobs:
           foreach ($md in $files) {
             $dir = $md.DirectoryName
             $text = Get-Content -LiteralPath $md.FullName -Raw
-            foreach ($m in [regex]::Matches($text, '\[[^\]]+\]\(([^)#]+?)(?:#[^)]*)?\)')) {
-              $target = $m.Groups[1].Value.Trim()
-              if ($target -match '^(https?://|mailto:|file://)') { continue }
+            $targets = @()
+            foreach ($m in [regex]::Matches($text, '\[[^\]]+\]\(([^)#]+?)(?:#[^)]*)?\)')) { $targets += $m.Groups[1].Value.Trim() }
+            foreach ($m in [regex]::Matches($text, '(?:href|src)="([^"#]+?)(?:#[^"]*)?"')) { $targets += $m.Groups[1].Value.Trim() }
+            foreach ($target in ($targets | Select-Object -Unique)) {
+              if (-not $target -or $target -match '^(https?://|mailto:|file://)') { continue }
               $resolved = Join-Path $dir $target
               if (-not (Test-Path -LiteralPath $resolved)) {
                 $broken += "$($md.Name): $target"

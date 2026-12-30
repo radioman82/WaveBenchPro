@@ -46,7 +46,7 @@ public partial class McpServer
                 Field("id", "string", "Sample ID"); Field("style", "string", "Style"); Field("rating", "integer", "Rating -5 to +5, requires explicit operator feedback");
                 Field("comment", "string", "Comment"); Field("role", "string", "Preferred or rejected role");
                 Field("category", "string", "Optional corrected category");
-                Field("operator_confirmed", "boolean", "Muss fuer Feedback true sein; nur mit tatsaechlichem Betreiberfeedback");
+                Field("operator_confirmed", "boolean", "Must be true for ratings; only set with actual operator feedback");
                 properties["tags"] = new { type = "array", items = new { type = "string" } };
                 required = ["id"];
                 break;
@@ -72,7 +72,7 @@ public partial class McpServer
                 return McpContent(new { samples = ranked, synchronization = "unknown" });
             case "save_library_sample":
                 var source = SampleLibrary.SafePath(library.Root(Str("root") ?? "local"), Str("relative_path") ?? "");
-                if (!source.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("INVALID_AUDIO: Nur WAV.");
+                if (!source.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("INVALID_AUDIO: Only WAV files are supported.");
                 return McpContent(await library.SaveAsync(source, Str("category") ?? "unknown",
                     Str("style") is { } style ? [style] : [], origin: Str("origin") ?? "unknown", license: Str("license") ?? "unknown"));
             case "load_library_sample":
@@ -109,7 +109,7 @@ public partial class McpServer
                     styles = library.ReadJsonFolder("Knowledge/MusicStyles")
                 }));
             default:
-                var sampleId = Str("id") ?? throw new ArgumentException("id fehlt");
+                var sampleId = Str("id") ?? throw new ArgumentException("Missing required parameter: id");
                 string? path = null;
                 if (args.TryGetProperty("rating", out var rating))
                 {
