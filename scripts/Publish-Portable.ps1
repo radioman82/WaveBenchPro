@@ -167,8 +167,12 @@ finally {
     $zip.Dispose()
 }
 $digest = Get-Sha256 $archive
-$sumLine = "$digest  $([IO.Path]::GetFileName($archive))`n"
-[IO.File]::WriteAllText((Join-Path $OutputDirectory "SHA256SUMS.txt"), $sumLine, [System.Text.UTF8Encoding]::new($false))
+$archiveName = [IO.Path]::GetFileName($archive)
+$sumLine = "$digest  $archiveName`n"
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+[IO.File]::WriteAllText((Join-Path $OutputDirectory "SHA256SUMS.txt"), $sumLine, $utf8NoBom)
+[IO.File]::WriteAllText((Join-Path $OutputDirectory "$archiveName.sha256"), $sumLine, $utf8NoBom)
 Write-Host "Package: $archive"
+Write-Host "Checksum: $(Join-Path $OutputDirectory "$archiveName.sha256")"
 Write-Host "Source commit: $commit"
 Write-Host "SHA256: $digest"

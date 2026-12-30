@@ -66,6 +66,7 @@ jobs:
           $tag = "${{ github.ref_name }}"
           $version = $tag.TrimStart('v')
           $zip = "artifacts/$version/WaveBenchPro-$version-win-x64.zip"
+          $zipSha = "$zip.sha256"
           $sums = "artifacts/$version/SHA256SUMS.txt"
           $sha = (Get-Content $sums -Raw).Trim().Split(' ')[0]
 
@@ -89,4 +90,4 @@ jobs:
           $notes = $notesLines -join "`n"
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
           [IO.File]::WriteAllText($notesFile, $notes, [System.Text.UTF8Encoding]::new($false))
-          gh release create $tag $zip $sums --title "WaveBench Pro $tag (Beta)" --notes-file $notesFile --verify-tag
+          gh release create $tag $zip $zipSha $sums --title "WaveBench Pro $tag (Beta)" --notes-file $notesFile --verify-tag

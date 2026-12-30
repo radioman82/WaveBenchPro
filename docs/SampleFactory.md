@@ -35,7 +35,7 @@ No `SamplePool` folder is created in `%LOCALAPPDATA%`. Additional sample directo
 
 ## Tab 1: Style Libraries
 
-![SampleFactory Style Libraries](images/samplefactory12.png)
+![SampleFactory Style Libraries](images/samplefactory-overview.png)
 
 1. **Silent Delta Scan:** On startup (and via **Scan Catalog**), `SampleFactoryCatalogScanner` checks VST3 directories, Arturia's preset database (read-only via `winsqlite3.dll`), and standard `.vstpreset` folders natively in C#. Unchanged catalogs skip re-indexing via SHA-256 fingerprint.
 2. **Non-Destructive Matching:** Each style blueprint defines roles (e.g. `piano_organ`, `pad`, `bass`, `lead`), render profiles (`unique_chords` / `single_notes`), and match rules. Existing rendered or user-locked slots are preserved; higher-scoring matches appear as `Ready (★ Tip)`.
@@ -46,7 +46,7 @@ Built-in style names, hints, and role labels automatically follow the active UI 
 
 ## Tab 2: Key-Map Kits (Experimental)
 
-![SampleFactory Key-Map Kits](images/result_samplefactory2.png)
+![SampleFactory Key-Map Kits](images/samplefactory-results-1.png)
 
 Designed for drum and multi-sound VST3 instruments (such as Korg `WAVESTATION`):
 
@@ -90,7 +90,7 @@ For expressive musical roles (`bass`, `pad`, `strings`, `brass`, `piano_organ`, 
 4. `render_midi_track` — render complete musical tracks on demand (`clear_existing=true` supported for iterative fixes).
 5. `render_mixdown` — exports final WAV and automatically applies the active style's LUFS mastering target.
 
-![Example Result — Eurodance Drums in MultitrackView](images/result_samplefactory12_result.png)
+![Example Result — Eurodance Drums in MultitrackView](images/samplefactory-results-2.png)
 
 ## Vendor-Neutral Drum Extraction Pipeline (`--drum-extract`)
 
