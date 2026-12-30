@@ -98,6 +98,13 @@ public partial class MainWindow
             AppDialog.ShowInfo(this, UiLocalization.GetResource("MainWindowVst_PleaseSelectInstrumentFrom"));
     }
 
+    private void VstInstrumentsList_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Delete) return;
+        e.Handled = true;
+        RemoveVsti_Click(sender, new RoutedEventArgs());
+    }
+
     private void RemoveVsti_Click(object sender, RoutedEventArgs e)
     {
         if (VstInstrumentsList.SelectedItem is not Vst3InstrumentDescriptor descriptor)
@@ -106,19 +113,14 @@ public partial class MainWindow
             return;
         }
         var removedIndex = VstInstrumentsList.SelectedIndex;
-        var updated = vstBrowserViewModel.RemoveInstrument(
+        vstBrowserViewModel.RemoveInstrument(
             descriptor,
             list => Vst3InstrumentCatalog.SaveCache(list.ToList()),
             name => UiLocalization.Format("MainWindow_Vst_RemovedFromList", name));
-        if (updated.Count > 0)
-        {
-            ReplaceItemsSource(VstInstrumentsList, updated);
-            VstInstrumentsList.SelectedIndex = Math.Clamp(removedIndex, 0, updated.Count - 1);
-        }
-        else
-        {
-            ReplaceItemsSource(VstInstrumentsList, new[] { new ListBoxItem { Content = UiLocalization.GetResource("MainWindowLayout_NotScannedYet"), Foreground = (Brush)FindResource("Muted") } });
-        }
+        RefreshBrowserFilter();
+        var visibleCount = VstInstrumentsList.Items.OfType<Vst3InstrumentDescriptor>().Count();
+        if (visibleCount > 0)
+            VstInstrumentsList.SelectedIndex = Math.Clamp(removedIndex, 0, visibleCount - 1);
     }
 
     private void VstInstrumentsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

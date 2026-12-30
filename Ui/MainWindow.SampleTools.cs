@@ -477,15 +477,6 @@ public partial class MainWindow
         Grid.SetRow(langCombo, 7); Grid.SetColumn(langCombo, 1); Grid.SetColumnSpan(langCombo, 2);
         grid.Children.Add(langLabel); grid.Children.Add(langCombo);
 
-        string? scanRequest = null;
-        var scans = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-        var scanEffects = new Button { Content = UiLocalization.GetResource("MainWindowSample_ScanVST3Effects"), Margin = new Thickness(0, 0, 8, 0) };
-        var scanInstruments = new Button { Content = UiLocalization.GetResource("MainWindowSample_ScanVST3Instruments") };
-        scanEffects.Click += (_, _) => { scanRequest = "effects"; win.DialogResult = true; };
-        scanInstruments.Click += (_, _) => { scanRequest = "instruments"; win.DialogResult = true; };
-        scans.Children.Add(scanEffects); scans.Children.Add(scanInstruments);
-        Grid.SetRow(scans, 3); Grid.SetColumnSpan(scans, 3); grid.Children.Add(scans);
-
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
         var ok = new Button { Content = UiLocalization.GetResource("MainWindowSample_Save"), Width = 90, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = UiLocalization.GetResource("MainWindowSample_Cancel"), Width = 85, IsCancel = true };
@@ -517,8 +508,6 @@ public partial class MainWindow
             appSettings.Save();
         RefreshFileList(); RefreshDocumentTabs(); RefreshProjectsList();
         HintText.Content = UiLocalization.GetResource("MainWindowSample_SettingsSaved");
-        if (scanRequest == "effects") ScanVst_Click(this, new RoutedEventArgs());
-        else if (scanRequest == "instruments") ScanVsti_Click(this, new RoutedEventArgs());
     }
 
 }

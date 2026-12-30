@@ -4188,4 +4188,13 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="Recording_SelectMidiInputFirst" xml:space="preserve">
     <value>Zum Aufnehmen bitte den MIDI-Eingang oben auswählen und R erneut drücken.</value>
   </data>
+  <data name="MainWindow_Browser_RemoveInstrument" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="MainWindow_Browser_RemoveInstrumentTip" xml:space="preserve">
+    <value>Markiertes VST3-Instrument aus der Liste entfernen (Entf)</value>
+  </data>
+  <data name="MainWindow_Browser_RemoveInstrumentMenu" xml:space="preserve">
+    <value>Aus Liste entfernen</value>
+  </data>
 </root>
