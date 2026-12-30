@@ -3127,7 +3127,7 @@ Insert as an empty clip anyway?</value>
     <value>Scan Selected Folders</value>
   </data>
   <data name="VstScanDialog_ApplyChecked" xml:space="preserve">
-    <value>Apply Checked</value>
+    <value>Add Selected</value>
   </data>
   <data name="VstScanDialog_Close" xml:space="preserve">
     <value>Close</value>
@@ -4189,12 +4189,12 @@ Insert as an empty clip anyway?</value>
     <value>Please select a MIDI input at the top before recording and press R again.</value>
   </data>
   <data name="VstScanDialog_RemoveChecked" xml:space="preserve">
-    <value>Remove Checked</value>
+    <value>Remove Selected</value>
   </data>
   <data name="VstScanDialog_RemovedCount" xml:space="preserve">
     <value>{0} {1} removed from catalog.</value>
   </data>
   <data name="VstScanDialog_SavedCount" xml:space="preserve">
-    <value>{0} saved {1} loaded. Check entries and click 'Remove Checked' to remove — or scan folders on the left.</value>
+    <value>{0} saved {1} loaded. Check entries and click 'Remove Selected' to remove — or scan folders on the left.</value>
   </data>
 </root>

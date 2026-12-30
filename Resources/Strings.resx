@@ -3127,7 +3127,7 @@ Trotzdem als leeren Clip einfügen?</value>
     <value>Ausgewählte Ordner scannen</value>
   </data>
   <data name="VstScanDialog_ApplyChecked" xml:space="preserve">
-    <value>Angehakte übernehmen</value>
+    <value>Auswahl hinzufügen</value>
   </data>
   <data name="VstScanDialog_Close" xml:space="preserve">
     <value>Schließen</value>
@@ -4189,12 +4189,12 @@ Trotzdem als leeren Clip einfügen?</value>
     <value>Zum Aufnehmen bitte den MIDI-Eingang oben auswählen und R erneut drücken.</value>
   </data>
   <data name="VstScanDialog_RemoveChecked" xml:space="preserve">
-    <value>Markierte entfernen</value>
+    <value>Auswahl entfernen</value>
   </data>
   <data name="VstScanDialog_RemovedCount" xml:space="preserve">
     <value>{0} {1} aus dem Katalog entfernt.</value>
   </data>
   <data name="VstScanDialog_SavedCount" xml:space="preserve">
-    <value>{0} gespeicherte {1} geladen. Zum Entfernen anhaken und „Markierte entfernen“ klicken – oder links Ordner scannen.</value>
+    <value>{0} gespeicherte {1} geladen. Zum Entfernen auswählen und „Auswahl entfernen“ klicken – oder links Ordner scannen.</value>
   </data>
 </root>
