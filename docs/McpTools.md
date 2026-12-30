@@ -23,9 +23,9 @@ The current release exposes **42** JSON-RPC 2.0 tools over `stdio`
 
 For smaller local models (e.g., Qwen/Ollama via Hermes), pass `--toolset` to shrink the advertised `tools/list` schema payload (~70% fewer tokens):
 
-- `--toolset full` *(default)* — all 42 tools (~28 KB JSON).
-- `--toolset producer` — 14 essential song-building tools (`create_project`, `open_project`, `save_project`, `get_project_summary`, `list_style_libraries`, `get_style_library`, `place_sample_clips`, `render_midi_track`, `render_mixdown`, `critique_audio`, `search_library`, `load_library_sample`, `update_track`, `set_track_effects`).
-- `--toolset core` — 12 basic project/track/clip/effect tools (`create_project`, `open_project`, `save_project`, `get_project_summary`, `checkpoint_project`, `add_track`, `update_track`, `add_clip`, `edit_clip`, `set_track_effects`, `set_master_effects`, `render_mixdown`).
+- `--toolset full` *(default)* — all 42 tools (28.2 KB JSON, ~7,000 tokens).
+- `--toolset producer` — 14 essential song-building tools (9.6 KB JSON, ~2,400 tokens: `create_project`, `open_project`, `save_project`, `get_project_summary`, `list_style_libraries`, `get_style_library`, `place_sample_clips`, `render_midi_track`, `render_mixdown`, `critique_audio`, `search_library`, `load_library_sample`, `update_track`, `set_track_effects`).
+- `--toolset core` — 12 basic project/track/clip/effect tools (7.1 KB JSON, ~1,800 tokens: `create_project`, `open_project`, `save_project`, `get_project_summary`, `checkpoint_project`, `add_track`, `update_track`, `add_clip`, `edit_clip`, `set_track_effects`, `set_master_effects`, `render_mixdown`).
 
 When saving a project over MCP while another live WaveBench Pro GUI process holds its advisory `.wbproj.lock`, `save_project` includes a `gui_lock_warning` field and the GUI prompts to reload on window focus.
 

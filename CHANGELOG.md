@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.7.18 — 2026-12-30 — Plugin Sequencer Auto-BPM Sync, Audio-Critic, Compact MCP Toolsets, Lock/Crash Guards & Documentation Overhaul
 
-Changes on `main` since `v0.7.17` (not yet packaged as a GitHub Release):
-
+- **Compact MCP Toolsets, `.wbproj` Safety & Live VST3 Crash Quarantine:**
+  - Added `--toolset full | producer | core` (`full`: 42 tools / ~28.2 KB, `producer`: 14 tools / ~9.6 KB, `core`: 12 tools / ~7.1 KB) with a selector in `McpServerWindow` (via `.resx`) and tailored `initialize` instructions to cut context overhead for local LLMs by ~66–75%.
+  - Added `ProjectFileGuard` advisory `.wbproj.lock` and external-modification detection: GUI prompts to reload on window focus or confirm before overwriting externally modified files; MCP `save_project` surfaces `gui_lock_warning` when another live WaveBench process holds the project open.
+  - Added `VstCrashGuard` crash breadcrumb & persistent quarantine list (`%LOCALAPPDATA%\WaveBenchPro\quarantined_plugins.json`) around live in-process VST3 plugin loads, offering to quarantine a plugin on the next launch after a crash.
 - **VST3 Multi-Out & Plugin Sequencer Support:**
   - Added universal `PluginTransport` pattern (`Plugin Sequencer (Host Transport, no MIDI notes)`) with 2-pass seamless loop capture, raised-cosine seam crossfade, advancing host musical context, and automatic `Tempo`/`BPM` parameter sync into the dialog and empty multitrack projects.
   - Fixed `IComponentHandler` and `IParameterChanges` COM GUIDs, forwarded GUI `PerformEdit` changes during `Process()`, implemented `IMessage`/`IAttributeList` with initial state sync in `MultiOutSession`, and preferred `NAudio.Vst3` for stereo-capable multi-out plugins (`Knight9000`, `WAVESTATION`).
@@ -19,8 +21,9 @@ Changes on `main` since `v0.7.17` (not yet packaged as a GitHub Release):
   - Added `Load .vstpreset file…` option in SampleFactory's alternative picker (Issue #9) and `C1–C4` octave/register dropdown per slot (Issue #10).
   - Simplified `VstScanDialog` with `Add Selected` / `Remove Selected` for both instruments and effects and removed duplicate scan buttons from Settings.
 - **Tests, CI, Docs & Packaging:**
+  - Added `DocConsistencyTests` (verifies tool counts across docs, zero hardcoded counts in `McpServerWindow`, `Directory.Build.props` ↔ `app.manifest` parity, and English-only `skills/music/*.md` + `Vst3ThreadVerification.md`).
   - Added crash log rotation & MCP config backup roundtrip tests (Issue #2), corrupt-parser tests, Hardware test tags, SHA-pinned GitHub Actions, Cobertura coverage summary with floors, and HTML `href`/`src` link checking.
-  - Restructured `README.md` / `README.de.md`, renamed screenshots, moved dev launcher to `scripts/Start-WaveBenchPro.cmd`, added `.zip.sha256` release checksum output, unified MCP tool counts (`42`) and English tool descriptions, fixed `UserGuide*`, `first_steps*`, `Architecture.md`, and `SampleLibrary.md`, added `docs/README.md`, and removed all link-gate exceptions from `scripts/Publish-Portable.ps1`.
+  - Restructured `README.md` / `README.de.md` (with verified `~176 MiB / ~184 MB` unpacked and `~79 MiB / ~82 MB` ZIP sizes), translated `docs/SampleLibrary.md`, `docs/Vst3ThreadVerification.md`, all 10 `skills/music/*.md`, and all MCP tool/parameter descriptions to English, marked the three 2026-12-19 matrices as historical pre-MVVM snapshots, updated `docs/Release-Checklist.md`, added `docs/README.md`, moved dev launcher to `scripts/Start-WaveBenchPro.cmd`, added `.zip.sha256` release checksum output, and removed all link-gate exceptions from `scripts/Publish-Portable.ps1`.
 
 ## 0.7.17 — 2026-12-29 — SampleFactory Multi-Kit & MIDI Track Rendering, Release Packaging Gate, Structured Diagnostics, Unified Localization & B2 Refactor
 
