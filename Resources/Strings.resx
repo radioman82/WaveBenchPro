@@ -4206,4 +4206,16 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="SampleFactory_ExternalPresetFilter" xml:space="preserve">
     <value>VST3-Preset (*.vstpreset)|*.vstpreset</value>
   </data>
+  <data name="SampleFactory_Register" xml:space="preserve">
+    <value>Oktave:</value>
+  </data>
+  <data name="SampleFactory_RegisterColumn" xml:space="preserve">
+    <value>Oktave</value>
+  </data>
+  <data name="SampleFactory_RegisterTooltip" xml:space="preserve">
+    <value>Oktave/Basisnote für Vorschau und Sample-Rendering (C1–C4)</value>
+  </data>
+  <data name="SampleFactory_RegisterChanged" xml:space="preserve">
+    <value>Oktave für '{0}' auf {1} gesetzt.</value>
+  </data>
 </root>

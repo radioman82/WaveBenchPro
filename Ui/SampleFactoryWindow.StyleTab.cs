@@ -186,7 +186,10 @@ internal sealed partial class SampleFactoryWindow
         foreach (var slot in manifest.Slots)
         {
             bpMap.TryGetValue(slot.Role, out var slotBp);
-            bool ready = slotBp is not null && !slot.Disabled && SampleFactoryWorkspace.IsPoolSlotReady(slot.PoolRelativeDir, slotBp.RenderProfile);
+            var effectiveProfile = slotBp is not null
+                ? SampleFactoryMatcher.ResolveEffectiveProfile(slotBp.RenderProfile, slot.BaseMidiOverride)
+                : null;
+            bool ready = effectiveProfile is not null && !slot.Disabled && SampleFactoryWorkspace.IsPoolSlotReady(slot.PoolRelativeDir, effectiveProfile);
             if (!slot.Disabled && !ready && slot.Selected is not null) missing++;
 
             string status = slot.Disabled
@@ -197,17 +200,21 @@ internal sealed partial class SampleFactoryWindow
                         ? (slot.HasBetterSuggestion ? UiLocalization.GetResource("SampleFactory_ReadyTip") : UiLocalization.GetResource("SampleFactory_Ready_2"))
                         : UiLocalization.GetResource("SampleFactory_Missing");
 
+            int effMidi = effectiveProfile?.BaseMidi ?? 48;
             rows.Add(new SlotRowView(
                 slot,
                 slotBp,
                 LocalizeRoleLabel(bp.StyleId, slot.Role, slot.Label),
                 slot.Selected?.Instrument ?? "—",
                 slot.Selected?.PresetName ?? "—",
+                effMidi,
+                SampleFactoryMatcher.FormatRegisterLabel(effMidi),
                 slot.Mode == "single_notes" ? UiLocalization.GetResource("SampleFactory_SingleNotes") : UiLocalization.GetResource("SampleFactory_Chords"),
                 status));
         }
 
         slotListView.ItemsSource = rows;
+        SyncRegisterBox();
         if (!isBusy)
         {
             buildBtn.Content = missing > 0
@@ -279,7 +286,8 @@ internal sealed partial class SampleFactoryWindow
         statusText.Text = UiLocalization.Format("SampleFactory_Previewing", row.Synth, row.Preset);
         try
         {
-            var wav = await SampleFactoryPoolRenderer.RenderPreviewAsync(row.Slot.Selected, row.Blueprint.RenderProfile);
+            var effProfile = SampleFactoryMatcher.ResolveEffectiveProfile(row.Blueprint.RenderProfile, row.Slot.BaseMidiOverride);
+            var wav = await SampleFactoryPoolRenderer.RenderPreviewAsync(row.Slot.Selected, effProfile);
             statusText.Text = wav is null
                 ? UiLocalization.Format("SampleFactory_PreviewSilentNoAudible", row.Preset)
                 : UiLocalization.Format("SampleFactory_PlayingPreview", row.Synth, row.Preset);

@@ -11,6 +11,40 @@ public static class SampleFactoryMatcher
 {
     public const int TopAlternativesCount = 10;
 
+    public static readonly (int Midi, string Label)[] RegisterChoices =
+    [
+        (24, "C1 (MIDI 24)"),
+        (36, "C2 (MIDI 36)"),
+        (48, "C3 (MIDI 48)"),
+        (60, "C4 (MIDI 60)")
+    ];
+
+    public static StyleRenderProfile ResolveEffectiveProfile(StyleRenderProfile blueprintProfile, int? baseMidiOverride)
+    {
+        ArgumentNullException.ThrowIfNull(blueprintProfile);
+        if (!baseMidiOverride.HasValue) return blueprintProfile;
+        int clamped = Math.Clamp(baseMidiOverride.Value, 24, 84);
+        if (clamped == blueprintProfile.BaseMidi) return blueprintProfile;
+        return new StyleRenderProfile
+        {
+            Mode = blueprintProfile.Mode,
+            BaseMidi = clamped,
+            Octaves = blueprintProfile.Octaves,
+            HoldSec = blueprintProfile.HoldSec,
+            TotalSec = blueprintProfile.TotalSec,
+            ChordTypes = blueprintProfile.ChordTypes
+        };
+    }
+
+    public static string FormatRegisterLabel(int baseMidi) => baseMidi switch
+    {
+        24 => "C1",
+        36 => "C2",
+        48 => "C3",
+        60 => "C4",
+        _ => SampleFactoryWorkspace.MidiToNoteSlug(baseMidi)
+    };
+
     public static List<SlotCandidate> RankCandidates(
         StyleSlotBlueprint slot,
         IReadOnlyList<CatalogPresetRecord> catalog)
@@ -150,17 +184,19 @@ public static class SampleFactoryMatcher
                 Role = slotBp.Role,
                 Label = slotBp.Label,
                 Mode = slotBp.RenderProfile.Mode,
+                BaseMidiOverride = prev?.BaseMidiOverride,
                 Disabled = prev?.Disabled ?? false,
                 UserLocked = prev?.UserLocked ?? false,
                 Alternatives = alternatives
             };
 
-            if (prev?.Selected is not null && (prev.UserLocked || SampleFactoryWorkspace.IsPoolSlotReady(prev.PoolRelativeDir, slotBp.RenderProfile)))
+            var effectiveProfile = ResolveEffectiveProfile(slotBp.RenderProfile, manifestSlot.BaseMidiOverride);
+            if (prev?.Selected is not null && (prev.UserLocked || SampleFactoryWorkspace.IsPoolSlotReady(prev.PoolRelativeDir, effectiveProfile)))
             {
                 // Keep existing selection intact; never silently overwrite!
                 manifestSlot.Selected = prev.Selected;
                 manifestSlot.PoolRelativeDir = prev.PoolRelativeDir
-                    ?? SampleFactoryWorkspace.BuildPoolRelativeDir(prev.Selected.Instrument, prev.Selected.PresetName, slotBp.RenderProfile);
+                    ?? SampleFactoryWorkspace.BuildPoolRelativeDir(prev.Selected.Instrument, prev.Selected.PresetName, effectiveProfile);
 
                 if (best is not null &&
                     !string.Equals(best.PresetId, prev.Selected.PresetId, StringComparison.OrdinalIgnoreCase) &&
@@ -173,7 +209,7 @@ public static class SampleFactoryMatcher
             else if (best is not null)
             {
                 manifestSlot.Selected = best;
-                manifestSlot.PoolRelativeDir = SampleFactoryWorkspace.BuildPoolRelativeDir(best.Instrument, best.PresetName, slotBp.RenderProfile);
+                manifestSlot.PoolRelativeDir = SampleFactoryWorkspace.BuildPoolRelativeDir(best.Instrument, best.PresetName, effectiveProfile);
                 manifestSlot.HasBetterSuggestion = false;
                 manifestSlot.Suggested = null;
             }
@@ -202,11 +238,35 @@ public static class SampleFactoryMatcher
         var slot = manifest.Slots.FirstOrDefault(s => string.Equals(s.Role, role, StringComparison.OrdinalIgnoreCase))
             ?? throw new KeyNotFoundException($"Slot '{role}' nicht im Manifest '{manifest.StyleId}' gefunden.");
 
+        var effectiveProfile = ResolveEffectiveProfile(slotBp.RenderProfile, slot.BaseMidiOverride);
         slot.Selected = chosen;
-        slot.PoolRelativeDir = SampleFactoryWorkspace.BuildPoolRelativeDir(chosen.Instrument, chosen.PresetName, slotBp.RenderProfile);
+        slot.PoolRelativeDir = SampleFactoryWorkspace.BuildPoolRelativeDir(chosen.Instrument, chosen.PresetName, effectiveProfile);
         slot.UserLocked = true;
         slot.HasBetterSuggestion = false;
         slot.Suggested = null;
+        manifest.UpdatedUtc = DateTime.UtcNow;
+    }
+
+    public static void ApplySlotRegisterOverride(
+        StyleBlueprint blueprint,
+        StyleManifest manifest,
+        string role,
+        int? baseMidi)
+    {
+        ArgumentNullException.ThrowIfNull(blueprint);
+        ArgumentNullException.ThrowIfNull(manifest);
+        var slotBp = blueprint.Slots.FirstOrDefault(s => string.Equals(s.Role, role, StringComparison.OrdinalIgnoreCase))
+            ?? throw new KeyNotFoundException($"Rolle '{role}' nicht im Stil '{blueprint.StyleId}' gefunden.");
+        var slot = manifest.Slots.FirstOrDefault(s => string.Equals(s.Role, role, StringComparison.OrdinalIgnoreCase))
+            ?? throw new KeyNotFoundException($"Slot '{role}' nicht im Manifest '{manifest.StyleId}' gefunden.");
+
+        slot.BaseMidiOverride = baseMidi.HasValue ? Math.Clamp(baseMidi.Value, 24, 84) : null;
+        if (slot.Selected is not null)
+        {
+            var effectiveProfile = ResolveEffectiveProfile(slotBp.RenderProfile, slot.BaseMidiOverride);
+            slot.PoolRelativeDir = SampleFactoryWorkspace.BuildPoolRelativeDir(slot.Selected.Instrument, slot.Selected.PresetName, effectiveProfile);
+        }
+        slot.UserLocked = true;
         manifest.UpdatedUtc = DateTime.UtcNow;
     }
 
@@ -256,7 +316,8 @@ public static class SampleFactoryMatcher
             if (slot.Disabled) continue;
             if (slot.HasBetterSuggestion) hasSuggestions = true;
             if (!slotBpMap.TryGetValue(slot.Role, out var bp)) continue;
-            if (SampleFactoryWorkspace.IsPoolSlotReady(slot.PoolRelativeDir, bp.RenderProfile))
+            var effectiveProfile = ResolveEffectiveProfile(bp.RenderProfile, slot.BaseMidiOverride);
+            if (SampleFactoryWorkspace.IsPoolSlotReady(slot.PoolRelativeDir, effectiveProfile))
                 ready++;
             else
                 missing++;

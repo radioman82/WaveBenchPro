@@ -42,7 +42,7 @@ public static class SampleFactoryPoolRenderer
             : null;
         var slotBpMap = blueprint.Slots.ToDictionary(s => s.Role, StringComparer.OrdinalIgnoreCase);
 
-        var pending = new List<(StyleSlotBlueprint Blueprint, StyleManifestSlot Slot, string RelativeDir, List<(string Key, string FileName, int[] MidiNotes)> Items)>();
+        var pending = new List<(StyleSlotBlueprint Blueprint, StyleRenderProfile EffectiveProfile, StyleManifestSlot Slot, string RelativeDir, List<(string Key, string FileName, int[] MidiNotes)> Items)>();
         int reusedSlots = 0;
 
         foreach (var slot in manifest.Slots)
@@ -50,19 +50,20 @@ public static class SampleFactoryPoolRenderer
             if (slot.Disabled || slot.Selected is null) continue;
             if (!slotBpMap.TryGetValue(slot.Role, out var bp)) continue;
 
+            var effProfile = SampleFactoryMatcher.ResolveEffectiveProfile(bp.RenderProfile, slot.BaseMidiOverride);
             var relDir = slot.PoolRelativeDir
-                ?? SampleFactoryWorkspace.BuildPoolRelativeDir(slot.Selected.Instrument, slot.Selected.PresetName, bp.RenderProfile);
+                ?? SampleFactoryWorkspace.BuildPoolRelativeDir(slot.Selected.Instrument, slot.Selected.PresetName, effProfile);
             slot.PoolRelativeDir = relDir;
 
             bool force = forceSet?.Contains(slot.Role) == true;
-            if (!force && SampleFactoryWorkspace.IsPoolSlotReady(relDir, bp.RenderProfile))
+            if (!force && SampleFactoryWorkspace.IsPoolSlotReady(relDir, effProfile))
             {
                 reusedSlots++;
                 continue;
             }
 
-            var items = SampleFactoryWorkspace.BuildExpectedRenderJobs(bp.RenderProfile);
-            pending.Add((bp, slot, relDir, items));
+            var items = SampleFactoryWorkspace.BuildExpectedRenderJobs(effProfile);
+            pending.Add((bp, effProfile, slot, relDir, items));
         }
 
         if (pending.Count == 0)
@@ -107,13 +108,13 @@ public static class SampleFactoryPoolRenderer
             var jobRequests = new List<WaveBenchPro.Mcp.VstJobRequest>();
             var jobMeta = new List<(StyleSlotBlueprint Bp, StyleManifestSlot Slot, string RelDir, string Key, string FileName)>();
 
-            foreach (var (bp, slot, relDir, items) in pluginGroup)
+            foreach (var (bp, effProfile, slot, relDir, items) in pluginGroup)
             {
                 var absDir = Path.Combine(SampleFactoryWorkspace.SamplePoolDir, relDir);
                 Directory.CreateDirectory(absDir);
                 bool force = forceSet?.Contains(slot.Role) == true;
-                double holdSec = Math.Clamp(bp.RenderProfile.HoldSec, 0.2, 12.0);
-                double totalSec = Math.Max(holdSec + 0.15, Math.Clamp(bp.RenderProfile.TotalSec, 0.4, 15.0));
+                double holdSec = Math.Clamp(effProfile.HoldSec, 0.2, 12.0);
+                double totalSec = Math.Max(holdSec + 0.15, Math.Clamp(effProfile.TotalSec, 0.4, 15.0));
                 float vel = DefaultVelocity / 127.0f;
                 bool isRaw = !slot.Selected!.LocalPresetPath.EndsWith(".vstpreset", StringComparison.OrdinalIgnoreCase);
 
@@ -173,7 +174,7 @@ public static class SampleFactoryPoolRenderer
 
             // Build preset_index.json per slot in this plugin group.
             int cursor = 0;
-            foreach (var (bp, slot, relDir, items) in pluginGroup)
+            foreach (var (bp, effProfile, slot, relDir, items) in pluginGroup)
             {
                 var entries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 int slotFailed = 0;
@@ -201,9 +202,9 @@ public static class SampleFactoryPoolRenderer
                     {
                         Instrument = slot.Selected!.Instrument,
                         PresetName = slot.Selected.PresetName,
-                        Mode = bp.RenderProfile.Mode,
-                        BaseMidi = bp.RenderProfile.BaseMidi,
-                        Octaves = Math.Max(1, bp.RenderProfile.Octaves),
+                        Mode = effProfile.Mode,
+                        BaseMidi = effProfile.BaseMidi,
+                        Octaves = Math.Max(1, effProfile.Octaves),
                         SampleRate = DefaultSampleRate,
                         CreatedUtc = DateTime.UtcNow,
                         Entries = entries
@@ -247,7 +248,7 @@ public static class SampleFactoryPoolRenderer
             throw new FileNotFoundException($"VST3 nicht gefunden: {candidate.Instrument}");
 
         var previewWav = Path.Combine(Path.GetTempPath(), $"wb_sf_preview_{Guid.NewGuid():N}.wav");
-        int baseMidi = Math.Clamp(profile.BaseMidi, 36, 72);
+        int baseMidi = Math.Clamp(profile.BaseMidi, 24, 84);
         var midiNotes = string.Equals(profile.Mode, "single_notes", StringComparison.OrdinalIgnoreCase)
             ? new[] { baseMidi }
             : new[] { baseMidi, baseMidi + 4, baseMidi + 7 }; // C major triad

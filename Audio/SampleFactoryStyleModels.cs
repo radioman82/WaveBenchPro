@@ -133,6 +133,7 @@ public sealed class StyleManifestSlot
     [JsonPropertyName("selected")] public SlotCandidate? Selected { get; set; }
     [JsonPropertyName("pool_relative_dir")] public string? PoolRelativeDir { get; set; }
     [JsonPropertyName("mode")] public string Mode { get; set; } = "unique_chords";
+    [JsonPropertyName("base_midi_override")] public int? BaseMidiOverride { get; set; }
     [JsonPropertyName("user_locked")] public bool UserLocked { get; set; }
     [JsonPropertyName("has_better_suggestion")] public bool HasBetterSuggestion { get; set; }
     [JsonPropertyName("suggested")] public SlotCandidate? Suggested { get; set; }

@@ -70,6 +70,8 @@ internal sealed partial class SampleFactoryWindow : Window
     private readonly Button newStyleBtn;
     private readonly Button scanBtn;
     private readonly Button closeBtn;
+    private readonly ComboBox registerBox;
+    private bool updatingRegisterBox;
 
     private List<StyleBlueprint> styles = new();
     private List<CatalogPresetRecord> catalogPresets = new();
@@ -242,6 +244,21 @@ internal sealed partial class SampleFactoryWindow : Window
         previewBtn.Click += async (_, _) => await PreviewSelectedSlotAsync();
         var altBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_ChooseAlternative"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
         altBtn.Click += (_, _) => ShowAlternativePickerDialog();
+        registerBox = new ComboBox
+        {
+            Width = 112,
+            Margin = new Thickness(0, 0, 6, 0),
+            VerticalContentAlignment = VerticalAlignment.Center,
+            ToolTip = UiLocalization.GetResource("SampleFactory_RegisterTooltip"),
+            IsEnabled = false
+        };
+        foreach (var (midi, label) in SampleFactoryMatcher.RegisterChoices)
+            registerBox.Items.Add(new RegisterChoice(midi, label));
+        registerBox.SelectionChanged += (_, _) =>
+        {
+            if (updatingRegisterBox || registerBox.SelectedItem is not RegisterChoice choice) return;
+            ApplySelectedSlotRegister(choice.Midi);
+        };
         var openPoolBtn = new Button { Content = UiLocalization.GetResource("SampleFactory_OpenSamplePool"), Padding = new Thickness(10, 4, 10, 4) };
         openPoolBtn.Click += (_, _) =>
         {
@@ -251,6 +268,8 @@ internal sealed partial class SampleFactoryWindow : Window
         };
         slotBtns.Children.Add(previewBtn);
         slotBtns.Children.Add(altBtn);
+        slotBtns.Children.Add(new TextBlock { Text = UiLocalization.GetResource("SampleFactory_Register"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0) });
+        slotBtns.Children.Add(registerBox);
         slotBtns.Children.Add(openPoolBtn);
         DockPanel.SetDock(slotBtns, Dock.Left);
         rightActions.Children.Add(slotBtns);
@@ -268,13 +287,15 @@ internal sealed partial class SampleFactoryWindow : Window
         rightPanel.Children.Add(rightActions);
 
         var gv = new GridView();
-        gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_Role"), Width = 175, DisplayMemberBinding = new Binding(nameof(SlotRowView.RoleLabel)) });
-        gv.Columns.Add(new GridViewColumn { Header = "Synth", Width = 110, DisplayMemberBinding = new Binding(nameof(SlotRowView.Synth)) });
-        gv.Columns.Add(new GridViewColumn { Header = "Preset", Width = 170, DisplayMemberBinding = new Binding(nameof(SlotRowView.Preset)) });
-        gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_Mode"), Width = 92, DisplayMemberBinding = new Binding(nameof(SlotRowView.ModeLabel)) });
-        gv.Columns.Add(new GridViewColumn { Header = "Status", Width = 128, DisplayMemberBinding = new Binding(nameof(SlotRowView.StatusLabel)) });
+        gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_Role"), Width = 160, DisplayMemberBinding = new Binding(nameof(SlotRowView.RoleLabel)) });
+        gv.Columns.Add(new GridViewColumn { Header = "Synth", Width = 105, DisplayMemberBinding = new Binding(nameof(SlotRowView.Synth)) });
+        gv.Columns.Add(new GridViewColumn { Header = "Preset", Width = 155, DisplayMemberBinding = new Binding(nameof(SlotRowView.Preset)) });
+        gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_RegisterColumn"), Width = 58, DisplayMemberBinding = new Binding(nameof(SlotRowView.RegisterLabel)) });
+        gv.Columns.Add(new GridViewColumn { Header = UiLocalization.GetResource("SampleFactory_Mode"), Width = 86, DisplayMemberBinding = new Binding(nameof(SlotRowView.ModeLabel)) });
+        gv.Columns.Add(new GridViewColumn { Header = "Status", Width = 116, DisplayMemberBinding = new Binding(nameof(SlotRowView.StatusLabel)) });
         slotListView.View = gv;
         slotListView.ContextMenu = BuildSlotContextMenu();
+        slotListView.SelectionChanged += (_, _) => SyncRegisterBox();
         slotListView.MouseDoubleClick += async (_, _) => await PreviewSelectedSlotAsync();
         rightPanel.Children.Add(slotListView);
 
@@ -338,6 +359,7 @@ internal sealed partial class SampleFactoryWindow : Window
         slotListView.IsEnabled = !busy;
         newStyleBtn.IsEnabled = !busy;
         scanBtn.IsEnabled = !busy;
+        registerBox.IsEnabled = !busy && SelectedSlotRow?.Blueprint is not null;
         progressBar.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         progressBar.IsIndeterminate = busy && indeterminate;
         buildBtn.Content = busy ? UiLocalization.GetResource("SampleFactory_Cancel_4") : UiLocalization.GetResource("SampleFactory_BuildMissingSamples_4");
@@ -392,6 +414,46 @@ internal sealed partial class SampleFactoryWindow : Window
         return SampleFactoryMatcher.CreateExternalPresetCandidate(selectedInstrument, openDlg.FileName, role);
     }
 
+    private void SyncRegisterBox()
+    {
+        updatingRegisterBox = true;
+        try
+        {
+            var row = SelectedSlotRow;
+            registerBox.IsEnabled = !isBusy && row?.Blueprint is not null;
+            if (row?.Blueprint is null)
+            {
+                registerBox.SelectedIndex = -1;
+                return;
+            }
+            var target = registerBox.Items.OfType<RegisterChoice>().FirstOrDefault(c => c.Midi == row.EffectiveBaseMidi);
+            registerBox.SelectedItem = target;
+        }
+        finally
+        {
+            updatingRegisterBox = false;
+        }
+    }
+
+    private void ApplySelectedSlotRegister(int baseMidi)
+    {
+        var bp = SelectedStyle;
+        var row = SelectedSlotRow;
+        if (bp is null || row is null || !manifests.TryGetValue(bp.StyleId, out var manifest)) return;
+        var role = row.Slot.Role;
+        SampleFactoryMatcher.ApplySlotRegisterOverride(bp, manifest, role, baseMidi);
+        SampleFactoryWorkspace.SaveManifest(manifest);
+        RefreshStyleList(bp.StyleId);
+        RefreshSlotTable();
+        slotListView.SelectedItem = slotListView.Items.OfType<SlotRowView>().FirstOrDefault(r => string.Equals(r.Slot.Role, role, StringComparison.OrdinalIgnoreCase));
+        statusText.Text = UiLocalization.Format("SampleFactory_RegisterChanged", row.RoleLabel, SampleFactoryMatcher.FormatRegisterLabel(baseMidi));
+    }
+
+    private sealed record RegisterChoice(int Midi, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
     private sealed record StyleListItem(StyleBlueprint Blueprint, string Badge, bool IsReady, bool HasSuggestions);
 
     private sealed record SlotRowView(
@@ -400,6 +462,8 @@ internal sealed partial class SampleFactoryWindow : Window
         string RoleLabel,
         string Synth,
         string Preset,
+        int EffectiveBaseMidi,
+        string RegisterLabel,
         string ModeLabel,
         string StatusLabel);
 }

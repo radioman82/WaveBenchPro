@@ -109,4 +109,47 @@ public sealed class SampleFactoryDecouplingTests
             Directory.Delete(tmpDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void ApplySlotRegisterOverride_UpdatesEffectiveProfilePoolDirAndLocksSlot()
+    {
+        var bp = new StyleBlueprint
+        {
+            StyleId = "test_style",
+            DisplayName = "Test",
+            Slots =
+            [
+                new StyleSlotBlueprint
+                {
+                    Role = "pad",
+                    Label = "Pad",
+                    RenderProfile = new StyleRenderProfile { Mode = "unique_chords", BaseMidi = 48, HoldSec = 1.5, TotalSec = 2.5 }
+                }
+            ]
+        };
+        var manifest = new StyleManifest
+        {
+            StyleId = "test_style",
+            Slots =
+            [
+                new StyleManifestSlot
+                {
+                    Role = "pad",
+                    Label = "Pad",
+                    Mode = "unique_chords",
+                    Selected = new SlotCandidate { Instrument = "Jun-6 V", PresetName = "DrumKit" }
+                }
+            ]
+        };
+
+        SampleFactoryMatcher.ApplySlotRegisterOverride(bp, manifest, "pad", 24);
+
+        var slot = manifest.Slots[0];
+        slot.BaseMidiOverride.Should().Be(24);
+        slot.UserLocked.Should().BeTrue();
+        slot.PoolRelativeDir.Should().Contain("C1");
+        SampleFactoryMatcher.FormatRegisterLabel(24).Should().Be("C1");
+        SampleFactoryMatcher.ResolveEffectiveProfile(bp.Slots[0].RenderProfile, slot.BaseMidiOverride).BaseMidi.Should().Be(24);
+        bp.Slots[0].RenderProfile.BaseMidi.Should().Be(48, "blueprint profile itself must remain immutable");
+    }
 }
