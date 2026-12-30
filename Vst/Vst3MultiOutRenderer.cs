@@ -273,7 +273,7 @@ public static unsafe partial class Vst3MultiOutRenderer
     }
 
     [GeneratedComInterface]
-    [Guid("6F7A21A2-8410-4E7C-828C-24E25282F632")]
+    [Guid("A4779663-0BB6-4A56-B443-84A8466FEB9D")]
     internal partial interface IParameterChanges
     {
         [PreserveSig] int GetParameterCount();
@@ -290,7 +290,7 @@ public static unsafe partial class Vst3MultiOutRenderer
     }
 
     [GeneratedComInterface]
-    [Guid("93A0BEA3-0BD0-45DB-8E89-0B0CC1E46AA6")]
+    [Guid("93A0BEA3-0BD0-45DB-8E89-0B0CC1E46AC6")]
     internal partial interface IComponentHandler
     {
         [PreserveSig] int BeginEdit(uint id);
@@ -302,8 +302,17 @@ public static unsafe partial class Vst3MultiOutRenderer
     [GeneratedComClass]
     internal sealed partial class ComponentHandler : IComponentHandler
     {
+        private readonly PendingParameterChanges? paramChanges;
+        internal ComponentHandler(PendingParameterChanges? paramChanges = null)
+        {
+            this.paramChanges = paramChanges;
+        }
         public int BeginEdit(uint id) => 0;
-        public int PerformEdit(uint id, double valueNormalized) => 0;
+        public int PerformEdit(uint id, double valueNormalized)
+        {
+            paramChanges?.Enqueue(id, valueNormalized);
+            return 0;
+        }
         public int EndEdit(uint id) => 0;
         public int RestartComponent(int flags) => 0;
     }
@@ -447,6 +456,9 @@ public static unsafe partial class Vst3MultiOutRenderer
                 return ((delegate* unmanaged[Stdcall]<IntPtr, ProcessData*, int>)Slot(proc, 9))(proc, p);
         }
 
+        public static int CtrlSetParamNormalized(IntPtr ctrl, uint id, double value)
+            => ((delegate* unmanaged[Stdcall]<IntPtr, uint, double, int>)Slot(ctrl, 15))(ctrl, id, value);
+
         public static int CtrlSetComponentHandler(IntPtr ctrl, IntPtr handler)
             => ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)Slot(ctrl, 16))(ctrl, handler);
 
@@ -521,9 +533,10 @@ public static unsafe partial class Vst3MultiOutRenderer
         private IntPtr _ctrlCpRaw;
         private readonly HostApp _host;
         private readonly ComponentHandler? _compHandler;
+        private readonly PendingParameterChanges _paramChanges;
         private bool _viewAttached;
         private bool _disposed;
-        private readonly StrategyBasedComWrappers _cw = new();
+        private readonly StrategyBasedComWrappers _cw;
         private readonly ulong[] _outArrs;
         private readonly ulong[] _inArrs;
 
@@ -533,9 +546,21 @@ public static unsafe partial class Vst3MultiOutRenderer
         public IReadOnlyList<string> BusNames { get; }
         public bool HasView => _viewRaw != IntPtr.Zero;
 
+        internal void EnqueueParameterChange(uint paramId, double valueNormalized)
+            => _paramChanges.Enqueue(paramId, valueNormalized);
+
+        internal void SetParameterFromHost(uint paramId, double valueNormalized)
+        {
+            var clamped = Math.Clamp(valueNormalized, 0.0, 1.0);
+            if (_ctrlRaw != IntPtr.Zero)
+                Vst3Com.CtrlSetParamNormalized(_ctrlRaw, paramId, clamped);
+            _paramChanges.Enqueue(paramId, clamped);
+        }
+
         private MultiOutSession(
             IntPtr module, IntPtr factoryRaw, IntPtr compRaw, IntPtr procRaw, IntPtr ctrlRaw, IntPtr viewRaw,
             IntPtr compCpRaw, IntPtr ctrlCpRaw, HostApp host, ComponentHandler? compHandler,
+            PendingParameterChanges paramChanges, StrategyBasedComWrappers cw,
             int outBuses, int inBuses, int evInBuses, IReadOnlyList<string> busNames, ulong[] outArrs, ulong[] inArrs)
         {
             _module = module;
@@ -548,6 +573,8 @@ public static unsafe partial class Vst3MultiOutRenderer
             _ctrlCpRaw = ctrlCpRaw;
             _host = host;
             _compHandler = compHandler;
+            _paramChanges = paramChanges;
+            _cw = cw;
             OutBusCount = outBuses;
             InBusCount = inBuses;
             EventInBusCount = evInBuses;
@@ -715,12 +742,13 @@ public static unsafe partial class Vst3MultiOutRenderer
             }
 
             IntPtr viewRaw = IntPtr.Zero;
+            var paramChanges = new PendingParameterChanges(cw);
             ComponentHandler? compHandler = null;
             if (ctrlRaw != IntPtr.Zero)
             {
-                compHandler = new ComponentHandler();
+                compHandler = new ComponentHandler(paramChanges);
                 var chUnk = cw.GetOrCreateComInterfaceForObject(compHandler, CreateComInterfaceFlags.None);
-                var iidCh = new Guid("93A0BEA3-0BD0-45DB-8E89-0B0CC1E46AA6");
+                var iidCh = new Guid("93A0BEA3-0BD0-45DB-8E89-0B0CC1E46AC6");
                 var chPtr = Vst3Com.QueryInterface(chUnk, in iidCh);
                 Vst3Com.Release(chUnk);
                 if (chPtr != IntPtr.Zero)
@@ -740,7 +768,7 @@ public static unsafe partial class Vst3MultiOutRenderer
 
             var cachedInfo = new MultiOutInfo(outBuses, evInBuses, names);
             InspectCache.TryAdd($"{vst3Path}|{classId ?? string.Empty}", cachedInfo);
-            return new MultiOutSession(mod, factoryRaw, compRaw, procRaw, ctrlRaw, viewRaw, compCpRaw, ctrlCpRaw, host, compHandler, outBuses, inBuses, evInBuses, names, outArrs, inArrs);
+            return new MultiOutSession(mod, factoryRaw, compRaw, procRaw, ctrlRaw, viewRaw, compCpRaw, ctrlCpRaw, host, compHandler, paramChanges, cw, outBuses, inBuses, evInBuses, names, outArrs, inArrs);
         }
 
         public float[] Render(int sampleRate, double bpm, IReadOnlyList<MidiNoteEvent> notes, float totalDurationSeconds)
@@ -800,9 +828,8 @@ public static unsafe partial class Vst3MultiOutRenderer
             var iidEv = new Guid("3A2C4214-3463-49FE-B2C4-F397B9695A44");
             Marshal.QueryInterface(evUnk, in iidEv, out var evPtr);
 
-            var pcList = new EmptyParamChanges();
-            var pcUnk = _cw.GetOrCreateComInterfaceForObject(pcList, CreateComInterfaceFlags.None);
-            var iidPc = new Guid("6F7A21A2-8410-4E7C-828C-24E25282F632");
+            var pcUnk = _cw.GetOrCreateComInterfaceForObject(_paramChanges, CreateComInterfaceFlags.None);
+            var iidPc = new Guid("A4779663-0BB6-4A56-B443-84A8466FEB9D");
             Marshal.QueryInterface(pcUnk, in iidPc, out var pcPtr);
 
             var sorted = notes.OrderBy(n => n.StartSeconds).ToList();
@@ -830,6 +857,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                     for (int w = 0; w < 4; w++)
                     {
                         evList.Events.Clear();
+                        _paramChanges.PrepareBlock();
                         var wpd = new ProcessData
                         {
                             processMode = 0,
@@ -882,6 +910,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                             ? a.sampleOffset.CompareTo(b.sampleOffset) : b.type.CompareTo(a.type));
                         pctx.projectTimeSamples = currentFrame;
                         pctx.projectTimeMusic = (currentFrame / (double)sampleRate) * (bpm / 60.0);
+                        _paramChanges.PrepareBlock();
 
                         var pd = new ProcessData
                         {
@@ -919,6 +948,7 @@ public static unsafe partial class Vst3MultiOutRenderer
             }
             finally
             {
+                _paramChanges.ClearBlock();
                 Vst3Com.ProcSetProcessing(_procRaw, 0);
                 Vst3Com.CompSetActive(_compRaw, 0);
                 Vst3Com.Release(evPtr);
@@ -975,6 +1005,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                 _compRaw = IntPtr.Zero;
             }
             if (_factoryRaw != IntPtr.Zero) { try { Vst3Com.Release(_factoryRaw); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3MultiOutRenderer.Dispose.ReleaseFactory"); } _factoryRaw = IntPtr.Zero; }
+            _paramChanges.Dispose();
             _module = IntPtr.Zero;
         }
     }

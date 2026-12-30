@@ -23,7 +23,6 @@ public static unsafe partial class Vst3MultiOutRenderer
             private AudioBusBuffers* inputs;
             private AudioBusBuffers* outputs;
             private IntPtr eventUnk, eventPtr, paramUnk, paramPtr;
-            private readonly EmptyParamChanges parameters = new();
             private ProcessContext context;
             private bool disposed;
             public WaveFormat WaveFormat { get; }
@@ -66,8 +65,8 @@ public static unsafe partial class Vst3MultiOutRenderer
                     eventUnk = session._cw.GetOrCreateComInterfaceForObject(events, CreateComInterfaceFlags.None);
                     var iid = new Guid("3A2C4214-3463-49FE-B2C4-F397B9695A44");
                     Marshal.QueryInterface(eventUnk, in iid, out eventPtr);
-                    paramUnk = session._cw.GetOrCreateComInterfaceForObject(parameters, CreateComInterfaceFlags.None);
-                    iid = new Guid("6F7A21A2-8410-4E7C-828C-24E25282F632");
+                    paramUnk = session._cw.GetOrCreateComInterfaceForObject(session._paramChanges, CreateComInterfaceFlags.None);
+                    iid = new Guid("A4779663-0BB6-4A56-B443-84A8466FEB9D");
                     Marshal.QueryInterface(paramUnk, in iid, out paramPtr);
                     Check(Vst3Com.CompSetActive(session._compRaw, 1));
                     CheckOptional(Vst3Com.ProcSetProcessing(session._procRaw, 1), allowFalse: true);
@@ -175,6 +174,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                         for (int c = 0; c < outputs[b].numChannels; c++) new Span<float>(outputs[b].channelBuffers32[c], n).Clear();
                     fixed (ProcessContext* pc = &context)
                     {
+                        session._paramChanges.PrepareBlock();
                         var data = new ProcessData
                         {
                             processMode = 0,
@@ -190,6 +190,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                         };
                         Check(Vst3Com.ProcProcess(session._procRaw, ref data));
                     }
+                    session._paramChanges.ClearBlock();
                     events.Events.Clear();
                     buffer.Slice(start * 2, n * 2).Clear();
                     for (int b = 0; b < session.OutBusCount; b++)
@@ -216,6 +217,7 @@ public static unsafe partial class Vst3MultiOutRenderer
                 finally
                 {
                     disposed = true;
+                    session._paramChanges.ClearBlock();
                     Vst3Com.ProcSetProcessing(session._procRaw, 0);
                     Vst3Com.CompSetActive(session._compRaw, 0);
                     if (eventPtr != IntPtr.Zero) Vst3Com.Release(eventPtr);
