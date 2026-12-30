@@ -114,6 +114,15 @@ public partial class MainWindow
         if (clipEditSession is not null && !await ResolveClipSessionAsync(true, true)) return false;
         if (!ProjectIoAvailable()) return false;
         var path = multitrackProjectPath; var mode = selectedMode ?? projectWorkspace.Mode;
+        if (!saveAs && !string.IsNullOrWhiteSpace(multitrackProjectPath) &&
+            ProjectFileGuard.HasChangedExternally(multitrackProjectPath, _loadedProjectStamp))
+        {
+            var overwrite = AppDialog.ConfirmYesNo(
+                this,
+                UiLocalization.Format("ProjectFileGuard_ExternalChangeOverwrite", Path.GetFileName(multitrackProjectPath)),
+                UiLocalization.GetResource("ProjectFileGuard_Title"));
+            if (overwrite != MessageBoxResult.Yes) return false;
+        }
         if (saveAs || string.IsNullOrWhiteSpace(multitrackProjectPath))
         {
             if (!saveAs && !string.IsNullOrWhiteSpace(appSettings.ProjectsDirectory))
@@ -145,6 +154,7 @@ public partial class MainWindow
             if (saveResult.Status == ProjectIoStatus.Cancelled) { HintText.Content = UiLocalization.GetResource("Ui_ProjectSaveCancelledPrevious"); return false; }
             if (saveResult.Status == ProjectIoStatus.Failed) { AppDialog.ShowError(this, UiLocalization.GetResource("MainWindow_ProjectCouldNotSaved") + saveResult.ErrorMessage, UiLocalization.GetResource("MainWindow_SaveProject")); return false; }
             RecordRecentProject(multitrackProjectPath);
+            TrackLockedProject(multitrackProjectPath);
             RefreshEditingContext();
             HintText.Content = UiLocalization.GetResource("MainWindow_Project_SavedPrefix") + Path.GetFileName(multitrackProjectPath); return true;
         }
@@ -216,6 +226,7 @@ public partial class MainWindow
             if (!await StopForProjectAsync()) return;
             var loaded = await RunProjectIoAsync(token => projectWorkspace.OpenAsync(path, RelinkProjectSourcesAsync, token));
             ActivateLoadedProject(loaded);
+            TrackLockedProject(path);
             RecordRecentProject(path);
             var projDir = Path.GetDirectoryName(Path.GetFullPath(path));
             if (!string.IsNullOrWhiteSpace(projDir) && !string.Equals(appSettings.LastOpenedProjectDirectory, projDir, StringComparison.OrdinalIgnoreCase))
@@ -229,6 +240,64 @@ public partial class MainWindow
         catch (OperationCanceledException) { HintText.Content = UiLocalization.GetResource("Ui_ProjectOpenCancelledCurrent"); }
         catch (Exception exception) { AppDialog.ShowError(this, UiLocalization.GetResource("MainWindow_CouldNotOpenProject") + exception.Message); }
     }
+    private ProjectFileGuard.FileStamp? _loadedProjectStamp;
+    private string? _lockedProjectPath;
+    private bool _externalReloadPromptOpen;
+
+    private void TrackLockedProject(string? path)
+    {
+        if (!string.IsNullOrWhiteSpace(_lockedProjectPath) &&
+            !string.Equals(_lockedProjectPath, path, StringComparison.OrdinalIgnoreCase))
+        {
+            ProjectFileGuard.ReleaseLock(_lockedProjectPath);
+            _lockedProjectPath = null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _lockedProjectPath = Path.GetFullPath(path);
+            _loadedProjectStamp = ProjectFileGuard.GetStamp(_lockedProjectPath);
+            ProjectFileGuard.AcquireLock(_lockedProjectPath, "gui");
+        }
+        else
+        {
+            _loadedProjectStamp = null;
+        }
+    }
+
+    private void ReleaseLockedProject()
+    {
+        if (!string.IsNullOrWhiteSpace(_lockedProjectPath))
+        {
+            ProjectFileGuard.ReleaseLock(_lockedProjectPath);
+            _lockedProjectPath = null;
+        }
+        _loadedProjectStamp = null;
+    }
+
+    private void CheckExternalProjectModification()
+    {
+        if (_externalReloadPromptOpen || string.IsNullOrWhiteSpace(multitrackProjectPath)) return;
+        if (!ProjectFileGuard.HasChangedExternally(multitrackProjectPath, _loadedProjectStamp)) return;
+
+        _externalReloadPromptOpen = true;
+        try
+        {
+            var reload = AppDialog.ConfirmYesNo(
+                this,
+                UiLocalization.Format("ProjectFileGuard_ExternalChangeReload", Path.GetFileName(multitrackProjectPath)),
+                UiLocalization.GetResource("ProjectFileGuard_Title"));
+            if (reload == MessageBoxResult.Yes)
+                UiAsyncRunner.FireAndForget(() => OpenProjectPathAsync(multitrackProjectPath!), nameof(CheckExternalProjectModification), this);
+            else
+                _loadedProjectStamp = ProjectFileGuard.GetStamp(multitrackProjectPath);
+        }
+        finally
+        {
+            _externalReloadPromptOpen = false;
+        }
+    }
+
     private void RecoverProject_Click(object sender, RoutedEventArgs e) =>
         UiAsyncRunner.FireAndForget(OfferProjectRecoveryAsync, nameof(RecoverProject_Click), this);
     private async Task OfferProjectRecoveryAsync()

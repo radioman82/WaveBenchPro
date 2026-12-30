@@ -1762,6 +1762,38 @@ Startbefehl:
 Musik-Stile liegen als bearbeitbare Markdown-Dateien in skills/music neben der EXE. Mit get_music_skill kann der KI-Client sie auflisten und laden. Eigene .md-Dateien sind möglich.
 Einzelheiten und Beispiele: docs/AI_SETUP-de.md und docs/McpTools.md im Programmordner.</value>
   </data>
+  <data name="McpServerWindow_ToolsetLabel" xml:space="preserve">
+    <value>Werkzeugprofil (Toolset):</value>
+  </data>
+  <data name="McpServerWindow_ToolsetFull" xml:space="preserve">
+    <value>Full (alle Werkzeuge)</value>
+  </data>
+  <data name="McpServerWindow_ToolsetProducer" xml:space="preserve">
+    <value>Producer (kompakt für lokale KI / Qwen)</value>
+  </data>
+  <data name="McpServerWindow_ToolsetCore" xml:space="preserve">
+    <value>Core (Basis-Bearbeitung)</value>
+  </data>
+  <data name="ProjectFileGuard_ExternalChangeReload" xml:space="preserve">
+    <value>Die Projektdatei '{0}' wurde außerhalb von WaveBench Pro geändert (z. B. durch einen MCP-Client). Möchtest du sie jetzt neu laden?</value>
+  </data>
+  <data name="ProjectFileGuard_ExternalChangeOverwrite" xml:space="preserve">
+    <value>Die Projektdatei '{0}' wurde außerhalb von WaveBench Pro geändert, seit du sie geöffnet hast. Trotzdem überschreiben?</value>
+  </data>
+  <data name="ProjectFileGuard_Title" xml:space="preserve">
+    <value>Externe Projektänderung</value>
+  </data>
+  <data name="VstCrashGuard_QuarantinePrompt" xml:space="preserve">
+    <value>WaveBench Pro wurde beim letzten Mal unerwartet beendet, während das VST3-Plugin '{0}' geladen wurde.
+
+Möchtest du dieses Plugin vorerst in Quarantäne setzen (beim Live-Laden überspringen)?</value>
+  </data>
+  <data name="VstCrashGuard_Title" xml:space="preserve">
+    <value>VST3-Absturzschutz</value>
+  </data>
+  <data name="VstCrashGuard_QuarantinedMessage" xml:space="preserve">
+    <value>Plugin '{0}' ist nach einem früheren Absturz in Quarantäne (%LOCALAPPDATA%\WaveBenchPro\quarantined_plugins.json).</value>
+  </data>
   <data name="NativeEffects_Gentle3DB" xml:space="preserve">
     <value>Sanft (-3 dB)</value>
   </data>

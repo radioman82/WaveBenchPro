@@ -148,7 +148,8 @@ public partial class MainWindow : Window, IProjectSession
             hardwareMonitor.Changed += change => Dispatcher.BeginInvoke(new Action(() => HardwareChanged(change)));
         }
         catch (Exception e) { HardwareStatusText.Text = UiLocalization.GetResource("MainWindow_DeviceMonitoringUnavailable") + e.Message; }
-        Closed += (_, _) => { deferredTrackActivation.Dispose(); hardwareMonitor?.Dispose(); projectWorkspace.Dispose(); projectRecoveryTimer.Stop(); };
+        Closed += (_, _) => { ReleaseLockedProject(); deferredTrackActivation.Dispose(); hardwareMonitor?.Dispose(); projectWorkspace.Dispose(); projectRecoveryTimer.Stop(); };
+        Activated += (_, _) => CheckExternalProjectModification();
         PreviewMouseMove += FileList_PreviewMouseMove;
         PreviewMouseLeftButtonUp += DocumentDrag_MouseUp;
         RefreshRecentMenu();

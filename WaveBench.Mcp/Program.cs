@@ -56,10 +56,19 @@ namespace WaveBench.Mcp
                 Console.Error.WriteLine($"[MCP] stdout redirect skipped: {ex.Message}");
             }
 
-            Console.Error.WriteLine($"WaveBench.Mcp {WaveBenchPro.BuildIdentity.InformationalVersion} - MCP-Server fuer WaveBench Pro");
-            Console.Error.WriteLine("Protokoll: JSON-RPC 2.0 ueber stdio");
+            McpToolset toolset;
+            try { toolset = McpServer.ParseToolsetFromArgs(args); }
+            catch (ArgumentException ex)
+            {
+                Console.Error.WriteLine(ex.Message);
+                Environment.ExitCode = 2;
+                return;
+            }
 
-            using var mcpServer = new McpServer(protocolOutputStream: protocolOut);
+            Console.Error.WriteLine($"WaveBench.Mcp {WaveBenchPro.BuildIdentity.InformationalVersion} - MCP Server for WaveBench Pro");
+            Console.Error.WriteLine($"Protocol: JSON-RPC 2.0 over stdio (toolset: {toolset.ToString().ToLowerInvariant()})");
+
+            using var mcpServer = new McpServer(protocolOutputStream: protocolOut, toolset: toolset);
             await mcpServer.RunAsync();
         }
     }

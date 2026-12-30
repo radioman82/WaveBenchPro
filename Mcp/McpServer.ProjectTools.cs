@@ -285,7 +285,15 @@ namespace WaveBench.Mcp
             else
                 await MutationWorkspace().SaveAsync(path, mode, CancellationToken.None);
 
-            return McpContent(new { file_path = Path.GetFullPath(path), portable = portable });
+            var fullPath = Path.GetFullPath(path);
+            var activeGuiLock = _projectSession == null
+                ? ProjectFileGuard.ReadActiveOtherLock(fullPath)
+                : null;
+            var guiLockWarning = activeGuiLock is null
+                ? null
+                : $"Project appears open in another WaveBench process (PID {activeGuiLock.Pid}, mode '{activeGuiLock.Mode}'). Reload it there before editing further.";
+
+            return McpContent(new { file_path = fullPath, portable = portable, gui_lock_warning = guiLockWarning });
         }
 
         private async Task<object> ToolRenderMixdown(JsonElement args)

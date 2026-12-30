@@ -433,6 +433,27 @@ namespace WaveBench.Mcp.Tests
         }
 
         [Fact]
+        public async Task ToolsetProfilesShrinkAdvertisedSchemaSurface()
+        {
+            Assert.Equal(McpToolset.Full, McpServer.ParseToolsetFromArgs(new[] { "--mcp" }));
+            Assert.Equal(McpToolset.Producer, McpServer.ParseToolsetFromArgs(new[] { "--mcp", "--toolset", "producer" }));
+            Assert.Equal(McpToolset.Core, McpServer.ParseToolsetFromArgs(new[] { "--toolset=core" }));
+            Assert.Throws<ArgumentException>(() => McpServer.ParseToolset("invalid"));
+
+            using var producer = new McpServer(toolset: McpToolset.Producer);
+            using var producerDoc = await CallAsync(producer, "{\"jsonrpc\":\"2.0\",\"id\":\"ts-p\",\"method\":\"tools/list\"}");
+            var producerTools = producerDoc.RootElement.GetProperty("result").GetProperty("tools");
+            Assert.Equal(14, producerTools.GetArrayLength());
+            Assert.True(producerDoc.RootElement.GetRawText().Length < 12000, "Producer toolset schema should stay compact for local LLMs");
+
+            using var core = new McpServer(toolset: McpToolset.Core);
+            using var coreDoc = await CallAsync(core, "{\"jsonrpc\":\"2.0\",\"id\":\"ts-c\",\"method\":\"tools/list\"}");
+            var coreTools = coreDoc.RootElement.GetProperty("result").GetProperty("tools");
+            Assert.Equal(12, coreTools.GetArrayLength());
+            Assert.True(coreDoc.RootElement.GetRawText().Length < 12000, "Core toolset schema should stay compact for local LLMs");
+        }
+
+        [Fact]
         public void VstAudioProbeClassifiesInstrumentsEffectsAndPresets()
         {
             const int sr = 48000;

@@ -1762,6 +1762,38 @@ Launch command:
 Music styles are stored as editable Markdown files in skills/music next to the EXE. AI clients can list and load them via get_music_skill. Custom .md files are supported.
 Details and examples: docs/AI_SETUP.md and docs/McpTools.md in the program folder.</value>
   </data>
+  <data name="McpServerWindow_ToolsetLabel" xml:space="preserve">
+    <value>Toolset profile:</value>
+  </data>
+  <data name="McpServerWindow_ToolsetFull" xml:space="preserve">
+    <value>Full (all tools)</value>
+  </data>
+  <data name="McpServerWindow_ToolsetProducer" xml:space="preserve">
+    <value>Producer (compact for local LLMs / Qwen)</value>
+  </data>
+  <data name="McpServerWindow_ToolsetCore" xml:space="preserve">
+    <value>Core (basic editing)</value>
+  </data>
+  <data name="ProjectFileGuard_ExternalChangeReload" xml:space="preserve">
+    <value>The project file '{0}' was modified outside WaveBench Pro (for example by an MCP client). Reload it now?</value>
+  </data>
+  <data name="ProjectFileGuard_ExternalChangeOverwrite" xml:space="preserve">
+    <value>The project file '{0}' was modified outside WaveBench Pro since you opened it. Overwrite it anyway?</value>
+  </data>
+  <data name="ProjectFileGuard_Title" xml:space="preserve">
+    <value>External project change</value>
+  </data>
+  <data name="VstCrashGuard_QuarantinePrompt" xml:space="preserve">
+    <value>WaveBench Pro closed unexpectedly the last time VST3 plugin '{0}' was being loaded.
+
+Do you want to quarantine this plugin for now (skip live loading)?</value>
+  </data>
+  <data name="VstCrashGuard_Title" xml:space="preserve">
+    <value>VST3 Crash Protection</value>
+  </data>
+  <data name="VstCrashGuard_QuarantinedMessage" xml:space="preserve">
+    <value>Plugin '{0}' is quarantined after a previous crash (%LOCALAPPDATA%\WaveBenchPro\quarantined_plugins.json).</value>
+  </data>
   <data name="NativeEffects_Gentle3DB" xml:space="preserve">
     <value>Gentle (-3 dB)</value>
   </data>

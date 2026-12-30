@@ -22,15 +22,20 @@ public sealed record McpInstallResult(string ClientName, string ConfigPath, stri
 
 public static class McpClientInstaller
 {
-    public static (string Command, string[] Args) ResolveServerCommand()
+    public static (string Command, string[] Args) ResolveServerCommand(WaveBench.Mcp.McpToolset toolset = WaveBench.Mcp.McpToolset.Full)
     {
+        var toolsetArgs = toolset == WaveBench.Mcp.McpToolset.Full
+            ? Array.Empty<string>()
+            : new[] { "--toolset", toolset.ToString().ToLowerInvariant() };
         var baseDir = AppContext.BaseDirectory;
         var mcpExe = Path.Combine(baseDir, "WaveBench.Mcp.exe");
         if (File.Exists(mcpExe))
-            return (mcpExe, Array.Empty<string>());
+            return (mcpExe, toolsetArgs);
 
         var processExe = Environment.ProcessPath ?? Path.Combine(baseDir, "WaveBenchPro.exe");
-        return (processExe, new[] { "--mcp" });
+        var args = new List<string> { "--mcp" };
+        args.AddRange(toolsetArgs);
+        return (processExe, args.ToArray());
     }
 
     public static McpInstallResult PreviewInstall(McpClientTarget target, string? userProfileOverride = null, string? appDataOverride = null)

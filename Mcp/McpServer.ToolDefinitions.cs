@@ -11,9 +11,70 @@ using WaveBenchPro.Mcp;
 
 namespace WaveBench.Mcp
 {
+    public enum McpToolset
+    {
+        Full,
+        Producer,
+        Core
+    }
+
     public partial class McpServer
     {
-        public static int GetRegisteredToolCount() => BuildToolDefinitions().Length;
+        private static readonly HashSet<string> ProducerTools = new(StringComparer.Ordinal)
+        {
+            "create_project", "open_project", "save_project", "get_project_summary",
+            "list_style_libraries", "get_style_library",
+            "place_sample_clips", "render_midi_track", "render_mixdown", "critique_audio",
+            "search_library", "load_library_sample",
+            "update_track", "set_track_effects"
+        };
+
+        private static readonly HashSet<string> CoreTools = new(StringComparer.Ordinal)
+        {
+            "create_project", "open_project", "save_project", "get_project_summary", "checkpoint_project",
+            "add_track", "update_track", "add_clip", "edit_clip",
+            "set_track_effects", "set_master_effects", "render_mixdown"
+        };
+
+        public static McpToolset ParseToolset(string? value)
+        {
+            return (value?.Trim().ToLowerInvariant()) switch
+            {
+                "producer" => McpToolset.Producer,
+                "core" => McpToolset.Core,
+                "full" or null or "" => McpToolset.Full,
+                _ => throw new ArgumentException($"Unknown MCP toolset '{value}'. Valid values: full, producer, core.")
+            };
+        }
+
+        public static McpToolset ParseToolsetFromArgs(string[] args)
+        {
+            for (var i = 0; i < args.Length; i++)
+            {
+                var arg = args[i];
+                if (arg.Equals("--toolset", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    return ParseToolset(args[i + 1]);
+                if (arg.StartsWith("--toolset=", StringComparison.OrdinalIgnoreCase))
+                    return ParseToolset(arg["--toolset=".Length..]);
+            }
+            return McpToolset.Full;
+        }
+
+        public static int GetRegisteredToolCount() => GetRegisteredToolCount(McpToolset.Full);
+
+        public static int GetRegisteredToolCount(McpToolset toolset) => FilterToolsForToolset(BuildToolDefinitions(), toolset).Length;
+
+        private static object[] FilterToolsForToolset(object[] allTools, McpToolset toolset)
+        {
+            if (toolset == McpToolset.Full) return allTools;
+            var allowed = toolset == McpToolset.Producer ? ProducerTools : CoreTools;
+            return allTools.Where(t =>
+            {
+                var prop = t.GetType().GetProperty("name");
+                var name = prop?.GetValue(t) as string;
+                return name is not null && allowed.Contains(name);
+            }).ToArray();
+        }
 
         private JsonRpcResponse HandleToolsList(JsonRpcRequest request)
         {
@@ -22,7 +83,7 @@ namespace WaveBench.Mcp
                 Id = request.Id,
                 Result = new
                 {
-                    tools = BuildToolDefinitions()
+                    tools = FilterToolsForToolset(BuildToolDefinitions(), _toolset)
                 }
             };
         }

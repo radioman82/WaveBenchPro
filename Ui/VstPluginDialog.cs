@@ -102,57 +102,69 @@ internal sealed partial class VstPluginDialog : Window
         Background = Application.Current.TryFindResource("Surface") as Brush ?? Brushes.Black;
         Foreground = Application.Current.TryFindResource("Text") as Brush ?? Brushes.White;
 
-        try
+        if (VstCrashGuard.IsQuarantined(descriptor.Path))
         {
-            // Keep the proven realtime-host compatibility route for plugins known to
-            // crash natively on the NAudio path (e.g. Stage-73 V). Other multi-out
-            // plugins try NAudio first so preset/program switching and live preview
-            // behave identically to single-bus plugins (e.g. Knight9000, WAVESTATION);
-            // plugins rejecting stereo fall back to MultiOutSession in the catch block.
-            if (descriptor is Vst3InstrumentDescriptor instrumentDescriptor &&
-                VstInstrumentHosting.RequiresRealtimeBusHost(instrumentDescriptor))
+            LoadErrorText = UiLocalization.Format("VstCrashGuard_QuarantinedMessage", descriptor.DisplayName);
+        }
+        else
+        {
+            VstCrashGuard.BeginLoad(descriptor.Path, descriptor.DisplayName);
+            try
             {
-                multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
-            }
-            if (multiOutSession == null)
-            {
-                // Vst3ModulePool hält Module im Speicher, damit FreeLibrary beim Schließen
-                // nicht den Prozess bei nachfolgenden VST3-Fenstern / Singletons zum Absturz bringt.
-                module = Vst3ModulePool.GetOrLoad(descriptor.Path);
-                // Echte ClassInfo aus dem Modul lösen (funktioniert auch mit Cache-ClassInfo, die nur die ClassId trägt)
-                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-                plugin = module.CreatePlugin(classInfo, rate, 512);
-                pluginAccess = new VstPluginAccess($"VstPlugin-{descriptor.Name}");
-                view = plugin.CreateView();
-                // Striktes B: auch die Initial-State-Zugriffe laufen über den Plugin-Thread
-                // (Konstruktor-Phase: der Thread ist idle, der sync-wait ist sofort fertig).
-                initialState = pluginAccess.Post(() => plugin.SaveState()).GetAwaiter().GetResult();
-                if (existingState != null && existingState.Length > 0)
+                // Keep the proven realtime-host compatibility route for plugins known to
+                // crash natively on the NAudio path (e.g. Stage-73 V). Other multi-out
+                // plugins try NAudio first so preset/program switching and live preview
+                // behave identically to single-bus plugins (e.g. Knight9000, WAVESTATION);
+                // plugins rejecting stereo fall back to MultiOutSession in the catch block.
+                if (descriptor is Vst3InstrumentDescriptor instrumentDescriptor &&
+                    VstInstrumentHosting.RequiresRealtimeBusHost(instrumentDescriptor))
                 {
-                    try { pluginAccess.Post(() => plugin.LoadState(existingState)).GetAwaiter().GetResult(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.Init.LoadState"); }
-                    currentState = existingState;
+                    multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
+                }
+                if (multiOutSession == null)
+                {
+                    // Vst3ModulePool hält Module im Speicher, damit FreeLibrary beim Schließen
+                    // nicht den Prozess bei nachfolgenden VST3-Fenstern / Singletons zum Absturz bringt.
+                    module = Vst3ModulePool.GetOrLoad(descriptor.Path);
+                    // Echte ClassInfo aus dem Modul lösen (funktioniert auch mit Cache-ClassInfo, die nur die ClassId trägt)
+                    var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                    plugin = module.CreatePlugin(classInfo, rate, 512);
+                    pluginAccess = new VstPluginAccess($"VstPlugin-{descriptor.Name}");
+                    view = plugin.CreateView();
+                    // Striktes B: auch die Initial-State-Zugriffe laufen über den Plugin-Thread
+                    // (Konstruktor-Phase: der Thread ist idle, der sync-wait ist sofort fertig).
+                    initialState = pluginAccess.Post(() => plugin.SaveState()).GetAwaiter().GetResult();
+                    if (existingState != null && existingState.Length > 0)
+                    {
+                        try { pluginAccess.Post(() => plugin.LoadState(existingState)).GetAwaiter().GetResult(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstPluginDialog.Init.LoadState"); }
+                        currentState = existingState;
+                    }
+                    else
+                    {
+                        currentState = initialState;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                if (descriptor is Vst3InstrumentDescriptor && Vst3MultiOutRenderer.IsMultiOutBusError(ex))
+                {
+                    try { multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId); }
+                    catch { LoadErrorText = BuildErrorText(ex, descriptor); }
                 }
                 else
                 {
-                    currentState = initialState;
+                    LoadErrorText = BuildErrorText(ex, descriptor);
                 }
+                try { plugin?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstPluginDialog.InitFail.DisposePlugin"); }
+                plugin = null; view = null; module = null;
+                try { pluginAccess?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstPluginDialog.InitFail.DisposeAccess"); }
+                pluginAccess = null;
             }
-        }
-        catch (Exception ex)
-        {
-            if (descriptor is Vst3InstrumentDescriptor && Vst3MultiOutRenderer.IsMultiOutBusError(ex))
+            finally
             {
-                try { multiOutSession = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId); }
-                catch { LoadErrorText = BuildErrorText(ex, descriptor); }
+                VstCrashGuard.EndLoad();
             }
-            else
-            {
-                LoadErrorText = BuildErrorText(ex, descriptor);
-            }
-            try { plugin?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstPluginDialog.InitFail.DisposePlugin"); }
-            plugin = null; view = null; module = null;
-            try { pluginAccess?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstPluginDialog.InitFail.DisposeAccess"); }
-            pluginAccess = null;
         }
 
         if (multiOutSession is not null)

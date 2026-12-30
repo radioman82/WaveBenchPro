@@ -165,14 +165,23 @@ public partial class App : Application
                 mcpWindow.Activate();
             }
 
-            var server = new WaveBench.Mcp.McpServer(mcpWindow);
+            WaveBench.Mcp.McpToolset toolset;
+            try { toolset = WaveBench.Mcp.McpServer.ParseToolsetFromArgs(e.Args); }
+            catch (ArgumentException ex)
+            {
+                Console.Error.WriteLine(ex.Message);
+                Shutdown(2);
+                return;
+            }
+
+            var server = new WaveBench.Mcp.McpServer(mcpWindow, toolset: toolset);
 
             _ = System.Threading.Tasks.Task.Run(async () =>
             {
                 try
                 {
                     Console.Error.WriteLine($"WaveBench Pro {BuildIdentity.InformationalVersion} (MCP Server Mode)");
-                    Console.Error.WriteLine("Protokoll: JSON-RPC 2.0 ueber stdio");
+                    Console.Error.WriteLine($"Protocol: JSON-RPC 2.0 over stdio (toolset: {toolset.ToString().ToLowerInvariant()})");
                     await server.RunAsync();
                 }
                 catch (Exception ex)
@@ -187,6 +196,18 @@ public partial class App : Application
             });
 
             return;
+        }
+
+        if (VstCrashGuard.ReadPendingCrash() is { } pendingCrash)
+        {
+            var quarantine = MessageBox.Show(
+                UiLocalization.Format("VstCrashGuard_QuarantinePrompt", pendingCrash.PluginName),
+                AppDialog.FormatTitle(UiLocalization.GetResource("VstCrashGuard_Title")),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (quarantine == MessageBoxResult.Yes)
+                VstCrashGuard.Quarantine(pendingCrash.PluginPath);
+            VstCrashGuard.ClearPendingCrash();
         }
 
         var guiWindow = new MainWindow();

@@ -115,6 +115,12 @@ public partial class MainWindow
             return;
         }
         DisposeLiveTrackInstrument();
+        if (VstCrashGuard.IsQuarantined(desc.Path))
+        {
+            HintText.Content = UiLocalization.Format("VstCrashGuard_QuarantinedMessage", desc.DisplayName);
+            return;
+        }
+        VstCrashGuard.BeginLoad(desc.Path, desc.DisplayName);
         try
         {
             var rate = multitrack.SampleRate > 0 ? multitrack.SampleRate : 44100;
@@ -161,6 +167,10 @@ public partial class MainWindow
         {
             DisposeLiveTrackInstrument();
             HintText.Content = UiLocalization.Format("MainWindow_Vst_LiveNotReady", ex.Message);
+        }
+        finally
+        {
+            VstCrashGuard.EndLoad();
         }
     }
 

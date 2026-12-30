@@ -60,6 +60,14 @@
               <Button Grid.Column="1" Content="Befehl kopieren" Click="CopyCommand_Click"/>
             </Grid>
             <CheckBox x:Name="UseLocalPathCheckBox" Content="Aktuellen lokalen Pfad einsetzen (sonst Beispielpfad)" Foreground="#A5B9C1" Margin="2,6,0,2" Checked="PathToggle_Changed" Unchecked="PathToggle_Changed"/>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
+              <TextBlock x:Name="ToolsetLabel" Text="Werkzeugprofil (Toolset):" Foreground="#A5B9C1" VerticalAlignment="Center"/>
+              <ComboBox x:Name="ToolsetComboBox" Width="280" SelectionChanged="ToolsetComboBox_SelectionChanged" SelectedIndex="0">
+                <ComboBoxItem x:Name="ToolsetFullItem" Tag="full" Content="Full (alle Werkzeuge)"/>
+                <ComboBoxItem x:Name="ToolsetProducerItem" Tag="producer" Content="Producer (kompakt für lokale KI / Qwen)"/>
+                <ComboBoxItem x:Name="ToolsetCoreItem" Tag="core" Content="Core (Basis-Bearbeitung)"/>
+              </ComboBox>
+            </StackPanel>
             <TextBlock Text="WaveBenchPro.exe --mcp startet standardmäßig im Hintergrund (headless). Für ein sichtbares Studio-Fenster: WaveBenchPro.exe --mcp --show-ui." TextWrapping="Wrap" Foreground="#A5B9C1"/>
           </StackPanel>
         </GroupBox>

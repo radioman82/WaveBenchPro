@@ -24,20 +24,22 @@ namespace WaveBench.Mcp
         private readonly IProjectSession? _projectSession;
         private readonly SampleLibrarySettings? _librarySettings;
         private readonly Stream? _protocolOutputStream;
+        private readonly McpToolset _toolset;
         private MultitrackProject? _currentProject;
         private bool _hasPrivateProject;
         private readonly ProjectWorkspace _clipWorkspace = new();
         private readonly Dictionary<string, AudioDocument> _loadedDocuments = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<(string Label, DateTime TimestampUtc, MultitrackProject Snapshot)> _checkpoints = new();
 
-        public McpServer(Stream? protocolOutputStream = null, SampleLibrarySettings? librarySettings = null)
+        public McpServer(Stream? protocolOutputStream = null, SampleLibrarySettings? librarySettings = null, McpToolset toolset = McpToolset.Full)
         {
             _librarySettings = librarySettings;
             _protocolOutputStream = protocolOutputStream;
+            _toolset = toolset;
         }
 
-        internal McpServer(IProjectSession? projectSession, Stream? protocolOutputStream = null, SampleLibrarySettings? librarySettings = null)
-            : this(protocolOutputStream, librarySettings)
+        internal McpServer(IProjectSession? projectSession, Stream? protocolOutputStream = null, SampleLibrarySettings? librarySettings = null, McpToolset toolset = McpToolset.Full)
+            : this(protocolOutputStream, librarySettings, toolset)
         {
             _projectSession = projectSession;
         }
@@ -125,7 +127,11 @@ namespace WaveBench.Mcp
                     protocolVersion = negotiated,
                     capabilities = new { tools = new { } },
                     serverInfo = new { name = "WaveBench.Mcp", version = BuildIdentity.Version },
-                    instructions = "For music production, load get_music_skill(skill='list') plus the relevant genre and 'arrangement-mixing' guides first, and inspect instruments/effects with list_instruments / get_instrument_details / audition_instrument_presets and list_vst_effects / audition_effect before rendering."
+                    instructions = _toolset == McpToolset.Producer
+                        ? "Compact producer toolset: call list_style_libraries -> get_style_library(style_id), use place_sample_clips for drums/FX and render_midi_track for synth roles, render_mixdown to export, and critique_audio to verify."
+                        : _toolset == McpToolset.Core
+                            ? "Compact core toolset: create or open a project, manage tracks/clips/effects, use checkpoint_project for undo/rollback, and export via render_mixdown."
+                            : "For music production, load get_music_skill(skill='list') plus the relevant genre and 'arrangement-mixing' guides first, and inspect instruments/effects with list_instruments / get_instrument_details / audition_instrument_presets and list_vst_effects / audition_effect before rendering."
                 }
             };
         }
