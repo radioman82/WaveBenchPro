@@ -28,7 +28,7 @@ WaveBench Pro trennt **Audiodaten** sauber von **lokalen Metadaten**:
   - `<SamplePool>/KeyMap/<VST3>/<kit_name>/raw/` — chromatisch extrahierte 73-Tasten-Snapshots (`C1`–`C7`, MIDI `24`–`96`, inkl. aller `#`/`b`-Halbtöne) als Ausgangsmaterial für Rollenanpassung und erneutes Shaping
   - `<SamplePool>/_RenderedTracks/<Project>/<Track>.wav` — durchgehende MIDI-Spuren, die per `render_midi_track` erzeugt werden
 - **Metadaten (`%LOCALAPPDATA%\WaveBenchPro\SampleFactory\`):**
-  - `catalog_snapshot.json` & `catalog_meta.json` — Delta-Index deiner Presets (`SampleFactoryCatalogScanner`, rein C#, unterstützt Arturia Boost-Datenbanken via `winsqlite3.dll` und Standard-`.vstpreset`-Dateien)
+  - `catalog_snapshot.json` & `catalog_meta.json` — Delta-Index deiner Presets (`SampleFactoryCatalogScanner`, rein C#, unterstützt Standard-`.vstpreset`-Dateien sowie optionale Hersteller-SQLite-Datenbanken, z. B. Arturia, read-only via `winsqlite3.dll`)
   - `styles/*.json` — Stilvorlagen (`schlager_80er`, `italo_disco`, `eurodance`, `techno` sowie eigene Stile) inkl. optionalem `mix_profile`
   - `manifests/*_manifest.json` — gesperrte Preset-Auswahlen, Vorschläge und Standard-Drum-Kit-Verweise
   - `states/*.state` — gespeicherte VST3-Zustände für Key-Map-Kits
@@ -39,7 +39,7 @@ Es wird kein `SamplePool`-Ordner unter `%LOCALAPPDATA%` angelegt.
 
 ![SampleFactory Style Libraries](images/samplefactory-overview.png)
 
-1. **Stiller Delta-Scan:** Beim Start (und über **Katalog scannen**) prüft `SampleFactoryCatalogScanner` deine VST3-Verzeichnisse, Arturias Preset-Datenbank (read-only über `winsqlite3.dll`) und `.vstpreset`-Ordner nativ in C#. Unveränderte Kataloge überspringt der SHA-256-Fingerprint.
+1. **Stiller Delta-Scan:** Beim Start (und über **Katalog scannen**) prüft `SampleFactoryCatalogScanner` deine VST3-Verzeichnisse, Standard-`.vstpreset`-Ordner und optionale Hersteller-Adapter (z. B. read-only SQLite-Kataloge via `winsqlite3.dll`) nativ in C#. Unveränderte Kataloge überspringt der SHA-256-Fingerprint.
 2. **Nicht-destruktives Matching:** Jede Stilvorlage definiert Rollen (z. B. `piano_organ`, `pad`, `bass`, `lead`), Render-Profile (`unique_chords` / `single_notes`) und Match-Regeln. Vorhandene oder gesperrte Slots bleiben unangetastet; bessere Treffer erscheinen als `Ready (★ Tip)`.
 3. **Vorschau, Alternativen & Oktave:** Rechtsklick oder **Preview** (isolierter Einzelakkord/-ton), **Choose Alternative…** (Top-10-Treffer sowie **Load .vstpreset file…** für externe Presets) und das Oktav-/Lagen-Dropdown pro Slot (**`C1–C4`**) für Drums und Synth-Presets.
 4. **Fehlende Samples bauen:** Rendert ausschließlich fehlende Slots in prozessisolierten Kindprozessen (`--vst-batch`, `buffer_size=512`, `WB_PROGRESS|`-Fortschritt, Temp-Dateien in `%TEMP%`).
@@ -50,7 +50,7 @@ Eingebaute Stilnamen, Hinweise und Rollenbezeichnungen folgen automatisch der ak
 
 ![SampleFactory Key-Map Kits](images/samplefactory-results-1.png)
 
-Für Drum- und Multi-Sound-VST3-Instrumente (z. B. Korg `WAVESTATION`):
+Für Drum- und Multi-Sound-VST3-Instrumente (z. B. Drum-Machines, Sampler oder Workstations):
 
 1. VST3-Plugin auswählen (`★` markiert erkannte Key-Map-/Drum-Plugins).
 2. **Choose Kit in Editor** öffnet das Plugin in einem isolierten Kindprozess (`--vst-capture`) und speichert seinen `.state`.
@@ -72,7 +72,7 @@ Für melodische Rollen (`bass`, `pad`, `strings`, `brass`, `piano_organ`, `epian
 ## Bekannte Grenzen
 
 - **BetaProfile:** Portable Releases werden mit `-p:BetaProfile=true` gebaut; SampleFactory ist in UI und Doku klar als **Experimentell** gekennzeichnet.
-- **Preset-Erkennung:** Basiert auf VST3-`ProgramLists`, `.vstpreset`-Dateien oder Arturias `db.db3`. Bei Plugins ohne aktualisiertes `CurrentProgram` nutzt `VstProgramQuery.ResolveActiveProgramName` XML-/JSON-Metadaten aus dem gespeicherten State-Chunk sowie den zuletzt gesetzten Programmindex; opake Binärformate fallen auf den aktiven Listeneintrag zurück.
+- **Preset-Erkennung:** Basiert auf VST3-`ProgramLists`, Standard-`.vstpreset`-Dateien oder optionalen Hersteller-SQLite-Katalogen (z. B. Arturia `db.db3`). Bei Plugins ohne aktualisiertes `CurrentProgram` nutzt `VstProgramQuery.ResolveActiveProgramName` XML-/JSON-Metadaten aus dem gespeicherten State-Chunk sowie den zuletzt gesetzten Programmindex; opake Binärformate fallen auf den aktiven Listeneintrag zurück.
 - **Heuristik:** Automatisch erkannte Drum-Rollen und Mix-Profile sind Heuristiken — Ergebnisse hängen stark vom Plugin und Ausgangsmaterial ab.
 - **Stabilität:** Live-Editoren und Live-Preview laufen im selben Prozess (mit `VstCrashGuard`-Quarantäne nach Abstürzen); Offline-Batch, Key-Map und MIDI-Track-Rendering laufen isoliert in Kindprozessen.
 
@@ -85,6 +85,14 @@ Für melodische Rollen (`bass`, `pad`, `strings`, `brass`, `piano_organ`, `epian
 5. `render_mixdown` — finalen Mix exportieren inkl. optionalem LUFS-Mastering.
 
 ![Beispielergebnis — Eurodance Drums in der MultitrackView](images/samplefactory-results-2.png)
+
+## Herstellerneutrale Drum-Extraktionspipeline (`--drum-extract`)
+
+Um größere Drum-Sammlungen von Drittanbietern herstellerneutral zu extrahieren, trennt die Pipeline **Katalog-Adapter** von der **Audio-Extraktion**:
+
+- **Steckbare Hersteller-Adapter (`Vendors/`):** Übersetzen herstellerspezifische Katalogeinträge in neutrale JSONL-Jobpläne (Schema v1) mit stabiler `plugin_id`, `strategy` (`single_one_shot`, `key_scan_kit`, `loop_tempo_sync`, `manual_review`, `skip`), optionalen Root-Keys, Key-Range-Grenzen und `config_hash`. Ein optionaler Beispiel-Adapter liegt unter `Vendors/Arturia/`.
+- **Herstellerblinder Orchestrator (`DrumExtractionOrchestrator`):** Preflight-Prüfung (`available: false` ohne Batch-Abbruch), prozessisoliertes Batching (`--vst-batch` / `--vst-keymap`), Watchdog-Quarantäne (`quarantine.json`), atomare `.tmp`-Writes mit Validierung, `6 s`-Cap, `-1.0 dBFS`-Normalisierung, `15 ms`-Fade-out und SHA-256-Idempotenz nach `<SamplePool>/DrumLibrary/<category>/`.
+- **CLI:** `WaveBenchPro.exe --drum-extract plan|batch1|batch2|batch3|all`.
 
 ## Legacy-Batch-API (`sample_factory_batch` / `search_samples`)
 
