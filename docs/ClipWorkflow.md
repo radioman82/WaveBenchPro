@@ -1,10 +1,7 @@
-# Clip workflow — unreleased source changes, 2026-12-07
+# Clip Workflow
 
-These changes are for the development branch and local test builds. They do
-not replace the existing release ZIP or imply A01–A19 completion. UI labels
-remain German. Older screenshots may show different control positions.
+This document describes clip-editing isolation, working copies, non-destructive trim, and recovery behavior in WaveBench Pro. UI labels follow the active application language (`de` / `en`).
 
-Current outstanding requirements and the complete practical acceptance plan:
 The user confirmed rendered
 VSTi splitting works. Menus now use bright bold enabled entries, gray italic disabled entries with a dash, and a distinct hover border. Actual multi-DPI acceptance remains pending.
 

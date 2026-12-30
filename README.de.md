@@ -17,7 +17,7 @@
   <a href="README.md">English</a> ·
   <a href="docs/first_steps-de.md">Erste Schritte</a> ·
   <a href="docs/UserGuide-de.md">Bedienungsanleitung</a> ·
-  <a href="docs/SampleFactory.md">SampleFactory</a> ·
+  <a href="docs/SampleFactory-de.md">SampleFactory</a> ·
   <a href="docs/AI_SETUP-de.md">KI / MCP-Einrichtung</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/radioman82/WaveBenchPro/releases">Releases</a>
@@ -79,7 +79,7 @@ WaveBench Pro verbindet einen Einzelspur-Wellenformeditor (**EditView**) mit ein
 - **Stil-Bibliotheken:** Wähle eine Stilvorlage (z. B. *Schlager (80er)*, *Italo-Disco*, *Eurodance (90er)* oder *Techno*). WaveBench Pro schlägt passende Presets aus deinem Katalog vor, lässt dich Auswahlen vorhören oder tauschen (inkl. Laden einer externen `.vstpreset`-Datei), die Oktave pro Slot (`C1–C4`) einstellen und fehlende Slots in deinen Sample-Pool rendern.
 - **Drum- & Key-Map-Kits:** Extrahiert chromatische Snapshots aus Multi-Sound-VST3-Plugins, lässt dich Rollenvorschläge (`Kick`, `Snare`, `Hi-Hat`, `Crash`, …) prüfen und anpassen und speichert sie pro Stil ohne vorherige Kits zu überschreiben.
 - **MCP-Integration:** Verbundene Assistenten können erzeugte Drum-Kits auslesen und On-Demand-MIDI-Track-Renders mit Stil-Mix-Voreinstellungen anstoßen.
-- **Technische Details:** [docs/SampleFactory.md](docs/SampleFactory.md)
+- **Technische Details:** [docs/SampleFactory-de.md](docs/SampleFactory-de.md)
 
 ![SampleFactory — Style Libraries](docs/images/samplefactory-overview.png)
 

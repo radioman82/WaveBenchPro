@@ -90,12 +90,7 @@ Use **MultitrackView** to arrange audio clips, play and record VST3 instruments,
 
 ![WaveBench Pro SampleFactory](images/samplefactory-overview.png)
 
-Open **Tools → Sample Factory…** to turn scanned VST3 presets into style-specific sample pools:
-
-- **Style Libraries:** Select a blueprint (e.g., *Schlager (80s)*, *Italo-Disco*, *Eurodance (90s)*, *Techno*, or custom styles), preview suggested presets, load an external `.vstpreset` file via **Choose Alternative…**, choose the slot octave/register (`C1–C4`), and build only missing samples into your configured `SamplePool`.
-- **Key-Map & Multi-Kit Drums:** Capture chromatic 73-key snapshots (`C1–C7`) from multi-sound VST3 plugins into unique `kit_YYYYMMDD_HHmmss` folders, review/adjust role assignments (`kick`, `snare`, `clap`, `hihat_closed`, `hihat_open`, `crash`, …), and build separate style-shaped kits stored alongside `kits_index.json`.
-- **On-Demand MIDI Rendering & Mastering:** Via MCP, `render_midi_track` renders continuous single-pass synth tracks with style `mix_profile` DSP defaults, and `render_mixdown` supports K-weighted LUFS mastering with a soft ceiling limiter.
-- **Details:** See [SampleFactory.md](SampleFactory.md).
+Open **Tools → Sample Factory…** to match scanned VST3 presets to **Style Libraries** (Tab 1, including `.vstpreset` import and `C1–C4` octave/register selection) or extract multi-kit **Key-Map Kits** (Tab 2). For the complete guide, storage layout, MCP workflow, and known limits, see the dedicated [SampleFactory page](SampleFactory.md).
 
 ---
 

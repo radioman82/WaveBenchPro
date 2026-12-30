@@ -5,9 +5,8 @@ Overview of all documentation files in `docs/`. User guides marked `-de` are Ger
 ## Getting Started & User Guides
 - [first_steps.md](first_steps.md) / [first_steps-de.md](first_steps-de.md) — Quick start from download to first mix export
 - [UserGuide.md](UserGuide.md) / [UserGuide-de.md](UserGuide-de.md) — Full workspace, SampleFactory, MCP, menu, and shortcut reference
-- [SampleFactory.md](SampleFactory.md) — Experimental Style Libraries, Key-Map Kits, MIDI-track rendering, and known limits
-- [SampleLibrary.md](SampleLibrary.md) — Shared sample library settings, schema, safety rules, and Sample Factory 2.0 index
-- [SampleSongRecipe.md](SampleSongRecipe.md) — End-to-end sample arrangement recipe (Italo / Synthpop)
+- [SampleFactory.md](SampleFactory.md) / [SampleFactory-de.md](SampleFactory-de.md) — Experimental Style Libraries, Key-Map Kits, MIDI-track rendering, and known limits
+- [SampleLibrary.md](SampleLibrary.md) — Shared sample library settings, schema, and safety rules
 - [AudioHardware.md](AudioHardware.md) — WASAPI Shared/Exclusive, ASIO, buffers, and device notifications
 - [ClipWorkflow.md](ClipWorkflow.md) — Clip editing, working copies, non-destructive trim, and recovery
 
@@ -37,10 +36,6 @@ Overview of all documentation files in `docs/`. User guides marked `-de` are Ger
 - [media/CREDITS.md](media/CREDITS.md) — Media credits and trademark disclaimer
 
 > **Repository-only docs (excluded from portable release ZIPs):**
-> The following engineering/process files live in the GitHub repository only and are stripped by `scripts/Publish-Portable.ps1` during packaging (the 3 matrix/model files are marked as historical pre-MVVM snapshots):
-> [FUNCTION_MATRIX.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/FUNCTION_MATRIX.md) ·
-> [WORKFLOW_MATRIX.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/WORKFLOW_MATRIX.md) ·
-> [STATE_MODEL.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/STATE_MODEL.md) ·
+> The following engineering/process files live in the GitHub repository only and are stripped by `scripts/Publish-Portable.ps1` during packaging:
 > [TEST_MATRIX.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/TEST_MATRIX.md) ·
-> [Release-Checklist.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/Release-Checklist.md) ·
-> [TODO.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/TODO.md)
+> [Release-Checklist.md](https://github.com/radioman82/WaveBenchPro/blob/main/docs/Release-Checklist.md)

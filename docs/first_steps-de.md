@@ -37,7 +37,7 @@ Wähle in der MultitrackView **Projekt → Mixdown exportieren…**, lege Ziel u
 
 - Für ein VST3-Instrument scanne deine Plugin-Ordner über **Werkzeuge → VST-Verwaltung** oder **Werkzeuge → Einstellungen…**, füge eine Instrumentenspur hinzu und wähle für Live-Spiel einen MIDI-Eingang. Verwende nur Plugins, denen du vertraust; Drittanbieter-Plugins laufen im selben Prozess wie WaveBench Pro.
 - Die KI- / MCP-Anbindung ist optional. WaveBench Pro funktioniert auch ohne sie; die Einrichtung findest du unter **Werkzeuge → KI / MCP-Server**.
-- **Sample Factory (optional):** 1) VST3-Instrumente scannen. 2) **Werkzeuge → Sample Factory…** öffnen, links die gewünschten Instrumente anhaken, Sound-Kategorien (`Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`), Tonart/BPM sowie einen Zielordner wählen. 3) Generierung starten (Presets werden bei Bedarf automatisch gescannt) und die erzeugten WAVs in die MultitrackView oder Samplebibliothek übernehmen (aussortierte Kandidaten stehen in `rejected.json`).
+- **Sample Factory (optional, experimentell):** Öffne **Werkzeuge → Sample Factory…**, um gescannte VST3-Presets **Style Libraries** zuzuordnen oder **Key-Map-Drum-Kits** zu extrahieren. Den aktuellen Zwei-Tab-Workflow und bekannte Grenzen findest du auf der eigenen [SampleFactory-Seite](SampleFactory-de.md).
 
 Weitere Bedienelemente, Tastenkürzel und Hinweise zur Fehlerbehebung stehen in der [Bedienungsanleitung](UserGuide-de.md) und den [Audio-Hardware-Hinweisen](AudioHardware.md).
 

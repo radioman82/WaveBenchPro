@@ -51,15 +51,7 @@ foreach ($name in @("docs", "licenses", "skills")) {
 }
 $archiveDocs = Join-Path $publish "docs\archive"
 if (Test-Path -LiteralPath $archiveDocs) { Remove-Item -LiteralPath $archiveDocs -Recurse -Force }
-foreach ($matrixDoc in @("FUNCTION_MATRIX.md", "WORKFLOW_MATRIX.md", "STATE_MODEL.md", "TEST_MATRIX.md")) {
-    $matrixPath = Join-Path $publish "docs\$matrixDoc"
-    if (Test-Path -LiteralPath $matrixPath) { Remove-Item -LiteralPath $matrixPath -Force }
-}
-foreach ($internalDir in @("internal")) {
-    $d = Join-Path $publish "docs\$internalDir"
-    if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
-}
-foreach ($internalDoc in @("TODO.md", "Release-Checklist.md", "onboarding_verbesserungsbericht-de.md", "onboarding_verbesserungsbericht.md")) {
+foreach ($internalDoc in @("TEST_MATRIX.md", "Release-Checklist.md")) {
     $p = Join-Path $publish "docs\$internalDoc"
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
 }

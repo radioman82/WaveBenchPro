@@ -14,7 +14,7 @@
    - `pwsh -File scripts/Publish-Portable.ps1` (verifies DLL SHA-256s, `licenses/sources/`, `licenses/SOURCE_OFFER.md`, `THIRD-PARTY-NOTICES.md`, `BUILD.json`, zero broken relative Markdown/HTML links, zero excluded internal docs, and emits both `SHA256SUMS.txt` and `WaveBenchPro-<version>-win-x64.zip.sha256` with LF endings).
    - Confirm release upload includes the ZIP, `SHA256SUMS.txt`, and `WaveBenchPro-<version>-win-x64.zip.sha256`.
    - Spot-check extracted `WaveBenchPro.exe` in a clean folder: **Help → About & Diagnostics → License Notices** displays embedded MIT/LGPL notice without crashing, and **Tools → AI / MCP Server** shows the live registered tool count.
-4. **Sample Factory & Inventory Spot-Check**
-   - Run **Tools → Sample Factory…** against at least one real VST3 instrument with `ProgramLists` and one without (`unsupported`), verifying preset catalog scanning, preview, and batch rendering (`preset_index.json` / `sample_manifest.json` / `rejected.json`).
+4. **SampleFactory Spot-Check**
+   - Open **Tools → Sample Factory…**, confirm Tab 1 (**Style Libraries**: delta scan, preview, `C1–C4` octave, **Build Missing Samples**) and Tab 2 (**Key-Map Kits**: extract or load a kit and build a style drum kit into `SamplePool/Drums/`).
 5. **Hardware Audio Acceptance**
    - Complete [HardwareValidationProtocol.md](HardwareValidationProtocol.md) for WASAPI (Shared/Exclusive), ASIO playback/monitoring, device loss, recording abort, and live VST3 plugin behavior.

@@ -90,12 +90,7 @@ Nutze die **MultitrackView**, um Audioclips zu arrangieren, VST3-Instrumente zu 
 
 ![WaveBench Pro SampleFactory](images/samplefactory-overview.png)
 
-Öffne **Werkzeuge → Sample Factory…**, um gescannte VST3-Presets in stilbezogene Sample-Pools zu überführen:
-
-- **Stil-Bibliotheken:** Wähle eine Stilvorlage (z. B. *Schlager (80er)*, *Italo-Disco*, *Eurodance (90er)*, *Techno* oder eigene Stile), höre Vorschläge vor, lade über **Alternative wählen…** bei Bedarf eine externe `.vstpreset`-Datei, wähle die Oktave/Lage pro Slot (`C1–C4`) und baue nur fehlende Samples in deinen konfigurierten `SamplePool`.
-- **Key-Map & Multi-Kit-Drums:** Extrahiert chromatische 73-Tasten-Snapshots (`C1–C7`) aus Multi-Sound-VST3-Plugins in eindeutige `kit_YYYYMMDD_HHmmss`-Ordner, lässt Rollen (`kick`, `snare`, `clap`, `hihat_closed`, `hihat_open`, `crash`, …) prüfen und speichert separate stilgeformte Kits samt `kits_index.json`.
-- **On-Demand-MIDI-Rendering & Mastering:** Über MCP rendert `render_midi_track` durchgehende Synth-Spuren mit den `mix_profile`-Standardwerten; `render_mixdown` unterstützt K-gewichtetes LUFS-Mastering mit weichem Limiter.
-- **Details:** Siehe [SampleFactory.md](SampleFactory.md).
+Öffne **Werkzeuge → Sample Factory…**, um gescannte VST3-Presets **Style Libraries** zuzuordnen (Tab 1, inkl. `.vstpreset`-Import und `C1–C4`-Oktavwahl) oder **Key-Map Kits** (Tab 2) zu extrahieren. Den vollständigen Ablauf, die Speicherstruktur, den MCP-Workflow und bekannte Grenzen findest du auf der eigenen [SampleFactory-Seite](SampleFactory-de.md).
 
 ---
 

@@ -92,15 +92,9 @@ All library operations are restricted to configured roots. Path traversal, absol
 
 Only genuine operator feedback may be saved with `operator_confirmed: true`. Tags and category updates can be stored independently. Updates are persisted locally first and atomically copied to the sync root when configured; partial target outcomes are reported individually.
 
-## Sample Factory 2.0 (Inventory, Buckets, Quality Gates & Search)
+## SampleFactory Integration
 
-- **Preset Inventory (`%LOCALAPPDATA%\WaveBenchPro\preset_inventory.json`):** Running a scan via **Tools → Sample Factory…** (or MCP `sample_factory_batch` with `action: "inventory"`) probes VST3 programs and `.vstpreset` files in isolated `--vst-job` workers (including `C2`/`C3`/`C5` register checks). Plugins without exposed programs/presets are marked `unsupported`; crashed workers mark only that instrument `failed`.
-- **Six Canonical Buckets (`SampleBuckets`):** `Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums` — assigned from measured audio classification (`VstAudioProbe`) rather than plugin names.
-- **Extended Manifest Fields (`sample_manifest.json`):** Optional, backwards-compatible fields: `bucket`, `programName`, `programIndex`, `presetPath`, `presetHash`, `register`, `bars`, `audioHash`, `tags[]`.
-- **Quality Gates & `rejected.json`:** `SampleGate` rejects silence (`< -50 dBFS`), clipping, DC offset, overly short files, single-impulse spikes, audio SHA-256 duplicates, and invalid loop seams (loop roles only; `Drums`/`OneShot` exempt), logging measurements to `rejected.json`.
-- **Compact Index & Search:** Writing `sample_manifest.json` automatically generates `sample_index.json` (counts by bucket, instrument, key, and BPM range). The `search_samples` MCP tool filters entries by `bucket`, `key`, `register`, `bars`, `min_bpm`/`max_bpm`, `text`, `limit`, and `random_seed`.
-
-`sample_factory_batch` accepts `use_library: true` to stage locally first and return per-file `library_results`.
+For **Style Libraries**, **Key-Map Kits**, on-demand MIDI-track rendering, and the legacy `sample_factory_batch` / `search_samples` batch API (`use_library: true` stages outputs locally first and reports per-file `library_results`), see the dedicated [SampleFactory guide](SampleFactory.md).
 
 ## Error Codes and Validation Limits
 

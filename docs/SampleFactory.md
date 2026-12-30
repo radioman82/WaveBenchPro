@@ -1,5 +1,7 @@
 # SampleFactory
 
+[Deutsch](SampleFactory-de.md) · [Back to WaveBench Pro](../README.md)
+
 SampleFactory turns your installed VST3 instruments and presets into style-ready sample pools and on-demand continuous MIDI tracks for WaveBench Pro and MCP clients (such as Hermes).
 
 > **Experimental Feature:** SampleFactory is experimental; preset discovery, role classification, and mix profiles are heuristic and output quality varies significantly by third-party VST3 plugin.
@@ -39,7 +41,7 @@ No `SamplePool` folder is created in `%LOCALAPPDATA%`. Additional sample directo
 
 1. **Silent Delta Scan:** On startup (and via **Scan Catalog**), `SampleFactoryCatalogScanner` checks VST3 directories, Arturia's preset database (read-only via `winsqlite3.dll`), and standard `.vstpreset` folders natively in C#. Unchanged catalogs skip re-indexing via SHA-256 fingerprint.
 2. **Non-Destructive Matching:** Each style blueprint defines roles (e.g. `piano_organ`, `pad`, `bass`, `lead`), render profiles (`unique_chords` / `single_notes`), and match rules. Existing rendered or user-locked slots are preserved; higher-scoring matches appear as `Ready (★ Tip)`.
-3. **Preview & Alternatives:** Right-click or use **Preview** (isolated 1-chord/note render) and **Choose Alternative…** (top-10 matches).
+3. **Preview, Alternatives & Octave:** Right-click or use **Preview** (isolated 1-chord/note render), **Choose Alternative…** (top-10 matches plus **Load .vstpreset file…** for external presets), and the per-slot octave/register dropdown (**`C1–C4`**) for drums and synth presets.
 4. **Build Missing Samples:** Renders only missing slots using process-isolated child workers (`--vst-batch`, single plugin instance reuse, `buffer_size=512`, `WB_PROGRESS|` streaming, temp files in `%TEMP%`).
 
 Built-in style names, hints, and role labels automatically follow the active UI language (`en` / `de`).
@@ -104,3 +106,7 @@ To extract large manufacturer drum collections (such as Arturia's 588 `Drums` / 
   - Atomic `.tmp` writes with silence/peak/NaN/Inf validation, trimming, `6 s` max duration cap, `-1.0 dBFS` normalization, `15 ms` fade-out, and SHA-256 `config_hash` idempotency.
   - Outputs to `<SamplePool>/DrumLibrary/<category>/` (plus `drum_extraction_manifest.json` and run logs under `logs/`).
 - **CLI usage:** `WaveBenchPro.exe --drum-extract plan|batch1|batch2|batch3|all`.
+
+## Legacy Batch API (`sample_factory_batch` / `search_samples`)
+
+For backwards compatibility with older MCP workflows, `sample_factory_batch` (`plan`, `execute`, `filter`, `inventory`) and `search_samples` remain available. They write `sample_manifest.json`, `sample_index.json`, and `rejected.json` (using `SampleGate` silence/clipping/DC/duplicate checks across the 6 canonical buckets `Bass`, `Pad`, `Keys`, `Lead`, `Pluck`, `Drums`). For new projects, prefer **Style Libraries**, **Key-Map Kits**, and **`render_midi_track`**.
