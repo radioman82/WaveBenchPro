@@ -4218,4 +4218,7 @@ Trotzdem als leeren Clip einfügen?</value>
   <data name="SampleFactory_RegisterChanged" xml:space="preserve">
     <value>Oktave für '{0}' auf {1} gesetzt.</value>
   </data>
+  <data name="VstPluginDialog_PluginTransport" xml:space="preserve">
+    <value>Plugin-Sequencer (Host-Transport, ohne MIDI-Noten)</value>
+  </data>
 </root>

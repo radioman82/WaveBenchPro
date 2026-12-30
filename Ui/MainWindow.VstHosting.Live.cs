@@ -362,7 +362,7 @@ public partial class MainWindow
             // Wenn bereits ein Preview-Player für das Plugin läuft: dynamisch das Notenmuster aktualisieren!
             if (activeInstrumentPreviewProvider != null && previewPlayer != null && previewPlayer.PlaybackState == PlaybackState.Playing)
             {
-                activeInstrumentPreviewProvider.UpdatePattern(notes, duration);
+                activeInstrumentPreviewProvider.UpdatePattern(notes, duration, bpm);
                 HintText.Content = UiLocalization.Format("MainWindow_Vst_PreviewActivePattern", pattern, Math.Round(bpm));
                 return;
             }
@@ -370,7 +370,7 @@ public partial class MainWindow
             StopPlayback();
             StopPreview();
 
-            activeInstrumentPreviewProvider = new Vst3PatternSequencerProvider(livePlugin, sampleRate, notes, duration, Dispatcher, pluginGate);
+            activeInstrumentPreviewProvider = new Vst3PatternSequencerProvider(livePlugin, sampleRate, notes, duration, Dispatcher, pluginGate, bpm);
             previewPlayer = CreatePlayer();
             previewPlayer.Init(activeInstrumentPreviewProvider);
             previewPlayer.Play();

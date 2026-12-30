@@ -64,6 +64,7 @@ internal sealed partial class VstPluginDialog
         };
 
         // Notenmuster-Kategorien
+        patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_PluginTransport"), Tag = InstrumentPattern.PluginTransport });
         patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_DrumsHouseDisco2"), Tag = InstrumentPattern.DrumHouse124Bpm });
         patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_DrumsItaloDisco2"), Tag = InstrumentPattern.DrumItalo120Bpm });
         patternCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.GetResource("VstPluginDialog_DrumsTechno16thHi"), Tag = InstrumentPattern.DrumTechno130Bpm });

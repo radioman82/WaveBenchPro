@@ -28,6 +28,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     private int ringCount;
 
     private List<MidiNoteEvent> notes;
+    private double bpm;
     private long loopFrames;
     private long loopPositionFrames;
     private int nextNoteIndex;
@@ -45,11 +46,12 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
         set => volume = Math.Clamp(value, 0.0f, 3.0f);
     }
 
-    public Vst3PatternSequencerProvider(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float durationSeconds, Dispatcher? uiDispatcher = null, object? pluginLockOverride = null)
+    public Vst3PatternSequencerProvider(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float durationSeconds, Dispatcher? uiDispatcher = null, object? pluginLockOverride = null, double bpm = 120.0)
     {
         this.plugin = plugin ?? throw new ArgumentNullException(nameof(plugin));
         this.midiInst = new Vst3MidiInstrument(plugin);
         this.sampleRate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
+        this.bpm = bpm > 0 && double.IsFinite(bpm) ? bpm : 120.0;
         // Externes Gate (z. B. VstPluginAccess.SyncGate): teilen sich alle Pfade
         // auf dieselbe Instanz, ist genau ein gegenseitiger Ausschluss garantiert.
         pluginLock = pluginLockOverride ?? plugin;
@@ -71,13 +73,15 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     /// <summary>
     /// Ermöglicht den dynamischen Wechsel des Musters während der laufenden Wiedergabe.
     /// </summary>
-    public void UpdatePattern(IEnumerable<MidiNoteEvent> newNotes, float newDurationSeconds)
+    public void UpdatePattern(IEnumerable<MidiNoteEvent> newNotes, float newDurationSeconds, double? newBpm = null)
     {
         lock (pluginLock)
         {
             try { plugin.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
             activeNoteOffs.Clear();
             notes = newNotes?.OrderBy(n => n.StartSeconds).ToList() ?? new List<MidiNoteEvent>();
+            if (newBpm.HasValue && newBpm.Value > 0 && double.IsFinite(newBpm.Value))
+                bpm = newBpm.Value;
             loopFrames = Math.Max(sampleRate / 2, (long)(sampleRate * Math.Max(0.5f, newDurationSeconds)));
             loopPositionFrames = 0;
             nextNoteIndex = 0;
@@ -203,6 +207,20 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
 
                 var framesToRead = (int)Math.Min(framesNeeded - framesGenerated, framesUntilNextEvent);
                 framesToRead = Math.Min(framesToRead, 256); // Kurze Puffergrößen für sofortige GUI-Reaktion
+
+                // Keep host transport advancing so plugins with internal sequencers/arps run in sync.
+                double musicBeats = (loopPositionFrames / (double)sampleRate) * (bpm / 60.0);
+                var ctx = new Vst3MusicalContext
+                {
+                    IsPlaying = true,
+                    ProjectTimeSamples = loopPositionFrames,
+                    ProjectTimeMusic = musicBeats,
+                    BarPositionMusic = Math.Floor(musicBeats / 4.0) * 4.0,
+                    Tempo = bpm,
+                    TimeSigNumerator = 4,
+                    TimeSigDenominator = 4
+                };
+                try { plugin.SetMusicalContext(in ctx); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.SetMusicalContext"); }
 
                 var targetSpan = buffer.Slice(framesGenerated * 2, framesToRead * 2);
                 var samplesRead = midiInst.Read(targetSpan);

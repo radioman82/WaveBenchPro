@@ -154,7 +154,7 @@ public static class Vst3OfflineRenderer
     public static float[] RenderInstrumentPattern(Vst3Plugin plugin, int sampleRate, InstrumentPattern pattern, double bpm)
     {
         var notes = GetPatternNotes(pattern, bpm, out var duration);
-        return RenderInstrumentNotes(plugin, sampleRate, notes, duration);
+        return RenderInstrumentNotes(plugin, sampleRate, notes, duration, normalize: true, bpm: bpm);
     }
 
     /// <summary>
@@ -227,11 +227,12 @@ public static class Vst3OfflineRenderer
     /// VstPluginAccess.SyncGate, wie der Dialog es tut); alle übrigen Aufrufer
     /// (SampleFactory, MCP, Quantize-Bounce) verwenden private Exklusiv-Instanzen.
     /// </summary>
-    public static float[] RenderInstrumentNotes(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float totalDurationSeconds, bool normalize = true)
+    public static float[] RenderInstrumentNotes(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float totalDurationSeconds, bool normalize = true, double bpm = 120.0)
     {
         ArgumentNullException.ThrowIfNull(plugin);
         var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
-        ResetPluginForRender(plugin);
+        var effectiveBpm = bpm > 0 && double.IsFinite(bpm) ? bpm : 120.0;
+        ResetPluginForRender(plugin, effectiveBpm);
         var midiInst = new Vst3MidiInstrument(plugin);
         var totalFrames = (int)Math.Round(rate * Math.Max(0.5f, totalDurationSeconds));
         var buffer = new float[totalFrames * 2];
@@ -264,6 +265,20 @@ public static class Vst3OfflineRenderer
                     activeNoteOffs.RemoveAt(i);
                 }
             }
+
+            // Advance host transport every block so plugins with internal sequencers/arps follow playback.
+            double musicBeats = (currentFrame / (double)rate) * (effectiveBpm / 60.0);
+            var ctx = new Vst3MusicalContext
+            {
+                IsPlaying = true,
+                ProjectTimeSamples = currentFrame,
+                ProjectTimeMusic = musicBeats,
+                BarPositionMusic = Math.Floor(musicBeats / 4.0) * 4.0,
+                Tempo = effectiveBpm,
+                TimeSigNumerator = 4,
+                TimeSigDenominator = 4
+            };
+            plugin.SetMusicalContext(in ctx);
 
             int framesToRead = Math.Min(block.Length / 2, totalFrames - currentFrame);
             int samplesRead = midiInst.Read(block.AsSpan(0, framesToRead * 2));
@@ -356,6 +371,9 @@ public static class Vst3OfflineRenderer
     {
         switch (pattern)
         {
+            case InstrumentPattern.PluginTransport:
+                totalDurationSeconds = 8.0f; // 4 bars @ 120 BPM (scaled to target BPM); no MIDI notes sent.
+                return Array.Empty<MidiNoteEvent>();
             case InstrumentPattern.DrumHouse124Bpm:
             case InstrumentPattern.DrumItalo120Bpm:
                 {
@@ -878,6 +896,7 @@ public enum InstrumentPattern
     DrumSnare8ths,
     DrumHiHat16ths,
     BassSequencer1451,
+    PluginTransport,
     CustomNotes
 }
 

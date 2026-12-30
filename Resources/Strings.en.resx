@@ -4218,4 +4218,7 @@ Insert as an empty clip anyway?</value>
   <data name="SampleFactory_RegisterChanged" xml:space="preserve">
     <value>Octave for '{0}' set to {1}.</value>
   </data>
+  <data name="VstPluginDialog_PluginTransport" xml:space="preserve">
+    <value>Plugin Sequencer (Host Transport, no MIDI notes)</value>
+  </data>
 </root>
