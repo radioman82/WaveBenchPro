@@ -19,5 +19,6 @@
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="NAudio" />
     <ProjectReference Include="..\..\WaveBenchPro.csproj" />
+    <ProjectReference Include="..\..\WaveBench.Producer\WaveBench.Producer.csproj" />
   </ItemGroup>
 </Project>

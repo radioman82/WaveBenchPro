@@ -41,6 +41,7 @@
 
     <InternalsVisibleTo Include="WaveBenchPro" />
     <InternalsVisibleTo Include="WaveBench.Mcp" />
+    <InternalsVisibleTo Include="WaveBench.Producer" />
     <InternalsVisibleTo Include="WaveBenchPro.Tests" />
     <InternalsVisibleTo Include="WaveBench.Mcp.Tests" />
     <InternalsVisibleTo Include="MixdownBench" />
