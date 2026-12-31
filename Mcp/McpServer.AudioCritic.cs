@@ -30,14 +30,16 @@ namespace WaveBench.Mcp
 
             var expectedRole = args.TryGetProperty("expected_role", out var roleEl) ? roleEl.GetString() : null;
             var targetGenre = args.TryGetProperty("target_genre", out var genreEl) ? genreEl.GetString() : null;
+            var targetKey = args.TryGetProperty("target_key", out var keyEl) ? keyEl.GetString() : null;
             double? targetBpm = args.TryGetProperty("target_bpm", out var bpmEl) && bpmEl.ValueKind == JsonValueKind.Number
                 ? bpmEl.GetDouble()
                 : null;
+            var compareStemPath = args.TryGetProperty("compare_stem_path", out var cmpEl) ? cmpEl.GetString() : null;
             var requiredTags = ReadStringList(args, "required_tags");
             var forbiddenTags = ReadStringList(args, "forbidden_tags");
             bool enableAudioLlm = args.TryGetProperty("enable_audio_llm", out var llmEl) && llmEl.ValueKind == JsonValueKind.True;
 
-            var request = new AudioCriticRequest(mode, expectedRole, targetGenre, targetBpm, requiredTags, forbiddenTags, enableAudioLlm);
+            var request = new AudioCriticRequest(mode, expectedRole, targetGenre, targetBpm, requiredTags, forbiddenTags, enableAudioLlm, targetKey);
 
             string fileHash;
             try
@@ -81,7 +83,64 @@ namespace WaveBench.Mcp
                 catch (UnauthorizedAccessException) { }
             }
 
-            return McpContent(FormatCriticResponse(report));
+            LowEndMaskingResult? masking = null;
+            if (!string.IsNullOrWhiteSpace(compareStemPath) && File.Exists(compareStemPath))
+            {
+                try
+                {
+                    masking = await Task.Run(() =>
+                    {
+                        using var docA = AudioDocument.Load(audioPath);
+                        using var docB = AudioDocument.Load(compareStemPath);
+                        docA.EnsureMaterialized();
+                        docB.EnsureMaterialized();
+                        return AudioCritic.AnalyzeLowEndMasking(docA.Samples, docA.Channels, docB.Samples, docB.Channels, docA.SampleRate);
+                    }).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticsLog.TraceCatch(ex, "McpServer.CritiqueAudio.Masking");
+                }
+            }
+
+            return McpContent(FormatCriticResponse(report, masking));
+        }
+
+        private object ToolGetAudioAnalyzerStatus()
+        {
+            var manifests = AudioAnalyzerManifestLoader.LoadAll();
+            var clapAvailable = File.Exists(AudioCriticRunner.DefaultVenvPython);
+            return McpContent(new
+            {
+                dsp_stage1 = new
+                {
+                    available = true,
+                    capabilities = new[] { "hygiene", "lufs", "spectral_bands", "four_on_the_floor", "key_chroma", "grid_drift", "section_lufs_delta", "low_end_masking" }
+                },
+                clap_stage2 = new
+                {
+                    available = clapAvailable,
+                    model_id = _audioCriticRunner.ModelId,
+                    capabilities = new[] { "tagging", "embedding" },
+                    limitations = new[] { "Semantic tagging and embeddings only; does not analyze harmony, melody, or exact mix levels." }
+                },
+                audio_models_dir = AudioAnalyzerManifestLoader.DefaultDirectory,
+                configured_models = manifests.Select(m => new
+                {
+                    id = m.Manifest.Id,
+                    display_name = m.Manifest.DisplayName,
+                    hf_repo_id = m.Manifest.HfRepoId,
+                    revision = m.Manifest.Revision,
+                    license = m.Manifest.License,
+                    is_non_commercial = m.Manifest.IsNonCommercial,
+                    runner = m.Manifest.Runner.ToString(),
+                    capabilities = m.Manifest.Capabilities,
+                    ready = m.IsReady,
+                    readiness_reason = m.ReadinessReason,
+                    warnings = m.Warnings,
+                    limitations = m.Manifest.Limitations
+                })
+            });
         }
 
         private static IReadOnlyList<string> ReadStringList(JsonElement args, string propertyName)
@@ -94,7 +153,7 @@ namespace WaveBench.Mcp
                 .ToArray();
         }
 
-        private static object FormatCriticResponse(AudioCriticReport r) => new
+        private static object FormatCriticResponse(AudioCriticReport r, LowEndMaskingResult? masking = null) => new
         {
             pass = r.Pass,
             confidence = r.Confidence,
@@ -116,12 +175,25 @@ namespace WaveBench.Mcp
                 estimated_bpm = r.Dsp.EstimatedBpm,
                 four_on_the_floor_score = r.Dsp.FourOnTheFloorScore,
                 spectral_centroid_hz = r.Dsp.SpectralCentroidHz,
+                estimated_key = r.Dsp.EstimatedKey,
+                key_confidence = r.Dsp.KeyConfidence,
+                grid_drift_ms = r.Dsp.GridDriftMs,
+                section_lufs_delta_db = r.Dsp.SectionLufsDeltaDb,
                 band_energy_ratio = new
                 {
                     sub_20_120hz = r.Dsp.BandEnergyRatio.Sub20To120Hz,
                     mid_250_2000hz = r.Dsp.BandEnergyRatio.Mid250To2000Hz,
                     high_6000_16000hz = r.Dsp.BandEnergyRatio.High6000To16000Hz
                 }
+            },
+            low_end_masking = masking is null ? null : new
+            {
+                kick_60_120_rms_db = masking.Kick60To120RmsDb,
+                bass_60_120_rms_db = masking.Bass60To120RmsDb,
+                overlap_ratio = masking.OverlapRatio,
+                phase_correlation = masking.PhaseCorrelation,
+                is_masking = masking.IsMasking,
+                summary = masking.Summary
             },
             clap = new
             {

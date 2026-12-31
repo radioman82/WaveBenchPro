@@ -101,7 +101,7 @@ WaveBench Pro runs completely standalone without AI. If you want an AI assistant
 1. Open **Tools → AI / MCP Server** and choose your client (**Hermes**, **Codex**, **Antigravity**, **Claude Desktop**, or **Claude Code**), or open **Advanced Settings & Commands…** to copy the command manually.
 2. `WaveBenchPro.exe --mcp` starts **headless by default**; pass `--show-ui` to open a new visible studio window owned by that MCP session. It does **not** attach to an already open WaveBench Pro window.
 3. Optional music style guides and workflow notes live in `skills/music/`. The built-in **Audio-Critic** tool (`critique_audio`) runs pure C# Stage-1 DSP checks by default and optionally supports a local Stage-2 CLAP worker (set up via `scripts/Setup-AudioCritic.ps1`).
-4. Detailed setup instructions are in [AI_SETUP.md](AI_SETUP.md) and the full 42-tool reference is in [McpTools.md](McpTools.md).
+4. Detailed setup instructions are in [AI_SETUP.md](AI_SETUP.md) and the full 43-tool reference is in [McpTools.md](McpTools.md).
 
 ---
 

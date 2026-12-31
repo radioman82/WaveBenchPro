@@ -165,6 +165,7 @@ namespace WaveBench.Mcp
                     "checkpoint_project" => await ToolCheckpointProjectAsync(call.Arguments),
                     "analyze_audio" => ToolAnalyzeAudio(call.Arguments),
                     "critique_audio" => await ToolCritiqueAudioAsync(call.Arguments),
+                    "get_audio_analyzer_status" => ToolGetAudioAnalyzerStatus(),
                     "import_midi" => await ToolImportMidi(call.Arguments),
                     "export_midi" => ToolExportMidi(call.Arguments),
                     "smart_edit_audio" => ToolSmartEditAudio(call.Arguments),

@@ -160,6 +160,75 @@ internal sealed class AudioCriticRunner : IDisposable
         }
     }
 
+    public async Task<(bool Available, float[]? Embedding, string? Model, string? Device, string? Reason)> EmbedAsync(
+        string audioPath,
+        CancellationToken cancellationToken = default)
+    {
+        var python = ResolvePythonPath();
+        if (python is null)
+            return (false, null, null, null, "Local CLAP worker venv not installed.");
+
+        var script = ResolveWorkerScript();
+        if (script is null)
+            return (false, null, null, null, "CLAP worker script (tools/audio-critic/clap_worker.py) not found.");
+
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(RequestTimeoutSeconds));
+
+            var startupError = await EnsureStartedAsync(python, script, timeout.Token).ConfigureAwait(false);
+            if (startupError is not null)
+                return (false, null, null, null, startupError);
+
+            var payload = JsonSerializer.Serialize(new { cmd = "embed", audio_path = audioPath });
+            await stdin!.WriteLineAsync(payload.AsMemory(), timeout.Token).ConfigureAwait(false);
+            await stdin.FlushAsync(timeout.Token).ConfigureAwait(false);
+
+            var reply = await stdout!.ReadLineAsync(timeout.Token).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(reply))
+            {
+                KillWorker();
+                return (false, null, null, null, "CLAP worker exited unexpectedly.");
+            }
+
+            using var doc = JsonDocument.Parse(reply);
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("ok", out var okEl) || !okEl.GetBoolean())
+            {
+                var err = root.TryGetProperty("error", out var errEl) ? errEl.GetString() : "unknown worker error";
+                return (false, null, null, null, $"CLAP embedding failed: {err}");
+            }
+
+            if (!root.TryGetProperty("embedding", out var embEl) || embEl.ValueKind != JsonValueKind.Array)
+                return (false, null, null, null, "CLAP worker returned no embedding array.");
+
+            var vec = new float[embEl.GetArrayLength()];
+            int i = 0;
+            foreach (var v in embEl.EnumerateArray())
+                vec[i++] = v.GetSingle();
+
+            var device = root.TryGetProperty("device", out var dEl) ? dEl.GetString() : activeDevice;
+            return (true, vec, modelId, device, null);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            KillWorker();
+            return (false, null, null, null, $"CLAP worker timed out after {RequestTimeoutSeconds}s.");
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"[AudioCriticRunner.EmbedAsync] {ex.GetType().Name}: {ex.Message}");
+            KillWorker();
+            return (false, null, null, null, $"CLAP worker error: {ex.Message}");
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     private async Task<string?> EnsureStartedAsync(string python, string script, CancellationToken token)
     {
         if (worker is { HasExited: false } && stdin is not null && stdout is not null)

@@ -342,6 +342,24 @@ namespace WaveBench.Mcp.Tests
             var r2 = await noPython.ScoreAsync(wav, new[] { "kick" }, Array.Empty<string>());
             Assert.False(r2.Available);
             Assert.False(string.IsNullOrWhiteSpace(r2.SetupHint));
+
+            using var server = new McpServer();
+            using var status = await ToolAsync(server, "get_audio_analyzer_status", new { });
+            Assert.False(IsError(status.RootElement), Text(status.RootElement));
+            using var statusPayload = Payload(status.RootElement);
+            Assert.True(statusPayload.RootElement.GetProperty("dsp_stage1").GetProperty("available").GetBoolean());
+
+            var bassWav = CreateTestWav("bass_cmp.wav", frames: 11025, amplitude: 0.4f);
+            using var critique = await ToolAsync(server, "critique_audio", new
+            {
+                audio_path = wav,
+                mode = "drums_stem",
+                target_bpm = 120.0,
+                compare_stem_path = bassWav
+            });
+            Assert.False(IsError(critique.RootElement), Text(critique.RootElement));
+            using var critiquePayload = Payload(critique.RootElement);
+            Assert.True(critiquePayload.RootElement.TryGetProperty("low_end_masking", out _));
         }
 
         [Fact]

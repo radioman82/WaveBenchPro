@@ -24,7 +24,7 @@ namespace WaveBench.Mcp
         {
             "create_project", "open_project", "save_project", "get_project_summary",
             "list_style_libraries", "get_style_library",
-            "place_sample_clips", "render_midi_track", "render_mixdown", "critique_audio",
+            "place_sample_clips", "render_midi_track", "render_mixdown", "critique_audio", "get_audio_analyzer_status",
             "search_library", "load_library_sample",
             "update_track", "set_track_effects"
         };
@@ -383,20 +383,30 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "critique_audio",
-                            description = "Audio-Critic pipeline combining Stage-1 deterministic DSP checks (hygiene, spectral bands, four_on_the_floor_score, role plausibility) with optional Stage-2 local CLAP zero-shot tagging and SHA-256 caching.",
+                            description = "Audio-Critic pipeline combining Stage-1 deterministic DSP checks (hygiene, spectral bands, four_on_the_floor_score, key/chroma, grid drift, section LUFS delta, optional kick/bass masking) with optional Stage-2 local CLAP tagging and SHA-256 caching.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
                                     audio_path = new { type = "string", description = "Path to WAV/MP3/FLAC/OGG/Opus file to critique" },
                                     mode = new { type = "string", @enum = new[] { "oneshot", "drums_stem", "music_stem", "master" }, @default = "master" },
-                                    expected_role = new { type = "string", description = "Expected role for oneshot/drum checks (e.g. kick, snare, clap, hat_closed, hat_open, eurodance_drums)" },
-                                    target_genre = new { type = "string", description = "Optional target genre (e.g. '90s eurodance')" },
+                                    expected_role = new { type = "string", description = "Expected role for oneshot/drum checks (e.g. kick, snare, clap, hat_closed, hat_open)" },
+                                    target_genre = new { type = "string", description = "Optional target genre" },
                                     target_bpm = new { type = "number", description = "Optional target tempo in BPM" },
+                                    target_key = new { type = "string", description = "Optional target musical key (e.g. 'Am', 'C')" },
+                                    compare_stem_path = new { type = "string", description = "Optional second stem WAV path (e.g. bass) to check 60-120 Hz low-end masking" },
                                     required_tags = new { type = "array", items = new { type = "string" }, description = "Expected semantic tags for CLAP scoring" },
                                     forbidden_tags = new { type = "array", items = new { type = "string" }, description = "Excluded semantic tags that trigger failure when dominant" },
-                                    enable_audio_llm = new { type = "boolean", @default = false, description = "Optional Stage-3 cloud Audio-LLM check (disabled by default)" }
+                                    enable_audio_llm = new { type = "boolean", @default = false, description = "Optional Stage-3 local Audio-LLM analysis using configured IAudioAnalyzer manifests (disabled by default)" }
                                 },
                                 required = new[] { "audio_path" }
+                            }
+                        },
+                        new {
+                            name = "get_audio_analyzer_status",
+                            description = "Reports available Stage-1 DSP capabilities, local CLAP worker status, and validated user-provided audio_models/*.json analyzer manifests (including licenses and limitations).",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new { }
                             }
                         },
                         new {

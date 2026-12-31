@@ -1,6 +1,6 @@
-# WaveBench MCP Server – Tool Reference (42 Tools)
+# WaveBench MCP Server – Tool Reference (43 Tools)
 
-WaveBench Pro includes **42** MCP tools (32 core editing/project/VSTi/Audio-Critic tools, 6 filesystem-library tools, and 4 SampleFactory style-library / MIDI-track rendering tools). See [Sample library](SampleLibrary.md) for schemas, errors and safety.
+WaveBench Pro includes **43** MCP tools (33 core editing/project/VSTi/Audio-Critic tools, 6 filesystem-library tools, and 4 SampleFactory style-library / MIDI-track rendering tools). See [Sample library](SampleLibrary.md) for schemas, errors and safety.
 
 ## Configured sample library
 
@@ -16,15 +16,15 @@ remains required for compatibility, but generation then stages locally and retur
 `library_results` for the configured storage targets. Without the flag existing behavior
 is retained. Library actions never configure Hermes/9Router or access Google OAuth.
 
-The current release exposes **42** JSON-RPC 2.0 tools over `stdio`
+The current release exposes **43** JSON-RPC 2.0 tools over `stdio`
 (`WaveBenchPro.exe --mcp`).
 
 ### Compact Toolset Profiles (`--toolset`)
 
 For smaller local models (e.g., Qwen/Ollama via Hermes), pass `--toolset` to shrink the advertised `tools/list` schema payload (~70% fewer tokens):
 
-- `--toolset full` *(default)* — all 42 tools (28.2 KB JSON, ~7,000 tokens).
-- `--toolset producer` — 14 essential song-building tools (9.6 KB JSON, ~2,400 tokens: `create_project`, `open_project`, `save_project`, `get_project_summary`, `list_style_libraries`, `get_style_library`, `place_sample_clips`, `render_midi_track`, `render_mixdown`, `critique_audio`, `search_library`, `load_library_sample`, `update_track`, `set_track_effects`).
+- `--toolset full` *(default)* — all 43 tools (JSON schema payload over `stdio`).
+- `--toolset producer` — 15 essential song-building tools (`create_project`, `open_project`, `save_project`, `get_project_summary`, `list_style_libraries`, `get_style_library`, `place_sample_clips`, `render_midi_track`, `render_mixdown`, `critique_audio`, `get_audio_analyzer_status`, `search_library`, `load_library_sample`, `update_track`, `set_track_effects`).
 - `--toolset core` — 12 basic project/track/clip/effect tools (7.1 KB JSON, ~1,800 tokens: `create_project`, `open_project`, `save_project`, `get_project_summary`, `checkpoint_project`, `add_track`, `update_track`, `add_clip`, `edit_clip`, `set_track_effects`, `set_master_effects`, `render_mixdown`).
 
 When saving a project over MCP while another live WaveBench Pro GUI process holds its advisory `.wbproj.lock`, `save_project` includes a `gui_lock_warning` field and the GUI prompts to reload on window focus.
@@ -59,7 +59,8 @@ When saving a project over MCP while another live WaveBench Pro GUI process hold
 ## Analysis, Mixing, Playback & Knowledge
 - `scan_samples` — Scans a directory for audio files and metadata (duration, BPM hint, sample rate).
 - `analyze_audio` — Technical audio analysis (peak dBFS, RMS dBFS, clipping count, spectral bands/centroid, stereo correlation, tempo estimate with confidence).
-- `critique_audio` — Audio-Critic pipeline combining Stage-1 pure C# DSP checks (hygiene, spectral bands, `four_on_the_floor_score`, role plausibility) with optional Stage-2 local CLAP zero-shot tagging (`required_tags` vs. `forbidden_tags`, run `scripts/Setup-AudioCritic.ps1` once) and SHA-256 caching.
+- `critique_audio` — Audio-Critic pipeline combining Stage-1 pure C# DSP checks (hygiene, spectral bands, `four_on_the_floor_score`, key/chroma, grid drift, section LUFS delta, optional `compare_stem_path` masking) with optional Stage-2 local CLAP zero-shot tagging (`required_tags` vs. `forbidden_tags`, run `scripts/Setup-AudioCritic.ps1` once) and SHA-256 caching.
+- `get_audio_analyzer_status` — Reports available Stage-1 DSP checks, local CLAP worker status, and validated user-provided `audio_models/*.json` manifests (including licenses, warnings, and limitations).
 - `render_mixdown` — Renders the active multitrack project offline to 32-bit float stereo WAV.
 - `play_project` — Starts or stops playback in GUI foreground mode.
 - `get_music_skill` — Loads external genre or production Markdown skills from `skills/music/` (e.g. `italo-disco`, `schlager-discofox`, `synthwave`, `pop`, `house`, `techno`, `hip-hop`, `sound-design-drums`, `arrangement-mixing`, `sample-assembly`).

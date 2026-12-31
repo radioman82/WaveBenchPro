@@ -163,7 +163,7 @@ namespace WaveBench.Mcp.Tests
                 "set_track_effects", "save_project", "render_mixdown", "play_project", "get_project_summary",
                 "list_instruments", "get_instrument_details", "render_instrument_clip",
                 "open_project", "update_track", "edit_clip", "checkpoint_project",
-                "analyze_audio", "critique_audio", "import_midi", "export_midi",
+                "analyze_audio", "critique_audio", "get_audio_analyzer_status", "import_midi", "export_midi",
                 "smart_edit_audio", "sample_factory_batch", "search_samples", "get_music_skill", "evaluate_mix_quality",
                 "audition_instrument_presets", "list_vst_effects", "audition_effect", "set_master_effects",
                 "get_track_midi_notes", "list_curated_presets", "load_vst_preset",
@@ -373,7 +373,7 @@ namespace WaveBench.Mcp.Tests
             using var server = new McpServer();
             using var listDoc = await CallAsync(server, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
             var tools = listDoc.RootElement.GetProperty("result").GetProperty("tools");
-            Assert.Equal(42, tools.GetArrayLength());
+            Assert.Equal(43, tools.GetArrayLength());
 
             var sample = Sample("loop.wav");
             await ToolAsync(server, "create_project", new { name = "P1To4", bpm = 122.0 });
@@ -443,7 +443,7 @@ namespace WaveBench.Mcp.Tests
             using var producer = new McpServer(toolset: McpToolset.Producer);
             using var producerDoc = await CallAsync(producer, "{\"jsonrpc\":\"2.0\",\"id\":\"ts-p\",\"method\":\"tools/list\"}");
             var producerTools = producerDoc.RootElement.GetProperty("result").GetProperty("tools");
-            Assert.Equal(14, producerTools.GetArrayLength());
+            Assert.Equal(15, producerTools.GetArrayLength());
             Assert.True(producerDoc.RootElement.GetRawText().Length < 12000, "Producer toolset schema should stay compact for local LLMs");
 
             using var core = new McpServer(toolset: McpToolset.Core);

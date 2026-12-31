@@ -26,7 +26,19 @@ public sealed record AudioCriticDspResult(
     double? EstimatedBpm,
     double? FourOnTheFloorScore,
     double SpectralCentroidHz,
-    BandEnergyRatios BandEnergyRatio);
+    BandEnergyRatios BandEnergyRatio,
+    string? EstimatedKey = null,
+    double? KeyConfidence = null,
+    double? GridDriftMs = null,
+    double? SectionLufsDeltaDb = null);
+
+public sealed record LowEndMaskingResult(
+    double Kick60To120RmsDb,
+    double Bass60To120RmsDb,
+    double OverlapRatio,
+    double PhaseCorrelation,
+    bool IsMasking,
+    string Summary);
 
 public sealed record ClapTagMatch(string Tag, double Score);
 
@@ -52,7 +64,10 @@ public sealed record AudioCriticRequest(
     double? TargetBpm = null,
     IReadOnlyList<string>? RequiredTags = null,
     IReadOnlyList<string>? ForbiddenTags = null,
-    bool EnableAudioLlm = false);
+    bool EnableAudioLlm = false,
+    string? TargetKey = null,
+    double? MaxGridDriftMs = null,
+    double? MinSectionLufsDeltaDb = null);
 
 public sealed record AudioCriticReport(
     bool Pass,
@@ -94,12 +109,15 @@ public static class AudioCritic
         var reqTags = string.Join("|", (request.RequiredTags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal));
         var forbTags = string.Join("|", (request.ForbiddenTags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal));
         var payload = string.Join("\n",
-            "dsp-v2",
+            "dsp-v3",
             audioFileSha256,
             (request.Mode ?? "master").Trim().ToLowerInvariant(),
             (request.ExpectedRole ?? string.Empty).Trim().ToLowerInvariant(),
             (request.TargetGenre ?? string.Empty).Trim().ToLowerInvariant(),
             request.TargetBpm?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            (request.TargetKey ?? string.Empty).Trim().ToLowerInvariant(),
+            request.MaxGridDriftMs?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            request.MinSectionLufsDeltaDb?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
             reqTags,
             forbTags,
             clapModelId ?? string.Empty);
@@ -156,6 +174,12 @@ public static class AudioCritic
         double? fourOnFloor = duration >= 1.2 && !isSilent
             ? ComputeFourOnTheFloorScore(mono, sampleRate, bpmForGrid)
             : null;
+        double? gridDriftMs = targetBpm is > 30 and < 300 && duration >= 1.0 && !isSilent
+            ? ComputeGridDriftMs(mono, sampleRate, targetBpm.Value)
+            : null;
+        double? sectionLufsDelta = duration >= 2.0 && !isSilent
+            ? ComputeSectionLufsDeltaDb(stereo, sampleRate)
+            : null;
 
         return new AudioCriticDspResult(
             DurationSec: Math.Round(duration, 3),
@@ -170,7 +194,11 @@ public static class AudioCritic
             EstimatedBpm: analysis.EstimatedBpm,
             FourOnTheFloorScore: fourOnFloor.HasValue ? Math.Round(fourOnFloor.Value, 3) : null,
             SpectralCentroidHz: Math.Round(analysis.SpectralCentroidHz, 1),
-            BandEnergyRatio: bands);
+            BandEnergyRatio: bands,
+            EstimatedKey: analysis.EstimatedKey,
+            KeyConfidence: analysis.KeyConfidence > 0 ? Math.Round(analysis.KeyConfidence, 3) : null,
+            GridDriftMs: gridDriftMs.HasValue ? Math.Round(gridDriftMs.Value, 2) : null,
+            SectionLufsDeltaDb: sectionLufsDelta.HasValue ? Math.Round(sectionLufsDelta.Value, 2) : null);
     }
 
     public static AudioCriticReport Evaluate(
@@ -283,6 +311,28 @@ public static class AudioCritic
             }
         }
 
+        // Extended Stage-1 checks: key/chroma fit, grid drift, and section loudness delta.
+        if (!dsp.IsSilent && !string.IsNullOrWhiteSpace(request.TargetKey) &&
+            !string.IsNullOrWhiteSpace(dsp.EstimatedKey) &&
+            (dsp.KeyConfidence ?? 0.0) >= 0.45 &&
+            !KeysMatch(request.TargetKey, dsp.EstimatedKey))
+        {
+            issues.Add($"Estimated key '{dsp.EstimatedKey}' (conf {dsp.KeyConfidence:0.00}) does not match target key '{request.TargetKey}'.");
+            actions.Add($"Transpose melodic/bass MIDI notes or replace tonal samples to match '{request.TargetKey}'.");
+        }
+        if (!dsp.IsSilent && request.MaxGridDriftMs is > 0 &&
+            dsp.GridDriftMs is { } drift && drift > request.MaxGridDriftMs.Value)
+        {
+            issues.Add($"Transient timing drift ({drift:0.1} ms) exceeds limit ({request.MaxGridDriftMs.Value:0.1} ms).");
+            actions.Add("Quantize clips/MIDI onto the target BPM grid or verify sample start offsets.");
+        }
+        if (!dsp.IsSilent && request.MinSectionLufsDeltaDb is { } minDelta &&
+            dsp.SectionLufsDeltaDb is { } secDelta && secDelta < minDelta)
+        {
+            issues.Add($"Section loudness lift ({secDelta:0.0} dB) is below target delta ({minDelta:0.0} dB).");
+            actions.Add("Reduce pre-section energy (thin layers/lower gain) or boost chorus/drop arrangement density.");
+        }
+
         // Stage-2 CLAP semantic merge
         if (clap.Available)
         {
@@ -303,7 +353,7 @@ public static class AudioCritic
         bool pass = issues.Count == 0;
         double confidence = ComputeConfidence(dsp, clap, pass);
         string? llmNote = request.EnableAudioLlm
-            ? "Stage-3 cloud Audio-LLM adapter is optional (M5) and not yet configured; evaluated using Stage-1 DSP + Stage-2 CLAP."
+            ? "Stage-3 Audio-LLM analysis uses configured local IAudioAnalyzer manifests (openai-http / cli-process); no model is bundled or called automatically."
             : null;
 
         return new AudioCriticReport(
@@ -518,6 +568,135 @@ public static class AudioCritic
         }
 
         return bestScore;
+    }
+
+    public static LowEndMaskingResult AnalyzeLowEndMasking(
+        float[] kickSamples,
+        int kickChannels,
+        float[] bassSamples,
+        int bassChannels,
+        int sampleRate)
+    {
+        ArgumentNullException.ThrowIfNull(kickSamples);
+        ArgumentNullException.ThrowIfNull(bassSamples);
+        if (kickChannels <= 0) throw new ArgumentOutOfRangeException(nameof(kickChannels));
+        if (bassChannels <= 0) throw new ArgumentOutOfRangeException(nameof(bassChannels));
+        if (sampleRate <= 0) throw new ArgumentOutOfRangeException(nameof(sampleRate));
+
+        int kickFrames = kickSamples.Length / kickChannels;
+        int bassFrames = bassSamples.Length / bassChannels;
+        int frames = Math.Min(kickFrames, bassFrames);
+        if (frames == 0)
+            return new LowEndMaskingResult(-120, -120, 0, 0, false, "One or both stems are empty.");
+
+        var kickBand = Bandpass60To120(AudioAnalysis.DownmixToMono(kickSamples, kickChannels, frames), sampleRate);
+        var bassBand = Bandpass60To120(AudioAnalysis.DownmixToMono(bassSamples, bassChannels, frames), sampleRate);
+
+        double kSumSq = 0, bSumSq = 0, dot = 0, envOverlap = 0;
+        for (int i = 0; i < frames; i++)
+        {
+            double k = kickBand[i];
+            double b = bassBand[i];
+            kSumSq += k * k;
+            bSumSq += b * b;
+            dot += k * b;
+            envOverlap += Math.Abs(k) * Math.Abs(b);
+        }
+
+        double kRms = Math.Sqrt(kSumSq / frames);
+        double bRms = Math.Sqrt(bSumSq / frames);
+        double kDb = kRms > 1e-12 ? Math.Round(20.0 * Math.Log10(kRms), 2) : -120.0;
+        double bDb = bRms > 1e-12 ? Math.Round(20.0 * Math.Log10(bRms), 2) : -120.0;
+        double denom = Math.Sqrt(kSumSq * bSumSq);
+        double overlap = denom > 1e-18 ? Math.Clamp(envOverlap / denom, 0.0, 1.0) : 0.0;
+        double corr = denom > 1e-18 ? Math.Clamp(dot / denom, -1.0, 1.0) : 0.0;
+        bool isMasking = kDb > -30.0 && bDb > -30.0 && overlap >= 0.45;
+        string summary = isMasking
+            ? $"Kick and bass overlap strongly in 60–120 Hz (overlap {overlap:0.00}, phase corr {corr:0.00}). Consider sidechain ducking or HPF on bass."
+            : $"Kick/bass low-end separation OK (overlap {overlap:0.00}, phase corr {corr:0.00}).";
+        return new LowEndMaskingResult(kDb, bDb, Math.Round(overlap, 3), Math.Round(corr, 3), isMasking, summary);
+    }
+
+    private static double[] Bandpass60To120(float[] mono, int sampleRate)
+    {
+        double hpAlpha = Math.Exp(-2.0 * Math.PI * 60.0 / sampleRate);
+        double lpAlpha = 1.0 - Math.Exp(-2.0 * Math.PI * 120.0 / sampleRate);
+        double hpPrevIn = 0, hpPrevOut = 0, lp1 = 0, lp2 = 0;
+        var outBuf = new double[mono.Length];
+        for (int i = 0; i < mono.Length; i++)
+        {
+            double x = mono[i];
+            double hp = hpAlpha * (hpPrevOut + x - hpPrevIn);
+            hpPrevIn = x;
+            hpPrevOut = hp;
+            lp1 += lpAlpha * (hp - lp1);
+            lp2 += lpAlpha * (lp1 - lp2);
+            outBuf[i] = lp2;
+        }
+        return outBuf;
+    }
+
+    private static double? ComputeGridDriftMs(float[] mono, int sampleRate, double targetBpm)
+    {
+        var transients = SmartAudioEditor.DetectTransients(mono, channels: 1, sampleRate, sensitivity: 0.35, minIntervalMs: 90.0);
+        if (transients.Count < 2) return null;
+
+        double stepFrames = sampleRate * (60.0 / targetBpm) / 4.0; // 16th-note grid
+        if (stepFrames < 10) return null;
+
+        // Anchor grid to first transient to measure relative timing drift rather than leading silence.
+        long anchor = transients[0];
+        double totalAbsMs = 0;
+        int counted = 0;
+        for (int i = 1; i < transients.Count; i++)
+        {
+            double rel = (transients[i] - anchor) / stepFrames;
+            double nearest = Math.Round(rel);
+            double errFrames = Math.Abs(rel - nearest) * stepFrames;
+            totalAbsMs += errFrames * 1000.0 / sampleRate;
+            counted++;
+        }
+        return counted == 0 ? null : totalAbsMs / counted;
+    }
+
+    private static double? ComputeSectionLufsDeltaDb(float[] stereo, int sampleRate)
+    {
+        int totalFrames = stereo.Length / 2;
+        int midFrame = totalFrames / 2;
+        if (midFrame < sampleRate) return null;
+
+        int splitSample = midFrame * 2;
+        var firstHalf = new float[splitSample];
+        var secondHalf = new float[stereo.Length - splitSample];
+        Array.Copy(stereo, 0, firstHalf, 0, splitSample);
+        Array.Copy(stereo, splitSample, secondHalf, 0, secondHalf.Length);
+
+        double l1 = StyleMixDsp.EstimateIntegratedLufs(firstHalf, sampleRate);
+        double l2 = StyleMixDsp.EstimateIntegratedLufs(secondHalf, sampleRate);
+        if (!double.IsFinite(l1) || !double.IsFinite(l2)) return null;
+        return l2 - l1;
+    }
+
+    private static bool KeysMatch(string targetKey, string estimatedKey)
+    {
+        var t = NormalizeKey(targetKey);
+        var e = NormalizeKey(estimatedKey);
+        return string.Equals(t, e, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizeKey(string raw)
+    {
+        var s = raw.Trim();
+        if (s.Length == 0) return string.Empty;
+        bool isMinor = s.Contains("min", StringComparison.OrdinalIgnoreCase) ||
+                       (s.Length >= 2 && s.EndsWith('m') && !s.EndsWith("maj", StringComparison.OrdinalIgnoreCase));
+        var parts = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var root = parts[0];
+        if (root.EndsWith('m') && root.Length >= 2) root = root[..^1];
+        root = root.Replace("major", "", StringComparison.OrdinalIgnoreCase)
+                   .Replace("minor", "", StringComparison.OrdinalIgnoreCase)
+                   .Trim();
+        return root.ToUpperInvariant() + (isMinor ? "m" : "");
     }
 
     private static float[] BuildStereoForLufs(float[] mono)
