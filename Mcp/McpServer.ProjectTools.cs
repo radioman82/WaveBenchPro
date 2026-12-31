@@ -50,7 +50,7 @@ namespace WaveBench.Mcp
                         channels = doc.Channels
                     });
                 }
-                catch (Exception ex) { AppDialog.TraceCatch(ex, "McpServer.ScanSamples.SkipInvalidFile"); }
+                catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "McpServer.ScanSamples.SkipInvalidFile"); }
             }
 
             return McpContent(JsonSerializer.Serialize(new { count = result.Count, current_project_bpm = _currentProject?.Bpm, files = result }, _jsonOptions));

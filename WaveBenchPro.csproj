@@ -24,6 +24,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
   </PropertyGroup>
   <PropertyGroup Condition="'$(BetaProfile)' == 'true'">
     <DefineConstants>$(DefineConstants);BETA_PROFILE</DefineConstants>
@@ -33,7 +34,14 @@
     <DefineConstants Condition="'$(EnableCompressedAudio)' == 'true'">$(DefineConstants);COMPRESSED_AUDIO</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="**\*.cs" Exclude="tests\**\*.cs;benchmarks\**\*.cs;.tooling\**\*.cs;obj\**\*.cs;bin\**\*.cs;WaveBench.Mcp\**\*.cs" />
+    <ProjectReference Include="WaveBench.Core\WaveBench.Core.csproj" />
+    <Compile Include="*.cs" />
+    <Compile Include="Ui\**\*.cs" Exclude="Ui\Services\IProjectSession.cs" />
+    <!-- Remaining WPF-only helpers in Project/Vst -->
+    <Compile Include="Project\DeferredTrackActivation.cs" />
+    <Compile Include="Vst\InteractiveVstPreview.cs" />
+    <Compile Include="Vst\Vst3PatternSequencerProvider.cs" />
+    <Compile Include="Vst\VstEditorHost.cs" />
     <InternalsVisibleTo Include="WaveBenchPro.Tests" />
     <InternalsVisibleTo Include="WaveBench.Mcp" />
     <PackageReference Include="NAudio" />

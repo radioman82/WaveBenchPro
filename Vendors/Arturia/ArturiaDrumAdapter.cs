@@ -111,7 +111,7 @@ public static class ArturiaDrumAdapter
                 var job = JsonSerializer.Deserialize<NeutralDrumPresetJob>(line, SampleFactoryWorkspace.JsonOptions);
                 if (job is not null) list.Add(job);
             }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "ArturiaDrumAdapter.LoadPlanJsonl"); }
+            catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "ArturiaDrumAdapter.LoadPlanJsonl"); }
         }
         return list;
     }

@@ -268,8 +268,9 @@ public sealed class AudioDocumentTests
 
         var cache = SpectrogramCache.Build(source, CancellationToken.None);
 
-        cache.Image.PixelWidth.Should().BeGreaterThanOrEqualTo(192);
-        cache.Image.PixelHeight.Should().Be(512);
+        cache.Width.Should().BeGreaterThanOrEqualTo(192);
+        cache.Height.Should().Be(512);
+        cache.Bgra32Pixels.Length.Should().Be(cache.Width * cache.Height * 4);
     }
 
     private static string CreateStreamingTestWave(int frames, int channels = 2)

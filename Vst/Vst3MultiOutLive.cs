@@ -78,7 +78,7 @@ public static unsafe partial class Vst3MultiOutRenderer
             {
                 if (result != 0)
                     throw new InvalidOperationException(
-                        UiLocalization.Format("Vst3Live_ProcessingFailed", $"0x{result:X8}"));
+                        CoreLocalization.Format("Vst3Live_ProcessingFailed", $"0x{result:X8}"));
             }
 
             private static void CheckOptional(int result, bool allowFalse = false)

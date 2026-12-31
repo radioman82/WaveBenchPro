@@ -123,7 +123,7 @@ public static class VstProgramQuery
             }
             catch (Exception ex)
             {
-                AppDialog.TraceCatch(ex, "VstProgramQuery.ResolveActiveProgramName.SaveState");
+                DiagnosticsLog.TraceCatch(ex, "VstProgramQuery.ResolveActiveProgramName.SaveState");
             }
         }
 
@@ -173,7 +173,7 @@ public static class VstProgramQuery
             bool hasNamed = programs.Any(p => !IsGenericProgramName(p.Name));
 
             string? info = programs.Count == 0
-                ? UiLocalization.GetResource("VstProgramQu_ThisPluginExposesNo")
+                ? CoreLocalization.GetResource("VstProgramQu_ThisPluginExposesNo")
                 : null;
 
             return new VstProgramQueryResult(descriptor.Name, programs, presets, hasNamed, info);
@@ -185,7 +185,7 @@ public static class VstProgramQuery
                 Array.Empty<VstProgramInfo>(),
                 presets,
                 false,
-                UiLocalization.Format("VstProgramQu_CouldNotQueryProgram", ex.Message));
+                CoreLocalization.Format("VstProgramQu_CouldNotQueryProgram", ex.Message));
         }
     }
 }

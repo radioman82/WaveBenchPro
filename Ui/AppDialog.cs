@@ -36,7 +36,7 @@ internal static class AppDialog
         Show(owner, message, FormatTitle(section), MessageBoxButton.YesNoCancel, icon);
 
     internal static void TraceCatch(Exception exception, string context) =>
-        System.Diagnostics.Trace.TraceWarning($"[{context}] {exception.GetType().Name}: {exception.Message}");
+        DiagnosticsLog.TraceCatch(exception, context);
 
     private static MessageBoxResult Show(Window? owner, string message, string title, MessageBoxButton buttons, MessageBoxImage icon) =>
         owner is not null ? MessageBox.Show(owner, message, title, buttons, icon) : MessageBox.Show(message, title, buttons, icon);

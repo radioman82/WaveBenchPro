@@ -327,7 +327,7 @@ public sealed class AudioDocument : IDisposable
                 if (publish) PeakCacheReady?.Invoke(this, EventArgs.Empty);
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioDocument.PeakCache"); }
+            catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "AudioDocument.PeakCache"); }
             finally
             {
                 lock (peakCacheGate)
@@ -377,7 +377,7 @@ public sealed class AudioDocument : IDisposable
                     SpectrogramReady?.Invoke(this, EventArgs.Empty);
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioDocument.Spectrogram"); }
+            catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "AudioDocument.Spectrogram"); }
             finally
             {
                 lock (spectrogramGate)
@@ -1042,7 +1042,7 @@ public sealed class AudioDocument : IDisposable
                 File.Move(newPath, oldPath);
                 UpdateSourcePathAfterRename(oldPath);
             }
-            catch (Exception rollbackEx) { AppDialog.TraceCatch(rollbackEx, "AudioDocument.RenameFile.Rollback"); }
+            catch (Exception rollbackEx) { DiagnosticsLog.TraceCatch(rollbackEx, "AudioDocument.RenameFile.Rollback"); }
             throw;
         }
     }
@@ -1204,7 +1204,7 @@ public sealed class AudioDocument : IDisposable
                     try { using var process = Process.GetProcessById(processId); }
                     catch (ArgumentException) { TryDeleteSnapshot(new AudioSnapshot(path)); }
                     catch (InvalidOperationException) { TryDeleteSnapshot(new AudioSnapshot(path)); }
-                    catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioDocument.CleanupOrphanedSnapshots.PidCheck"); }
+                    catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "AudioDocument.CleanupOrphanedSnapshots.PidCheck"); }
                 }
                 else
                 {
@@ -1218,7 +1218,7 @@ public sealed class AudioDocument : IDisposable
                 }
             }
         }
-        catch (Exception ex) { AppDialog.TraceCatch(ex, "AudioDocument.CleanupOrphanedSnapshots"); }
+        catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "AudioDocument.CleanupOrphanedSnapshots"); }
     }
 
     private AudioSnapshot CreateSnapshot(float[] audio) => new(snapshotWriter(audio));
@@ -1255,7 +1255,7 @@ public sealed class AudioDocument : IDisposable
     private static void TryDeleteSnapshot(AudioSnapshot snapshot)
     {
         try { File.Delete(snapshot.Path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { AppDialog.TraceCatch(ex, "AudioDocument.TryDeleteSnapshot"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticsLog.TraceCatch(ex, "AudioDocument.TryDeleteSnapshot"); }
     }
 
     private void InvalidateSpectrogram()

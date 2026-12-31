@@ -489,7 +489,7 @@ public static class DrumExtractionOrchestrator
         if (File.Exists(ManifestPath))
         {
             try { return JsonSerializer.Deserialize<DrumExtractionManifest>(File.ReadAllText(ManifestPath, Encoding.UTF8), SampleFactoryWorkspace.JsonOptions) ?? new DrumExtractionManifest(); }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "DrumExtractionOrchestrator.LoadManifest"); }
+            catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "DrumExtractionOrchestrator.LoadManifest"); }
         }
         return new DrumExtractionManifest();
     }
@@ -502,7 +502,7 @@ public static class DrumExtractionOrchestrator
         if (File.Exists(QuarantinePath))
         {
             try { return JsonSerializer.Deserialize<DrumQuarantineFile>(File.ReadAllText(QuarantinePath, Encoding.UTF8), SampleFactoryWorkspace.JsonOptions) ?? new DrumQuarantineFile(); }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "DrumExtractionOrchestrator.LoadQuarantine"); }
+            catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "DrumExtractionOrchestrator.LoadQuarantine"); }
         }
         return new DrumQuarantineFile();
     }

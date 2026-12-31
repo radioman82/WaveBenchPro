@@ -450,7 +450,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "sample_factory_batch",
-                            description = "Sample Factory: plans (dry-run), generates (WAV + manifest), inventories presets, or filters sample libraries.",
+                            description = "[LEGACY - frozen] Old Sample Factory batch API. Prefer list_style_libraries, get_style_library, render_midi_track, and search_library for new workflows.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {
@@ -500,7 +500,7 @@ namespace WaveBench.Mcp
                         },
                         new {
                             name = "search_samples",
-                            description = "Searches a Sample Factory library (sample_manifest.json) by bucket, key, BPM, register, bars, and text.",
+                            description = "[LEGACY - frozen] Searches legacy sample_manifest.json files. Prefer search_library and get_style_library for new workflows.",
                             inputSchema = new {
                                 type = "object",
                                 properties = new {

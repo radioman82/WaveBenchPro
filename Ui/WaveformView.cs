@@ -26,6 +26,7 @@ public sealed class WaveformView : FrameworkElement
     private Size cachedBaseSize;
     private bool baseDrawingInvalid = true;
     private SpectrogramCache? spectrogram;
+    private System.Windows.Media.Imaging.BitmapSource? spectrogramImage;
     private bool spectrogramMode;
     private double? playbackCursorFrame;
     private double lastDrawnCursorX = double.NaN;
@@ -185,7 +186,26 @@ public sealed class WaveformView : FrameworkElement
 
     internal void SetSpectrogram(SpectrogramCache? cache)
     {
+        if (ReferenceEquals(spectrogram, cache)) return;
         spectrogram = cache;
+        if (cache is not null)
+        {
+            var bmp = System.Windows.Media.Imaging.BitmapSource.Create(
+                cache.Width,
+                cache.Height,
+                96,
+                96,
+                PixelFormats.Bgra32,
+                null,
+                cache.Bgra32Pixels,
+                cache.Width * 4);
+            bmp.Freeze();
+            spectrogramImage = bmp;
+        }
+        else
+        {
+            spectrogramImage = null;
+        }
         InvalidateBaseDrawing();
     }
 
@@ -789,7 +809,7 @@ public sealed class WaveformView : FrameworkElement
             DrawCenteredText(context, "Spektrum wird berechnet…", bounds, UiTheme.Adapt(Color.FromRgb(122, 145, 158)));
             return;
         }
-        context.DrawImage(spectrogram.Image, bounds);
+        if (spectrogramImage is not null) context.DrawImage(spectrogramImage, bounds);
     }
 
     private void DrawCursor(DrawingContext context, Rect bounds)

@@ -1,15 +1,20 @@
 using System.Numerics;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 namespace WaveBenchPro;
 
-/// <summary>Vorgeberechnete FFT-Übersicht für die Spektralansicht.</summary>
+/// <summary>Vorgeberechnete FFT-Übersicht für die Spektralansicht (WPF-freie BGRA32-Pixeldaten).</summary>
 internal sealed class SpectrogramCache
 {
-    private SpectrogramCache(BitmapSource image) => Image = image;
+    private SpectrogramCache(int width, int height, byte[] bgra32Pixels)
+    {
+        Width = width;
+        Height = height;
+        Bgra32Pixels = bgra32Pixels;
+    }
 
-    public BitmapSource Image { get; }
+    public int Width { get; }
+    public int Height { get; }
+    public byte[] Bgra32Pixels { get; }
 
     public static SpectrogramCache Build(IAudioSource source, CancellationToken cancellationToken)
     {
@@ -42,17 +47,15 @@ internal sealed class SpectrogramCache
                 var normalized = Math.Clamp((db + 92) / 82, 0, 1);
                 var row = bins - 1 - bin;
                 var pixel = (row * columns + column) * 4;
-                var color = HeatColor(normalized);
-                pixels[pixel] = color.B;
-                pixels[pixel + 1] = color.G;
-                pixels[pixel + 2] = color.R;
+                var (r, g, b) = HeatColor(normalized);
+                pixels[pixel] = b;
+                pixels[pixel + 1] = g;
+                pixels[pixel + 2] = r;
                 pixels[pixel + 3] = 255;
             }
         }
 
-        var image = BitmapSource.Create(columns, bins, 96, 96, PixelFormats.Bgra32, null, pixels, columns * 4);
-        image.Freeze();
-        return new SpectrogramCache(image);
+        return new SpectrogramCache(columns, bins, pixels);
     }
 
     private static float AverageChannels(float[] values, int offset, int channels)
@@ -62,12 +65,12 @@ internal sealed class SpectrogramCache
         return sum / channels;
     }
 
-    private static Color HeatColor(double value)
+    private static (byte R, byte G, byte B) HeatColor(double value)
     {
         var r = (byte)Math.Clamp(255 * Math.Min(1, value * 2.2), 0, 255);
         var g = (byte)Math.Clamp(255 * Math.Min(1, Math.Max(0, (value - .25) * 2.1)), 0, 255);
         var b = (byte)Math.Clamp(255 * Math.Min(1, Math.Max(0, (value - .58) * 2.4)), 0, 255);
-        return Color.FromRgb(r, g, b);
+        return (r, g, b);
     }
 
     private static void Fft(Complex[] data)

@@ -100,6 +100,17 @@
         "type": "Transitive",
         "resolved": "9.0.0",
         "contentHash": "hyJB4UlpAi19Xr9AXzu2NuagKC4lPfHObNMEAA0HmqFz2rX7wKgzeYzO/jM/eBHDhnUGFFEjk5cOoJaxqg5J4A=="
+      },
+      "wavebench.core": {
+        "type": "Project",
+        "dependencies": {
+          "NAudio": "[3.4.0, )",
+          "NAudio.Asio": "[3.4.0, )",
+          "NAudio.Lame": "[2.1.0, )",
+          "NAudio.SoundFile": "[3.4.0, )",
+          "NAudio.Vst3": "[3.4.0, )",
+          "org.sndfile.runtime.win-x64": "[1.2.2, )"
+        }
       }
     },
     "net10.0-windows7.0/win-x64": {

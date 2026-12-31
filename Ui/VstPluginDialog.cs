@@ -163,7 +163,7 @@ internal sealed partial class VstPluginDialog : Window
             }
             finally
             {
-                VstCrashGuard.EndLoad();
+                VstCrashGuard.EndLoadPlugin(descriptor.Path);
             }
         }
 

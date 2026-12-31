@@ -66,7 +66,7 @@ public sealed class AppSettings
             }
             catch (Exception ex) when (ex is ArgumentException or PathTooLongException or NotSupportedException)
             {
-                AppDialog.TraceCatch(ex, "AppSettings.GetAllSampleSearchRoots");
+                DiagnosticsLog.TraceCatch(ex, "AppSettings.GetAllSampleSearchRoots");
             }
         }
         Add(SampleLibrary?.SyncPath);

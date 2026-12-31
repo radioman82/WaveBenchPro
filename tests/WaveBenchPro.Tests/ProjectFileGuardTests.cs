@@ -52,4 +52,59 @@ public sealed class ProjectFileGuardTests : IDisposable
         ProjectFileGuard.ReleaseLock(path, pidOverride: 4242);
         File.Exists(ProjectFileGuard.GetLockPath(path)).Should().BeFalse();
     }
+
+    [Fact]
+    public void AdvisoryLock_TreatsDifferentHostAsActiveAndProtectsRelease()
+    {
+        var path = Path.Combine(_dir, "shared.wbproj");
+        File.WriteAllText(path, "{}");
+
+        ProjectFileGuard.AcquireLock(path, "gui", pidOverride: 1234, hostOverride: "OTHER-PC");
+
+        // Even with the same PID or dead local PID check, a lock owned by another host stays active.
+        var active = ProjectFileGuard.ReadActiveOtherLock(
+            path,
+            currentPidOverride: 1234,
+            isProcessAlive: _ => false,
+            currentHostOverride: "THIS-PC");
+        active.Should().NotBeNull();
+        active!.Host.Should().Be("OTHER-PC");
+
+        // Same PID on a different host must not delete the remote lock.
+        ProjectFileGuard.ReleaseLock(path, pidOverride: 1234, hostOverride: "THIS-PC");
+        File.Exists(ProjectFileGuard.GetLockPath(path)).Should().BeTrue();
+
+        ProjectFileGuard.ReleaseLock(path, pidOverride: 1234, hostOverride: "OTHER-PC");
+        File.Exists(ProjectFileGuard.GetLockPath(path)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void AdvisoryLock_IgnoresStaleLockOnPidReuse()
+    {
+        var path = Path.Combine(_dir, "reused.wbproj");
+        File.WriteAllText(path, "{}");
+        var originalStart = new DateTime(2026, 12, 30, 8, 0, 0, DateTimeKind.Utc);
+        var reusedStart = originalStart.AddHours(2);
+
+        ProjectFileGuard.AcquireLock(
+            path,
+            "mcp",
+            pidOverride: 5555,
+            hostOverride: "THIS-PC",
+            processStartTimeUtcOverride: originalStart);
+
+        ProjectFileGuard.ReadActiveOtherLock(
+            path,
+            currentPidOverride: 9999,
+            isProcessAlive: pid => pid == 5555,
+            currentHostOverride: "THIS-PC",
+            getProcessStartTimeUtc: _ => reusedStart).Should().BeNull();
+
+        ProjectFileGuard.ReadActiveOtherLock(
+            path,
+            currentPidOverride: 9999,
+            isProcessAlive: pid => pid == 5555,
+            currentHostOverride: "THIS-PC",
+            getProcessStartTimeUtc: _ => originalStart).Should().NotBeNull();
+    }
 }

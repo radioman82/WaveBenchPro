@@ -83,7 +83,7 @@ public partial class App : Application
 
         if (isVstCapture)
         {
-            var exitCode = WaveBenchPro.Mcp.VstKeyMapRunner.ExecuteCaptureFile(e.Args[vstCaptureIndex + 1]);
+            var exitCode = WaveBenchPro.Mcp.VstKeyMapCaptureHost.ExecuteCaptureFile(e.Args[vstCaptureIndex + 1]);
             Shutdown(exitCode);
             return;
         }

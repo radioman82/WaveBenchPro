@@ -170,7 +170,7 @@ public partial class MainWindow
         }
         finally
         {
-            VstCrashGuard.EndLoad();
+            VstCrashGuard.EndLoadPlugin(desc.Path);
         }
     }
 

@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WaveBenchPro.Tests", "tests
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WaveBench.Mcp.Tests", "tests\WaveBench.Mcp.Tests\WaveBench.Mcp.Tests.csproj", "{A158B099-7FE6-4355-8178-2B8822F0178C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WaveBench.Core", "WaveBench.Core\WaveBench.Core.csproj", "{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -71,6 +73,18 @@ Global
 		{A158B099-7FE6-4355-8178-2B8822F0178C}.Release|x64.Build.0 = Release|Any CPU
 		{A158B099-7FE6-4355-8178-2B8822F0178C}.Release|x86.ActiveCfg = Release|Any CPU
 		{A158B099-7FE6-4355-8178-2B8822F0178C}.Release|x86.Build.0 = Release|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Debug|x64.Build.0 = Debug|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Debug|x86.Build.0 = Debug|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Release|x64.ActiveCfg = Release|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Release|x64.Build.0 = Release|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Release|x86.ActiveCfg = Release|Any CPU
+		{F173B6F8-A80B-4CEB-8822-1D19D1683CCE}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

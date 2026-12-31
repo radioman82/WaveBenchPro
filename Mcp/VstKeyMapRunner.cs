@@ -7,7 +7,6 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using NAudio.Vst3;
 
 namespace WaveBenchPro.Mcp;
@@ -174,7 +173,7 @@ internal static class VstKeyMapRunner
                     }
                 }
             }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "VstKeyMapRunner.ReadStream"); }
+            catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "VstKeyMapRunner.ReadStream"); }
         }, CancellationToken.None);
 
         var stderrTask = Task.Run(async () =>
@@ -184,7 +183,7 @@ internal static class VstKeyMapRunner
                 while (await proc.StandardError.ReadLineAsync(cts.Token).ConfigureAwait(false) is { } line)
                     await logWriter.WriteLineAsync("[STDERR] " + line).ConfigureAwait(false);
             }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "VstKeyMapRunner.ReadStream"); }
+            catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "VstKeyMapRunner.ReadStream"); }
         }, CancellationToken.None);
 
         try
@@ -193,13 +192,13 @@ internal static class VstKeyMapRunner
         }
         catch (OperationCanceledException)
         {
-            try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstKeyMapRunner.Kill"); }
+            try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { DiagnosticsLog.TraceCatch(killEx, "VstKeyMapRunner.Kill"); }
             if (cancellationToken.IsCancellationRequested)
                 throw;
             return (-1, $"Timeout after {timeoutSeconds}s. Log: {logPath}");
         }
 
-        try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { AppDialog.TraceCatch(drainEx, "VstKeyMapRunner.DrainStreams"); }
+        try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { DiagnosticsLog.TraceCatch(drainEx, "VstKeyMapRunner.DrainStreams"); }
         return (proc.ExitCode, lastMsg);
     }
 
@@ -233,7 +232,7 @@ internal static class VstKeyMapRunner
     private static int GetInt(JsonElement r, string prop) =>
         r.TryGetProperty(prop, out var el) && el.TryGetInt32(out var v) ? v : 0;
 
-    private static void EmitEvent(object payload)
+    internal static void EmitEvent(object payload)
     {
         Console.Out.WriteLine("SF_EVENT:" + JsonSerializer.Serialize(payload));
         Console.Out.Flush();
@@ -251,59 +250,6 @@ internal static class VstKeyMapRunner
             stereo[f * 2 + 1] = channels > 1 ? samples[f * channels + 1] : v;
         }
         return stereo;
-    }
-
-    /// <summary>Child-process entry point for --vst-capture.</summary>
-    public static int ExecuteCaptureFile(string jobPath)
-    {
-        try
-        {
-            var job = JsonSerializer.Deserialize<KeyMapCaptureJob>(File.ReadAllText(jobPath), SampleFactoryWorkspace.JsonOptions)
-                ?? throw new InvalidDataException("Invalid capture job file.");
-            EmitEvent(new { @event = "loading_plugin", instrument = job.Instrument, vst3_path = job.Vst3Path });
-
-            var module = Vst3ModulePool.GetOrLoad(job.Vst3Path);
-            var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, job.ClassId);
-            using var plugin = module.CreatePlugin(classInfo, 44100, 512);
-
-            // Load existing state if present so user can tweak the kit.
-            if (File.Exists(job.StateOutPath))
-            {
-                try { plugin.LoadState(File.ReadAllBytes(job.StateOutPath)); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstKeyMapRunner.ExecuteCapture.LoadState"); }
-            }
-
-            EmitEvent(new { @event = "waiting_for_editor", hint = "Choose kit in editor (optionally turn reverb/delay off), then close editor." });
-
-            using var view = plugin.CreateView() ?? throw new InvalidOperationException("Plugin provides no native editor view.");
-            var viewSize = view.GetSize();
-            var hostWindow = new Window
-            {
-                Title = $"{job.Instrument} — Choose Kit & Close Window (Experimental)",
-                Width = Math.Max(480, viewSize.Width + 24),
-                Height = Math.Max(320, viewSize.Height + 48),
-                WindowStartupLocation = WindowStartupLocation.CenterScreen
-            };
-            var editor = new VstEditorHost(view, 1.0);
-            hostWindow.Content = editor;
-            hostWindow.Closed += (_, _) => { try { editor.Dispose(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "VstKeyMapRunner.ExecuteCapture.DisposeEditor"); } };
-            hostWindow.ShowDialog();
-
-            var state = plugin.SaveState();
-            if (state is null || state.Length == 0)
-            {
-                EmitEvent(new { @event = "error", message = "Plugin returned empty state." });
-                return 1;
-            }
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(job.StateOutPath))!);
-            File.WriteAllBytes(job.StateOutPath, state);
-            EmitEvent(new { @event = "state_saved", path = job.StateOutPath, bytes = state.Length });
-            return 0;
-        }
-        catch (Exception ex)
-        {
-            EmitEvent(new { @event = "error", message = ex.Message });
-            return 1;
-        }
     }
 
     /// <summary>

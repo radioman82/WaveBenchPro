@@ -59,19 +59,6 @@ public static class Vst3EffectCatalog
         return ScanFiles(ordered, progress, cancellationToken);
     }
 
-    /// <summary>Nur angehakte Ordner, ohne deren bereits angehakte Kinder doppelt einzusammeln.</summary>
-    internal static List<string> CollectCheckedPaths(IEnumerable<ScanFolderNode> nodes)
-    {
-        var acc = new List<string>();
-        void Walk(ScanFolderNode node)
-        {
-            if (node.IsChecked) { acc.Add(node.FullPath); return; } // Kinder eines angehakten Ordners sind im Scan inkludiert
-            foreach (var child in node.Children) Walk(child);
-        }
-        foreach (var node in nodes) Walk(node);
-        return acc;
-    }
-
     /// <summary>Scannt eine einzelne Datei oder ein Verzeichnis (vom Verzeichnisbaum-Dialog).</summary>
     public static IReadOnlyList<Vst3EffectDescriptor> ScanPath(
         string path,
@@ -243,6 +230,6 @@ public static class Vst3EffectCatalog
             }).ToList();
             File.WriteAllText(path, JsonSerializer.Serialize(entries, new JsonSerializerOptions { WriteIndented = true }));
         }
-        catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3EffectCatalog.SaveCache"); }
+        catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3EffectCatalog.SaveCache"); }
     }
 }

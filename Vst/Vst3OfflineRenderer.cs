@@ -849,7 +849,7 @@ public static class Vst3OfflineRenderer
                     }
                 }
             }
-            catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3OfflineRenderer.ParseCustomNotes.Json"); }
+            catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3OfflineRenderer.ParseCustomNotes.Json"); }
         }
 
         var tokens = input.Split(new[] { ' ', ',', ';', '-', '|' }, StringSplitOptions.RemoveEmptyEntries);

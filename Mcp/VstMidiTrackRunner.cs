@@ -93,12 +93,12 @@ internal static class VstMidiTrackRunner
             }
             catch (OperationCanceledException)
             {
-                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstMidiTrackRunner.RenderAsync.Kill"); }
+                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { DiagnosticsLog.TraceCatch(killEx, "VstMidiTrackRunner.RenderAsync.Kill"); }
                 if (cancellationToken.IsCancellationRequested) throw;
                 return new MidiTrackRenderResult(false, -1, job.OutWavPath, 0, -120, $"Timed out after {timeoutSec}s.");
             }
 
-            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { AppDialog.TraceCatch(drainEx, "VstMidiTrackRunner.RenderAsync.DrainStreams"); }
+            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { DiagnosticsLog.TraceCatch(drainEx, "VstMidiTrackRunner.RenderAsync.DrainStreams"); }
 
             if (proc.ExitCode == AccessViolationExitCodeSigned)
                 return new MidiTrackRenderResult(false, proc.ExitCode, job.OutWavPath, 0, -120,

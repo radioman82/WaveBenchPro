@@ -199,7 +199,7 @@ internal static partial class VstJobRunner
                     catch (Exception ex)
                     {
                         // Reset plugin instance on error so a bad preset never corrupts subsequent jobs.
-                        try { plugin?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstJobRunner.ExecuteBatchFile.ResetPlugin"); }
+                        try { plugin?.Dispose(); } catch (Exception disposeEx) { DiagnosticsLog.TraceCatch(disposeEx, "VstJobRunner.ExecuteBatchFile.ResetPlugin"); }
                         plugin = null;
                         loadedPresetKey = null;
                         results.Add(new VstJobResult { Success = false, Error = ex.Message });
@@ -215,7 +215,7 @@ internal static partial class VstJobRunner
             }
             finally
             {
-                try { plugin?.Dispose(); } catch (Exception disposeEx) { AppDialog.TraceCatch(disposeEx, "VstJobRunner.ExecuteBatchFile.DisposePlugin"); }
+                try { plugin?.Dispose(); } catch (Exception disposeEx) { DiagnosticsLog.TraceCatch(disposeEx, "VstJobRunner.ExecuteBatchFile.DisposePlugin"); }
             }
         });
         sta.SetApartmentState(ApartmentState.STA);

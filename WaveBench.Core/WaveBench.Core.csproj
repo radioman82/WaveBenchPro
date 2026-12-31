@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WaveBench.Core</AssemblyName>
+    <RootNamespace>WaveBenchPro</RootNamespace>
+    <Product>WaveBench Pro Core</Product>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/WaveBenchPro/WaveBench.Core</PathMap>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(BetaProfile)' == 'true'">
+    <DefineConstants>$(DefineConstants);BETA_PROFILE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup>
+    <EnableCompressedAudio Condition="'$(EnableCompressedAudio)' == ''">true</EnableCompressedAudio>
+    <DefineConstants Condition="'$(EnableCompressedAudio)' == 'true'">$(DefineConstants);COMPRESSED_AUDIO</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Core\**\*.cs" />
+    <Compile Include="..\Audio\**\*.cs" />
+    <Compile Include="..\Project\**\*.cs" Exclude="..\Project\DeferredTrackActivation.cs" />
+    <Compile Include="..\Vst\**\*.cs" Exclude="..\Vst\InteractiveVstPreview.cs;..\Vst\Vst3PatternSequencerProvider.cs;..\Vst\VstEditorHost.cs" />
+    <Compile Include="..\Mcp\**\*.cs" />
+    <Compile Include="..\Vendors\**\*.cs" />
+    <Compile Include="..\Ui\Services\IProjectSession.cs" />
+
+    <!-- Keep embedded .resx logical names identical to WaveBenchPro.Resources.Strings -->
+    <EmbeddedResource Include="..\Resources\Strings.resx">
+      <LogicalName>WaveBenchPro.Resources.Strings.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\Resources\Strings.en.resx">
+      <LogicalName>WaveBenchPro.Resources.Strings.en.resources</LogicalName>
+    </EmbeddedResource>
+
+    <InternalsVisibleTo Include="WaveBenchPro" />
+    <InternalsVisibleTo Include="WaveBench.Mcp" />
+    <InternalsVisibleTo Include="WaveBenchPro.Tests" />
+    <InternalsVisibleTo Include="WaveBench.Mcp.Tests" />
+    <InternalsVisibleTo Include="MixdownBench" />
+
+    <PackageReference Include="NAudio" />
+    <PackageReference Include="NAudio.Asio" />
+    <PackageReference Include="NAudio.Vst3" />
+    <PackageReference Include="NAudio.Lame" />
+    <PackageReference Include="NAudio.SoundFile" />
+    <PackageReference Include="org.sndfile.runtime.win-x64" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\skills\**\*.md">
+      <Link>skills\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

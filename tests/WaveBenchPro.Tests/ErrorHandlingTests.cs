@@ -25,7 +25,7 @@ public sealed class ErrorHandlingTests
             @"\bcatch\s*(?:\(\s*Exception(?:\s+\w+)?\s*\))?\s*\{(?:\s|//[^\n]*|/\*.*?\*/)*\}",
             RegexOptions.Compiled | RegexOptions.Singleline);
 
-        var dirs = new[] { "Vst", "Ui", "Mcp", "Audio", "Project", "WaveBench.Mcp" };
+        var dirs = new[] { "Core", "Vst", "Ui", "Mcp", "Audio", "Project", "WaveBench.Mcp" };
         var files = Directory.GetFiles(RepoRoot, "*.cs", SearchOption.TopDirectoryOnly)
             .Concat(dirs.SelectMany(d => Directory.GetFiles(Path.Combine(RepoRoot, d), "*.cs", SearchOption.AllDirectories)))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)

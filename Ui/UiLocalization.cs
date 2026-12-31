@@ -16,7 +16,7 @@ namespace WaveBenchPro;
 /// <summary>Central UI localization (German / English) backed exclusively by .resx resources.</summary>
 internal static class UiLocalization
 {
-    private static readonly ResourceManager Resources = new("WaveBenchPro.Resources.Strings", typeof(UiLocalization).Assembly);
+    private static readonly ResourceManager Resources = CoreLocalization.Resources;
     private sealed record MenuOriginals(string Header, string? ToolTip, string? Gesture);
     private sealed record ControlOriginals(object? Content, string? ToolTip);
 
@@ -24,17 +24,19 @@ internal static class UiLocalization
     private static readonly ConditionalWeakTable<FrameworkElement, ControlOriginals> ControlOriginalsMap = new();
     private static readonly Lazy<Dictionary<string, string>> GermanTextToKey = new(BuildGermanTextToKeyMap);
 
-    public static string CurrentLanguage { get; set; } = "de";
-    public static bool IsEnglish => string.Equals(CurrentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+    public static string CurrentLanguage
+    {
+        get => CoreLocalization.CurrentLanguage;
+        set => CoreLocalization.CurrentLanguage = value;
+    }
+
+    public static bool IsEnglish => CoreLocalization.IsEnglish;
 
     public static string GetResource(string key, string fallback = "") =>
-        Resources.GetString(key, IsEnglish ? CultureInfo.GetCultureInfo("en") : CultureInfo.InvariantCulture) ?? fallback;
+        CoreLocalization.GetResource(key, fallback);
 
-    public static string Format(string key, params object?[] args)
-    {
-        var template = GetResource(key, key);
-        return string.Format(CultureInfo.CurrentCulture, template, args);
-    }
+    public static string Format(string key, params object?[] args) =>
+        CoreLocalization.Format(key, args);
 
     public static string CanonicalHeader(MenuItem item)
     {

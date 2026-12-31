@@ -153,7 +153,7 @@ internal static partial class VstJobRunner
             }
             catch (OperationCanceledException)
             {
-                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstJobRunner.RunAsync.Kill"); }
+                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { DiagnosticsLog.TraceCatch(killEx, "VstJobRunner.RunAsync.Kill"); }
                 if (cancellationToken.IsCancellationRequested)
                     throw;
                 return new VstJobResult { Success = false, Error = $"VST3 plugin '{request.PluginName}' timed out after {timeoutMs / 1000}s." };
@@ -259,14 +259,14 @@ internal static partial class VstJobRunner
                     }
                 }
                 catch (OperationCanceledException) { }
-                catch (Exception ex) { AppDialog.TraceCatch(ex, "VstJobRunner.RunBatchAsync.ReadStdout"); }
+                catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "VstJobRunner.RunBatchAsync.ReadStdout"); }
             }, CancellationToken.None);
 
             var stderrTask = Task.Run(async () =>
             {
                 try { await proc.StandardError.ReadToEndAsync(linkedCts.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException) { }
-                catch (Exception ex) { AppDialog.TraceCatch(ex, "VstJobRunner.RunBatchAsync.ReadStderr"); }
+                catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "VstJobRunner.RunBatchAsync.ReadStderr"); }
             }, CancellationToken.None);
 
             var watchdogTask = Task.Run(async () =>
@@ -279,7 +279,7 @@ internal static partial class VstJobRunner
                     var idleMs = Environment.TickCount64 - Interlocked.Read(ref lastProgressTicks);
                     if (idleTimeoutMs > 0 && idleMs > idleTimeoutMs)
                     {
-                        try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstJobRunner.Watchdog.Kill"); }
+                        try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { DiagnosticsLog.TraceCatch(killEx, "VstJobRunner.Watchdog.Kill"); }
                         return true;
                     }
                 }
@@ -292,14 +292,14 @@ internal static partial class VstJobRunner
             }
             catch (OperationCanceledException)
             {
-                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { AppDialog.TraceCatch(killEx, "VstJobRunner.RunBatchAsync.CancelKill"); }
+                try { proc.Kill(entireProcessTree: true); } catch (Exception killEx) { DiagnosticsLog.TraceCatch(killEx, "VstJobRunner.RunBatchAsync.CancelKill"); }
                 linkedCts.Cancel();
                 throw;
             }
 
             linkedCts.Cancel();
             bool timedOut = await watchdogTask.ConfigureAwait(false);
-            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { AppDialog.TraceCatch(drainEx, "VstJobRunner.RunBatchAsync.DrainStreams"); }
+            try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); } catch (Exception drainEx) { DiagnosticsLog.TraceCatch(drainEx, "VstJobRunner.RunBatchAsync.DrainStreams"); }
 
             if (timedOut)
             {

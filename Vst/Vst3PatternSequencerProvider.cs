@@ -79,7 +79,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     {
         lock (pluginLock)
         {
-            try { plugin.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
+            try { plugin.AllNotesOff(); } catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
             activeNoteOffs.Clear();
             notes = newNotes?.OrderBy(n => n.StartSeconds).ToList() ?? new List<MidiNoteEvent>();
             if (newBpm.HasValue && newBpm.Value > 0 && double.IsFinite(newBpm.Value))
@@ -157,7 +157,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 {
                     if (notes.Count > 0)
                     {
-                        try { plugin.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
+                        try { plugin.AllNotesOff(); } catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
                     }
                     activeNoteOffs.Clear();
                     loopPositionFrames = 0;
@@ -168,7 +168,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 while (nextNoteIndex < notes.Count && (long)(notes[nextNoteIndex].StartSeconds * sampleRate) <= loopPositionFrames)
                 {
                     var n = notes[nextNoteIndex];
-                    try { plugin.SendNoteOn(n.Pitch, n.Velocity, 0); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.SendNoteOn"); }
+                    try { plugin.SendNoteOn(n.Pitch, n.Velocity, 0); } catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3PatternSequencerProvider.SendNoteOn"); }
                     var offFrame = (long)((n.StartSeconds + Math.Max(0.05, n.DurationSeconds)) * sampleRate);
                     activeNoteOffs.Add((offFrame, n.Pitch));
                     nextNoteIndex++;
@@ -179,7 +179,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 {
                     if (activeNoteOffs[i].OffFrame <= loopPositionFrames)
                     {
-                        try { plugin.SendNoteOff(activeNoteOffs[i].Pitch, 0.0f, 0); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.SendNoteOff"); }
+                        try { plugin.SendNoteOff(activeNoteOffs[i].Pitch, 0.0f, 0); } catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3PatternSequencerProvider.SendNoteOff"); }
                         activeNoteOffs.RemoveAt(i);
                     }
                 }
@@ -228,7 +228,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                     TimeSigNumerator = 4,
                     TimeSigDenominator = 4
                 };
-                try { plugin.SetMusicalContext(in ctx); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.SetMusicalContext"); }
+                try { plugin.SetMusicalContext(in ctx); } catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3PatternSequencerProvider.SetMusicalContext"); }
 
                 var targetSpan = buffer.Slice(framesGenerated * 2, framesToRead * 2);
                 var samplesRead = midiInst.Read(targetSpan);
@@ -294,14 +294,14 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
     public void Stop()
     {
         stopped = true;
-        try { pumpTimer?.Stop(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.Stop.Timer"); }
+        try { pumpTimer?.Stop(); } catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3PatternSequencerProvider.Stop.Timer"); }
         if (ringBuffer is not null)
         {
             lock (ringLock) { ringReadPos = 0; ringWritePos = 0; ringCount = 0; }
         }
         lock (pluginLock)
         {
-            try { plugin.AllNotesOff(); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
+            try { plugin.AllNotesOff(); } catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3PatternSequencerProvider.AllNotesOff"); }
             var stoppedCtx = new Vst3MusicalContext
             {
                 IsPlaying = false,
@@ -312,7 +312,7 @@ public sealed class Vst3PatternSequencerProvider : ISampleProvider, IHardwareRea
                 TimeSigNumerator = 4,
                 TimeSigDenominator = 4
             };
-            try { plugin.SetMusicalContext(in stoppedCtx); } catch (Exception ex) { AppDialog.TraceCatch(ex, "Vst3PatternSequencerProvider.Stop.SetMusicalContext"); }
+            try { plugin.SetMusicalContext(in stoppedCtx); } catch (Exception ex) { DiagnosticsLog.TraceCatch(ex, "Vst3PatternSequencerProvider.Stop.SetMusicalContext"); }
             activeNoteOffs.Clear();
             loopPositionFrames = 0;
             transportPositionFrames = 0;
