@@ -228,4 +228,62 @@ public sealed class ProducerLoopAndEmbeddingTests : IDisposable
         regResult.BestCore.Iteration.Should().Be(1);
         regPlanner.Prompts[^1].Should().Contain("iter-1");
     }
+
+    [Fact]
+    public async Task McpProducerRenderer_RendersRealProjectMixdownAndKickBassStemsEndToEnd()
+    {
+        const int sr = 44100;
+        var kickWav = Path.Combine(_dir, "kick_80hz.wav");
+        var bassWav = Path.Combine(_dir, "bass_80hz.wav");
+        var kickBuf = new float[sr / 2];
+        var bassBuf = new float[sr * 4];
+        for (int i = 0; i < kickBuf.Length; i++)
+            kickBuf[i] = 0.55f * MathF.Exp(-i / 2500f) * MathF.Sin(2f * MathF.PI * 80f * i / sr);
+        for (int i = 0; i < bassBuf.Length; i++)
+            bassBuf[i] = 0.45f * MathF.Sin(2f * MathF.PI * 80f * i / sr);
+
+        using (var kd = AudioDocument.FromSamples(kickBuf, 1, sr, "kick.wav")) kd.SaveAsWave(kickWav);
+        using (var bd = AudioDocument.FromSamples(bassBuf, 1, sr, "bass.wav")) bd.SaveAsWave(bassWav);
+
+        var outDir = Path.Combine(_dir, "rendered");
+        var plan = $$"""
+            {
+              "name": "E2E_Loop",
+              "bpm": 120.0,
+              "sample_tracks": [
+                {
+                  "track_name": "Kick",
+                  "role": "kick",
+                  "clips": [
+                    { "wav_path": "{{kickWav.Replace("\\", "\\\\")}}", "start_beat": 0.0 },
+                    { "wav_path": "{{kickWav.Replace("\\", "\\\\")}}", "start_beat": 1.0 },
+                    { "wav_path": "{{kickWav.Replace("\\", "\\\\")}}", "start_beat": 2.0 },
+                    { "wav_path": "{{kickWav.Replace("\\", "\\\\")}}", "start_beat": 3.0 }
+                  ]
+                },
+                {
+                  "track_name": "Bass",
+                  "role": "bass",
+                  "clips": [
+                    { "wav_path": "{{bassWav.Replace("\\", "\\\\")}}", "start_beat": 0.0 }
+                  ]
+                }
+              ],
+              "midi_tracks": []
+            }
+            """;
+
+        using var mcp = new InProcessMcpToolClient();
+        var renderer = new McpProducerRenderer(mcp, outDir);
+        var rendered = await renderer.RenderPlanAsync(plan, "e2e_core");
+
+        File.Exists(Path.Combine(outDir, "e2e_core.wbproj")).Should().BeTrue();
+        File.Exists(rendered.WavPath).Should().BeTrue();
+        rendered.Samples.Should().NotBeEmpty();
+        rendered.KickStemSamples.Should().NotBeNullOrEmpty();
+        rendered.BassStemSamples.Should().NotBeNullOrEmpty();
+
+        var masking = AudioCritic.AnalyzeLowEndMasking(rendered.KickStemSamples!, rendered.KickChannels, rendered.BassStemSamples!, rendered.BassChannels, rendered.SampleRate);
+        masking.IsMasking.Should().BeTrue();
+    }
 }

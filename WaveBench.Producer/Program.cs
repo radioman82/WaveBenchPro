@@ -80,8 +80,40 @@ internal static class Program
             if (ProducerConfig.IsRemoteEndpoint(config.Planner))
                 Console.Error.WriteLine($"[Privacy] Sending planner prompts to remote endpoint: {config.Planner.BaseUrl}");
 
-            Console.WriteLine($"Config validated: planner={config.Planner.Model} ({config.Planner.BaseUrl}), core_bars={config.Loop.CoreBars}, max_iterations={config.Loop.MaxIterations}.");
-            Console.WriteLine("Note: Live VST3 rendering bridge connects via WaveBenchPro.exe --mcp --toolset producer.");
+            var prompt = GetArgValue(args, "--prompt");
+            if (string.IsNullOrWhiteSpace(prompt))
+            {
+                Console.WriteLine($"Config validated: planner={config.Planner.Model} ({config.Planner.BaseUrl}), core_bars={config.Loop.CoreBars}, max_iterations={config.Loop.MaxIterations}.");
+                Console.WriteLine("Pass --prompt \"...\" [--out-dir <dir>] to run the closed production loop.");
+                return 0;
+            }
+
+            var outDir = GetArgValue(args, "--out-dir") ?? Path.Combine(Environment.CurrentDirectory, $"wb_run_{DateTime.UtcNow:yyyyMMdd_HHmmss}");
+            Directory.CreateDirectory(outDir);
+
+            using var planner = new OpenAiPlannerClient(config.Planner);
+            using var mcp = CreateMcpClient(GetArgValue(args, "--mcp-exe"));
+            var renderer = new McpProducerRenderer(mcp, outDir);
+
+            IAudioAnalyzer? analyzer = TryLoadConfiguredAnalyzer(config.AudioAnalyzer);
+            using var disposableAnalyzer = analyzer as IDisposable;
+
+            var loop = new ProducerLoop(planner, renderer, config.Loop, analyzer);
+            var result = await loop.RunAsync(prompt, (phase, msg) => Console.Error.WriteLine($"[{phase}] {msg}"));
+
+            var reportPath = Path.Combine(outDir, "producer_report.json");
+            File.WriteAllText(reportPath, JsonSerializer.Serialize(new
+            {
+                converged = result.Converged,
+                stop_reason = result.StopReason,
+                best_iteration = result.BestCore.Iteration,
+                best_wav = result.BestCore.WavPath,
+                dsp_pass = result.BestCore.DspReport.Pass,
+                dsp_issues = result.BestCore.DspReport.Issues,
+                final_arrangement_pass = result.FinalArrangementReport?.Pass,
+                iterations = result.History.Count
+            }, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine($"Done: converged={result.Converged}, reason={result.StopReason}, best=#{result.BestCore.Iteration}, report={reportPath}");
             return 0;
         }
         catch (Exception ex)
@@ -97,6 +129,40 @@ internal static class Program
         return idx >= 0 && idx + 1 < args.Length ? args[idx + 1] : null;
     }
 
+    private static IMcpToolClient CreateMcpClient(string? mcpExeOverride)
+    {
+        if (!string.IsNullOrWhiteSpace(mcpExeOverride))
+            return new StdioMcpToolClient(mcpExeOverride, new[] { "--toolset", "producer" });
+
+        var baseDir = AppContext.BaseDirectory;
+        var mcpExe = Path.Combine(baseDir, "WaveBench.Mcp.exe");
+        if (File.Exists(mcpExe))
+            return new StdioMcpToolClient(mcpExe, new[] { "--toolset", "producer" });
+
+        var appExe = Path.Combine(baseDir, "WaveBenchPro.exe");
+        if (File.Exists(appExe))
+            return new StdioMcpToolClient(appExe, new[] { "--mcp", "--toolset", "producer" });
+
+        return new InProcessMcpToolClient();
+    }
+
+    private static IAudioAnalyzer? TryLoadConfiguredAnalyzer(AudioAnalyzerSelectionConfig cfg)
+    {
+        if (!cfg.Enabled) return null;
+        var manifests = !string.IsNullOrWhiteSpace(cfg.ManifestPath) && File.Exists(cfg.ManifestPath)
+            ? new[] { AudioAnalyzerManifestLoader.Validate(JsonSerializer.Deserialize<AudioAnalyzerManifest>(File.ReadAllText(cfg.ManifestPath))!) }
+            : AudioAnalyzerManifestLoader.LoadAll();
+        var ready = manifests.FirstOrDefault(m => m.IsReady);
+        if (ready is null) return null;
+        return ready.Manifest.Runner switch
+        {
+            AudioAnalyzerRunnerKind.OpenAiHttp => new OpenAiHttpAudioAnalyzer(ready.Manifest),
+            AudioAnalyzerRunnerKind.CliProcess => new CliAudioAnalyzer(ready.Manifest),
+            AudioAnalyzerRunnerKind.PythonJsonl => new ClapAudioAnalyzerAdapter(new AudioCriticRunner(ready.Manifest.HfRepoId), ready.Manifest),
+            _ => null
+        };
+    }
+
     private static void PrintUsage()
     {
         Console.WriteLine("WaveBench.Producer — Provider-neutral closed-loop CLI (built on WaveBench.Core)");
@@ -104,6 +170,6 @@ internal static class Program
         Console.WriteLine("  WaveBench.Producer --init-config <producer.json>");
         Console.WriteLine("  WaveBench.Producer --status");
         Console.WriteLine("  WaveBench.Producer --index-samples <dir> [--role kick] [--out index.json]");
-        Console.WriteLine("  WaveBench.Producer --config <producer.json>");
+        Console.WriteLine("  WaveBench.Producer --config <producer.json> [--prompt \"...\"] [--out-dir <dir>] [--mcp-exe <path>]");
     }
 }
