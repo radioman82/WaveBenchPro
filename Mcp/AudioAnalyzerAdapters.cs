@@ -319,7 +319,7 @@ internal static class AudioAnalyzerOutputParser
                     {
                         var topic = item.TryGetProperty("topic", out var tEl) ? tEl.GetString() ?? "note" : "note";
                         var text = item.TryGetProperty("text", out var xEl) ? xEl.GetString() ?? string.Empty : string.Empty;
-                        double? conf = item.TryGetProperty("confidence", out var cEl) && cEl.ValueKind == JsonValueKind.Number ? cEl.GetDouble() : null;
+                        double? conf = item.TryGetProperty("confidence", out var cEl) ? ParseConfidence(cEl) : null;
                         double? s = item.TryGetProperty("start_sec", out var sEl) && sEl.ValueKind == JsonValueKind.Number ? sEl.GetDouble() : null;
                         double? e = item.TryGetProperty("end_sec", out var eEl) && eEl.ValueKind == JsonValueKind.Number ? eEl.GetDouble() : null;
                         string? act = item.TryGetProperty("suggested_action", out var aEl) ? aEl.GetString() : null;
@@ -354,6 +354,27 @@ internal static class AudioAnalyzerOutputParser
             Observations: obs,
             Limitations: limitations.Distinct(StringComparer.Ordinal).ToList(),
             RawText: trimmed);
+    }
+
+    private static double? ParseConfidence(JsonElement el)
+    {
+        if (el.ValueKind == JsonValueKind.Number && el.TryGetDouble(out var num) && double.IsFinite(num))
+            return Math.Clamp(num, 0.0, 1.0);
+
+        if (el.ValueKind == JsonValueKind.String)
+        {
+            var raw = el.GetString()?.Trim().ToLowerInvariant();
+            if (double.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed) && double.IsFinite(parsed))
+                return Math.Clamp(parsed, 0.0, 1.0);
+            return raw switch
+            {
+                "very high" or "high" => 0.85,
+                "medium" or "moderate" => 0.55,
+                "low" or "very low" => 0.25,
+                _ => null
+            };
+        }
+        return null;
     }
 
     private static string? ExtractJsonObject(string text)

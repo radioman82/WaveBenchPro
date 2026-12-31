@@ -228,5 +228,16 @@ public sealed class AudioAnalyzerAndDspTests : IDisposable
         fallback.Available.Should().BeTrue();
         fallback.Observations.Should().ContainSingle(o => o.Topic == "raw_feedback");
         fallback.Limitations.Should().Contain(l => l.Contains("unstructured", StringComparison.OrdinalIgnoreCase));
+
+        var stringConf = AudioAnalyzerOutputParser.Parse(
+            "qwen-test",
+            "qwen2.5-omni-7b",
+            new[] { "audio_qa" },
+            "```json\n{\"observations\":[{\"topic\":\"sound\",\"text\":\"Steady beat\",\"confidence\":\"high\"},{\"topic\":\"mix\",\"text\":\"Slightly bright\",\"confidence\":\"medium\"},{\"topic\":\"key\",\"text\":\"Unsure\",\"confidence\":\"low\"}],\"limitations\":[\"Short clip\"]}\n```",
+            new[] { "base limit" });
+        stringConf.Observations.Should().HaveCount(3);
+        stringConf.Observations[0].Confidence.Should().BeApproximately(0.85, 1e-6);
+        stringConf.Observations[1].Confidence.Should().BeApproximately(0.55, 1e-6);
+        stringConf.Observations[2].Confidence.Should().BeApproximately(0.25, 1e-6);
     }
 }

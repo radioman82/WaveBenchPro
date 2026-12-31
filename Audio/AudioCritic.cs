@@ -238,7 +238,7 @@ public static class AudioCritic
         }
         if (dsp.Clipping)
         {
-            issues.Add($"Audio clips at full scale (peak {dsp.PeakDbfs:0.2} dBFS).");
+            issues.Add($"Audio clips at full scale (peak {dsp.PeakDbfs.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} dBFS).");
             actions.Add("Reduce clip/track gain or lower limiter ceiling below -1.0 dBFS.");
         }
 
