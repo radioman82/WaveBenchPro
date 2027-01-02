@@ -156,7 +156,7 @@ public partial class MainWindow
         Sequencer.SelectTrack(selectedTrack, selectedTrack.Clips.Last());
         Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
         RefreshFileList(); RefreshDocumentTabs();
-        HintText.Content = UiLocalization.Format("MainWindowContext_AudioFileSInserted", audioSources.Count);
+        HintText.Content = UiLocalization.Format("MainWindowContext_AudioFileSInserted", audioSources.Length);
     }
 
     internal void ImportMidiTracks(IReadOnlyList<ProjectWorkspace.ImportedMidiTrackPayload> tracks, Guid? trackId, long frame, double? projectBpm)
