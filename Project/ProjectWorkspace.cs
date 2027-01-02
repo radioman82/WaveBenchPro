@@ -83,6 +83,9 @@ internal sealed class ProjectWorkspace : IDisposable
                 case "import_audio":
                     ImportAudio((ImportAudioPayload)request.Payload!);
                     break;
+                case "import_midi":
+                    ImportMidi((ImportMidiPayload)request.Payload!);
+                    break;
                 case "place_clip":
                     PlaceClip(request.TargetId, (PlaceClipPayload)request.Payload!);
                     break;
@@ -101,6 +104,11 @@ internal sealed class ProjectWorkspace : IDisposable
                     replacementTrack.Instrument = replacement.Descriptor;
                     replacementTrack.InstrumentState = null;
                     replacementTrack.MissingInstrument = null;
+                    if (replacement.RenderedAudio is { FrameCount: > 0 } renderedDoc)
+                    {
+                        var startFrame = replacementTrack.Clips.Count > 0 ? replacementTrack.Clips.Min(c => c.StartFrame) : 0L;
+                        replacementTrack.ReplaceClip(renderedDoc, startFrame);
+                    }
                     break;
                 case "assign_instrument":
                     var instrument = (AssignInstrumentPayload)request.Payload!;
@@ -185,8 +193,8 @@ internal sealed class ProjectWorkspace : IDisposable
                 break;
             case "replace_instrument":
                 if (request.Payload is not AssignInstrumentPayload { Descriptor: not null } ||
-                    !Project.Tracks.Any(track => track.Id == request.TargetId && track.IsInstrumentTrack))
-                    throw new InvalidOperationException("Ein Instrument kann nur auf einer Instrumentenspur gewechselt werden.");
+                    !Project.Tracks.Any(track => track.Id == request.TargetId && track.SupportsInstrumentSelection))
+                    throw new InvalidOperationException("Ein Instrument kann nur auf einer Instrumenten- oder MIDI-Spur gewechselt werden.");
                 break;
             case "remove_source":
                 if (request.Payload is not RemoveSourcePayload { Source: not null } remove ||
@@ -209,6 +217,14 @@ internal sealed class ProjectWorkspace : IDisposable
                 var end = audio.StartFrame;
                 foreach (var source in audio.Sources)
                     end = checked(end + (long)Math.Ceiling(source.FrameCount * (double)Project.SampleRate / source.SampleRate));
+                break;
+            case "import_midi":
+                if (request.Payload is not ImportMidiPayload midi || midi.Tracks.Count == 0 ||
+                    midi.Tracks.Any(t => t is null || t.PreviewAudio is null || t.PreviewAudio.FrameCount == 0 || string.IsNullOrWhiteSpace(t.CustomNotesJson)) ||
+                    midi.StartFrame < 0)
+                    throw new ArgumentException("Keine gültigen MIDI-Spuren zum Einfügen.", nameof(request));
+                foreach (var item in midi.Tracks)
+                    _ = checked(midi.StartFrame + (long)Math.Ceiling(item.PreviewAudio.FrameCount * (double)Project.SampleRate / item.PreviewAudio.SampleRate));
                 break;
             case "assign_instruments":
                 if (request.Payload is not AssignInstrumentsPayload batch || batch.Descriptors is null ||
@@ -276,7 +292,9 @@ internal sealed class ProjectWorkspace : IDisposable
     internal sealed record AddTrackPayload(string? Name = null, double? Gain = null, double? Pan = null);
     internal sealed record SetAllTrackStatePayload(bool Solo, bool Value);
     internal sealed record ImportAudioPayload(IReadOnlyList<AudioDocument> Sources, Guid? TrackId, long StartFrame);
-    internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor);
+    internal sealed record ImportedMidiTrackPayload(string Name, AudioDocument PreviewAudio, string CustomNotesJson, double Bpm);
+    internal sealed record ImportMidiPayload(IReadOnlyList<ImportedMidiTrackPayload> Tracks, Guid? TrackId, long StartFrame, double? ProjectBpm = null);
+    internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor, AudioDocument? RenderedAudio = null);
     internal sealed record RemoveSourcePayload(AudioDocument Source);
     internal sealed record AssignInstrumentsPayload(IReadOnlyList<Vst3InstrumentDescriptor> Descriptors);
     internal sealed record InstrumentTakePayload(AudioDocument Source, long StartFrame, string Notes, byte[]? State);
@@ -388,6 +406,25 @@ internal sealed class ProjectWorkspace : IDisposable
             if (target is not null)
                 frame = checked(frame + (long)Math.Ceiling(source.FrameCount * (double)Project.SampleRate / source.SampleRate));
         }
+    }
+    private void ImportMidi(ImportMidiPayload payload)
+    {
+        var wasEmpty = Project.Tracks.Count == 0;
+        var reusable = payload.TrackId is { } id
+            ? Project.Tracks.FirstOrDefault(t => t.Id == id && t.Clips.Count == 0 && !t.SupportsInstrumentSelection)
+            : null;
+        for (var i = 0; i < payload.Tracks.Count; i++)
+        {
+            var item = payload.Tracks[i];
+            var track = (i == 0 && reusable is not null) ? reusable : Project.AddEmptyTrack();
+            track.Name = item.Name;
+            track.InstrumentCustomNotes = item.CustomNotesJson;
+            track.InstrumentPattern = InstrumentPattern.CustomNotes;
+            track.InstrumentBpm = item.Bpm;
+            track.SetClip(item.PreviewAudio, payload.StartFrame);
+        }
+        if (wasEmpty && payload.ProjectBpm is { } bpm && double.IsFinite(bpm) && bpm is >= 30 and <= 300)
+            Project.SetBpm(bpm);
     }
     private MultitrackTrack AddTrack(AddTrackPayload? p)
     {

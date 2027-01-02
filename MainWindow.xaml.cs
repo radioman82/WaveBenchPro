@@ -181,6 +181,7 @@ public partial class MainWindow : Window, IProjectSession
         Sequencer.InstrumentRequested += async track =>
         {
             if (track.IsInstrumentTrack) OpenOrEditTrackInstrument(track);
+            else if (track.HasMidiNotes) await ChooseTrackInstrumentAsync(track);
             else await ShowContextOpenAsync(track.Id, CurrentInsertFrame, samplesOnly: true);
         };
         Sequencer.AudioInsertRequested += async (trackId, frame) => await ShowContextOpenAsync(trackId, frame, samplesOnly: true);
@@ -199,7 +200,7 @@ public partial class MainWindow : Window, IProjectSession
         Sequencer.EffectDropped += async (descriptor, target) => await AppendBrowserEffectAsync(descriptor, target, false);
         Sequencer.InstrumentChangeRequested += async track =>
         {
-            if (track.IsInstrumentTrack) await ChooseTrackInstrumentAsync(track);
+            if (track.SupportsInstrumentSelection) await ChooseTrackInstrumentAsync(track);
             else await ShowContextOpenAsync(track.Id, CurrentInsertFrame, samplesOnly: true);
         };
         Sequencer.TrackRecordRequested += track => { selectedTrack = track; Record_Click(this, new RoutedEventArgs()); };

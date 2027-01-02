@@ -265,18 +265,23 @@ public sealed partial class SequencerView
 
 
             var isVstTrack = track.IsInstrumentTrack;
-            var vstiButton = MixerButton(track.Instrument?.Name ?? track.MissingInstrument?.Name ?? "Audio", isVstTrack, isVstTrack ? Colors.SlateBlue : Colors.DarkSlateGray);
-            vstiButton.MinWidth = 42; vstiButton.Tag = isVstTrack ? "instrument-editor" : "audio-source";
-            if (isVstTrack) vstiButton.Foreground = Brushes.White;
+            var isMidiOnlyTrack = !isVstTrack && track.HasMidiNotes;
+            var sourceLabel = track.Instrument?.Name ?? track.MissingInstrument?.Name ?? (isMidiOnlyTrack ? "MIDI (Synth)" : "Audio");
+            var sourceColor = isVstTrack ? Colors.SlateBlue : (isMidiOnlyTrack ? Colors.Teal : Colors.DarkSlateGray);
+            var vstiButton = MixerButton(sourceLabel, isVstTrack || isMidiOnlyTrack, sourceColor);
+            vstiButton.MinWidth = 42; vstiButton.Tag = isVstTrack ? "instrument-editor" : (isMidiOnlyTrack ? "midi-instrument-source" : "audio-source");
+            if (isVstTrack || isMidiOnlyTrack) vstiButton.Foreground = Brushes.White;
             vstiButton.ToolTip = isVstTrack
                 ? UiLocalization.GetResource("SequencerView_OpenEditThisTrack")
-                : UiLocalization.GetResource("SequencerView_SelectInsertAudioSamples");
+                : isMidiOnlyTrack
+                    ? "MIDI-Spur – Klicken zum VST3-Instrument wählen / wechseln"
+                    : UiLocalization.GetResource("SequencerView_SelectInsertAudioSamples");
             vstiButton.Click += (_, _) => RequestTrackSource(track);
 
 
             panel.Children.Add(buttons);
             var instrumentRow = new DockPanel();
-            var choose = new Button { Content = "▾", Tag = "track-source-choose", Width = 24, Padding = new Thickness(1), ToolTip = isVstTrack ? UiLocalization.GetResource("SequencerView_ChooseSwitchInstrument") : UiLocalization.GetResource("SequencerView_ChooseAudioSamplesFrom") };
+            var choose = new Button { Content = "▾", Tag = "track-source-choose", Width = 24, Padding = new Thickness(1), ToolTip = track.SupportsInstrumentSelection ? UiLocalization.GetResource("SequencerView_ChooseSwitchInstrument") : UiLocalization.GetResource("SequencerView_ChooseAudioSamplesFrom") };
             DockPanel.SetDock(choose, Dock.Right); choose.Click += (_, _) => RequestTrackSource(track, chooseInstrument: true);
             instrumentRow.Children.Add(choose); instrumentRow.Children.Add(vstiButton); panel.Children.Add(instrumentRow);
             panel.Children.Add(fxButton);
@@ -304,7 +309,7 @@ public sealed partial class SequencerView
             {
                 e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("WaveBench.Vst3Instrument") || e.Data.GetDataPresent("WaveBench.AudioDocument") || e.Data.GetDataPresent("WaveBench.Vst3Effect")
                     ? DragDropEffects.Copy : DragDropEffects.None;
-                if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") && !track.IsInstrumentTrack && track.Clips.Count > 0)
+                if (e.Data.GetDataPresent("WaveBench.Vst3Instrument") && !track.SupportsInstrumentSelection && track.Clips.Count > 0)
                     e.Effects = DragDropEffects.None;
                 e.Handled = true;
             };

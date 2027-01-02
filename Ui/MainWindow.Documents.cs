@@ -19,7 +19,7 @@ public partial class MainWindow
     private void Open_Click(object sender, RoutedEventArgs e) =>
         UiAsyncRunner.FireAndForget(() => ShowContextOpenAsync(
             (MultitrackPanel.Visibility == Visibility.Visible || clipEditSession is not null) &&
-            selectedTrack?.IsInstrumentTrack == false ? selectedTrack.Id : null), nameof(Open_Click), this);
+            selectedTrack?.SupportsInstrumentSelection == false ? selectedTrack.Id : null), nameof(Open_Click), this);
 
     private void OpenAudio(string fileName, bool switchToEditView = true)
     {

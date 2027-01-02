@@ -66,18 +66,41 @@ public partial class MainWindow
             if (!await EnsureImportProjectAsync()) return;
             var project = multitrack;
             // Decode all files before the single project transaction. A failed file leaves no partial import.
-            var loaded = new List<AudioDocument>();
+            var loadedAudio = new List<AudioDocument>();
+            var loadedMidi = new List<ProjectWorkspace.ImportedMidiTrackPayload>();
+            double? importedMidiBpm = null;
             var adopted = false;
             try
             {
                 if (!await StopForProjectAsync()) return;
                 await RunProjectIoAsync(token => Task.Run(() =>
                 {
-                    foreach (var file in available) { token.ThrowIfCancellationRequested(); loaded.Add(AudioDocument.Load(file)); }
+                    foreach (var file in available)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (MidiAudioRenderer.IsMidiFile(file))
+                        {
+                            var midiTracks = MidiAudioRenderer.RenderTracks(file, project.SampleRate);
+                            foreach (var mt in midiTracks)
+                            {
+                                token.ThrowIfCancellationRequested();
+                                var previewDoc = AudioDocument.FromSamples(mt.Samples, mt.Channels, mt.SampleRate, $"{mt.Name} (MIDI).wav");
+                                loadedMidi.Add(new ProjectWorkspace.ImportedMidiTrackPayload(mt.Name, previewDoc, mt.CustomNotesJson, mt.Bpm));
+                                importedMidiBpm ??= mt.Bpm;
+                            }
+                        }
+                        else
+                        {
+                            loadedAudio.Add(AudioDocument.Load(file));
+                        }
+                    }
                     return true;
                 }, token));
                 if (!ReferenceEquals(project, multitrack)) return;
-                ImportDocuments(loaded, trackId, insertAt);
+                if (loadedMidi.Count > 0)
+                    ImportMidiTracks(loadedMidi, trackId, insertAt, importedMidiBpm);
+                if (loadedAudio.Count > 0)
+                    ImportDocuments(loadedAudio, loadedMidi.Count == 0 ? trackId : null, insertAt);
                 adopted = true;
                 foreach (var file in request.Files) RecordRecentAudio(file);
                 appSettings.LastOpenedAudioDirectory = Path.GetDirectoryName(request.Files[^1]) ?? "";
@@ -87,7 +110,7 @@ public partial class MainWindow
             {
                 if (!adopted)
                 {
-                    foreach (var source in loaded)
+                    foreach (var source in loadedAudio.Concat(loadedMidi.Select(m => m.PreviewAudio)))
                         if (!projectWorkspace.RetainsSource(source) && !multitrack.Tracks.Any(t => t.Clips.Any(c => ReferenceEquals(c.Source, source)))) source.Dispose();
                     if (ReferenceEquals(project, multitrack)) Sequencer.PositionSeconds = previousPosition;
                 }
@@ -110,6 +133,20 @@ public partial class MainWindow
         Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
         RefreshFileList(); RefreshDocumentTabs();
         HintText.Content = UiLocalization.Format("MainWindowContext_AudioFileSInserted", sources.Count);
+    }
+
+    internal void ImportMidiTracks(IReadOnlyList<ProjectWorkspace.ImportedMidiTrackPayload> tracks, Guid? trackId, long frame, double? projectBpm)
+    {
+        projectWorkspace.ExecuteProject(new("import_midi", Payload: new ProjectWorkspace.ImportMidiPayload(tracks, trackId, frame, projectBpm)));
+        foreach (var item in tracks) if (!openDocuments.Contains(item.PreviewAudio)) openDocuments.Add(item.PreviewAudio);
+        selectedTrack = multitrack.Tracks.Last();
+        RefreshMultitrack();
+        Sequencer.SelectTrack(selectedTrack, selectedTrack.Clips.LastOrDefault());
+        Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
+        RefreshFileList(); RefreshDocumentTabs();
+        HintText.Content = tracks.Count == 1
+            ? $"MIDI-Spur '{tracks[0].Name}' importiert – Klicke auf 'MIDI (Synth)' oder ziehe ein VST3-Instrument auf die Spur."
+            : $"{tracks.Count} MIDI-Spuren importiert – Klicke auf 'MIDI (Synth)' oder ziehe ein VST3-Instrument auf eine Spur.";
     }
 
     private IReadOnlyList<Vst3InstrumentDescriptor> ChooseInstruments()

@@ -118,4 +118,95 @@ public sealed class MidiAudioRendererTests
         MidiAudioRenderer.IsMidiFile("song.wav").Should().BeFalse();
         MidiAudioRenderer.IsMidiFile(null).Should().BeFalse();
     }
+
+    [Fact]
+    public void RenderTracks_SplitsMultiTrackMidiAndSupportsProjectImportAndInstrumentSwap()
+    {
+        // Format 1 MIDI with Track 0 (tempo 128 BPM), Track 1 ("Melodie", Ch 0), Track 2 ("Akkorde", Ch 1)
+        byte[] track0 =
+        [
+            0x00, 0xFF, 0x51, 0x03, 0x07, 0x27, 0x0E, // 468,750 us = 128 BPM
+            0x00, 0xFF, 0x2F, 0x00
+        ];
+        byte[] track1 =
+        [
+            0x00, 0xFF, 0x03, 0x07, (byte)'M', (byte)'e', (byte)'l', (byte)'o', (byte)'d', (byte)'i', (byte)'e',
+            0x00, 0x90, 0x48, 0x64,
+            0x83, 0x60, 0x80, 0x48, 0x00,
+            0x00, 0xFF, 0x2F, 0x00
+        ];
+        byte[] track2 =
+        [
+            0x00, 0xFF, 0x03, 0x07, (byte)'A', (byte)'k', (byte)'k', (byte)'o', (byte)'r', (byte)'d', (byte)'e',
+            0x00, 0x91, 0x3C, 0x50,
+            0x00, 0x91, 0x40, 0x50,
+            0x83, 0x60, 0x81, 0x3C, 0x00,
+            0x00, 0x81, 0x40, 0x00,
+            0x00, 0xFF, 0x2F, 0x00
+        ];
+
+        byte[] midiBytes;
+        using (var ms = new MemoryStream())
+        {
+            ms.Write("MThd"u8);
+            ms.Write([0x00, 0x00, 0x00, 0x06, 0x00, 0x01, 0x00, 0x03, 0x01, 0xE0]);
+            foreach (var trk in new[] { track0, track1, track2 })
+            {
+                ms.Write("MTrk"u8);
+                ms.Write([0x00, 0x00, 0x00, (byte)trk.Length]);
+                ms.Write(trk);
+            }
+            midiBytes = ms.ToArray();
+        }
+
+        var tracks = MidiAudioRenderer.RenderTracksBytes(midiBytes, "TestSong");
+        tracks.Should().HaveCount(2);
+        tracks[0].Name.Should().Be("Melodie");
+        tracks[0].Notes.Should().HaveCount(1);
+        tracks[0].Bpm.Should().BeApproximately(128.0, 0.05);
+        tracks[1].Name.Should().Be("Akkorde");
+        tracks[1].Notes.Should().HaveCount(2);
+
+        // Verify CustomNotesJson round-trips cleanly through Vst3OfflineRenderer.ParseCustomNotes
+        var parsedNotes = Vst3OfflineRenderer.ParseCustomNotes(tracks[1].CustomNotesJson, tracks[1].Bpm, out _);
+        parsedNotes.Should().HaveCount(2);
+
+        // Import into ProjectWorkspace as dedicated MIDI tracks
+        var workspace = new ProjectWorkspace();
+        var payloads = tracks.Select(t => new ProjectWorkspace.ImportedMidiTrackPayload(
+            t.Name,
+            AudioDocument.FromSamples(t.Samples, t.Channels, t.SampleRate, $"{t.Name}.wav"),
+            t.CustomNotesJson,
+            t.Bpm)).ToList();
+
+        workspace.ExecuteProject(new("import_midi", Payload: new ProjectWorkspace.ImportMidiPayload(payloads, null, 0, tracks[0].Bpm)));
+
+        workspace.Project.Bpm.Should().BeApproximately(128.0, 0.05);
+        workspace.Project.Tracks.Should().HaveCount(2);
+        var melodyTrack = workspace.Project.Tracks[0];
+        melodyTrack.Name.Should().Be("Melodie");
+        melodyTrack.HasMidiNotes.Should().BeTrue();
+        melodyTrack.SupportsInstrumentSelection.Should().BeTrue();
+        melodyTrack.IsInstrumentTrack.Should().BeFalse();
+        melodyTrack.InstrumentPattern.Should().Be(InstrumentPattern.CustomNotes);
+
+        // Assign a VST3 instrument to the MIDI track with new rendered audio
+        var fakeClassInfo = new NAudio.Vst3.Vst3ClassInfo("00000000-0000-0000-0000-000000000001", "TestSynth", "Audio Module Class", "Instrument|Synth", "TestVendor", "1.0", "VST 3.7");
+        var fakeVst = new Vst3InstrumentDescriptor("TestSynth", "TestVendor", "C:\\fake\\TestSynth.vst3", fakeClassInfo, "Instrument|Synth");
+        using var vstAudio = AudioDocument.FromSamples(new float[] { 0.2f, 0.2f, 0.4f, 0.4f }, 2, 44100, "Melodie (TestSynth).wav");
+
+        workspace.ExecuteProject(new("replace_instrument", TargetId: melodyTrack.Id,
+            Payload: new ProjectWorkspace.AssignInstrumentPayload(fakeVst, vstAudio)));
+
+        melodyTrack.IsInstrumentTrack.Should().BeTrue();
+        melodyTrack.Instrument.Should().Be(fakeVst);
+        melodyTrack.HasMidiNotes.Should().BeTrue();
+        melodyTrack.Clips.Should().ContainSingle();
+        melodyTrack.Clips[0].Source.Should().BeSameAs(vstAudio);
+
+        // Undo cleanly restores built-in MIDI track state
+        workspace.Undo();
+        workspace.Project.Tracks[0].IsInstrumentTrack.Should().BeFalse();
+        workspace.Project.Tracks[0].HasMidiNotes.Should().BeTrue();
+    }
 }

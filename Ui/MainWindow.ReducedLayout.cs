@@ -200,17 +200,54 @@ public partial class MainWindow
         if (MultitrackPanel.Visibility != Visibility.Visible || !ProjectIoAvailable() || clipEditSession is not null) return false;
         var track = targetId is { } id ? multitrack.Tracks.FirstOrDefault(item => item.Id == id) : null;
         if (targetId.HasValue && track is null) return false;
-        if (track is null || !track.IsInstrumentTrack && track.Clips.Count == 0)
+        if (track is null || (!track.SupportsInstrumentSelection && track.Clips.Count == 0))
         { await AddInstrumentAsync(targetId, descriptor); return true; }
-        if (!track.IsInstrumentTrack) { HintText.Content = UiLocalization.GetResource("Ui_DragInstrumentsOntoInstrument"); return false; }
-        if (!(confirmed ?? AppDialog.ConfirmYesNo(this,
+        if (!track.SupportsInstrumentSelection) { HintText.Content = UiLocalization.GetResource("Ui_DragInstrumentsOntoInstrument"); return false; }
+        if (track.IsInstrumentTrack && !(confirmed ?? AppDialog.ConfirmYesNo(this,
                 UiLocalization.Format("MainWindowLayout_ReplaceInstrumentMIDIExisting", track.Name, descriptor.Name),
                 UiLocalization.GetResource("MainWindowLayout_SwitchInstrument")) == MessageBoxResult.Yes)) return false;
         if (!await StopForProjectAsync()) return false;
         DisposeLiveTrackInstrument();
-        projectWorkspace.ExecuteProject(new("replace_instrument", TargetId: track.Id, Payload: new ProjectWorkspace.AssignInstrumentPayload(descriptor)));
-        selectedTrack = track; RefreshMultitrack();
-        HintText.Content = UiLocalization.GetResource("Ui_InstrumentSwitchedMIDIAudio"); return true;
+
+        AudioDocument? renderedDoc = null;
+        if (track.HasMidiNotes)
+        {
+            try
+            {
+                var notes = Vst3OfflineRenderer.ParseCustomNotes(track.InstrumentCustomNotes!, track.InstrumentBpm ?? multitrack.Bpm, out var parsedDur);
+                if (notes.Count > 0)
+                {
+                    var sampleRate = multitrack.SampleRate > 0 ? multitrack.SampleRate : 44100;
+                    var totalDuration = (float)Math.Max(parsedDur, notes.Max(n => n.StartSeconds + n.DurationSeconds) + 0.5);
+                    HintText.Content = $"Rendere MIDI-Spur '{track.Name}' mit '{descriptor.Name}' …";
+                    var samples = await RunStaAsync(() =>
+                    {
+                        var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
+                        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                        using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
+                        var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration);
+                        Vst3OfflineRenderer.NormalizePeak(rendered);
+                        return rendered;
+                    });
+                    renderedDoc = AudioDocument.FromSamples(samples, 2, sampleRate, $"{track.Name} ({descriptor.Name}).wav");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppDialog.ShowWarning(this,
+                    $"Das VST3-Instrument '{descriptor.Name}' wurde zugewiesen, konnte die MIDI-Spur aber nicht automatisch rendern:\n{ex.Message}",
+                    UiLocalization.GetResource("MainWindowLayout_SwitchInstrument"));
+            }
+        }
+
+        projectWorkspace.ExecuteProject(new("replace_instrument", TargetId: track.Id, Payload: new ProjectWorkspace.AssignInstrumentPayload(descriptor, renderedDoc)));
+        if (renderedDoc is not null && !openDocuments.Contains(renderedDoc)) openDocuments.Add(renderedDoc);
+        selectedTrack = track; RefreshMultitrack(); RefreshFileList(); RefreshDocumentTabs();
+        Sequencer.SelectTrack(track, track.Clips.LastOrDefault());
+        HintText.Content = renderedDoc is not null
+            ? $"Instrument '{descriptor.Name}' für MIDI-Spur '{track.Name}' zugewiesen und neu gerendert."
+            : UiLocalization.GetResource("Ui_InstrumentSwitchedMIDIAudio");
+        return true;
     }
     private async Task ChooseTrackInstrumentAsync(MultitrackTrack track)
     {

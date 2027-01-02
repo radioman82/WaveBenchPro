@@ -143,9 +143,9 @@ public sealed partial class SequencerView : UserControl
     internal void RequestTrackSource(MultitrackTrack track, bool chooseInstrument = false)
     {
         SelectTrack(track);
-        if (!track.IsInstrumentTrack)
+        if (!track.SupportsInstrumentSelection)
             AudioInsertRequested?.Invoke(track.Id, (long)Math.Max(0, Math.Round(PositionSeconds * (project?.SampleRate ?? 44100))));
-        else if (chooseInstrument) InstrumentChangeRequested?.Invoke(track);
+        else if (!track.IsInstrumentTrack || chooseInstrument) InstrumentChangeRequested?.Invoke(track);
         else InstrumentRequested?.Invoke(track);
     }
     public event Action<MultitrackTrack>? TrackRecordRequested;
@@ -184,7 +184,7 @@ public sealed partial class SequencerView : UserControl
     {
         var id = InstrumentTargetAt(point);
         var track = project?.Tracks.FirstOrDefault(track => track.Id == id);
-        return track is null || track.IsInstrumentTrack || track.Clips.Count == 0;
+        return track is null || track.SupportsInstrumentSelection || track.Clips.Count == 0;
     }
     internal bool DropInstrument(Vst3InstrumentDescriptor descriptor, Point point)
     {

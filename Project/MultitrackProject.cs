@@ -308,6 +308,8 @@ public sealed class MultitrackTrack
     public string? InstrumentCustomNotes { get; set; }
     public double? InstrumentBpm { get; set; }
     public bool IsInstrumentTrack => Instrument is not null || MissingInstrument is not null;
+    public bool HasMidiNotes => !string.IsNullOrWhiteSpace(InstrumentCustomNotes);
+    public bool SupportsInstrumentSelection => IsInstrumentTrack || HasMidiNotes;
     private TrackEffectSlot[] effects = Array.Empty<TrackEffectSlot>();
     internal TrackEffectSlot[] Effects => Volatile.Read(ref effects);
     public bool EffectsBypassed { get; set; }

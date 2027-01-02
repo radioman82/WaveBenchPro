@@ -264,9 +264,9 @@ public partial class MainWindow
             StopPlayback();
             StopPreview();
 
-            if (track.IsInstrumentTrack && !string.IsNullOrWhiteSpace(track.InstrumentCustomNotes))
+            if (track.HasMidiNotes)
             {
-                var sourceNotes = Vst3OfflineRenderer.ParseCustomNotes(track.InstrumentCustomNotes, track.InstrumentBpm ?? multitrack.Bpm, out _);
+                var sourceNotes = Vst3OfflineRenderer.ParseCustomNotes(track.InstrumentCustomNotes!, track.InstrumentBpm ?? multitrack.Bpm, out _);
                 var quantized = MidiQuantizer.QuantizeNotes(sourceNotes, multitrack.Bpm, gridBeats);
                 if (quantized.Count == 0)
                 {
