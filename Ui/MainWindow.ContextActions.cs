@@ -173,6 +173,111 @@ public partial class MainWindow
             : $"{tracks.Count} MIDI-Spuren importiert – Klicke auf 'MIDI (Synth)' oder ziehe ein VST3-Instrument auf eine Spur.";
     }
 
+    private void ImportMidiIntoExistingTracks_Click(object sender, RoutedEventArgs e) =>
+        UiAsyncRunner.FireAndForget(ImportMidiIntoExistingTracksDialogAsync, nameof(ImportMidiIntoExistingTracks_Click), this);
+
+    private async Task ImportMidiIntoExistingTracksDialogAsync()
+    {
+        if (!await CompleteClipBeforeMediaActionAsync() || !ProjectIoAvailable()) return;
+        if (multitrack.Tracks.Count == 0)
+        {
+            HintText.Content = "Das aktive Projekt enthält keine Spuren. Bitte zuerst ein Vorlagen-Projekt öffnen.";
+            return;
+        }
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "MIDI in bestehende Spuren laden",
+            Filter = "MIDI-Dateien (*.mid, *.midi)|*.mid;*.midi",
+            Multiselect = false
+        };
+        if (Directory.Exists(appSettings.LastOpenedAudioDirectory)) dialog.InitialDirectory = appSettings.LastOpenedAudioDirectory;
+        else if (Directory.Exists(appSettings.ProjectsDirectory)) dialog.InitialDirectory = appSettings.ProjectsDirectory;
+        if (dialog.ShowDialog(this) != true) return;
+
+        await ImportMidiIntoExistingTracksAsync(dialog.FileName);
+    }
+
+    internal async Task<MidiTemplateImportPlan?> ImportMidiIntoExistingTracksAsync(string midiPath)
+    {
+        if (!await CompleteClipBeforeMediaActionAsync() || !ProjectIoAvailable()) return null;
+        var project = multitrack;
+        if (project.Tracks.Count == 0) return null;
+
+        MidiTemplateImportPlan? plan = null;
+        var adopted = false;
+        try
+        {
+            if (!await StopForProjectAsync() || !ReferenceEquals(project, multitrack)) return null;
+            DisposeLiveTrackInstrument();
+            HintText.Content = $"Lade MIDI in bestehende Spuren ({Path.GetFileName(midiPath)}) …";
+
+            plan = await MidiTemplateImporter.PrepareAsync(
+                project,
+                midiPath,
+                vstRenderer: async (track, notes, bpm, sampleRate) =>
+                {
+                    if (track.Instrument is not { } descriptor || !File.Exists(descriptor.Path) || notes.Count == 0)
+                        return null;
+                    var state = track.InstrumentState;
+                    var totalDuration = (float)Math.Max(1.0, notes.Max(n => n.StartSeconds + n.DurationSeconds) + 0.5);
+                    var samples = await RunStaAsync(() =>
+                    {
+                        var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
+                        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                        using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
+                        if (state is { Length: > 0 }) plugin.LoadState(state);
+                        var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration);
+                        Vst3OfflineRenderer.NormalizePeak(rendered);
+                        return rendered;
+                    });
+                    var doc = AudioDocument.FromSamples(samples, 2, sampleRate);
+                    doc.DisplayName = $"{track.Name} ({descriptor.Name}).wav";
+                    return doc;
+                });
+
+            if (!ReferenceEquals(project, multitrack)) return null;
+            if (plan.MatchedTracks.Count == 0 && !plan.DetectedBpm.HasValue)
+            {
+                HintText.Content = $"Keine passenden Spurnamen in '{Path.GetFileName(midiPath)}' gefunden (ignoriert: {plan.IgnoredMidiTracks.Count}).";
+                return plan;
+            }
+
+            projectWorkspace.ExecuteProject(new("import_midi_into_existing_tracks",
+                Payload: new ProjectWorkspace.ImportMidiIntoExistingTracksPayload(plan)));
+            foreach (var item in plan.MatchedTracks)
+                if (!openDocuments.Contains(item.RenderedAudio)) openDocuments.Add(item.RenderedAudio);
+            adopted = true;
+
+            MultitrackView_Click(this, new RoutedEventArgs());
+            BpmText.Text = multitrack.Bpm.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+            RefreshMultitrack();
+            RefreshFileList();
+            RefreshDocumentTabs();
+            Sequencer.PositionSeconds = 0;
+
+            appSettings.LastOpenedAudioDirectory = Path.GetDirectoryName(midiPath) ?? "";
+            appSettings.Save();
+
+            var ignoredInfo = plan.IgnoredMidiTracks.Count > 0 ? $", {plan.IgnoredMidiTracks.Count} ignoriert" : "";
+            HintText.Content = $"MIDI geladen: {plan.MatchedTracks.Count} Spur(en) aktualisiert (BPM: {multitrack.Bpm:0.##}{ignoredInfo}).";
+            return plan;
+        }
+        catch (Exception ex)
+        {
+            AppDialog.ShowWarning(this, ex.Message, "MIDI in bestehende Spuren laden");
+            return null;
+        }
+        finally
+        {
+            if (!adopted && plan is not null)
+            {
+                foreach (var item in plan.MatchedTracks)
+                    if (!projectWorkspace.RetainsSource(item.RenderedAudio)) item.RenderedAudio.Dispose();
+            }
+        }
+    }
+
     private IReadOnlyList<Vst3InstrumentDescriptor> ChooseInstruments()
     {
         if (vstInstruments.Count == 0)

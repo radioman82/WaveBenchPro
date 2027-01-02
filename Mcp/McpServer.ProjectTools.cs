@@ -485,5 +485,85 @@ namespace WaveBench.Mcp
                 warnings = loaded.Warnings
             });
         }
+
+        private async Task<object> ToolApplyMidiToTemplateAsync(JsonElement args)
+        {
+            var templatePath = args.GetProperty("template_project_path").GetString()
+                ?? throw new ArgumentException("template_project_path fehlt");
+            var midiPath = args.GetProperty("midi_path").GetString()
+                ?? throw new ArgumentException("midi_path fehlt");
+            var outputPath = args.GetProperty("output_project_path").GetString()
+                ?? throw new ArgumentException("output_project_path fehlt");
+
+            var fullTemplate = Path.GetFullPath(templatePath);
+            var fullMidi = Path.GetFullPath(midiPath);
+            var fullOutput = Path.GetFullPath(outputPath);
+
+            if (!File.Exists(fullTemplate))
+                throw new FileNotFoundException($"Vorlagen-Projekt nicht gefunden: {fullTemplate}", fullTemplate);
+            if (!File.Exists(fullMidi))
+                throw new FileNotFoundException($"MIDI-Datei nicht gefunden: {fullMidi}", fullMidi);
+            if (string.Equals(fullTemplate, fullOutput, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("output_project_path darf nicht mit template_project_path identisch sein (die Vorlage wird niemals überschrieben).");
+
+            var loaded = await ProjectStorage.LoadReferenceAsync(fullTemplate, CancellationToken.None).ConfigureAwait(false);
+            var plan = await MidiTemplateImporter.PrepareAsync(
+                loaded.Project,
+                fullMidi,
+                (track, notes, bpm, sr) => MidiTemplateImporter.RenderTrackWithExistingVstAsync(track, notes, bpm, sr, CancellationToken.None),
+                CancellationToken.None).ConfigureAwait(false);
+
+            MidiTemplateImporter.ApplyToProject(loaded.Project, plan);
+
+            var outName = Path.GetFileNameWithoutExtension(fullOutput);
+            if (!string.IsNullOrWhiteSpace(outName))
+                loaded.Project.Name = outName;
+
+            var outDir = Path.GetDirectoryName(fullOutput);
+            if (!string.IsNullOrEmpty(outDir)) Directory.CreateDirectory(outDir);
+            await ProjectStorage.SaveAsync(fullOutput, loaded.Project, ProjectSaveMode.Reference, CancellationToken.None).ConfigureAwait(false);
+
+            // Keep the new project open in the MCP session
+            foreach (var doc in _loadedDocuments.Values) doc.Dispose();
+            _loadedDocuments.Clear();
+            foreach (var doc in loaded.Documents)
+            {
+                if (!string.IsNullOrWhiteSpace(doc.SourcePath)) _loadedDocuments[doc.SourcePath] = doc;
+                else _loadedDocuments[Guid.NewGuid().ToString("N")] = doc;
+            }
+            foreach (var item in plan.MatchedTracks)
+                _loadedDocuments[Guid.NewGuid().ToString("N")] = item.RenderedAudio;
+
+            _currentProject = loaded.Project;
+            _hasPrivateProject = true;
+            _checkpoints.Clear();
+
+            var warnings = loaded.Warnings
+                .Concat(plan.MatchedTracks.Where(m => !string.IsNullOrWhiteSpace(m.RenderWarning)).Select(m => m.RenderWarning!))
+                .ToList();
+
+            return McpContent(new
+            {
+                status = "ok",
+                template_project_path = fullTemplate,
+                midi_path = fullMidi,
+                output_project_path = fullOutput,
+                project_name = _currentProject.Name,
+                bpm = _currentProject.Bpm,
+                detected_midi_bpm = plan.DetectedBpm,
+                sample_rate = _currentProject.SampleRate,
+                matched_tracks = plan.MatchedTracks.Select(m => new
+                {
+                    track_id = m.TrackId.ToString(),
+                    track_name = m.TrackName,
+                    midi_track_name = m.MidiTrackName,
+                    note_count = m.NoteCount,
+                    rendered_with_vst = m.RenderedWithVst
+                }),
+                ignored_midi_tracks = plan.IgnoredMidiTracks,
+                unmatched_project_tracks = plan.UnmatchedProjectTracks,
+                warnings
+            });
+        }
     }
 }

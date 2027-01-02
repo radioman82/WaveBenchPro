@@ -20,7 +20,8 @@ public sealed record MidiRenderedTrack(
     string CustomNotesJson,
     float[] Samples,
     int Channels,
-    int SampleRate);
+    int SampleRate,
+    double? DetectedBpm = null);
 
 /// <summary>
 /// Renders Standard MIDI Files (.mid / .midi, SMF Format 0 and 1) into stereo PCM audio
@@ -79,7 +80,7 @@ public static class MidiAudioRenderer
         ArgumentNullException.ThrowIfNull(bytes);
         if (targetSampleRate < 8000) throw new ArgumentOutOfRangeException(nameof(targetSampleRate));
 
-        var (notes, tempoMap, trackNames, initialBpm) = ParseMidi(bytes);
+        var (notes, tempoMap, trackNames, initialBpm, detectedBpm) = ParseMidi(bytes);
         if (notes.Count == 0)
             throw new InvalidDataException("Die MIDI-Datei enthält keine spielbaren Noten.");
 
@@ -160,7 +161,8 @@ public static class MidiAudioRenderer
                 jsonNotes,
                 buffer,
                 DefaultChannels,
-                targetSampleRate));
+                targetSampleRate,
+                detectedBpm));
         }
 
         if (results.Count == 0)
@@ -177,7 +179,7 @@ public static class MidiAudioRenderer
         channels = DefaultChannels;
         sampleRate = targetSampleRate;
 
-        var (notes, tempoMap, _, _) = ParseMidi(bytes);
+        var (notes, tempoMap, _, _, _) = ParseMidi(bytes);
         if (notes.Count == 0)
             throw new InvalidDataException("Die MIDI-Datei enthält keine spielbaren Noten.");
 
@@ -212,7 +214,7 @@ public static class MidiAudioRenderer
         return buffer;
     }
 
-    private static (List<RawMidiNote> Notes, List<TempoSegment> TempoMap, Dictionary<int, string> TrackNames, double InitialBpm) ParseMidi(byte[] bytes)
+    private static (List<RawMidiNote> Notes, List<TempoSegment> TempoMap, Dictionary<int, string> TrackNames, double InitialBpm, double? DetectedBpm) ParseMidi(byte[] bytes)
     {
         if (bytes.Length < 14 || Encoding.ASCII.GetString(bytes, 0, 4) != "MThd")
             throw new InvalidDataException("Ungültiger MIDI-Header (MThd erwartet).");
@@ -226,6 +228,7 @@ public static class MidiAudioRenderer
 
         int pos = 8 + (int)headerLen;
         var tempoEvents = new List<(long Tick, int MicrosecondsPerQuarter)> { (0L, 500_000) };
+        bool hasExplicitTempo = false;
         var trackNames = new Dictionary<int, string>();
         var notes = new List<RawMidiNote>();
 
@@ -273,7 +276,11 @@ public static class MidiAudioRenderer
                     if (metaType == 0x51 && len == 3 && pos + 3 <= end)
                     {
                         var us = (bytes[pos] << 16) | (bytes[pos + 1] << 8) | bytes[pos + 2];
-                        if (us > 0) tempoEvents.Add((tick, us));
+                        if (us > 0)
+                        {
+                            tempoEvents.Add((tick, us));
+                            hasExplicitTempo = true;
+                        }
                     }
                     else if (metaType == 0x03 && len > 0 && pos + len <= end && !trackNames.ContainsKey(trackIdx))
                     {
@@ -346,7 +353,13 @@ public static class MidiAudioRenderer
         var tempoMap = BuildTempoMap(tempoEvents, ppqn);
         var initialUs = tempoEvents.Where(e => e.Tick == 0).Select(e => e.MicrosecondsPerQuarter).LastOrDefault(500_000);
         var initialBpm = initialUs > 0 ? Math.Round(60_000_000.0 / initialUs, 2) : 120.0;
-        return (notes, tempoMap, trackNames, initialBpm);
+        double? detectedBpm = null;
+        if (hasExplicitTempo)
+        {
+            var firstExplicitUs = tempoEvents.Skip(1).OrderBy(e => e.Tick).First().MicrosecondsPerQuarter;
+            detectedBpm = Math.Round(60_000_000.0 / firstExplicitUs, 2);
+        }
+        return (notes, tempoMap, trackNames, initialBpm, detectedBpm);
     }
 
     private static List<TempoSegment> BuildTempoMap(List<(long Tick, int MicrosecondsPerQuarter)> tempoEvents, int ppqn)

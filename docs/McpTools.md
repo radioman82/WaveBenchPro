@@ -1,6 +1,6 @@
-# WaveBench MCP Server – Tool Reference (43 Tools)
+# WaveBench MCP Server – Tool Reference (44 Tools)
 
-WaveBench Pro includes **43** MCP tools (33 core editing/project/VSTi/Audio-Critic tools, 6 filesystem-library tools, and 4 SampleFactory style-library / MIDI-track rendering tools). See [Sample library](SampleLibrary.md) for schemas, errors and safety.
+WaveBench Pro includes **44** MCP tools (34 core editing/project/VSTi/Audio-Critic tools, 6 filesystem-library tools, and 4 SampleFactory style-library / MIDI-track rendering tools). See [Sample library](SampleLibrary.md) for schemas, errors and safety.
 
 ## Configured sample library
 
@@ -16,14 +16,14 @@ remains required for compatibility, but generation then stages locally and retur
 `library_results` for the configured storage targets. Without the flag existing behavior
 is retained. Library actions never configure Hermes/9Router or access Google OAuth.
 
-The current release exposes **43** JSON-RPC 2.0 tools over `stdio`
+The current release exposes **44** JSON-RPC 2.0 tools over `stdio`
 (`WaveBenchPro.exe --mcp`).
 
 ### Compact Toolset Profiles (`--toolset`)
 
 For smaller local models (e.g., Qwen/Ollama via Hermes), pass `--toolset` to shrink the advertised `tools/list` schema payload (~70% fewer tokens):
 
-- `--toolset full` *(default)* — all 43 tools (JSON schema payload over `stdio`).
+- `--toolset full` *(default)* — all 44 tools (JSON schema payload over `stdio`).
 - `--toolset producer` — 15 essential song-building tools (`create_project`, `open_project`, `save_project`, `get_project_summary`, `list_style_libraries`, `get_style_library`, `place_sample_clips`, `render_midi_track`, `render_mixdown`, `critique_audio`, `get_audio_analyzer_status`, `search_library`, `load_library_sample`, `update_track`, `set_track_effects`).
 - `--toolset core` — 12 basic project/track/clip/effect tools (7.1 KB JSON, ~1,800 tokens: `create_project`, `open_project`, `save_project`, `get_project_summary`, `checkpoint_project`, `add_track`, `update_track`, `add_clip`, `edit_clip`, `set_track_effects`, `set_master_effects`, `render_mixdown`).
 
@@ -33,6 +33,7 @@ When saving a project over MCP while another live WaveBench Pro GUI process hold
 - `create_project` — Creates a new multitrack project (`name`, `bpm`, `sample_rate`).
 - `open_project` — Opens an existing `.wbproj` project file.
 - `save_project` — Saves the active project as `.wbproj` (reference or portable mode).
+- `apply_midi_to_template` — Loads a regular `.wbproj` project as a template (never overwriting it), imports a multi-track SMF MIDI file into existing tracks matched by name (preserving all VSTi plugins, presets, effects, volume, pan, and routing; adopting MIDI `SetTempo` as project BPM), saves as a new project at `output_project_path`, and keeps it open.
 - `get_project_summary` — Returns JSON summary of BPM, sample rate, tracks, clips, and effects.
 - `checkpoint_project` — Creates, lists, or restores transactional in-memory project checkpoints (`save`, `list`, `undo`, `redo`).
 - `add_track` — Adds a new audio track (`name`, `gain`, `pan`).

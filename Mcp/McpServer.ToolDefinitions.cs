@@ -734,6 +734,19 @@ namespace WaveBench.Mcp
                                 },
                                 required = new[] { "style_id", "role", "track_name", "total_beats", "notes" }
                             }
+                        },
+                        new {
+                            name = "apply_midi_to_template",
+                            description = "Loads a regular WaveBenchPro project as a template (never overwriting the template file), imports a multi-track SMF MIDI file into existing tracks matched by track name (preserving all VSTi plugins, presets, effects, volume, pan, and routing; adopting MIDI SetTempo as project BPM), saves as a new project at output_project_path, and leaves it open.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    template_project_path = new { type = "string", description = "Path to the existing WaveBenchPro template project (.wbproj). Never overwritten." },
+                                    midi_path = new { type = "string", description = "Path to the multi-track Standard MIDI File (.mid / .midi)." },
+                                    output_project_path = new { type = "string", description = "Destination path for the newly saved WaveBenchPro project (.wbproj)." }
+                                },
+                                required = new[] { "template_project_path", "midi_path", "output_project_path" }
+                            }
                         }
                     };
         }

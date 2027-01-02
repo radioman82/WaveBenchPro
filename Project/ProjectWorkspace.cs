@@ -86,6 +86,9 @@ internal sealed class ProjectWorkspace : IDisposable
                 case "import_midi":
                     ImportMidi((ImportMidiPayload)request.Payload!);
                     break;
+                case "import_midi_into_existing_tracks":
+                    MidiTemplateImporter.ApplyToProject(Project, ((ImportMidiIntoExistingTracksPayload)request.Payload!).Plan);
+                    break;
                 case "place_clip":
                     PlaceClip(request.TargetId, (PlaceClipPayload)request.Payload!);
                     break;
@@ -226,6 +229,13 @@ internal sealed class ProjectWorkspace : IDisposable
                 foreach (var item in midi.Tracks)
                     _ = checked(midi.StartFrame + (long)Math.Ceiling(item.PreviewAudio.FrameCount * (double)Project.SampleRate / item.PreviewAudio.SampleRate));
                 break;
+            case "import_midi_into_existing_tracks":
+                if (request.Payload is not ImportMidiIntoExistingTracksPayload { Plan: not null } existingMidi)
+                    throw new ArgumentException("MIDI-Importplan fehlt.", nameof(request));
+                foreach (var item in existingMidi.Plan.MatchedTracks)
+                    if (item.RenderedAudio is null || item.RenderedAudio.FrameCount == 0)
+                        throw new ArgumentException($"Ungültige Audiodaten für Spur '{item.TrackName}'.", nameof(request));
+                break;
             case "assign_instruments":
                 if (request.Payload is not AssignInstrumentsPayload batch || batch.Descriptors is null ||
                     batch.Descriptors.Count == 0 || batch.Descriptors.Any(descriptor => descriptor is null))
@@ -294,6 +304,7 @@ internal sealed class ProjectWorkspace : IDisposable
     internal sealed record ImportAudioPayload(IReadOnlyList<AudioDocument> Sources, Guid? TrackId, long StartFrame);
     internal sealed record ImportedMidiTrackPayload(string Name, AudioDocument PreviewAudio, string CustomNotesJson, double Bpm);
     internal sealed record ImportMidiPayload(IReadOnlyList<ImportedMidiTrackPayload> Tracks, Guid? TrackId, long StartFrame, double? ProjectBpm = null);
+    internal sealed record ImportMidiIntoExistingTracksPayload(MidiTemplateImportPlan Plan);
     internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor, AudioDocument? RenderedAudio = null);
     internal sealed record RemoveSourcePayload(AudioDocument Source);
     internal sealed record AssignInstrumentsPayload(IReadOnlyList<Vst3InstrumentDescriptor> Descriptors);
