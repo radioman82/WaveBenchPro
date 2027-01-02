@@ -194,14 +194,15 @@ public sealed partial class SequencerView
                         var midY = top + (height - 10) / 2.0;
                         var maxH = Math.Max(1.0, (height - 28) / 2.0);
                         var heights = new double[columns];
+                        var sourceStart = clip.Source.FrameCount == 0 ? 0L : clip.SourceOffsetFrames * count / clip.Source.FrameCount;
+                        var visibleCount = clip.Source.FrameCount == 0 ? (long)count : clip.SourceFrameCount * count / clip.Source.FrameCount;
                         for (var col = 0; col < columns; col++)
                         {
                             float peak = 0;
-                            var sourceStart = clip.Source.FrameCount == 0 ? 0 : clip.SourceOffsetFrames * count / clip.Source.FrameCount;
-                            var visibleCount = clip.Source.FrameCount == 0 ? count : clip.SourceFrameCount * count / clip.Source.FrameCount;
                             var from = (int)(sourceStart + col * visibleCount / columns);
                             var to = Math.Max(from + 1, (int)(sourceStart + (col + 1) * visibleCount / columns));
-                            for (var i = from; i < Math.Min(to, count); i++) peak = Math.Max(peak, Math.Abs(samples[i * channels]));
+                            var limit = Math.Min(to, count);
+                            for (var i = from; i < limit; i++) peak = Math.Max(peak, Math.Abs(samples[i * channels]));
                             heights[col] = Math.Max(0.5, Math.Min(1, peak) * maxH);
                         }
 

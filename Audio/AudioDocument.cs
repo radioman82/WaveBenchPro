@@ -39,7 +39,7 @@ public sealed class AudioDocument : IDisposable
         this.snapshotWriter = snapshotWriter ?? WriteSnapshot;
         SourcePath = sourcePath;
         this.samples = samples;
-        waveformSamples = samples;
+        waveformSamples = BuildCompactPreview(samples, channels);
         Channels = channels;
         SampleRate = sampleRate;
         DisplayName = string.IsNullOrWhiteSpace(sourcePath) ? string.Empty : Path.GetFileName(sourcePath);
@@ -244,7 +244,7 @@ public sealed class AudioDocument : IDisposable
         var loaded = ReadStreamingSegments(streamingSegments!);
         ConvertStreamingHistoryToSnapshots();
         samples = loaded;
-        waveformSamples = loaded;
+        waveformSamples = BuildCompactPreview(loaded, Channels);
         streamingWavPath = null;
         streamingFrameCount = 0;
         streamingSegments = null;
@@ -280,6 +280,35 @@ public sealed class AudioDocument : IDisposable
                 throw new EndOfStreamException("Die WAV-Datei konnte nicht vollständig für die Bearbeitung gelesen werden.");
         }
         return loaded;
+    }
+
+    private static float[] BuildCompactPreview(float[] samples, int channels)
+    {
+        if (samples.Length == 0 || channels < 1) return samples;
+        int frameCount = samples.Length / channels;
+        if (frameCount <= WaveformPreviewFrames) return samples;
+
+        var preview = new float[WaveformPreviewFrames * channels];
+        for (int bucket = 0; bucket < WaveformPreviewFrames; bucket++)
+        {
+            int from = (int)((long)bucket * frameCount / WaveformPreviewFrames);
+            int to = Math.Max(from + 1, (int)((long)(bucket + 1) * frameCount / WaveformPreviewFrames));
+            if (to > frameCount) to = frameCount;
+
+            for (int ch = 0; ch < channels; ch++)
+            {
+                float maxSample = 0f;
+                float maxAbs = 0f;
+                for (int frame = from; frame < to; frame++)
+                {
+                    float s = samples[frame * channels + ch];
+                    float a = MathF.Abs(s);
+                    if (a > maxAbs) { maxAbs = a; maxSample = s; }
+                }
+                preview[bucket * channels + ch] = maxSample;
+            }
+        }
+        return preview;
     }
 
     private static float[] BuildWaveformPreview(IAudioSource source)
@@ -1142,7 +1171,7 @@ public sealed class AudioDocument : IDisposable
                 var restoredSamples = LoadSnapshot(snapshot);
                 doc.RestoreAppliedEffectChains(effectState);
                 doc.Samples = restoredSamples;
-                doc.waveformSamples = restoredSamples;
+                doc.waveformSamples = BuildCompactPreview(restoredSamples, doc.Channels);
                 doc.IsModified = true;
                 doc.InvalidatePeakCache();
                 doc.InvalidateSpectrogram();
