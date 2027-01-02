@@ -160,9 +160,14 @@ public sealed class AudioDocument : IDisposable
     public static AudioDocument Load(string path)
     {
         var fullPath = Path.GetFullPath(path);
+        if (MidiAudioRenderer.IsMidiFile(fullPath))
+        {
+            var samples = MidiAudioRenderer.RenderFile(fullPath, out var channels, out var sampleRate);
+            return new AudioDocument(fullPath, samples, channels, sampleRate);
+        }
 #if BETA_PROFILE && !COMPRESSED_AUDIO
         if (!string.Equals(Path.GetExtension(fullPath), ".wav", StringComparison.OrdinalIgnoreCase))
-            throw new NotSupportedException("Diese Beta unterstützt ausschließlich WAV-Dateien.");
+            throw new NotSupportedException("Diese Beta unterstützt ausschließlich WAV- und MIDI-Dateien.");
 #endif
         if (string.Equals(Path.GetExtension(fullPath), ".wav", StringComparison.OrdinalIgnoreCase))
         {

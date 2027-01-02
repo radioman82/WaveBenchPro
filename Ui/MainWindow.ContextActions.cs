@@ -8,9 +8,9 @@ namespace WaveBenchPro;
 public partial class MainWindow
 {
 #if BETA_PROFILE && !COMPRESSED_AUDIO
-    private const string AudioOpenFilter = "WAV und WaveBench-Projekte|*.wav;*.wbproj|WaveBench-Projekt|*.wbproj";
+    private const string AudioOpenFilter = "WAV, MIDI und WaveBench-Projekte|*.wav;*.mid;*.midi;*.wbproj|MIDI-Dateien (*.mid, *.midi)|*.mid;*.midi|WaveBench-Projekt|*.wbproj";
 #else
-    private const string AudioOpenFilter = "Audio und WaveBench-Projekte|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.wbproj|WaveBench-Projekt|*.wbproj|Alle Dateien|*.*";
+    private const string AudioOpenFilter = "Audio, MIDI und WaveBench-Projekte|*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.mid;*.midi;*.wbproj|MIDI-Dateien (*.mid, *.midi)|*.mid;*.midi|WaveBench-Projekt|*.wbproj|Alle Dateien|*.*";
 #endif
 
     private long CurrentInsertFrame => (long)Math.Max(0, Math.Round(Sequencer.PositionSeconds * multitrack.SampleRate));
