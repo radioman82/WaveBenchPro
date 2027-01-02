@@ -125,14 +125,38 @@ public partial class MainWindow
 
     internal void ImportDocuments(IReadOnlyList<AudioDocument> sources, Guid? trackId, long frame)
     {
-        projectWorkspace.ExecuteProject(new("import_audio", Payload: new ProjectWorkspace.ImportAudioPayload(sources, trackId, frame)));
-        foreach (var source in sources) if (!openDocuments.Contains(source)) openDocuments.Add(source);
-        selectedTrack = trackId is { } id ? multitrack.Tracks.First(t => t.Id == id) : multitrack.Tracks.Last();
+        var midiSources = sources.Where(s => MidiAudioRenderer.IsMidiFile(s.SourcePath) && File.Exists(s.SourcePath)).ToArray();
+        var audioSources = sources.Where(s => !midiSources.Contains(s)).ToArray();
+
+        if (midiSources.Length > 0)
+        {
+            var midiPayloads = new List<ProjectWorkspace.ImportedMidiTrackPayload>();
+            double? midiBpm = null;
+            foreach (var ms in midiSources)
+            {
+                var midiTracks = MidiAudioRenderer.RenderTracks(ms.SourcePath, multitrack.SampleRate);
+                foreach (var mt in midiTracks)
+                {
+                    var previewDoc = AudioDocument.FromSamples(mt.Samples, mt.Channels, mt.SampleRate, $"{mt.Name} (MIDI).wav");
+                    midiPayloads.Add(new ProjectWorkspace.ImportedMidiTrackPayload(mt.Name, previewDoc, mt.CustomNotesJson, mt.Bpm));
+                    midiBpm ??= mt.Bpm;
+                }
+            }
+            if (midiPayloads.Count > 0)
+                ImportMidiTracks(midiPayloads, trackId, frame, midiBpm);
+        }
+
+        if (audioSources.Length == 0) return;
+
+        var audioTrackId = midiSources.Length == 0 ? trackId : null;
+        projectWorkspace.ExecuteProject(new("import_audio", Payload: new ProjectWorkspace.ImportAudioPayload(audioSources, audioTrackId, frame)));
+        foreach (var source in audioSources) if (!openDocuments.Contains(source)) openDocuments.Add(source);
+        selectedTrack = audioTrackId is { } id ? multitrack.Tracks.First(t => t.Id == id) : multitrack.Tracks.Last();
         RefreshMultitrack();
         Sequencer.SelectTrack(selectedTrack, selectedTrack.Clips.Last());
         Sequencer.PositionSeconds = frame / (double)multitrack.SampleRate;
         RefreshFileList(); RefreshDocumentTabs();
-        HintText.Content = UiLocalization.Format("MainWindowContext_AudioFileSInserted", sources.Count);
+        HintText.Content = UiLocalization.Format("MainWindowContext_AudioFileSInserted", audioSources.Count);
     }
 
     internal void ImportMidiTracks(IReadOnlyList<ProjectWorkspace.ImportedMidiTrackPayload> tracks, Guid? trackId, long frame, double? projectBpm)

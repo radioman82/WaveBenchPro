@@ -150,9 +150,12 @@ public partial class MainWindow
             if (!await StopForProjectAsync() || !ReferenceEquals(project, multitrack)) return;
             ImportDocuments(sources, null, CurrentInsertFrame);
             MultitrackView_Click(this, new RoutedEventArgs());
-            HintText.Content = sources.Length == 1
-                ? UiLocalization.Format("MainWindowFile_AddedAsNewAudio", sources[0].DisplayName)
-                : UiLocalization.Format("MainWindowFile_AddedSelectedFilesAs", sources.Length);
+            if (!sources.Any(s => MidiAudioRenderer.IsMidiFile(s.SourcePath)))
+            {
+                HintText.Content = sources.Length == 1
+                    ? UiLocalization.Format("MainWindowFile_AddedAsNewAudio", sources[0].DisplayName)
+                    : UiLocalization.Format("MainWindowFile_AddedSelectedFilesAs", sources.Length);
+            }
         }
         catch (Exception exception)
         {
