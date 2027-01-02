@@ -67,16 +67,34 @@ public static class MidiTemplateImporter
                 tracksByName[key] = track;
         }
 
+        // Two-pass matching: Pass 1 = exact name match, Pass 2 = role-alias fallback for still-unmatched tracks
+        var matchedTrackIds = new HashSet<Guid>();
+        var trackAssignments = new Dictionary<int, MultitrackTrack>();
+
+        for (int i = 0; i < midiTracks.Count; i++)
+        {
+            var midiNameKey = midiTracks[i].Name.Trim();
+            if (tracksByName.TryGetValue(midiNameKey, out var exactTrack) && matchedTrackIds.Add(exactTrack.Id))
+                trackAssignments[i] = exactTrack;
+        }
+
+        for (int i = 0; i < midiTracks.Count; i++)
+        {
+            if (trackAssignments.ContainsKey(i)) continue;
+            var aliasMatch = FindRoleAliasTrack(midiTracks[i].Name, project.Tracks, matchedTrackIds);
+            if (aliasMatch is not null && matchedTrackIds.Add(aliasMatch.Id))
+                trackAssignments[i] = aliasMatch;
+        }
+
         var matched = new List<MidiTrackMatchUpdate>();
         var ignored = new List<string>();
         var diagnostics = new List<string>();
-        var matchedTrackIds = new HashSet<Guid>();
 
-        foreach (var midiTrack in midiTracks)
+        for (int i = 0; i < midiTracks.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var midiNameKey = midiTrack.Name.Trim();
-            if (!tracksByName.TryGetValue(midiNameKey, out var targetTrack))
+            var midiTrack = midiTracks[i];
+            if (!trackAssignments.TryGetValue(i, out var targetTrack))
             {
                 ignored.Add(midiTrack.Name);
                 var msg = $"[MidiTemplateImporter] Ignoriert: MIDI-Spur '{midiTrack.Name}' ({midiTrack.Notes.Count} Noten) – keine passende Spur im Projekt.";
@@ -209,28 +227,98 @@ public static class MidiTemplateImporter
 
         var state = track.InstrumentState;
         var totalDuration = (float)Math.Max(1.0, notes.Max(n => n.StartSeconds + n.DurationSeconds) + 0.5);
-        var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
-        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-        using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
-        if (state is { Length: > 0 }) plugin.LoadState(state);
+        var isDrumTrack = track.Name.Contains("drum", StringComparison.OrdinalIgnoreCase)
+            || track.Name.Contains("beat", StringComparison.OrdinalIgnoreCase)
+            || track.Name.Contains("kit", StringComparison.OrdinalIgnoreCase);
 
-        // Always normalize to Channel 0 (MIDI Channel 1) first so single-track VST3 synths respond.
-        var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration, normalize: false, bpm: bpm, midiChannel: 0);
-        var peak = ComputePeak(rendered);
-
-        // For drum tracks: if MIDI Channel 1 produced silence, retry on GM Channel 10 (index 9).
-        if (peak < SilenceThreshold && track.Name.Contains("drum", StringComparison.OrdinalIgnoreCase))
+        float[] rendered;
+        if (VstInstrumentHosting.RequiresRealtimeBusHost(descriptor))
         {
-            if (state is { Length: > 0 }) plugin.LoadState(state);
-            var retry = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration, normalize: false, bpm: bpm, midiChannel: 9);
-            if (ComputePeak(retry) > peak)
-                rendered = retry;
+            rendered = RenderViaMultiOut(descriptor, state, sampleRate, bpm, notes, totalDuration, isDrumTrack);
+        }
+        else
+        {
+            try
+            {
+                var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
+                var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+                using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
+                if (state is { Length: > 0 }) plugin.LoadState(state);
+
+                // Always normalize to Channel 0 (MIDI Channel 1) first so single-track VST3 synths respond.
+                rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration, normalize: false, bpm: bpm, midiChannel: 0);
+                var peak = ComputePeak(rendered);
+
+                // For drum tracks: if MIDI Channel 1 produced silence, retry on GM Channel 10 (index 9).
+                if (peak < SilenceThreshold && isDrumTrack)
+                {
+                    if (state is { Length: > 0 }) plugin.LoadState(state);
+                    var retry = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration, normalize: false, bpm: bpm, midiChannel: 9);
+                    if (ComputePeak(retry) > peak)
+                        rendered = retry;
+                }
+            }
+            catch (Exception ex) when (Vst3MultiOutRenderer.IsMultiOutBusError(ex))
+            {
+                rendered = RenderViaMultiOut(descriptor, state, sampleRate, bpm, notes, totalDuration, isDrumTrack);
+            }
         }
 
         Vst3OfflineRenderer.NormalizePeak(rendered, 0.95f);
         var doc = AudioDocument.FromSamples(rendered, 2, sampleRate);
         doc.DisplayName = $"{track.Name} ({descriptor.Name}).wav";
         return doc;
+    }
+
+    private static float[] RenderViaMultiOut(
+        Vst3InstrumentDescriptor descriptor,
+        byte[]? state,
+        int sampleRate,
+        double bpm,
+        IReadOnlyList<MidiNoteEvent> notes,
+        float totalDuration,
+        bool isDrumTrack)
+    {
+        using var session = Vst3MultiOutRenderer.OpenSession(descriptor.Path, descriptor.ClassInfo.ClassId);
+        if (state is { Length: > 0 }) session.LoadState(state);
+        int totalFrames = Math.Max(sampleRate / 2, (int)Math.Ceiling(totalDuration * sampleRate));
+        var rendered = session.Render(sampleRate, bpm, notes, totalFrames, midiChannel: 0);
+        var peak = ComputePeak(rendered);
+        if (peak < SilenceThreshold && isDrumTrack)
+        {
+            if (state is { Length: > 0 }) session.LoadState(state);
+            var retry = session.Render(sampleRate, bpm, notes, totalFrames, midiChannel: 9);
+            if (ComputePeak(retry) > peak)
+                rendered = retry;
+        }
+        return rendered;
+    }
+
+    private static MultitrackTrack? FindRoleAliasTrack(
+        string midiTrackName,
+        IReadOnlyList<MultitrackTrack> projectTracks,
+        HashSet<Guid> alreadyMatchedIds)
+    {
+        var role = midiTrackName.Trim().ToLowerInvariant();
+        string[] keywords = role switch
+        {
+            "drums" or "drum" => ["drum", "beat", "kit", "perc"],
+            "bass" => ["bass", "sub"],
+            "chords" or "chord" or "akkorde" => ["chord", "akkord", "piano", "keys", "harp", "synth", "epiano", "organ"],
+            "pad" or "pads" => ["pad", "string", "flaeche", "fläche", "atmo", "choir"],
+            "lead" or "melodie" or "melody" => ["lead", "melodie", "melody", "solo", "leslie", "vox", "vocal", "hook"],
+            _ => Array.Empty<string>()
+        };
+        if (keywords.Length == 0) return null;
+
+        foreach (var track in projectTracks)
+        {
+            if (alreadyMatchedIds.Contains(track.Id)) continue;
+            var name = track.Name.Trim().ToLowerInvariant();
+            if (keywords.Any(k => name.Contains(k, StringComparison.Ordinal)))
+                return track;
+        }
+        return null;
     }
 
     public static Task<AudioDocument?> RenderTrackWithExistingVstAsync(

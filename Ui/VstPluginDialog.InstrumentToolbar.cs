@@ -446,7 +446,7 @@ internal sealed partial class VstPluginDialog
                 if (pat == InstrumentPattern.CustomNotes)
                 {
                     var notes = Vst3OfflineRenderer.ParseCustomNotes(customNotesBox.Text, currentBpm, out var duration);
-                    return Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, duration);
+                    return Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, duration, bpm: currentBpm);
                 }
                 return Vst3OfflineRenderer.RenderInstrumentPattern(plugin, sampleRate, pat, currentBpm);
             }

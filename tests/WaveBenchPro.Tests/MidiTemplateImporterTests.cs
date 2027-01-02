@@ -374,4 +374,36 @@ public sealed class MidiTemplateImporterTests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
     }
+
+    [Fact]
+    public async Task MidiTemplateImporter_MatchesGermanRoleAliasesWhenExactNameMissing()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"wb_alias_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        var midiPath = Path.Combine(tempDir, "5_spuren.mid");
+        try
+        {
+            await File.WriteAllBytesAsync(midiPath, BuildMultiTrackMidi(
+                bpm: 128.0,
+                ("Drums", 9, 36),
+                ("Bass", 0, 36),
+                ("Chords", 0, 60),
+                ("Pad", 0, 64),
+                ("Lead", 0, 72)));
+
+            var project = MultitrackProject.Restore(44100, 120.0, "schlager_uptempo");
+            foreach (var name in new[] { "drums", "synthharp", "Pad", "Bass", "leslie melodie" })
+                project.AddEmptyTrack().Name = name;
+
+            var plan = await MidiTemplateImporter.PrepareAsync(project, midiPath);
+            plan.MatchedTracks.Should().HaveCount(5);
+            plan.IgnoredMidiTracks.Should().BeEmpty();
+            plan.MatchedTracks.Single(m => m.MidiTrackName == "Chords").TrackName.Should().Be("synthharp");
+            plan.MatchedTracks.Single(m => m.MidiTrackName == "Lead").TrackName.Should().Be("leslie melodie");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
 }

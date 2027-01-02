@@ -313,7 +313,7 @@ public partial class MainWindow
                     multitrackDirty = true;
                     RefreshMultitrack();
                     if (track.HasMidiNotes && stateChanged)
-                        UiAsyncRunner.FireAndForget(() => ReRenderMidiTrackWithVstAsync(track), nameof(OpenOrEditTrackInstrument), this);
+                        Dispatcher.BeginInvoke(new Action(() => UiAsyncRunner.FireAndForget(() => ReRenderMidiTrackWithVstAsync(track), nameof(OpenOrEditTrackInstrument), this)));
                 }
                 return;
             }
