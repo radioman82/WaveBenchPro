@@ -225,7 +225,7 @@ public partial class MainWindow
                         var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
                         var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
                         using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
-                        var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration);
+                        var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration, bpm: track.InstrumentBpm ?? multitrack.Bpm, midiChannel: 0);
                         Vst3OfflineRenderer.NormalizePeak(rendered);
                         return rendered;
                     });

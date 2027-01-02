@@ -380,13 +380,15 @@ public static class ArrangementExpander
         // Enforce strict monophony on Bass as well
         var monoBass = EnforceStrictMonophony(bassNotes, minGapTicks: 15);
 
+        // All melodic instrument tracks use Channel 0 (MIDI Channel 1) so single-instrument
+        // VST3 plugins never stay silent on channels 2-4; Drums uses GM Channel 9 (MIDI Ch 10).
         var tracks = new List<SmfTrackData>(5)
         {
             new("Drums",  9, 0,  drumNotes),
-            new("Bass",   0, 38, monoBass),   // GM 38: Synth Bass 1
-            new("Chords", 1, 4,  chordNotes), // GM 4: Electric Piano 1
-            new("Pad",    2, 89, padNotes),   // GM 89: Warm Pad
-            new("Lead",   3, 81, leadNotes),  // GM 81: Saw Lead
+            new("Bass",   0, 38, monoBass),   // GM 38: Synth Bass 1 (MIDI Ch 1)
+            new("Chords", 0, 4,  chordNotes), // GM 4: Electric Piano 1 (MIDI Ch 1)
+            new("Pad",    0, 89, padNotes),   // GM 89: Warm Pad (MIDI Ch 1)
+            new("Lead",   0, 81, leadNotes),  // GM 81: Saw Lead (MIDI Ch 1)
         };
 
         return new ExpandedArrangement(song.Title, song.Bpm, song.BeatsPerBar, song.BeatUnit, song.Ppqn, normalizedStyle, tracks);

@@ -332,6 +332,12 @@ public sealed partial class SequencerView
                 border.ContextMenu.Items.Clear();
                 foreach (var command in CreateInsertionCommands(track, (long)Math.Round(PositionSeconds * value.SampleRate))) border.ContextMenu.Items.Add(command);
                 border.ContextMenu.Items.Add(new Separator());
+                if (track.IsInstrumentTrack && track.HasMidiNotes)
+                {
+                    var rerenderItem = new MenuItem { Header = "MIDI-Spur mit VSTi neu rendern" };
+                    rerenderItem.Click += (_, _) => TrackMidiReRenderRequested?.Invoke(track);
+                    border.ContextMenu.Items.Add(rerenderItem);
+                }
                 border.ContextMenu.Items.Add(CreateSplitCommand(track, ActiveClip));
                 border.ContextMenu.Items.Add(CreateEditCommand(track, ActiveClip));
                 StyleContextMenu(border.ContextMenu);

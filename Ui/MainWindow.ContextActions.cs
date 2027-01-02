@@ -219,21 +219,7 @@ public partial class MainWindow
                 {
                     if (track.Instrument is not { } descriptor || !File.Exists(descriptor.Path) || notes.Count == 0)
                         return null;
-                    var state = track.InstrumentState;
-                    var totalDuration = (float)Math.Max(1.0, notes.Max(n => n.StartSeconds + n.DurationSeconds) + 0.5);
-                    var samples = await RunStaAsync(() =>
-                    {
-                        var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
-                        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-                        using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
-                        if (state is { Length: > 0 }) plugin.LoadState(state);
-                        var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration);
-                        Vst3OfflineRenderer.NormalizePeak(rendered);
-                        return rendered;
-                    });
-                    var doc = AudioDocument.FromSamples(samples, 2, sampleRate);
-                    doc.DisplayName = $"{track.Name} ({descriptor.Name}).wav";
-                    return doc;
+                    return await RunStaAsync(() => MidiTemplateImporter.RenderTrackWithExistingVstSync(track, notes, bpm, sampleRate));
                 });
 
             if (!ReferenceEquals(project, multitrack)) return null;
@@ -259,8 +245,14 @@ public partial class MainWindow
             appSettings.LastOpenedAudioDirectory = Path.GetDirectoryName(midiPath) ?? "";
             appSettings.Save();
 
-            var ignoredInfo = plan.IgnoredMidiTracks.Count > 0 ? $", {plan.IgnoredMidiTracks.Count} ignoriert" : "";
-            HintText.Content = $"MIDI geladen: {plan.MatchedTracks.Count} Spur(en) aktualisiert (BPM: {multitrack.Bpm:0.##}{ignoredInfo}).";
+            var vstCount = plan.MatchedTracks.Count(m => m.RenderedWithVst);
+            var fallbackCount = plan.MatchedTracks.Count - vstCount;
+            var silentTracks = plan.MatchedTracks.Where(m => m.IsSilent).Select(m => m.TrackName).ToArray();
+            var details = new List<string> { $"BPM: {multitrack.Bpm:0.##}", $"VST3: {vstCount}" };
+            if (fallbackCount > 0) details.Add($"Fallback-Synth: {fallbackCount}");
+            if (plan.IgnoredMidiTracks.Count > 0) details.Add($"ignoriert: {plan.IgnoredMidiTracks.Count}");
+            if (silentTracks.Length > 0) details.Add($"WARNUNG Stille: {string.Join(", ", silentTracks)}");
+            HintText.Content = $"MIDI geladen: {plan.MatchedTracks.Count} Spur(en) ({string.Join(" | ", details)}).";
             return plan;
         }
         catch (Exception ex)
@@ -275,6 +267,60 @@ public partial class MainWindow
                 foreach (var item in plan.MatchedTracks)
                     if (!projectWorkspace.RetainsSource(item.RenderedAudio)) item.RenderedAudio.Dispose();
             }
+        }
+    }
+
+    internal async Task<bool> ReRenderMidiTrackWithVstAsync(MultitrackTrack track)
+    {
+        if (track.Instrument is not { } descriptor || !track.HasMidiNotes || !ProjectIoAvailable() || clipEditSession is not null)
+            return false;
+        if (!File.Exists(descriptor.Path))
+        {
+            HintText.Content = $"VST3-Datei für '{descriptor.Name}' nicht gefunden.";
+            return false;
+        }
+        if (!await StopForProjectAsync()) return false;
+        DisposeLiveTrackInstrument();
+
+        try
+        {
+            var bpm = track.InstrumentBpm ?? multitrack.Bpm;
+            var sampleRate = multitrack.SampleRate > 0 ? multitrack.SampleRate : 44100;
+            var notes = Vst3OfflineRenderer.ParseCustomNotes(track.InstrumentCustomNotes!, bpm, out _);
+            if (notes.Count == 0)
+            {
+                HintText.Content = $"Spur '{track.Name}' enthält keine MIDI-Noten.";
+                return false;
+            }
+
+            HintText.Content = $"Rendere MIDI-Spur '{track.Name}' mit VST3 '{descriptor.Name}' neu …";
+            var renderedDoc = await RunStaAsync(() => MidiTemplateImporter.RenderTrackWithExistingVstSync(track, notes, bpm, sampleRate));
+            if (renderedDoc is null)
+            {
+                HintText.Content = $"VST3 '{descriptor.Name}' konnte '{track.Name}' nicht rendern.";
+                return false;
+            }
+
+            float peak = MidiTemplateImporter.ComputePeak(renderedDoc.Samples);
+            var preservedState = track.InstrumentState?.ToArray();
+            projectWorkspace.ExecuteProject(new("replace_instrument", TargetId: track.Id,
+                Payload: new ProjectWorkspace.AssignInstrumentPayload(descriptor, renderedDoc, preservedState)));
+            if (!openDocuments.Contains(renderedDoc)) openDocuments.Add(renderedDoc);
+
+            RefreshMultitrack();
+            RefreshFileList();
+            RefreshDocumentTabs();
+            Sequencer.SelectTrack(track, track.Clips.LastOrDefault());
+
+            HintText.Content = peak < MidiTemplateImporter.SilenceThreshold
+                ? $"WARNUNG: VST3 '{descriptor.Name}' hat Stille (Peak 0.0) für '{track.Name}' gerendert!"
+                : $"MIDI-Spur '{track.Name}' mit VST3 '{descriptor.Name}' neu gerendert ({notes.Count} Noten, Peak: {peak:0.000}).";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppDialog.ShowWarning(this, $"Fehler beim Neu-Rendern von '{track.Name}' ({descriptor.Name}):\n{ex.Message}", "MIDI-Spur mit VSTi neu rendern");
+            return false;
         }
     }
 

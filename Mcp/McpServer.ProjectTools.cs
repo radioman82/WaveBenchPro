@@ -558,10 +558,15 @@ namespace WaveBench.Mcp
                     track_name = m.TrackName,
                     midi_track_name = m.MidiTrackName,
                     note_count = m.NoteCount,
-                    rendered_with_vst = m.RenderedWithVst
+                    rendered_with_vst = m.RenderedWithVst,
+                    render_engine = m.RenderEngine,
+                    peak_level = Math.Round(m.PeakLevel, 4),
+                    is_silent = m.IsSilent,
+                    warning = m.RenderWarning
                 }),
                 ignored_midi_tracks = plan.IgnoredMidiTracks,
                 unmatched_project_tracks = plan.UnmatchedProjectTracks,
+                diagnostics = plan.DiagnosticLines,
                 warnings
             });
         }

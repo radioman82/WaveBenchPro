@@ -127,7 +127,7 @@ K:C
         var arr = ArrangementExpander.Expand(song, style);
 
         arr.Tracks.Select(t => t.Name).Should().Equal("Drums", "Bass", "Chords", "Pad", "Lead");
-        arr.Tracks.Select(t => t.Channel).Should().Equal(9, 0, 1, 2, 3);
+        arr.Tracks.Select(t => t.Channel).Should().Equal(9, 0, 0, 0, 0);
         arr.Bpm.Should().Be(128.0);
 
         // Strict monophony on Bass and Lead: zero overlapping notes!

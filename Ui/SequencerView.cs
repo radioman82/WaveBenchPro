@@ -150,6 +150,7 @@ public sealed partial class SequencerView : UserControl
     }
     public event Action<MultitrackTrack>? TrackRecordRequested;
     public event Action<MultitrackTrack, double>? TrackQuantizeRequested;
+    public event Action<MultitrackTrack>? TrackMidiReRenderRequested;
     public event Action<Vst3EffectDescriptor, Guid?>? EffectDropped;
     public event Action<double>? PositionChanged;
     internal (double Zoom, double VerticalZoom, double Cursor, double ScrollX, double ScrollY) ViewSnapshot =>

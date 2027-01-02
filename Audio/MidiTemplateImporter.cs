@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -16,6 +17,9 @@ public sealed record MidiTrackMatchUpdate(
     double Bpm,
     AudioDocument RenderedAudio,
     bool RenderedWithVst,
+    string RenderEngine,
+    float PeakLevel,
+    bool IsSilent,
     string? RenderWarning);
 
 public sealed record MidiTemplateImportPlan(
@@ -23,7 +27,8 @@ public sealed record MidiTemplateImportPlan(
     double EffectiveBpm,
     IReadOnlyList<MidiTrackMatchUpdate> MatchedTracks,
     IReadOnlyList<string> IgnoredMidiTracks,
-    IReadOnlyList<string> UnmatchedProjectTracks);
+    IReadOnlyList<string> UnmatchedProjectTracks,
+    IReadOnlyList<string> DiagnosticLines);
 
 /// <summary>
 /// Imports a multi-track Standard MIDI File into already-existing named tracks of a project
@@ -32,6 +37,8 @@ public sealed record MidiTemplateImportPlan(
 /// </summary>
 public static class MidiTemplateImporter
 {
+    public const float SilenceThreshold = 1e-5f;
+
     public static async Task<MidiTemplateImportPlan> PrepareAsync(
         MultitrackProject project,
         string midiPath,
@@ -62,6 +69,7 @@ public static class MidiTemplateImporter
 
         var matched = new List<MidiTrackMatchUpdate>();
         var ignored = new List<string>();
+        var diagnostics = new List<string>();
         var matchedTrackIds = new HashSet<Guid>();
 
         foreach (var midiTrack in midiTracks)
@@ -71,25 +79,43 @@ public static class MidiTemplateImporter
             if (!tracksByName.TryGetValue(midiNameKey, out var targetTrack))
             {
                 ignored.Add(midiTrack.Name);
-                System.Diagnostics.Trace.TraceInformation($"[MidiTemplateImporter] Ignoriere MIDI-Spur '{midiTrack.Name}' (keine passende Spur im Projekt).");
+                var msg = $"[MidiTemplateImporter] Ignoriert: MIDI-Spur '{midiTrack.Name}' ({midiTrack.Notes.Count} Noten) – keine passende Spur im Projekt.";
+                diagnostics.Add(msg);
+                Trace.TraceInformation(msg);
                 continue;
             }
 
             AudioDocument? renderedDoc = null;
             var renderedWithVst = false;
+            string renderEngine = "Interner Fallback-Synth";
             string? warning = null;
 
-            if (targetTrack.Instrument is not null && vstRenderer is not null)
+            if (targetTrack.Instrument is not null)
             {
-                try
+                if (vstRenderer is not null)
                 {
-                    renderedDoc = await vstRenderer(targetTrack, midiTrack.Notes, effectiveBpm, sampleRate).ConfigureAwait(false);
-                    renderedWithVst = renderedDoc is not null;
+                    try
+                    {
+                        renderedDoc = await vstRenderer(targetTrack, midiTrack.Notes, effectiveBpm, sampleRate).ConfigureAwait(false);
+                        if (renderedDoc is not null)
+                        {
+                            renderedWithVst = true;
+                            renderEngine = $"VST3: {targetTrack.Instrument.Name}";
+                        }
+                        else
+                        {
+                            warning = $"VST3 '{targetTrack.Instrument.Name}' nicht verfügbar oder leer – Fallback auf Interner Fallback-Synth.";
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        warning = $"VST3-Render für '{targetTrack.Name}' ({targetTrack.Instrument.Name}) fehlgeschlagen – Fallback auf Interner Fallback-Synth: {ex.Message}";
+                        DiagnosticsLog.TraceCatch(ex, $"MidiTemplateImporter.VstRender.{targetTrack.Name}");
+                    }
                 }
-                catch (Exception ex)
+                else
                 {
-                    warning = $"VST3-Render für '{targetTrack.Name}' ({targetTrack.Instrument.Name}) fehlgeschlagen, Fallback auf internen MIDI-Synth: {ex.Message}";
-                    DiagnosticsLog.TraceCatch(ex, $"MidiTemplateImporter.VstRender.{targetTrack.Name}");
+                    warning = $"Kein VST3-Renderer übergeben für '{targetTrack.Instrument.Name}' – Fallback auf Interner Fallback-Synth.";
                 }
             }
 
@@ -97,7 +123,25 @@ public static class MidiTemplateImporter
             {
                 renderedDoc = AudioDocument.FromSamples(midiTrack.Samples, midiTrack.Channels, midiTrack.SampleRate);
                 renderedDoc.DisplayName = $"{targetTrack.Name} (MIDI).wav";
+                renderEngine = "Interner Fallback-Synth";
             }
+
+            float peak = ComputePeak(renderedDoc.Samples);
+            bool isSilent = midiTrack.Notes.Count > 0 && peak < SilenceThreshold;
+            if (isSilent)
+            {
+                var silenceWarn = $"STILLE (Peak 0.0) trotz {midiTrack.Notes.Count} MIDI-Noten gerendert!";
+                warning = string.IsNullOrWhiteSpace(warning) ? silenceWarn : $"{warning} | {silenceWarn}";
+            }
+
+            string dbText = peak > 1e-6f ? $"{20.0 * Math.Log10(peak):0.0} dBFS" : "-inf dBFS";
+            var diagLine = $"[MidiTemplateImporter] Spur '{targetTrack.Name}': {midiTrack.Notes.Count} Noten | Engine: {renderEngine} | Peak: {peak:0.000} ({dbText})"
+                + (string.IsNullOrWhiteSpace(warning) ? "" : $" | WARNUNG: {warning}");
+            diagnostics.Add(diagLine);
+            if (!string.IsNullOrWhiteSpace(warning))
+                Trace.TraceWarning(diagLine);
+            else
+                Trace.TraceInformation(diagLine);
 
             matchedTrackIds.Add(targetTrack.Id);
             matched.Add(new MidiTrackMatchUpdate(
@@ -109,6 +153,9 @@ public static class MidiTemplateImporter
                 effectiveBpm,
                 renderedDoc,
                 renderedWithVst,
+                renderEngine,
+                peak,
+                isSilent,
                 warning));
         }
 
@@ -117,7 +164,7 @@ public static class MidiTemplateImporter
             .Select(t => t.Name)
             .ToList();
 
-        return new MidiTemplateImportPlan(detectedBpm, effectiveBpm, matched, ignored, unmatchedProjectTracks);
+        return new MidiTemplateImportPlan(detectedBpm, effectiveBpm, matched, ignored, unmatchedProjectTracks, diagnostics);
     }
 
     /// <summary>
@@ -147,8 +194,45 @@ public static class MidiTemplateImporter
     }
 
     /// <summary>
-    /// Default offline VST3 renderer for headless/MCP use (renders notes through the track's existing VST3 &amp; saved preset).
+    /// Renders a track's MIDI notes synchronously on the caller's thread through its existing VST3
+    /// plugin &amp; saved InstrumentState. Always normalizes to MIDI Channel 1 (0); for drum tracks,
+    /// automatically retries MIDI Channel 10 (9) if Channel 1 produced silence.
     /// </summary>
+    public static AudioDocument? RenderTrackWithExistingVstSync(
+        MultitrackTrack track,
+        IReadOnlyList<MidiNoteEvent> notes,
+        double bpm,
+        int sampleRate)
+    {
+        if (track.Instrument is not { } descriptor || !File.Exists(descriptor.Path) || notes.Count == 0)
+            return null;
+
+        var state = track.InstrumentState;
+        var totalDuration = (float)Math.Max(1.0, notes.Max(n => n.StartSeconds + n.DurationSeconds) + 0.5);
+        var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
+        var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
+        using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
+        if (state is { Length: > 0 }) plugin.LoadState(state);
+
+        // Always normalize to Channel 0 (MIDI Channel 1) first so single-track VST3 synths respond.
+        var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration, normalize: false, bpm: bpm, midiChannel: 0);
+        var peak = ComputePeak(rendered);
+
+        // For drum tracks: if MIDI Channel 1 produced silence, retry on GM Channel 10 (index 9).
+        if (peak < SilenceThreshold && track.Name.Contains("drum", StringComparison.OrdinalIgnoreCase))
+        {
+            if (state is { Length: > 0 }) plugin.LoadState(state);
+            var retry = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration, normalize: false, bpm: bpm, midiChannel: 9);
+            if (ComputePeak(retry) > peak)
+                rendered = retry;
+        }
+
+        Vst3OfflineRenderer.NormalizePeak(rendered, 0.95f);
+        var doc = AudioDocument.FromSamples(rendered, 2, sampleRate);
+        doc.DisplayName = $"{track.Name} ({descriptor.Name}).wav";
+        return doc;
+    }
+
     public static Task<AudioDocument?> RenderTrackWithExistingVstAsync(
         MultitrackTrack track,
         IReadOnlyList<MidiNoteEvent> notes,
@@ -159,21 +243,21 @@ public static class MidiTemplateImporter
         if (track.Instrument is not { } descriptor || !File.Exists(descriptor.Path) || notes.Count == 0)
             return Task.FromResult<AudioDocument?>(null);
 
-        var state = track.InstrumentState;
-        var totalDuration = (float)Math.Max(1.0, notes.Max(n => n.StartSeconds + n.DurationSeconds) + 0.5);
-
-        return Task.Run<AudioDocument?>(() =>
+        return Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var module = Vst3ModulePool.GetOrLoad(descriptor.Path);
-            var classInfo = Vst3EffectCatalog.ResolveClassInfo(module, descriptor.ClassInfo.ClassId);
-            using var plugin = module.CreatePlugin(classInfo, sampleRate, 1024);
-            if (state is { Length: > 0 }) plugin.LoadState(state);
-            var rendered = Vst3OfflineRenderer.RenderInstrumentNotes(plugin, sampleRate, notes, totalDuration);
-            Vst3OfflineRenderer.NormalizePeak(rendered);
-            var doc = AudioDocument.FromSamples(rendered, 2, sampleRate);
-            doc.DisplayName = $"{track.Name} ({descriptor.Name}).wav";
-            return doc;
+            return RenderTrackWithExistingVstSync(track, notes, bpm, sampleRate);
         }, cancellationToken);
+    }
+
+    public static float ComputePeak(ReadOnlySpan<float> samples)
+    {
+        float peak = 0f;
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float a = MathF.Abs(samples[i]);
+            if (a > peak) peak = a;
+        }
+        return peak;
     }
 }

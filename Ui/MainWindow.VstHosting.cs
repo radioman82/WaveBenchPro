@@ -306,11 +306,14 @@ public partial class MainWindow
             {
                 if (dialog.ResultState is { Length: > 0 } chosenState)
                 {
+                    var stateChanged = track.InstrumentState is null || !track.InstrumentState.AsSpan().SequenceEqual(chosenState);
                     track.Instrument = descriptor;
                     track.MissingInstrument = null;
                     track.InstrumentState = chosenState;
                     multitrackDirty = true;
                     RefreshMultitrack();
+                    if (track.HasMidiNotes && stateChanged)
+                        UiAsyncRunner.FireAndForget(() => ReRenderMidiTrackWithVstAsync(track), nameof(OpenOrEditTrackInstrument), this);
                 }
                 return;
             }

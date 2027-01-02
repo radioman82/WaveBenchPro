@@ -320,11 +320,12 @@ public static class Vst3OfflineRenderer
     /// VstPluginAccess.SyncGate, wie der Dialog es tut); alle übrigen Aufrufer
     /// (SampleFactory, MCP, Quantize-Bounce) verwenden private Exklusiv-Instanzen.
     /// </summary>
-    public static float[] RenderInstrumentNotes(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float totalDurationSeconds, bool normalize = true, double bpm = 120.0)
+    public static float[] RenderInstrumentNotes(Vst3Plugin plugin, int sampleRate, IEnumerable<MidiNoteEvent> notes, float totalDurationSeconds, bool normalize = true, double bpm = 120.0, int midiChannel = 0)
     {
         ArgumentNullException.ThrowIfNull(plugin);
         var rate = sampleRate > 0 ? sampleRate : plugin.SampleRate;
         var effectiveBpm = bpm > 0 && double.IsFinite(bpm) ? bpm : 120.0;
+        var channel = Math.Clamp(midiChannel, 0, 15);
         ResetPluginForRender(plugin, effectiveBpm);
         var midiInst = new Vst3MidiInstrument(plugin);
         var totalFrames = (int)Math.Round(rate * Math.Max(0.5f, totalDurationSeconds));
@@ -336,8 +337,9 @@ public static class Vst3OfflineRenderer
         int currentFrame = 0;
         var block = new float[512];
 
-        // Warm up plugin DSP for 2 silent blocks with transport STOPPED at bar 1 beat 1
-        // so internal sequencers do not start rolling before frame 0.
+        // Warm up plugin DSP for 8 silent blocks (~46 ms @ 44.1 kHz) with transport STOPPED
+        // so loaded presets (InstrumentState) settle completely before frame 0 and internal
+        // sequencers do not start rolling early.
         var stoppedCtx = new Vst3MusicalContext
         {
             IsPlaying = false,
@@ -349,26 +351,27 @@ public static class Vst3OfflineRenderer
             TimeSigDenominator = 4
         };
         plugin.SetMusicalContext(in stoppedCtx);
-        midiInst.Read(block.AsSpan(0, block.Length));
-        midiInst.Read(block.AsSpan(0, block.Length));
+        for (int w = 0; w < 8; w++)
+            midiInst.Read(block.AsSpan(0, block.Length));
 
         while (currentFrame < totalFrames)
         {
-            while (nextNoteIndex < noteList.Count && (long)(noteList[nextNoteIndex].StartSeconds * rate) <= currentFrame)
-            {
-                var n = noteList[nextNoteIndex];
-                plugin.SendNoteOn(n.Pitch, n.Velocity, 0);
-                activeNoteOffs.Add(((long)((n.StartSeconds + n.DurationSeconds) * rate), n.Pitch));
-                nextNoteIndex++;
-            }
-
+            // Process NoteOffs BEFORE NoteOns at identical frames so re-triggered pitches are never cut off.
             for (int i = activeNoteOffs.Count - 1; i >= 0; i--)
             {
                 if (activeNoteOffs[i].Frame <= currentFrame)
                 {
-                    plugin.SendNoteOff(activeNoteOffs[i].Pitch, 0.0f, 0);
+                    plugin.SendNoteOff(activeNoteOffs[i].Pitch, 0.0f, channel);
                     activeNoteOffs.RemoveAt(i);
                 }
+            }
+
+            while (nextNoteIndex < noteList.Count && (long)(noteList[nextNoteIndex].StartSeconds * rate) <= currentFrame)
+            {
+                var n = noteList[nextNoteIndex];
+                plugin.SendNoteOn(n.Pitch, n.Velocity, channel);
+                activeNoteOffs.Add(((long)((n.StartSeconds + n.DurationSeconds) * rate), n.Pitch));
+                nextNoteIndex++;
             }
 
             // Advance host transport every block so plugins with internal sequencers/arps follow playback.

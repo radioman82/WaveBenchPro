@@ -275,4 +275,103 @@ public sealed class MidiTemplateImporterTests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
     }
+
+    [Fact]
+    public async Task MidiTemplateImporter_PreservesNotesAcrossChannels2To10_ReRendersOnPresetChange_AndReportsFallbackOrSilence()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"wb_diag_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        var midiPath = Path.Combine(tempDir, "multichannel.mid");
+        AudioDocument? oldBassClip = null;
+        try
+        {
+            // (a) Multi-track MIDI with notes on channels 2, 3, 4, and 10 (0-based 1, 2, 3, 9)
+            await File.WriteAllBytesAsync(midiPath, BuildMultiTrackMidi(
+                bpm: 128.0,
+                ("Drums", 9, 36),
+                ("Bass", 1, 36),
+                ("Chords", 2, 60),
+                ("Lead", 3, 72)));
+
+            var project = BuildFiveTrackTemplate(out oldBassClip);
+            var workspace = new ProjectWorkspace();
+            workspace.SetProject(project);
+
+            // Simulated VST3 renderer whose waveform depends directly on track.InstrumentState[0]:
+            // - Drums returns silence (to verify silence warning)
+            // - Bass throws (to verify fallback-synth diagnostic warning)
+            // - Chords & Lead render deterministic audio scaled by preset byte InstrumentState[0]
+            Task<AudioDocument?> SimulatedVstRenderer(MultitrackTrack track, IReadOnlyList<MidiNoteEvent> notes, double bpm, int sr)
+            {
+                if (track.Name == "Drums")
+                {
+                    var silent = AudioDocument.FromSamples(new float[sr * 2], 2, sr);
+                    silent.DisplayName = "Drums (Silent).wav";
+                    return Task.FromResult<AudioDocument?>(silent);
+                }
+                if (track.Name == "Bass")
+                {
+                    throw new InvalidOperationException("Simulated VST3 crash");
+                }
+                float presetFactor = (track.InstrumentState is { Length: > 0 } st ? st[0] : 1) / 20.0f;
+                var buf = new float[sr * 2];
+                for (int i = 0; i < buf.Length; i++)
+                    buf[i] = MathF.Sin(i * 0.05f) * presetFactor;
+                var doc = AudioDocument.FromSamples(buf, 2, sr);
+                doc.DisplayName = $"{track.Name} ({track.Instrument!.Name}).wav";
+                return Task.FromResult<AudioDocument?>(doc);
+            }
+
+            var plan = await MidiTemplateImporter.PrepareAsync(project, midiPath, SimulatedVstRenderer);
+
+            // (a) All 4 tracks (from MIDI channels 2, 3, 4, 10) received their notes without loss
+            plan.MatchedTracks.Should().HaveCount(4);
+            plan.MatchedTracks.All(m => m.NoteCount == 1).Should().BeTrue();
+
+            // (c) Diagnostics explicitly report VST3 vs Fallback-Synth AND silence warning
+            var drumsInfo = plan.MatchedTracks.Single(m => m.TrackName == "Drums");
+            drumsInfo.RenderEngine.Should().Be("VST3: DrumsVst");
+            drumsInfo.IsSilent.Should().BeTrue();
+            drumsInfo.PeakLevel.Should().Be(0f);
+            plan.DiagnosticLines.Should().Contain(l => l.Contains("Drums") && l.Contains("STILLE"));
+
+            var bassInfo = plan.MatchedTracks.Single(m => m.TrackName == "Bass");
+            bassInfo.RenderedWithVst.Should().BeFalse();
+            bassInfo.RenderEngine.Should().Be("Interner Fallback-Synth");
+            bassInfo.RenderWarning.Should().Contain("Fallback");
+            plan.DiagnosticLines.Should().Contain(l => l.Contains("Bass") && l.Contains("Interner Fallback-Synth"));
+
+            var leadInfo = plan.MatchedTracks.Single(m => m.TrackName == "Lead");
+            leadInfo.RenderedWithVst.Should().BeTrue();
+            leadInfo.RenderEngine.Should().Be("VST3: LeadVst");
+            leadInfo.IsSilent.Should().BeFalse();
+
+            workspace.ExecuteProject(new("import_midi_into_existing_tracks",
+                Payload: new ProjectWorkspace.ImportMidiIntoExistingTracksPayload(plan)));
+
+            // (b) Change preset (InstrumentState) on Lead and re-render from preserved MIDI notes -> audio changes!
+            var leadTrack = workspace.Project.Tracks.Single(t => t.Name == "Lead");
+            leadTrack.HasMidiNotes.Should().BeTrue();
+            var notesBefore = leadTrack.InstrumentCustomNotes;
+            var peakBefore = MidiTemplateImporter.ComputePeak(leadTrack.Clips[0].Source.Samples);
+
+            leadTrack.InstrumentState = [18, 99]; // new preset byte (was 12)
+            var parsedNotes = Vst3OfflineRenderer.ParseCustomNotes(leadTrack.InstrumentCustomNotes!, leadTrack.InstrumentBpm ?? 128.0, out _);
+            var reRenderedDoc = await SimulatedVstRenderer(leadTrack, parsedNotes, 128.0, 44100);
+            reRenderedDoc.Should().NotBeNull();
+
+            workspace.ExecuteProject(new("replace_instrument", TargetId: leadTrack.Id,
+                Payload: new ProjectWorkspace.AssignInstrumentPayload(leadTrack.Instrument!, reRenderedDoc, leadTrack.InstrumentState)));
+
+            leadTrack.InstrumentCustomNotes.Should().Be(notesBefore);
+            leadTrack.InstrumentState.Should().Equal(new byte[] { 18, 99 });
+            var peakAfter = MidiTemplateImporter.ComputePeak(leadTrack.Clips[0].Source.Samples);
+            peakAfter.Should().BeGreaterThan(peakBefore + 0.2f);
+        }
+        finally
+        {
+            oldBassClip?.Dispose();
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
 }

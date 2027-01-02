@@ -205,6 +205,7 @@ public partial class MainWindow : Window, IProjectSession
         };
         Sequencer.TrackRecordRequested += track => { selectedTrack = track; Record_Click(this, new RoutedEventArgs()); };
         Sequencer.TrackQuantizeRequested += (track, gridBeats) => { selectedTrack = track; _ = QuantizeTrackAsync(track, gridBeats); };
+        Sequencer.TrackMidiReRenderRequested += async track => await ReRenderMidiTrackWithVstAsync(track);
         Sequencer.PositionChanged += seconds => UpdateTransportTime(seconds);
         Waveform.InstrumentDropped += descriptor => HintText.Content = UiLocalization.GetResource("Ui_DragInstrumentsOntoInstrument_2");
         Sequencer.EffectsRequested += ShowTrackEffects;

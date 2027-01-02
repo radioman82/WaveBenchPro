@@ -105,7 +105,7 @@ internal sealed class ProjectWorkspace : IDisposable
                     var replacement = (AssignInstrumentPayload)request.Payload!;
                     var replacementTrack = Project.Tracks.First(t => t.Id == request.TargetId);
                     replacementTrack.Instrument = replacement.Descriptor;
-                    replacementTrack.InstrumentState = null;
+                    replacementTrack.InstrumentState = replacement.InstrumentState;
                     replacementTrack.MissingInstrument = null;
                     if (replacement.RenderedAudio is { FrameCount: > 0 } renderedDoc)
                     {
@@ -305,7 +305,7 @@ internal sealed class ProjectWorkspace : IDisposable
     internal sealed record ImportedMidiTrackPayload(string Name, AudioDocument PreviewAudio, string CustomNotesJson, double Bpm);
     internal sealed record ImportMidiPayload(IReadOnlyList<ImportedMidiTrackPayload> Tracks, Guid? TrackId, long StartFrame, double? ProjectBpm = null);
     internal sealed record ImportMidiIntoExistingTracksPayload(MidiTemplateImportPlan Plan);
-    internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor, AudioDocument? RenderedAudio = null);
+    internal sealed record AssignInstrumentPayload(Vst3InstrumentDescriptor Descriptor, AudioDocument? RenderedAudio = null, byte[]? InstrumentState = null);
     internal sealed record RemoveSourcePayload(AudioDocument Source);
     internal sealed record AssignInstrumentsPayload(IReadOnlyList<Vst3InstrumentDescriptor> Descriptors);
     internal sealed record InstrumentTakePayload(AudioDocument Source, long StartFrame, string Notes, byte[]? State);
