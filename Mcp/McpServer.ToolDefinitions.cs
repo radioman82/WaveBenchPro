@@ -393,17 +393,21 @@ namespace WaveBench.Mcp
                                     target_genre = new { type = "string", description = "Optional target genre" },
                                     target_bpm = new { type = "number", description = "Optional target tempo in BPM" },
                                     target_key = new { type = "string", description = "Optional target musical key (e.g. 'Am', 'C')" },
-                                    compare_stem_path = new { type = "string", description = "Optional second stem WAV path (e.g. bass) to check 60-120 Hz low-end masking" },
-                                    required_tags = new { type = "array", items = new { type = "string" }, description = "Expected semantic tags for CLAP scoring" },
+                                    compare_stem_path = new { type = "string", description = "Optional second stem WAV path to check inter-stem masking" },
+                                    compare_band = new { type = "string", @enum = new[] { "low_end", "lead_masking", "vocal_masking" }, @default = "low_end", description = "Masking band for compare_stem_path (low_end 60-120 Hz, lead_masking 2-3 kHz, vocal_masking 1-4 kHz)" },
+                                    min_air_8_20khz_ratio = new { type = "number", description = "Optional minimum 8-20 kHz air band energy ratio" },
+                                    max_pitch_detune_cents = new { type = "number", description = "Optional maximum absolute monophonic pitch detuning in cents" },
+                                    check_scale_fit = new { type = "boolean", @default = false, description = "Check monophonic YIN pitch frames against target_key scale" },
+                                    required_tags = new { type = "array", items = new { type = "string" }, description = "Expected semantic tags for CLAP2-M scoring" },
                                     forbidden_tags = new { type = "array", items = new { type = "string" }, description = "Excluded semantic tags that trigger failure when dominant" },
-                                    enable_audio_llm = new { type = "boolean", @default = false, description = "Optional Stage-3 local Audio-LLM analysis using configured IAudioAnalyzer manifests (disabled by default)" }
+                                    enable_audio_llm = new { type = "boolean", @default = false, description = "Optional Stage-2 grounded Audio-LLM critique using configured IAudioAnalyzer manifests (disabled by default)" }
                                 },
                                 required = new[] { "audio_path" }
                             }
                         },
                         new {
                             name = "get_audio_analyzer_status",
-                            description = "Reports available Stage-1 DSP capabilities, local CLAP worker status, and validated user-provided audio_models/*.json analyzer manifests (including licenses and limitations).",
+                            description = "Reports available Stage-1 DSP capabilities, local CLAP2-M worker status, and validated user-provided audio_models/*.json analyzer manifests (including license tiers, commercial clearance, warnings, and limitations).",
                             inputSchema = new {
                                 type = "object",
                                 properties = new { }

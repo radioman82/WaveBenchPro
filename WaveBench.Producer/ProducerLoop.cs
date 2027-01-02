@@ -49,7 +49,8 @@ public sealed record ProducerLoopResult(
     ProducerIterationRecord BestCore,
     string? FinalArrangementPlanJson,
     AudioCriticReport? FinalArrangementReport,
-    IReadOnlyList<ProducerIterationRecord> History);
+    IReadOnlyList<ProducerIterationRecord> History,
+    AudioAnalyzerResponse? FinalAuditResponse = null);
 
 /// <summary>
 /// Deterministic closed-loop state machine:
@@ -121,7 +122,7 @@ public sealed class ProducerLoop
                 masking = AudioCritic.AnalyzeLowEndMasking(k, rendered.KickChannels, b, rendered.BassChannels, rendered.SampleRate);
 
             AudioAnalyzerResponse? earRes = null;
-            if (_analyzer is not null)
+            if (_analyzer is not null && !_policy.Stage2FinalAuditOnly)
             {
                 var dspJson = JsonSerializer.Serialize(new
                 {
@@ -218,10 +219,31 @@ public sealed class ProducerLoop
                 TargetGenre: _policy.TargetGenre,
                 TargetBpm: _policy.TargetBpm,
                 TargetKey: _policy.TargetKey,
-                MaxGridDriftMs: _policy.MaxGridDriftMs));
+                MaxGridDriftMs: _policy.MaxGridDriftMs,
+                EnableAudioLlm: _analyzer is not null));
+
+        AudioAnalyzerResponse? finalAudit = null;
+        if (_analyzer is not null && _policy.Stage2FinalAuditOnly)
+        {
+            var finalDspJson = JsonSerializer.Serialize(new
+            {
+                pass = finalReport.Pass,
+                dsp = finalReport.Dsp,
+                issues = finalReport.Issues,
+                best_core_iteration = best.Iteration,
+                best_core_masking = best.Masking
+            });
+            finalAudit = await _analyzer.AnalyzeAsync(new AudioAnalyzerRequest(
+                AudioPath: arrangedRender.WavPath,
+                Mode: "master",
+                TargetGenre: _policy.TargetGenre,
+                TargetBpm: _policy.TargetBpm,
+                TargetKey: _policy.TargetKey,
+                DspSummaryJson: finalDspJson), cancellationToken).ConfigureAwait(false);
+        }
 
         onProgress?.Invoke(ProducerPhase.Completed, $"Completed ({stopReason}, best iteration #{best.Iteration}).");
-        return new ProducerLoopResult(converged, stopReason, best, arrangementPlan, finalReport, history);
+        return new ProducerLoopResult(converged, stopReason, best, arrangementPlan, finalReport, history, finalAudit);
     }
 
     internal static bool IsBetterCandidate(

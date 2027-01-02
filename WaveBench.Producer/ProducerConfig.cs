@@ -42,6 +42,9 @@ public sealed record AudioAnalyzerSelectionConfig
 
     [JsonPropertyName("manifest_path")]
     public string? ManifestPath { get; init; }
+
+    [JsonPropertyName("commercial_only")]
+    public bool CommercialOnly { get; init; } = true;
 }
 
 public sealed record LoopPolicyConfig
@@ -66,6 +69,9 @@ public sealed record LoopPolicyConfig
 
     [JsonPropertyName("max_grid_drift_ms")]
     public double? MaxGridDriftMs { get; init; } = 35.0;
+
+    [JsonPropertyName("stage2_final_audit_only")]
+    public bool Stage2FinalAuditOnly { get; init; }
 }
 
 public sealed record ProducerConfig

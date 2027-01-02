@@ -43,6 +43,8 @@ internal static class Program
                         m.Manifest.Id,
                         runner = m.Manifest.Runner.ToString(),
                         m.Manifest.License,
+                        license_tier = m.Manifest.LicenseTier.ToString(),
+                        commercially_cleared = m.Manifest.IsCommerciallyCleared,
                         m.Manifest.IsNonCommercial,
                         m.IsReady,
                         m.ReadinessReason,
@@ -150,8 +152,8 @@ internal static class Program
     {
         if (!cfg.Enabled) return null;
         var manifests = !string.IsNullOrWhiteSpace(cfg.ManifestPath) && File.Exists(cfg.ManifestPath)
-            ? new[] { AudioAnalyzerManifestLoader.Validate(JsonSerializer.Deserialize<AudioAnalyzerManifest>(File.ReadAllText(cfg.ManifestPath))!) }
-            : AudioAnalyzerManifestLoader.LoadAll();
+            ? new[] { AudioAnalyzerManifestLoader.Validate(JsonSerializer.Deserialize<AudioAnalyzerManifest>(File.ReadAllText(cfg.ManifestPath))!, commercialOnly: cfg.CommercialOnly) }
+            : AudioAnalyzerManifestLoader.LoadAll(commercialOnly: cfg.CommercialOnly);
         var ready = manifests.FirstOrDefault(m => m.IsReady);
         if (ready is null) return null;
         return ready.Manifest.Runner switch

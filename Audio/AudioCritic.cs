@@ -11,7 +11,8 @@ namespace WaveBenchPro;
 public sealed record BandEnergyRatios(
     double Sub20To120Hz,
     double Mid250To2000Hz,
-    double High6000To16000Hz);
+    double High6000To16000Hz,
+    double Air8000To20000Hz = 0.0);
 
 public sealed record AudioCriticDspResult(
     double DurationSec,
@@ -30,13 +31,34 @@ public sealed record AudioCriticDspResult(
     string? EstimatedKey = null,
     double? KeyConfidence = null,
     double? GridDriftMs = null,
-    double? SectionLufsDeltaDb = null);
+    double? SectionLufsDeltaDb = null,
+    double? TruePeakDbtp = null,
+    double? StereoCorrelation = null,
+    double? MidSideRatio = null,
+    double? SubBassPhaseCorrelation = null,
+    double? SubBassSideRatio = null,
+    double? FundamentalHz = null,
+    double? PitchDetuneCents = null,
+    string? EstimatedPitchNote = null,
+    double? PitchConfidence = null,
+    double? OutOfKeyPitchRatio = null);
 
 public sealed record LowEndMaskingResult(
     double Kick60To120RmsDb,
     double Bass60To120RmsDb,
     double OverlapRatio,
     double PhaseCorrelation,
+    bool IsMasking,
+    string Summary);
+
+public sealed record StemMaskingResult(
+    string BandName,
+    double MinHz,
+    double MaxHz,
+    double PrimaryRmsDb,
+    double CompetingRmsDb,
+    double OverlapRatio,
+    double MaskingMarginDb,
     bool IsMasking,
     string Summary);
 
@@ -67,7 +89,11 @@ public sealed record AudioCriticRequest(
     bool EnableAudioLlm = false,
     string? TargetKey = null,
     double? MaxGridDriftMs = null,
-    double? MinSectionLufsDeltaDb = null);
+    double? MinSectionLufsDeltaDb = null,
+    double? MinAir8To20kHzRatio = null,
+    double? MaxPitchDetuneCents = null,
+    double? MinSubBassPhaseCorrelation = null,
+    bool CheckScaleFit = false);
 
 public sealed record AudioCriticReport(
     bool Pass,
@@ -109,7 +135,7 @@ public static class AudioCritic
         var reqTags = string.Join("|", (request.RequiredTags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal));
         var forbTags = string.Join("|", (request.ForbiddenTags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal));
         var payload = string.Join("\n",
-            "dsp-v3",
+            "dsp-v4",
             audioFileSha256,
             (request.Mode ?? "master").Trim().ToLowerInvariant(),
             (request.ExpectedRole ?? string.Empty).Trim().ToLowerInvariant(),
@@ -118,13 +144,17 @@ public static class AudioCritic
             (request.TargetKey ?? string.Empty).Trim().ToLowerInvariant(),
             request.MaxGridDriftMs?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
             request.MinSectionLufsDeltaDb?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            request.MinAir8To20kHzRatio?.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            request.MaxPitchDetuneCents?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            request.MinSubBassPhaseCorrelation?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            request.CheckScaleFit ? "1" : "0",
             reqTags,
             forbTags,
             clapModelId ?? string.Empty);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
     }
 
-    public static AudioCriticDspResult AnalyzeDsp(float[] samples, int channels, int sampleRate, double? targetBpm = null)
+    public static AudioCriticDspResult AnalyzeDsp(float[] samples, int channels, int sampleRate, double? targetBpm = null, string? targetKey = null)
     {
         ArgumentNullException.ThrowIfNull(samples);
         if (channels <= 0) throw new ArgumentOutOfRangeException(nameof(channels));
@@ -181,6 +211,13 @@ public static class AudioCritic
             ? ComputeSectionLufsDeltaDb(stereo, sampleRate)
             : null;
 
+        var (subPhaseCorr, subSideRatio) = !isSilent && channels >= 2
+            ? AnalyzeSubBassStereo(safeSamples, channels, sampleRate)
+            : (null, null);
+        var (fundamentalHz, pitchDetuneCents, estimatedPitchNote, pitchConfidence, outOfKeyRatio) = !isSilent
+            ? AnalyzeMonophonicPitchYin(mono, sampleRate, targetKey)
+            : (null, null, null, null, null);
+
         return new AudioCriticDspResult(
             DurationSec: Math.Round(duration, 3),
             SampleRate: sampleRate,
@@ -198,7 +235,17 @@ public static class AudioCritic
             EstimatedKey: analysis.EstimatedKey,
             KeyConfidence: analysis.KeyConfidence > 0 ? Math.Round(analysis.KeyConfidence, 3) : null,
             GridDriftMs: gridDriftMs.HasValue ? Math.Round(gridDriftMs.Value, 2) : null,
-            SectionLufsDeltaDb: sectionLufsDelta.HasValue ? Math.Round(sectionLufsDelta.Value, 2) : null);
+            SectionLufsDeltaDb: sectionLufsDelta.HasValue ? Math.Round(sectionLufsDelta.Value, 2) : null,
+            TruePeakDbtp: analysis.TruePeakDbtp.HasValue && double.IsFinite(analysis.TruePeakDbtp.Value) ? Math.Round(analysis.TruePeakDbtp.Value, 2) : null,
+            StereoCorrelation: analysis.StereoCorrelation.HasValue ? Math.Round(analysis.StereoCorrelation.Value, 4) : null,
+            MidSideRatio: analysis.MidSideRatio.HasValue ? Math.Round(analysis.MidSideRatio.Value, 4) : null,
+            SubBassPhaseCorrelation: subPhaseCorr.HasValue ? Math.Round(subPhaseCorr.Value, 4) : null,
+            SubBassSideRatio: subSideRatio.HasValue ? Math.Round(subSideRatio.Value, 4) : null,
+            FundamentalHz: fundamentalHz.HasValue ? Math.Round(fundamentalHz.Value, 2) : null,
+            PitchDetuneCents: pitchDetuneCents.HasValue ? Math.Round(pitchDetuneCents.Value, 1) : null,
+            EstimatedPitchNote: estimatedPitchNote,
+            PitchConfidence: pitchConfidence.HasValue ? Math.Round(pitchConfidence.Value, 3) : null,
+            OutOfKeyPitchRatio: outOfKeyRatio.HasValue ? Math.Round(outOfKeyRatio.Value, 3) : null);
     }
 
     public static AudioCriticReport Evaluate(
@@ -208,7 +255,7 @@ public static class AudioCritic
         AudioCriticRequest request,
         ClapCritiqueResult? clap = null)
     {
-        var dsp = AnalyzeDsp(samples, channels, sampleRate, request.TargetBpm);
+        var dsp = AnalyzeDsp(samples, channels, sampleRate, request.TargetBpm, request.TargetKey);
         return BuildReport(dsp, request, clap ?? ClapCritiqueResult.Unavailable("CLAP stage not executed."));
     }
 
@@ -333,6 +380,45 @@ public static class AudioCritic
             actions.Add("Reduce pre-section energy (thin layers/lower gain) or boost chorus/drop arrangement density.");
         }
 
+        // Stereo sub-bass phase gate (catches inverted stereo sub-bass invisible to 16 kHz mono LLMs).
+        if (!dsp.IsSilent && dsp.SubBassPhaseCorrelation is { } subPhase && dsp.BandEnergyRatio.Sub20To120Hz >= 0.08)
+        {
+            double minSubPhase = request.MinSubBassPhaseCorrelation ?? -0.15;
+            if (subPhase < minSubPhase)
+            {
+                issues.Add($"Sub-bass (<120 Hz) is out of phase (L/R corr {subPhase:0.00} < {minSubPhase:0.00}).");
+                actions.Add("Make sub-bass mono below 120 Hz or check inverted channel phase.");
+            }
+        }
+
+        // Optional 8-20 kHz high-frequency air gate (catches low-pass/lossy codec degradation above 8 kHz).
+        if (!dsp.IsSilent && request.MinAir8To20kHzRatio is > 0 &&
+            dsp.BandEnergyRatio.Air8000To20000Hz < request.MinAir8To20kHzRatio.Value)
+        {
+            issues.Add($"High-frequency air (8–20 kHz) is too low ({dsp.BandEnergyRatio.Air8000To20000Hz:0.0000} < {request.MinAir8To20kHzRatio.Value:0.0000}).");
+            actions.Add("Check for unintended low-pass filtering, low-bitrate codec loss, or dull hi-hat/air layers.");
+        }
+
+        // Optional monophonic pitch detuning gate (pure C# MIT YIN, replaces LGPL-3.0 trackers in standard stack).
+        if (!dsp.IsSilent && request.MaxPitchDetuneCents is > 0 &&
+            dsp.PitchDetuneCents is { } cents &&
+            (dsp.PitchConfidence ?? 0.0) >= 0.70 &&
+            Math.Abs(cents) > request.MaxPitchDetuneCents.Value)
+        {
+            issues.Add($"Monophonic pitch detuning detected ({cents:+0.0;-0.0;0.0} cents on {dsp.EstimatedPitchNote ?? "unknown"}).");
+            actions.Add("Check synth/sample fine-tuning and transpose/detune settings.");
+        }
+
+        // Monophonic scale-fit gate for tonal stems or explicit check_scale_fit requests.
+        if (!dsp.IsSilent && !string.IsNullOrWhiteSpace(request.TargetKey) &&
+            (request.CheckScaleFit || (mode == "music_stem" && role is "bass" or "vocal" or "lead")) &&
+            dsp.OutOfKeyPitchRatio is { } outOfKey && outOfKey >= 0.35 &&
+            (dsp.PitchConfidence ?? 0.0) >= 0.70)
+        {
+            issues.Add($"Detected pitch ({dsp.EstimatedPitchNote ?? "unknown"}) conflicts with target key '{request.TargetKey}' ({outOfKey:P0} out-of-scale).");
+            actions.Add($"Transpose bass/melodic notes into '{request.TargetKey}'.");
+        }
+
         // Stage-2 CLAP semantic merge
         if (clap.Available)
         {
@@ -444,7 +530,7 @@ public static class AudioCritic
         // Sample up to 256 evenly spaced FFT windows (avoiding periodic bias against offbeat hits on long tracks).
         int hop = Math.Max(fftSize / 2, (mono.Length - fftSize) / 256);
         if (hop <= 0) hop = fftSize;
-        double subE = 0, midE = 0, highE = 0, totalE = 0;
+        double subE = 0, midE = 0, highE = 0, airE = 0, totalE = 0;
         var re = new double[fftSize];
         var im = new double[fftSize];
 
@@ -467,14 +553,16 @@ public static class AudioCritic
                 if (freq >= 20.0 && freq <= 120.0) subE += e;
                 if (freq >= 250.0 && freq <= 2000.0) midE += e;
                 if (freq >= 6000.0 && freq <= 16000.0) highE += e;
+                if (freq >= 8000.0 && freq <= 20000.0) airE += e;
             }
         }
 
-        if (totalE <= 1e-24) return new BandEnergyRatios(0, 0, 0);
+        if (totalE <= 1e-24) return new BandEnergyRatios(0, 0, 0, 0);
         return new BandEnergyRatios(
             Math.Round(subE / totalE, 4),
             Math.Round(midE / totalE, 4),
-            Math.Round(highE / totalE, 4));
+            Math.Round(highE / totalE, 4),
+            Math.Round(airE / totalE, 4));
     }
 
     public static double ComputeFourOnTheFloorScore(float[] mono, int sampleRate, double bpm)
@@ -568,6 +656,364 @@ public static class AudioCritic
         }
 
         return bestScore;
+    }
+
+    public static (double? PhaseCorrelation, double? SideRatio) AnalyzeSubBassStereo(
+        float[] samples,
+        int channels,
+        int sampleRate,
+        double cutoffHz = 120.0)
+    {
+        ArgumentNullException.ThrowIfNull(samples);
+        if (channels < 2 || sampleRate <= 0) return (null, null);
+        int frames = samples.Length / channels;
+        if (frames < 64) return (null, null);
+
+        double alpha = 1.0 - Math.Exp(-2.0 * Math.PI * cutoffHz / sampleRate);
+        double l1 = 0, l2 = 0, r1 = 0, r2 = 0;
+        double lSq = 0, rSq = 0, lr = 0, midSq = 0, sideSq = 0;
+
+        for (int f = 0; f < frames; f++)
+        {
+            double lIn = samples[f * channels];
+            double rIn = samples[f * channels + 1];
+            l1 += alpha * (lIn - l1);
+            l2 += alpha * (l1 - l2);
+            r1 += alpha * (rIn - r1);
+            r2 += alpha * (r1 - r2);
+
+            lSq += l2 * l2;
+            rSq += r2 * r2;
+            lr += l2 * r2;
+            double m = 0.5 * (l2 + r2);
+            double s = 0.5 * (l2 - r2);
+            midSq += m * m;
+            sideSq += s * s;
+        }
+
+        if (lSq + rSq <= 1e-10) return (null, null);
+        double denom = Math.Sqrt(lSq * rSq);
+        double? phaseCorr = denom > 1e-18 ? Math.Clamp(lr / denom, -1.0, 1.0) : null;
+        double? sideRatio = Math.Sqrt(sideSq / Math.Max(midSq, 1e-18));
+        return (phaseCorr, sideRatio);
+    }
+
+    /// <summary>
+    /// Pure C# (MIT) FFT-accelerated YIN monophonic pitch and cent-detuning estimator.
+    /// Avoids LGPL-3.0 external pitch trackers in the default WaveBench Pro stack.
+    /// </summary>
+    public static (double? FundamentalHz, double? DetuneCents, string? NoteName, double? Confidence, double? OutOfKeyRatio)
+        AnalyzeMonophonicPitchYin(
+            float[] mono,
+            int sampleRate,
+            string? targetKey = null,
+            double minHz = 35.0,
+            double maxHz = 400.0)
+    {
+        ArgumentNullException.ThrowIfNull(mono);
+        const int fftSize = 4096;
+        const int windowSize = 2048;
+        const int maxFrames = 24;
+        const double yinThreshold = 0.15;
+        const double minConfidence = 0.70;
+        const double silenceRmsLinear = 0.00562341325; // ~ -45 dBFS
+
+        if (sampleRate <= 0 || minHz <= 0 || maxHz <= minHz || mono.Length < fftSize)
+            return (null, null, null, null, null);
+
+        int minLag = Math.Max(2, (int)Math.Floor(sampleRate / maxHz));
+        int maxLag = Math.Min(windowSize - 2, (int)Math.Ceiling(sampleRate / minHz));
+        if (maxLag <= minLag)
+            return (null, null, null, null, null);
+
+        int availableSpan = mono.Length - fftSize;
+        int hop = availableSpan == 0 ? fftSize : Math.Max(windowSize / 2, availableSpan / Math.Max(1, maxFrames - 1));
+
+        var aRe = new double[fftSize];
+        var aIm = new double[fftSize];
+        var bRe = new double[fftSize];
+        var bIm = new double[fftSize];
+        var cRe = new double[fftSize];
+        var cIm = new double[fftSize];
+        var prefixSq = new double[fftSize + 1];
+        var diff = new double[maxLag + 1];
+        var cmndf = new double[maxLag + 1];
+
+        var validF0 = new List<double>();
+        var validCents = new List<double>();
+        var validConf = new List<double>();
+        int outOfKeyCount = 0;
+        int[]? scaleMask = TryBuildScaleMask(targetKey);
+
+        for (int offset = 0; offset + fftSize <= mono.Length && validF0.Count < maxFrames; offset += hop)
+        {
+            double winEnergySum = 0;
+            for (int i = 0; i < windowSize; i++)
+            {
+                double v = mono[offset + i];
+                winEnergySum += v * v;
+            }
+            if (Math.Sqrt(winEnergySum / windowSize) < silenceRmsLinear)
+                continue;
+
+            prefixSq[0] = 0;
+            for (int i = 0; i < fftSize; i++)
+            {
+                double v = mono[offset + i];
+                prefixSq[i + 1] = prefixSq[i] + v * v;
+                aRe[i] = i < windowSize ? v : 0.0;
+                aIm[i] = 0.0;
+                bRe[i] = v;
+                bIm[i] = 0.0;
+            }
+
+            AudioAnalysis.Fft(aRe, aIm);
+            AudioAnalysis.Fft(bRe, bIm);
+
+            // conj(A) * B, then conjugate + FFT / N for IFFT cross-correlation r(tau) = sum x[j]*x[j+tau].
+            for (int k = 0; k < fftSize; k++)
+            {
+                double prodRe = aRe[k] * bRe[k] + aIm[k] * bIm[k];
+                double prodIm = aRe[k] * bIm[k] - aIm[k] * bRe[k];
+                cRe[k] = prodRe;
+                cIm[k] = -prodIm;
+            }
+            AudioAnalysis.Fft(cRe, cIm);
+
+            double e0 = prefixSq[windowSize];
+            cmndf[0] = 1.0;
+            double runningSum = 0.0;
+            for (int tau = 1; tau <= maxLag; tau++)
+            {
+                double rTau = cRe[tau] / fftSize;
+                double eTau = prefixSq[tau + windowSize] - prefixSq[tau];
+                double d = e0 + eTau - 2.0 * rTau;
+                if (d < 0.0) d = 0.0;
+                diff[tau] = d;
+                runningSum += d;
+                cmndf[tau] = runningSum > 1e-18 ? d * tau / runningSum : 1.0;
+            }
+
+            int bestLag = -1;
+            for (int tau = minLag; tau <= maxLag; tau++)
+            {
+                if (cmndf[tau] < yinThreshold)
+                {
+                    while (tau + 1 <= maxLag && cmndf[tau + 1] < cmndf[tau]) tau++;
+                    bestLag = tau;
+                    break;
+                }
+            }
+            if (bestLag < 0)
+            {
+                double minVal = double.MaxValue;
+                for (int tau = minLag; tau <= maxLag; tau++)
+                {
+                    if (cmndf[tau] < minVal) { minVal = cmndf[tau]; bestLag = tau; }
+                }
+            }
+
+            if (bestLag < minLag) continue;
+            double conf = Math.Clamp(1.0 - cmndf[bestLag], 0.0, 1.0);
+            if (conf < minConfidence) continue;
+
+            double refinedLag = bestLag;
+            if (bestLag > minLag && bestLag < maxLag)
+            {
+                double s0 = cmndf[bestLag - 1];
+                double s1 = cmndf[bestLag];
+                double s2 = cmndf[bestLag + 1];
+                double denom = s0 - 2.0 * s1 + s2;
+                if (Math.Abs(denom) > 1e-12)
+                    refinedLag = Math.Clamp(bestLag + 0.5 * (s0 - s2) / denom, minLag, maxLag);
+            }
+
+            double f0 = sampleRate / refinedLag;
+            if (f0 < minHz * 0.9 || f0 > maxHz * 1.1) continue;
+
+            double midi = 69.0 + 12.0 * Math.Log2(f0 / 440.0);
+            int nearestMidi = (int)Math.Round(midi);
+            double cents = (midi - nearestMidi) * 100.0;
+
+            validF0.Add(f0);
+            validCents.Add(cents);
+            validConf.Add(conf);
+
+            if (scaleMask is not null)
+            {
+                int pc = ((nearestMidi % 12) + 12) % 12;
+                if (scaleMask[pc] == 0) outOfKeyCount++;
+            }
+        }
+
+        if (validF0.Count == 0)
+            return (null, null, null, null, null);
+
+        double medianF0 = ComputeMedian(validF0);
+        double medianCents = ComputeMedian(validCents);
+        double medianConf = ComputeMedian(validConf);
+        int noteMidi = (int)Math.Round(69.0 + 12.0 * Math.Log2(medianF0 / 440.0));
+        string noteName = MidiToNoteName(noteMidi);
+        double? outOfKeyRatio = scaleMask is not null ? outOfKeyCount / (double)validF0.Count : null;
+        return (medianF0, medianCents, noteName, medianConf, outOfKeyRatio);
+    }
+
+    /// <summary>Generic Hann-windowed STFT spectral masking check across any pair of isolated stems and frequency band.</summary>
+    public static StemMaskingResult AnalyzeStemMasking(
+        float[] primarySamples,
+        int primaryChannels,
+        float[] competingSamples,
+        int competingChannels,
+        int sampleRate,
+        string bandName = "lead_presence_2_3khz",
+        double minHz = 2000.0,
+        double maxHz = 3000.0,
+        double overlapThreshold = 0.40)
+    {
+        ArgumentNullException.ThrowIfNull(primarySamples);
+        ArgumentNullException.ThrowIfNull(competingSamples);
+        if (primaryChannels <= 0) throw new ArgumentOutOfRangeException(nameof(primaryChannels));
+        if (competingChannels <= 0) throw new ArgumentOutOfRangeException(nameof(competingChannels));
+        if (sampleRate <= 0) throw new ArgumentOutOfRangeException(nameof(sampleRate));
+
+        int pFrames = primarySamples.Length / primaryChannels;
+        int cFrames = competingSamples.Length / competingChannels;
+        int frames = Math.Min(pFrames, cFrames);
+        if (frames == 0)
+            return new StemMaskingResult(bandName, minHz, maxHz, -120, -120, 0, 0, false, "One or both stems are empty.");
+
+        var pMono = AudioAnalysis.DownmixToMono(primarySamples, primaryChannels, frames);
+        var cMono = AudioAnalysis.DownmixToMono(competingSamples, competingChannels, frames);
+
+        const int fftSize = 2048;
+        const int hop = 1024;
+        if (frames < fftSize)
+        {
+            var pPad = new float[fftSize];
+            var cPad = new float[fftSize];
+            Array.Copy(pMono, pPad, frames);
+            Array.Copy(cMono, cPad, frames);
+            pMono = pPad;
+            cMono = cPad;
+            frames = fftSize;
+        }
+
+        var window = new double[fftSize];
+        double winSumSq = 0;
+        for (int i = 0; i < fftSize; i++)
+        {
+            double w = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (fftSize - 1)));
+            window[i] = w;
+            winSumSq += w * w;
+        }
+
+        int half = fftSize / 2;
+        int startBin = Math.Max(1, (int)Math.Floor(minHz * fftSize / sampleRate));
+        int endBin = Math.Min(half - 1, (int)Math.Ceiling(maxHz * fftSize / sampleRate));
+        if (endBin < startBin)
+            return new StemMaskingResult(bandName, minHz, maxHz, -120, -120, 0, 0, false, "Requested band is outside Nyquist range.");
+
+        var pRe = new double[fftSize];
+        var pIm = new double[fftSize];
+        var cRe = new double[fftSize];
+        var cIm = new double[fftSize];
+
+        double pEnergyTotal = 0, cEnergyTotal = 0;
+        double pMagSqTotal = 0, cMagSqTotal = 0, dotMag = 0;
+        int windowCount = 0;
+        double normFactor = 2.0 / (fftSize * winSumSq);
+
+        for (int offset = 0; offset + fftSize <= frames; offset += hop)
+        {
+            for (int i = 0; i < fftSize; i++)
+            {
+                double w = window[i];
+                pRe[i] = pMono[offset + i] * w;
+                pIm[i] = 0;
+                cRe[i] = cMono[offset + i] * w;
+                cIm[i] = 0;
+            }
+            AudioAnalysis.Fft(pRe, pIm);
+            AudioAnalysis.Fft(cRe, cIm);
+
+            for (int bin = startBin; bin <= endBin; bin++)
+            {
+                double pE = pRe[bin] * pRe[bin] + pIm[bin] * pIm[bin];
+                double cE = cRe[bin] * cRe[bin] + cIm[bin] * cIm[bin];
+                pEnergyTotal += pE * normFactor;
+                cEnergyTotal += cE * normFactor;
+                double pM = Math.Sqrt(pE);
+                double cM = Math.Sqrt(cE);
+                pMagSqTotal += pE;
+                cMagSqTotal += cE;
+                dotMag += pM * cM;
+            }
+            windowCount++;
+        }
+
+        double pRms = windowCount > 0 ? Math.Sqrt(pEnergyTotal / windowCount) : 0;
+        double cRms = windowCount > 0 ? Math.Sqrt(cEnergyTotal / windowCount) : 0;
+        double pDb = pRms > 1e-12 ? Math.Round(20.0 * Math.Log10(pRms), 2) : -120.0;
+        double cDb = cRms > 1e-12 ? Math.Round(20.0 * Math.Log10(cRms), 2) : -120.0;
+        double denom = Math.Sqrt(pMagSqTotal * cMagSqTotal);
+        double overlap = denom > 1e-18 ? Math.Clamp(dotMag / denom, 0.0, 1.0) : 0.0;
+        double marginDb = Math.Round(cDb - pDb, 2);
+        bool isMasking = pDb > -36.0 && cDb > -36.0 && overlap >= overlapThreshold && marginDb >= -3.0;
+        string summary = isMasking
+            ? $"Competing stem masks primary in '{bandName}' ({minHz:0}-{maxHz:0} Hz; overlap {overlap:0.00}, margin {marginDb:+0.0;-0.0;0.0} dB). Carve competing band with EQ or lower competing level."
+            : $"Stem separation OK in '{bandName}' ({minHz:0}-{maxHz:0} Hz; overlap {overlap:0.00}, margin {marginDb:+0.0;-0.0;0.0} dB).";
+        return new StemMaskingResult(bandName, minHz, maxHz, pDb, cDb, Math.Round(overlap, 3), marginDb, isMasking, summary);
+    }
+
+    private static double ComputeMedian(List<double> values)
+    {
+        values.Sort();
+        int n = values.Count;
+        return n % 2 == 1 ? values[n / 2] : 0.5 * (values[n / 2 - 1] + values[n / 2]);
+    }
+
+    private static readonly string[] NoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    private static readonly int[] MajorScaleIntervals = [0, 2, 4, 5, 7, 9, 11];
+    private static readonly int[] MinorScaleIntervals = [0, 2, 3, 5, 7, 8, 10];
+
+    private static string MidiToNoteName(int midi)
+    {
+        int pc = ((midi % 12) + 12) % 12;
+        int octave = (int)Math.Floor(midi / 12.0) - 1;
+        return $"{NoteNames[pc]}{octave}";
+    }
+
+    private static int[]? TryBuildScaleMask(string? targetKey)
+    {
+        if (string.IsNullOrWhiteSpace(targetKey)) return null;
+        var norm = NormalizeKey(targetKey);
+        if (norm.Length == 0) return null;
+
+        bool isMinor = norm.EndsWith('m');
+        var rootStr = isMinor ? norm[..^1] : norm;
+        int rootPc = rootStr switch
+        {
+            "C" => 0,
+            "C#" or "DB" => 1,
+            "D" => 2,
+            "D#" or "EB" => 3,
+            "E" => 4,
+            "F" => 5,
+            "F#" or "GB" => 6,
+            "G" => 7,
+            "G#" or "AB" => 8,
+            "A" => 9,
+            "A#" or "BB" => 10,
+            "B" => 11,
+            _ => -1
+        };
+        if (rootPc < 0) return null;
+
+        var mask = new int[12];
+        var intervals = isMinor ? MinorScaleIntervals : MajorScaleIntervals;
+        foreach (var step in intervals)
+            mask[(rootPc + step) % 12] = 1;
+        return mask;
     }
 
     public static LowEndMaskingResult AnalyzeLowEndMasking(

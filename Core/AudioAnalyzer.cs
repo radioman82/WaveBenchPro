@@ -18,6 +18,101 @@ public enum AudioAnalyzerRunnerKind
     PythonJsonl
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum AudioModelLicenseTier
+{
+    Unknown,
+    PermissiveOsi,
+    AttributionPermissive,
+    RestrictedSourceAvailable,
+    WeakCopyleft,
+    StrongCopyleft,
+    NonCommercial,
+    ProprietaryApi
+}
+
+/// <summary>Classifies declared model/sidecar licenses using conservative ordering so restrictive clauses are never masked.</summary>
+public static class AudioModelLicenseClassifier
+{
+    public static AudioModelLicenseTier Classify(string? license)
+    {
+        if (string.IsNullOrWhiteSpace(license))
+            return AudioModelLicenseTier.Unknown;
+
+        var norm = license.Trim().ToLowerInvariant();
+        if (norm is "unknown" or "unspecified" or "tbd" or "none")
+            return AudioModelLicenseTier.Unknown;
+
+        // 1. Non-commercial restrictions must be checked before CC-BY / MIT substrings.
+        if (norm.Contains("noncommercial", StringComparison.Ordinal) ||
+            norm.Contains("non-commercial", StringComparison.Ordinal) ||
+            norm.Contains("oneway", StringComparison.Ordinal) ||
+            norm.Contains("by-nc", StringComparison.Ordinal) ||
+            norm.Contains("by nc", StringComparison.Ordinal) ||
+            norm.Contains("nc-sa", StringComparison.Ordinal) ||
+            norm.Contains("nc-nd", StringComparison.Ordinal))
+        {
+            return AudioModelLicenseTier.NonCommercial;
+        }
+
+        // 2. Source-available / non-OSI behavioral or no-derivative restrictions must precede plain MIT / CC-BY.
+        if (norm.Contains("mitnc", StringComparison.Ordinal) ||
+            norm.Contains("no capture", StringComparison.Ordinal) ||
+            norm.Contains("no claude", StringComparison.Ordinal) ||
+            norm.Contains("source-available", StringComparison.Ordinal) ||
+            norm.Contains("openrail", StringComparison.Ordinal) ||
+            norm.Contains("rail", StringComparison.Ordinal))
+        {
+            return AudioModelLicenseTier.RestrictedSourceAvailable;
+        }
+
+        // 3. Weak copyleft (LGPL / MPL) must be checked before strong copyleft (GPL).
+        if (norm.Contains("lgpl", StringComparison.Ordinal) ||
+            norm.Contains("mpl", StringComparison.Ordinal))
+        {
+            return AudioModelLicenseTier.WeakCopyleft;
+        }
+
+        // 4. Strong copyleft (AGPL / GPL).
+        if (norm.Contains("agpl", StringComparison.Ordinal) ||
+            norm.Contains("gpl", StringComparison.Ordinal))
+        {
+            return AudioModelLicenseTier.StrongCopyleft;
+        }
+
+        // 5. Creative Commons Attribution (already filtered for NC above).
+        if (norm.Contains("cc-by", StringComparison.Ordinal) ||
+            norm.Contains("cc by", StringComparison.Ordinal))
+        {
+            if (norm.Contains("-nd", StringComparison.Ordinal) || norm.Contains(" nd", StringComparison.Ordinal))
+                return AudioModelLicenseTier.RestrictedSourceAvailable;
+            return AudioModelLicenseTier.AttributionPermissive;
+        }
+
+        // 6. Proprietary API terms (BYOK remote endpoints).
+        if (norm.Contains("proprietary", StringComparison.Ordinal) ||
+            norm.Contains("commercial-api", StringComparison.Ordinal) ||
+            norm.Contains("api-terms", StringComparison.Ordinal))
+        {
+            return AudioModelLicenseTier.ProprietaryApi;
+        }
+
+        // 7. Standard permissive OSI licenses.
+        if (norm.Contains("mit", StringComparison.Ordinal) ||
+            norm.Contains("apache-2.0", StringComparison.Ordinal) ||
+            norm.Contains("apache 2.0", StringComparison.Ordinal) ||
+            norm.Contains("bsd", StringComparison.Ordinal) ||
+            norm.Contains("isc", StringComparison.Ordinal) ||
+            norm.Contains("cc0", StringComparison.Ordinal) ||
+            norm.Contains("unlicense", StringComparison.Ordinal))
+        {
+            return AudioModelLicenseTier.PermissiveOsi;
+        }
+
+        return AudioModelLicenseTier.Unknown;
+    }
+}
+
 public sealed record AudioAnalyzerManifest
 {
     [JsonPropertyName("id")]
@@ -79,10 +174,16 @@ public sealed record AudioAnalyzerManifest
     public IReadOnlyList<string>? Limitations { get; init; }
 
     [JsonIgnore]
-    public bool IsNonCommercial =>
-        License.Contains("noncommercial", StringComparison.OrdinalIgnoreCase) ||
-        License.Contains("non-commercial", StringComparison.OrdinalIgnoreCase) ||
-        License.Contains("oneway", StringComparison.OrdinalIgnoreCase);
+    public AudioModelLicenseTier LicenseTier => AudioModelLicenseClassifier.Classify(License);
+
+    [JsonIgnore]
+    public bool IsNonCommercial => LicenseTier == AudioModelLicenseTier.NonCommercial;
+
+    [JsonIgnore]
+    public bool IsCommerciallyCleared => LicenseTier is
+        AudioModelLicenseTier.PermissiveOsi or
+        AudioModelLicenseTier.AttributionPermissive or
+        AudioModelLicenseTier.ProprietaryApi;
 
     [JsonIgnore]
     public bool HasPinnedRevision =>
@@ -164,7 +265,7 @@ public static class AudioAnalyzerManifestLoader
             "WaveBenchPro",
             "audio_models");
 
-    public static IReadOnlyList<AudioAnalyzerManifestStatus> LoadAll(string? directoryOverride = null, bool allowTrustRemoteCode = false)
+    public static IReadOnlyList<AudioAnalyzerManifestStatus> LoadAll(string? directoryOverride = null, bool allowTrustRemoteCode = false, bool commercialOnly = false)
     {
         var dir = string.IsNullOrWhiteSpace(directoryOverride) ? DefaultDirectory : directoryOverride;
         if (!Directory.Exists(dir)) return Array.Empty<AudioAnalyzerManifestStatus>();
@@ -177,7 +278,7 @@ public static class AudioAnalyzerManifestLoader
                 var json = File.ReadAllText(file);
                 var manifest = JsonSerializer.Deserialize<AudioAnalyzerManifest>(json, JsonOptions);
                 if (manifest is null) continue;
-                results.Add(Validate(manifest, allowTrustRemoteCode));
+                results.Add(Validate(manifest, allowTrustRemoteCode, commercialOnly));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
@@ -187,7 +288,7 @@ public static class AudioAnalyzerManifestLoader
         return results;
     }
 
-    public static AudioAnalyzerManifestStatus Validate(AudioAnalyzerManifest manifest, bool allowTrustRemoteCode = false)
+    public static AudioAnalyzerManifestStatus Validate(AudioAnalyzerManifest manifest, bool allowTrustRemoteCode = false, bool commercialOnly = false)
     {
         var warnings = new List<string>();
         if (string.IsNullOrWhiteSpace(manifest.Id))
@@ -199,8 +300,30 @@ public static class AudioAnalyzerManifestLoader
         if (!string.IsNullOrWhiteSpace(manifest.HfRepoId) && !manifest.HasPinnedRevision)
             warnings.Add($"Hugging Face revision is not pinned for '{manifest.HfRepoId}'. Pin a commit hash for reproducibility.");
 
-        if (manifest.IsNonCommercial)
-            warnings.Add($"License '{manifest.License}' is non-commercial. Do not redistribute weights with WaveBench Pro.");
+        switch (manifest.LicenseTier)
+        {
+            case AudioModelLicenseTier.NonCommercial:
+                warnings.Add($"License '{manifest.License}' is non-commercial. Do not redistribute weights with WaveBench Pro.");
+                break;
+            case AudioModelLicenseTier.RestrictedSourceAvailable:
+                warnings.Add($"License '{manifest.License}' is restricted source-available (non-OSI). Excluded from the default WaveBench Pro stack.");
+                break;
+            case AudioModelLicenseTier.WeakCopyleft:
+                warnings.Add($"License '{manifest.License}' is weak copyleft (LGPL/MPL). Use only as an isolated user-installed sidecar; do not link or bundle in the default MIT stack.");
+                break;
+            case AudioModelLicenseTier.StrongCopyleft:
+                warnings.Add($"License '{manifest.License}' is strong copyleft (GPL/AGPL). Excluded from MIT commercial distribution.");
+                break;
+            case AudioModelLicenseTier.AttributionPermissive:
+                warnings.Add($"License '{manifest.License}' permits commercial use with attribution (non-OSI data/model license).");
+                break;
+            case AudioModelLicenseTier.Unknown:
+                warnings.Add($"License '{manifest.License}' is unknown or unverified. Treat as not cleared for redistribution.");
+                break;
+        }
+
+        if (commercialOnly && !manifest.IsCommerciallyCleared)
+            return new(manifest, false, warnings, $"Blocked by commercial-only license policy: license '{manifest.License}' classified as {manifest.LicenseTier}.");
 
         return manifest.Runner switch
         {

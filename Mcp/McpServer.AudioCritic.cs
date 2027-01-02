@@ -35,11 +35,34 @@ namespace WaveBench.Mcp
                 ? bpmEl.GetDouble()
                 : null;
             var compareStemPath = args.TryGetProperty("compare_stem_path", out var cmpEl) ? cmpEl.GetString() : null;
+            var compareBand = args.TryGetProperty("compare_band", out var bandEl) && !string.IsNullOrWhiteSpace(bandEl.GetString())
+                ? bandEl.GetString()!.Trim().ToLowerInvariant()
+                : "low_end";
+            if (compareBand is not ("low_end" or "lead_masking" or "vocal_masking"))
+                throw new ArgumentException($"Unsupported compare_band '{compareBand}'. Use low_end, lead_masking, or vocal_masking.");
+            double? minAir = args.TryGetProperty("min_air_8_20khz_ratio", out var airEl) && airEl.ValueKind == JsonValueKind.Number
+                ? airEl.GetDouble()
+                : null;
+            double? maxDetuneCents = args.TryGetProperty("max_pitch_detune_cents", out var detEl) && detEl.ValueKind == JsonValueKind.Number
+                ? detEl.GetDouble()
+                : null;
+            bool checkScaleFit = args.TryGetProperty("check_scale_fit", out var scaleEl) && scaleEl.ValueKind == JsonValueKind.True;
             var requiredTags = ReadStringList(args, "required_tags");
             var forbiddenTags = ReadStringList(args, "forbidden_tags");
             bool enableAudioLlm = args.TryGetProperty("enable_audio_llm", out var llmEl) && llmEl.ValueKind == JsonValueKind.True;
 
-            var request = new AudioCriticRequest(mode, expectedRole, targetGenre, targetBpm, requiredTags, forbiddenTags, enableAudioLlm, targetKey);
+            var request = new AudioCriticRequest(
+                mode,
+                expectedRole,
+                targetGenre,
+                targetBpm,
+                requiredTags,
+                forbiddenTags,
+                enableAudioLlm,
+                targetKey,
+                MinAir8To20kHzRatio: minAir,
+                MaxPitchDetuneCents: maxDetuneCents,
+                CheckScaleFit: checkScaleFit);
 
             string fileHash;
             try
@@ -64,7 +87,7 @@ namespace WaveBench.Mcp
                 {
                     using var doc = AudioDocument.Load(audioPath);
                     doc.EnsureMaterialized();
-                    return AudioCritic.AnalyzeDsp(doc.Samples, doc.Channels, doc.SampleRate, targetBpm);
+                    return AudioCritic.AnalyzeDsp(doc.Samples, doc.Channels, doc.SampleRate, targetBpm, targetKey);
                 }).ConfigureAwait(false);
             }
             catch (Exception ex)
@@ -84,18 +107,36 @@ namespace WaveBench.Mcp
             }
 
             LowEndMaskingResult? masking = null;
+            StemMaskingResult? stemMasking = null;
             if (!string.IsNullOrWhiteSpace(compareStemPath) && File.Exists(compareStemPath))
             {
                 try
                 {
-                    masking = await Task.Run(() =>
+                    if (compareBand == "low_end")
                     {
-                        using var docA = AudioDocument.Load(audioPath);
-                        using var docB = AudioDocument.Load(compareStemPath);
-                        docA.EnsureMaterialized();
-                        docB.EnsureMaterialized();
-                        return AudioCritic.AnalyzeLowEndMasking(docA.Samples, docA.Channels, docB.Samples, docB.Channels, docA.SampleRate);
-                    }).ConfigureAwait(false);
+                        masking = await Task.Run(() =>
+                        {
+                            using var docA = AudioDocument.Load(audioPath);
+                            using var docB = AudioDocument.Load(compareStemPath);
+                            docA.EnsureMaterialized();
+                            docB.EnsureMaterialized();
+                            return AudioCritic.AnalyzeLowEndMasking(docA.Samples, docA.Channels, docB.Samples, docB.Channels, docA.SampleRate);
+                        }).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        var (bandName, minHz, maxHz) = compareBand == "lead_masking"
+                            ? ("lead_presence_2_3khz", 2000.0, 3000.0)
+                            : ("vocal_presence_1_4khz", 1000.0, 4000.0);
+                        stemMasking = await Task.Run(() =>
+                        {
+                            using var docA = AudioDocument.Load(audioPath);
+                            using var docB = AudioDocument.Load(compareStemPath);
+                            docA.EnsureMaterialized();
+                            docB.EnsureMaterialized();
+                            return AudioCritic.AnalyzeStemMasking(docA.Samples, docA.Channels, docB.Samples, docB.Channels, docA.SampleRate, bandName, minHz, maxHz);
+                        }).ConfigureAwait(false);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -103,7 +144,7 @@ namespace WaveBench.Mcp
                 }
             }
 
-            return McpContent(FormatCriticResponse(report, masking));
+            return McpContent(FormatCriticResponse(report, masking, stemMasking));
         }
 
         private object ToolGetAudioAnalyzerStatus()
@@ -115,14 +156,23 @@ namespace WaveBench.Mcp
                 dsp_stage1 = new
                 {
                     available = true,
-                    capabilities = new[] { "hygiene", "lufs", "spectral_bands", "four_on_the_floor", "key_chroma", "grid_drift", "section_lufs_delta", "low_end_masking" }
+                    license = "MIT",
+                    capabilities = new[]
+                    {
+                        "hygiene", "lufs", "true_peak_dbtp", "stereo_correlation", "mid_side_ratio",
+                        "subbass_phase_corr", "spectral_bands", "air_8_20khz", "four_on_the_floor",
+                        "key_chroma", "yin_pitch_detune", "scale_fit", "grid_drift",
+                        "section_lufs_delta", "low_end_masking", "stem_masking"
+                    }
                 },
                 clap_stage2 = new
                 {
                     available = clapAvailable,
                     model_id = _audioCriticRunner.ModelId,
-                    capabilities = new[] { "tagging", "embedding" },
-                    limitations = new[] { "Semantic tagging and embeddings only; does not analyze harmony, melody, or exact mix levels." }
+                    license = "Apache-2.0",
+                    sample_rate_hz = 32000,
+                    capabilities = new[] { "tagging", "embedding", "reference_compare" },
+                    limitations = new[] { "32 kHz mono semantic tagging/embeddings (16 kHz Nyquist); does not measure stereo phase, true peak, or mix artifacts." }
                 },
                 audio_models_dir = AudioAnalyzerManifestLoader.DefaultDirectory,
                 configured_models = manifests.Select(m => new
@@ -132,6 +182,8 @@ namespace WaveBench.Mcp
                     hf_repo_id = m.Manifest.HfRepoId,
                     revision = m.Manifest.Revision,
                     license = m.Manifest.License,
+                    license_tier = m.Manifest.LicenseTier.ToString(),
+                    commercially_cleared = m.Manifest.IsCommerciallyCleared,
                     is_non_commercial = m.Manifest.IsNonCommercial,
                     runner = m.Manifest.Runner.ToString(),
                     capabilities = m.Manifest.Capabilities,
@@ -153,7 +205,7 @@ namespace WaveBench.Mcp
                 .ToArray();
         }
 
-        private static object FormatCriticResponse(AudioCriticReport r, LowEndMaskingResult? masking = null) => new
+        private static object FormatCriticResponse(AudioCriticReport r, LowEndMaskingResult? masking = null, StemMaskingResult? stemMasking = null) => new
         {
             pass = r.Pass,
             confidence = r.Confidence,
@@ -166,8 +218,13 @@ namespace WaveBench.Mcp
                 duration_sec = r.Dsp.DurationSec,
                 sample_rate = r.Dsp.SampleRate,
                 peak_dbfs = r.Dsp.PeakDbfs,
+                true_peak_dbtp = r.Dsp.TruePeakDbtp,
                 rms_dbfs = r.Dsp.RmsDbfs,
                 lufs = r.Dsp.Lufs,
+                stereo_correlation = r.Dsp.StereoCorrelation,
+                mid_side_ratio = r.Dsp.MidSideRatio,
+                subbass_phase_corr = r.Dsp.SubBassPhaseCorrelation,
+                subbass_side_ratio = r.Dsp.SubBassSideRatio,
                 clipping = r.Dsp.Clipping,
                 has_nan_or_inf = r.Dsp.HasNanOrInf,
                 is_silent = r.Dsp.IsSilent,
@@ -177,13 +234,19 @@ namespace WaveBench.Mcp
                 spectral_centroid_hz = r.Dsp.SpectralCentroidHz,
                 estimated_key = r.Dsp.EstimatedKey,
                 key_confidence = r.Dsp.KeyConfidence,
+                fundamental_hz = r.Dsp.FundamentalHz,
+                pitch_detune_cents = r.Dsp.PitchDetuneCents,
+                estimated_pitch_note = r.Dsp.EstimatedPitchNote,
+                pitch_confidence = r.Dsp.PitchConfidence,
+                out_of_key_pitch_ratio = r.Dsp.OutOfKeyPitchRatio,
                 grid_drift_ms = r.Dsp.GridDriftMs,
                 section_lufs_delta_db = r.Dsp.SectionLufsDeltaDb,
                 band_energy_ratio = new
                 {
                     sub_20_120hz = r.Dsp.BandEnergyRatio.Sub20To120Hz,
                     mid_250_2000hz = r.Dsp.BandEnergyRatio.Mid250To2000Hz,
-                    high_6000_16000hz = r.Dsp.BandEnergyRatio.High6000To16000Hz
+                    high_6000_16000hz = r.Dsp.BandEnergyRatio.High6000To16000Hz,
+                    air_8000_20000hz = r.Dsp.BandEnergyRatio.Air8000To20000Hz
                 }
             },
             low_end_masking = masking is null ? null : new
@@ -194,6 +257,18 @@ namespace WaveBench.Mcp
                 phase_correlation = masking.PhaseCorrelation,
                 is_masking = masking.IsMasking,
                 summary = masking.Summary
+            },
+            stem_masking = stemMasking is null ? null : new
+            {
+                band_name = stemMasking.BandName,
+                min_hz = stemMasking.MinHz,
+                max_hz = stemMasking.MaxHz,
+                primary_rms_db = stemMasking.PrimaryRmsDb,
+                competing_rms_db = stemMasking.CompetingRmsDb,
+                overlap_ratio = stemMasking.OverlapRatio,
+                masking_margin_db = stemMasking.MaskingMarginDb,
+                is_masking = stemMasking.IsMasking,
+                summary = stemMasking.Summary
             },
             clap = new
             {

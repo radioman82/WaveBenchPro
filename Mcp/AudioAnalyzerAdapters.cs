@@ -39,24 +39,47 @@ internal sealed class OpenAiHttpAudioAnalyzer : IAudioAnalyzer, IDisposable
         if (!validation.IsReady)
             return AudioAnalyzerResponse.Unavailable(Id, validation.ReadinessReason ?? "Manifest is not ready.", BuildLimitations());
 
-        if (!File.Exists(request.AudioPath))
-            return AudioAnalyzerResponse.Unavailable(Id, $"Audio file not found: {request.AudioPath}", BuildLimitations());
+        bool textOnly = Manifest.Capabilities.Contains("json_critique_only", StringComparer.OrdinalIgnoreCase) || Manifest.SampleRateHz == 0;
+        byte[]? audioBytes = null;
+        if (!textOnly)
+        {
+            if (!File.Exists(request.AudioPath))
+                return AudioAnalyzerResponse.Unavailable(Id, $"Audio file not found: {request.AudioPath}", BuildLimitations());
+
+            try
+            {
+                audioBytes = await File.ReadAllBytesAsync(request.AudioPath, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return AudioAnalyzerResponse.Unavailable(Id, $"Failed to read audio: {ex.Message}", BuildLimitations());
+            }
+        }
+        else if (string.IsNullOrWhiteSpace(request.DspSummaryJson))
+        {
+            return AudioAnalyzerResponse.Unavailable(Id, "Text-only JSON critique mode requires 'DspSummaryJson'.", BuildLimitations());
+        }
 
         var endpoint = Manifest.EndpointUrl!.TrimEnd('/');
         if (!endpoint.EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase))
             endpoint += "/chat/completions";
 
-        byte[] audioBytes;
-        try
-        {
-            audioBytes = await File.ReadAllBytesAsync(request.AudioPath, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return AudioAnalyzerResponse.Unavailable(Id, $"Failed to read audio: {ex.Message}", BuildLimitations());
-        }
-
-        var prompt = BuildPrompt(request, Manifest);
+        var prompt = AudioAnalyzerPromptBuilder.BuildGroundedPrompt(request, Manifest);
+        object messageContent = textOnly
+            ? prompt
+            : new object[]
+            {
+                new { type = "text", text = prompt },
+                new
+                {
+                    type = "input_audio",
+                    input_audio = new
+                    {
+                        data = Convert.ToBase64String(audioBytes!),
+                        format = Path.GetExtension(request.AudioPath).TrimStart('.').ToLowerInvariant() is { Length: > 0 } ext ? ext : "wav"
+                    }
+                }
+            };
         var payload = new
         {
             model = string.IsNullOrWhiteSpace(Manifest.ModelName) ? Manifest.Id : Manifest.ModelName,
@@ -66,19 +89,7 @@ internal sealed class OpenAiHttpAudioAnalyzer : IAudioAnalyzer, IDisposable
                 new
                 {
                     role = "user",
-                    content = new object[]
-                    {
-                        new { type = "text", text = prompt },
-                        new
-                        {
-                            type = "input_audio",
-                            input_audio = new
-                            {
-                                data = Convert.ToBase64String(audioBytes),
-                                format = Path.GetExtension(request.AudioPath).TrimStart('.').ToLowerInvariant() is { Length: > 0 } ext ? ext : "wav"
-                            }
-                        }
-                    }
+                    content = messageContent
                 }
             }
         };
@@ -114,31 +125,17 @@ internal sealed class OpenAiHttpAudioAnalyzer : IAudioAnalyzer, IDisposable
     private IReadOnlyList<string> BuildLimitations()
     {
         var list = new List<string>(Manifest.Limitations ?? Array.Empty<string>());
+        if (Manifest.Capabilities.Contains("json_critique_only", StringComparer.OrdinalIgnoreCase) || Manifest.SampleRateHz == 0)
+            list.Add("Text-only grounded critique over Stage-1 JSON measurements (no raw audio waveform sent).");
         if (Manifest.MaxDurationSec is > 0)
             list.Add($"Max audio duration: {Manifest.MaxDurationSec:0.#} s.");
         if (Manifest.SampleRateHz is > 0)
             list.Add($"Internal encoder sample rate: {Manifest.SampleRateHz} Hz (does not measure true peak, stereo width, or ultrasonic air).");
-        if (Manifest.IsNonCommercial)
-            list.Add($"Non-commercial license: {Manifest.License}.");
+        if (Manifest.LicenseTier != AudioModelLicenseTier.PermissiveOsi)
+            list.Add($"License tier {Manifest.LicenseTier}: {Manifest.License}.");
         if (list.Count == 0)
             list.Add("Model judgment is heuristic and must be verified against C# DSP measurements.");
         return list.Distinct(StringComparer.Ordinal).ToList();
-    }
-
-    private static string BuildPrompt(AudioAnalyzerRequest req, AudioAnalyzerManifest manifest)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine("Analyze this rendered audio critically and reply as JSON with fields: observations (array of {topic, text, confidence, start_sec, end_sec, suggested_action}) and limitations (array of strings).");
-        if (!string.IsNullOrWhiteSpace(req.Mode)) sb.AppendLine($"Mode: {req.Mode}");
-        if (!string.IsNullOrWhiteSpace(req.TargetGenre)) sb.AppendLine($"Target genre: {req.TargetGenre}");
-        if (req.TargetBpm is > 0) sb.AppendLine($"Target BPM: {req.TargetBpm:0.##}");
-        if (!string.IsNullOrWhiteSpace(req.TargetKey)) sb.AppendLine($"Target key: {req.TargetKey}");
-        if (!string.IsNullOrWhiteSpace(req.ExpectedRole)) sb.AppendLine($"Expected role: {req.ExpectedRole}");
-        if (!string.IsNullOrWhiteSpace(req.DspSummaryJson)) sb.AppendLine($"Measured DSP facts: {req.DspSummaryJson}");
-        if (!string.IsNullOrWhiteSpace(req.Prompt)) sb.AppendLine($"Question: {req.Prompt}");
-        if (manifest.SampleRateHz is <= 16000)
-            sb.AppendLine("Note: Rely on measured DSP facts for clipping, stereo width, and frequencies above 8 kHz.");
-        return sb.ToString();
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "...";
@@ -171,9 +168,7 @@ internal sealed class CliAudioAnalyzer : IAudioAnalyzer
         if (!File.Exists(request.AudioPath))
             return AudioAnalyzerResponse.Unavailable(Id, $"Audio file not found: {request.AudioPath}", limitations);
 
-        var prompt = string.IsNullOrWhiteSpace(request.Prompt)
-            ? $"Analyze this {request.Mode} audio for genre '{request.TargetGenre ?? "unspecified"}', key '{request.TargetKey ?? "unspecified"}', BPM '{request.TargetBpm?.ToString("0.#") ?? "unspecified"}'. List concrete issues and actionable fixes as JSON."
-            : request.Prompt;
+        var prompt = AudioAnalyzerPromptBuilder.BuildGroundedPrompt(request, Manifest);
 
         var template = Manifest.ArgsTemplate is { Count: > 0 }
             ? Manifest.ArgsTemplate
@@ -231,11 +226,33 @@ internal sealed class CliAudioAnalyzer : IAudioAnalyzer
     private IReadOnlyList<string> BuildLimitations()
     {
         var list = new List<string>(Manifest.Limitations ?? Array.Empty<string>());
-        if (Manifest.IsNonCommercial)
-            list.Add($"Non-commercial license ({Manifest.License}): user-supplied weights only.");
+        if (Manifest.SampleRateHz is > 0)
+            list.Add($"Internal encoder sample rate: {Manifest.SampleRateHz} Hz (does not measure true peak, stereo width, or ultrasonic air).");
+        if (Manifest.LicenseTier != AudioModelLicenseTier.PermissiveOsi)
+            list.Add($"License tier {Manifest.LicenseTier} ({Manifest.License}): user-supplied weights only.");
         if (list.Count == 0)
             list.Add("CLI model output is heuristic and must be paired with C# DSP measurements.");
         return list.Distinct(StringComparer.Ordinal).ToList();
+    }
+}
+
+internal static class AudioAnalyzerPromptBuilder
+{
+    public static string BuildGroundedPrompt(AudioAnalyzerRequest req, AudioAnalyzerManifest manifest)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Analyze this rendered audio critically and reply as JSON with fields: observations (array of {topic, text, confidence, start_sec, end_sec, suggested_action}) and limitations (array of strings).");
+        sb.AppendLine("GROUNDING RULE: Treat the measured Stage-1 DSP/MIR JSON facts as authoritative ground truth. Do NOT guess, estimate, or contradict measured frequencies, pitch/cent detuning, BPM/timing drift, stereo phase, or clipping without citing the provided JSON.");
+        if (!string.IsNullOrWhiteSpace(req.Mode)) sb.AppendLine($"Mode: {req.Mode}");
+        if (!string.IsNullOrWhiteSpace(req.TargetGenre)) sb.AppendLine($"Target genre: {req.TargetGenre}");
+        if (req.TargetBpm is > 0) sb.AppendLine($"Target BPM: {req.TargetBpm:0.##}");
+        if (!string.IsNullOrWhiteSpace(req.TargetKey)) sb.AppendLine($"Target key: {req.TargetKey}");
+        if (!string.IsNullOrWhiteSpace(req.ExpectedRole)) sb.AppendLine($"Expected role: {req.ExpectedRole}");
+        if (!string.IsNullOrWhiteSpace(req.DspSummaryJson)) sb.AppendLine($"Measured DSP facts: {req.DspSummaryJson}");
+        if (!string.IsNullOrWhiteSpace(req.Prompt)) sb.AppendLine($"Question: {req.Prompt}");
+        if (manifest.SampleRateHz is > 0 and <= 16000)
+            sb.AppendLine("Note: Encoder is limited to 16 kHz mono (8 kHz Nyquist). Rely strictly on measured DSP facts for clipping, stereo width, L/R sub-bass phase, and frequencies above 8 kHz.");
+        return sb.ToString();
     }
 }
 

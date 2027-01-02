@@ -15,7 +15,7 @@ namespace WaveBenchPro;
 /// </summary>
 internal sealed class AudioCriticRunner : IDisposable
 {
-    public const string DefaultModelId = "laion/larger_clap_music_and_speech";
+    public const string DefaultModelId = "laion/clap2-medium-audioxl-s1B";
     private const int RequestTimeoutSeconds = 60;
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly string? pythonOverride;
@@ -220,6 +220,76 @@ internal sealed class AudioCriticRunner : IDisposable
         catch (Exception ex)
         {
             Trace.TraceWarning($"[AudioCriticRunner.EmbedAsync] {ex.GetType().Name}: {ex.Message}");
+            KillWorker();
+            return (false, null, null, null, $"CLAP worker error: {ex.Message}");
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public async Task<(bool Available, double? CosineSimilarity, string? Model, string? Device, string? Reason)> CompareAsync(
+        string audioPath,
+        string referenceAudioPath,
+        CancellationToken cancellationToken = default)
+    {
+        var python = ResolvePythonPath();
+        if (python is null)
+            return (false, null, null, null, "Local CLAP worker venv not installed.");
+
+        var script = ResolveWorkerScript();
+        if (script is null)
+            return (false, null, null, null, "CLAP worker script (tools/audio-critic/clap_worker.py) not found.");
+
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(RequestTimeoutSeconds));
+
+            var startupError = await EnsureStartedAsync(python, script, timeout.Token).ConfigureAwait(false);
+            if (startupError is not null)
+                return (false, null, null, null, startupError);
+
+            var payload = JsonSerializer.Serialize(new
+            {
+                cmd = "compare",
+                audio_path = audioPath,
+                reference_audio_path = referenceAudioPath
+            });
+            await stdin!.WriteLineAsync(payload.AsMemory(), timeout.Token).ConfigureAwait(false);
+            await stdin.FlushAsync(timeout.Token).ConfigureAwait(false);
+
+            var reply = await stdout!.ReadLineAsync(timeout.Token).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(reply))
+            {
+                KillWorker();
+                return (false, null, null, null, "CLAP worker exited unexpectedly.");
+            }
+
+            using var doc = JsonDocument.Parse(reply);
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("ok", out var okEl) || !okEl.GetBoolean())
+            {
+                var err = root.TryGetProperty("error", out var errEl) ? errEl.GetString() : "unknown worker error";
+                return (false, null, null, null, $"CLAP compare failed: {err}");
+            }
+
+            double? sim = root.TryGetProperty("cosine_similarity", out var sEl) && sEl.ValueKind == JsonValueKind.Number
+                ? sEl.GetDouble()
+                : null;
+            var device = root.TryGetProperty("device", out var dEl) ? dEl.GetString() : activeDevice;
+            return (true, sim, modelId, device, null);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            KillWorker();
+            return (false, null, null, null, $"CLAP worker timed out after {RequestTimeoutSeconds}s.");
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"[AudioCriticRunner.CompareAsync] {ex.GetType().Name}: {ex.Message}");
             KillWorker();
             return (false, null, null, null, $"CLAP worker error: {ex.Message}");
         }

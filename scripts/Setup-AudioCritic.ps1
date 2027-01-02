@@ -50,8 +50,10 @@ if (-not $useCuda) {
     }
 }
 
-& $venvPy -m pip install "transformers>=4.44" "soundfile>=0.12" "numpy>=1.26"
-if ($LASTEXITCODE -ne 0) { throw "Failed to install CLAP worker dependencies." }
+& $venvPy -m pip install "open_clip_torch>=4.2.1" "soundfile>=0.12" "numpy>=1.26" "scipy>=1.11"
+if ($LASTEXITCODE -ne 0) { throw "Failed to install CLAP2-M worker dependencies." }
 
-Write-Host "Done! Audio-Critic CLAP worker venv is ready."
-Write-Host "Model 'laion/larger_clap_music_and_speech' will be downloaded automatically on first critique_audio call."
+Write-Host "Done! Audio-Critic CLAP2-M worker venv is ready."
+Write-Host "Default model: 'laion/clap2-medium-audioxl-s1B' (Apache-2.0, 32 kHz mono, 16 kHz Nyquist)."
+Write-Host "Only OSI-permissive Python packages were installed (open_clip_torch MIT, soundfile BSD, numpy/scipy BSD)."
+Write-Host "The model weights download automatically from Hugging Face Hub on first critique_audio call."
