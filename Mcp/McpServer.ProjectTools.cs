@@ -565,5 +565,41 @@ namespace WaveBench.Mcp
                 warnings
             });
         }
+
+        private object ToolExpandAbcToMidi(JsonElement args)
+        {
+            var abcPath = args.GetProperty("abc_path").GetString()
+                ?? throw new ArgumentException("abc_path fehlt");
+            var outputMidiPath = args.GetProperty("output_midi_path").GetString()
+                ?? throw new ArgumentException("output_midi_path fehlt");
+            var style = args.TryGetProperty("style", out var s) ? s.GetString() : ArrangementExpander.StyleSchlagerUptempo;
+
+            var fullAbc = Path.GetFullPath(abcPath);
+            var fullOut = Path.GetFullPath(outputMidiPath);
+            if (!File.Exists(fullAbc))
+                throw new FileNotFoundException($"ABC-Datei nicht gefunden: {fullAbc}", fullAbc);
+
+            var song = AbcSongParser.ParseFile(fullAbc);
+            var arrangement = ArrangementExpander.Expand(song, style);
+            SmfType1Writer.Write(fullOut, arrangement);
+
+            return McpContent(new
+            {
+                status = "ok",
+                abc_path = fullAbc,
+                output_midi_path = fullOut,
+                title = arrangement.Title,
+                bpm = arrangement.Bpm,
+                bars = song.Bars.Count,
+                style = arrangement.Style,
+                ppqn = arrangement.Ppqn,
+                tracks = arrangement.Tracks.Select(t => new
+                {
+                    name = t.Name,
+                    channel = t.Channel + 1,
+                    note_count = t.Notes.Count
+                })
+            });
+        }
     }
 }

@@ -747,6 +747,19 @@ namespace WaveBench.Mcp
                                 },
                                 required = new[] { "template_project_path", "midi_path", "output_project_path" }
                             }
+                        },
+                        new {
+                            name = "expand_abc_to_midi",
+                            description = "Deterministically expands a standardized ABC score (.abc with %SECTION markers, chord symbols, and inline [K:...] modulations) into a ready-to-play 5-track Standard MIDI File (SMF Type 1, 480 PPQ: Drums, Bass, Chords, Pad, Lead) compatible with apply_midi_to_template.",
+                            inputSchema = new {
+                                type = "object",
+                                properties = new {
+                                    abc_path = new { type = "string", description = "Path to the input ABC score file (.abc)." },
+                                    output_midi_path = new { type = "string", description = "Destination path for the generated 5-track MIDI file (.mid)." },
+                                    style = new { type = "string", description = "Arrangement style profile: 'schlager_uptempo' (default) or 'eurodance_90s'." }
+                                },
+                                required = new[] { "abc_path", "output_midi_path" }
+                            }
                         }
                     };
         }

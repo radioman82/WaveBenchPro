@@ -185,6 +185,7 @@ namespace WaveBench.Mcp
                     "place_sample_clips" => await ToolPlaceSampleClipsAsync(call.Arguments),
                     "render_midi_track" => await ToolRenderMidiTrackAsync(call.Arguments),
                     "apply_midi_to_template" => await ToolApplyMidiToTemplateAsync(call.Arguments),
+                    "expand_abc_to_midi" => ToolExpandAbcToMidi(call.Arguments),
                     _ => throw new InvalidOperationException($"Unbekanntes Tool: {call.Name}")
                 };
 

@@ -68,7 +68,7 @@ A drum kit record contains `id`, `style`, `roles` (role to sample ID or `null`),
 
 ## MCP Schemas and Examples
 
-The live `tools/list` output of `WaveBenchPro.exe --mcp` is authoritative (**44 tools total**: 34 core editing/project/VSTi/Audio-Critic tools, 6 library tools, and 4 SampleFactory style-library/MIDI-track tools).
+The live `tools/list` output of `WaveBenchPro.exe --mcp` is authoritative (**45 tools total**: 35 core editing/project/VSTi/Audio-Critic tools, 6 library tools, and 4 SampleFactory style-library/MIDI-track tools).
 
 All library operations are restricted to configured roots. Path traversal, absolute source paths, alternate data streams (ADS), and symlinks/junctions are rejected.
 
